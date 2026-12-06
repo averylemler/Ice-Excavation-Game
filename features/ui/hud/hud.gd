@@ -6,6 +6,8 @@ extends CanvasLayer
 
 const MESSAGE_SECONDS: float = 2.5
 const BANNER_SECONDS: float = 6.0
+const CONDITION_COLOR: Color = Color(1.0, 0.85, 0.7)
+const LOW_CONDITION_COLOR: Color = Color(1.0, 0.25, 0.2)
 
 var _money: Label = Label.new()
 var _pack_bar: ProgressBar = ProgressBar.new()
@@ -77,6 +79,8 @@ func _set_exposure(percent: float) -> void:
 
 func _set_condition(percent: float) -> void:
 	_condition.text = "Condition  %.0f %%" % percent
+	var low: bool = GameSession.specimen.is_condition_low()
+	_condition.add_theme_color_override("font_color", LOW_CONDITION_COLOR if low else CONDITION_COLOR)
 
 
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
@@ -105,7 +109,7 @@ func _build() -> void:
 	stats.add_child(_pack_bar)
 	_style(_exposure, 18, Color(0.75, 0.9, 1.0))
 	stats.add_child(_exposure)
-	_style(_condition, 18, Color(1.0, 0.85, 0.7))
+	_style(_condition, 18, CONDITION_COLOR)
 	stats.add_child(_condition)
 	# Crosshair, prompt, message, banner in the centre.
 	var cross: Label = Label.new()

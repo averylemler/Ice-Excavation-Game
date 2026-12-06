@@ -46,16 +46,17 @@ func cavity_bounds() -> Vector4:
 	return Vector4(c.x, c.y, c.z, shape.bounding_radius() * transform.basis.get_scale().x + 0.05)
 
 
-## Re-checks sample points near a carve. Returns true if exposure changed.
-## Pass a huge reach to re-check everything (after loading a save).
-func update_exposure(volume: IceVolume, center_block: Vector3, reach: float) -> bool:
-	var center_local: Vector3 = transform.affine_inverse() * center_block
+## Re-checks sample points whose probe lies inside `area` (block space).
+## Returns true if exposure changed. Pass null to re-check everything.
+func update_exposure(volume: IceVolume, area: Variant) -> bool:
+	var box: AABB = area if area is AABB else AABB()
+	var check_all: bool = not area is AABB
 	var changed: bool = false
 	var probe: float = definition.exposure_probe_distance
 	for i: int in _points.size():
-		if _points[i].distance_to(center_local) > reach + probe:
-			continue
 		var p_block: Vector3 = transform * (_points[i] + _normals[i] * probe)
+		if not check_all and not box.has_point(p_block):
+			continue
 		var now: int = 1 if volume.sample(p_block) > 0.0 else 0
 		if now != _exposed[i]:
 			_exposed[i] = now
@@ -80,10 +81,14 @@ func get_exposure() -> float:
 	return float(_exposed_count) / maxf(1.0, float(_points.size()))
 
 
-## How deep a carve dug into the specimen, 0 (missed) .. 1 (centre of the chip inside it).
+## How hard a carve struck the specimen, 0 (safe) .. 1 (chip centre inside it).
+## Only the core of the chip (op.damage_radius around its centre) counts, so
+## the outer part of a chip can clear ice right next to the specimen safely.
 func penetration(op: CarveOp) -> float:
+	if op.damage_radius <= 0.0:
+		return 0.0
 	var d: float = shape.distance(transform.affine_inverse() * op.center)
-	return clampf((op.radius - d) / op.radius, 0.0, 1.0)
+	return clampf((op.damage_radius - d) / op.damage_radius, 0.0, 1.0)
 
 
 ## Shows/hides sample points (red = buried, green = exposed). Debug only.

@@ -7,4 +7,6 @@ const ROUGHNESS: StringName = &"roughness"
 const SWING_COOLDOWN: StringName = &"swing_cooldown"
 const REACH: StringName = &"reach"
 const SPECIMEN_IMPACT: StringName = &"specimen_impact"
+## Fraction of the chip radius (around its centre) that can damage a specimen.
+const DAMAGE_CORE: StringName = &"damage_core"
 const PACK_CAPACITY: StringName = &"pack_capacity"

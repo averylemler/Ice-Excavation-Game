@@ -21,6 +21,9 @@ extends Resource
 @export var reach: float = 2.2
 ## Multiplier on specimen damage when this tool hits the specimen.
 @export var specimen_impact: float = 1.0
+## Only this fraction of the chip radius, around the centre of the hit, can
+## damage a specimen. The outer part clears ice right up to it safely.
+@export_range(0.05, 1.0) var damage_core_ratio: float = 0.3
 @export_group("Feel")
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0
@@ -34,4 +37,5 @@ func base_stats() -> Dictionary[StringName, float]:
 		StatIds.SWING_COOLDOWN: swing_cooldown,
 		StatIds.REACH: reach,
 		StatIds.SPECIMEN_IMPACT: specimen_impact,
+		StatIds.DAMAGE_CORE: damage_core_ratio,
 	}

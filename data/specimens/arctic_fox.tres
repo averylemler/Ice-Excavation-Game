@@ -12,5 +12,6 @@ block_size = Vector3(1.5, 1.5, 1.5)
 base_bonus = 1500
 freed_threshold = 0.9
 damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
 sample_point_count = 300
 exposure_probe_distance = 0.03

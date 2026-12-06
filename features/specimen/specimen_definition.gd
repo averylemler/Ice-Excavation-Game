@@ -18,6 +18,8 @@ extends Resource
 @export_group("Damage")
 ## Condition % lost by a full-depth hit with impact 1.
 @export var damage_per_hit: float = 4.0
+## Everyone gets a warning when condition drops to or below this %.
+@export var low_condition_warning_percent: float = 10.0
 @export_group("Exposure sampling")
 ## How many points on the surface are checked for "is it uncovered?".
 @export var sample_point_count: int = 300

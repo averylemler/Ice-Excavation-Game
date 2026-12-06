@@ -8,6 +8,8 @@ extends Node
 signal exposure_changed(percent: float)
 signal condition_changed(percent: float)
 signal specimen_freed(definition: SpecimenDefinition, condition: float, bonus: int)
+## Emitted on every peer when condition first drops to the warning level.
+signal condition_low(percent: float)
 
 var specimen: Specimen = null
 var condition: float = 100.0
@@ -20,6 +22,11 @@ func setup(p_specimen: Specimen, ice: IceService) -> void:
 	ice.carve_applied.connect(_on_ice_carve_applied)
 
 
+## True when condition is at or below the definition's warning level.
+func is_condition_low() -> bool:
+	return specimen != null and condition <= specimen.definition.low_condition_warning_percent
+
+
 ## Fraction uncovered, 0..100.
 func get_exposure_percent() -> float:
 	return specimen.get_exposure() * 100.0 if specimen != null else 0.0
@@ -27,7 +34,7 @@ func get_exposure_percent() -> float:
 
 ## Recounts every sample point (after load or reset).
 func recheck_all(volume: IceVolume) -> void:
-	specimen.update_exposure(volume, Vector3.ZERO, INF)
+	specimen.update_exposure(volume, null)
 	exposure_changed.emit(get_exposure_percent())
 
 
@@ -57,9 +64,12 @@ func debug_lines() -> PackedStringArray:
 	])
 
 
-func _on_ice_carve_applied(op: CarveOp, _litres: float, by_peer: int) -> void:
-	var reach: float = op.radius * (1.0 + op.roughness)
-	if specimen.update_exposure(GameSession.ice.block.volume, op.center, reach):
+func _on_ice_carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int) -> void:
+	var volume: IceVolume = GameSession.ice.block.volume
+	var lo: Vector3 = volume.point_position(result.min_point.x, result.min_point.y, result.min_point.z)
+	var hi: Vector3 = volume.point_position(result.max_point.x, result.max_point.y, result.max_point.z)
+	var area: AABB = AABB(lo, hi - lo).grow(volume.cell_size)
+	if specimen.update_exposure(volume, area):
 		exposure_changed.emit(get_exposure_percent())
 	if Net.is_host():
 		_apply_hit(op, by_peer)
@@ -74,6 +84,11 @@ func _apply_hit(op: CarveOp, by_peer: int) -> void:
 	if depth > 0.0:
 		new_condition = maxf(0.0, condition - specimen.definition.damage_per_hit * op.impact * depth)
 		Net.notify_peer(by_peer, "Careful! You hit the %s." % specimen.definition.display_name.to_lower())
+		var warn_at: float = specimen.definition.low_condition_warning_percent
+		if condition > warn_at and new_condition <= warn_at:
+			for peer: int in Net.get_peers():
+				Net.notify_peer(peer, "WARNING: the %s is badly damaged (%.0f %%)! Use gentle hits." % [
+					specimen.definition.display_name.to_lower(), new_condition])
 	if specimen.get_exposure() >= specimen.definition.freed_threshold:
 		var bonus: int = roundi(specimen.definition.base_bonus * new_condition / 100.0)
 		GameSession.economy.host_add_money(bonus, &"specimen_bonus")
@@ -97,7 +112,10 @@ func _on_state_applied_remote(new_condition: float, new_freed: bool, bonus: int)
 ## Every peer: store and announce.
 func _on_state_applied(new_condition: float, new_freed: bool, bonus: int) -> void:
 	var just_freed: bool = new_freed and not freed
+	var was_low: bool = is_condition_low()
 	condition = new_condition
+	if is_condition_low() and not was_low and bonus >= 0:
+		condition_low.emit(condition)
 	freed = new_freed
 	condition_changed.emit(condition)
 	if just_freed and bonus >= 0:

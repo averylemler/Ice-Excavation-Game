@@ -79,6 +79,10 @@ Naming convention so this is easy to find in code:
 | `_apply_*()` | Only `request_*` | Host only. The **only** place state changes |
 | `_on_*_applied()` | RPC from host | Every peer. Updates local copies and emits signals |
 
+**Host-to-host calls between services (`host_*`).** Sometimes one service's `_apply_*` needs another service to change its state, e.g. `IceService._apply_carve` must put litres in the pack, and `UpgradeService._apply_buy` must take money. Those calls go to methods named `host_*()` (`InventoryService.host_add_ice`, `EconomyService.host_try_spend`). Rules: `host_*` methods assert they run on the host, are only called from inside another `_apply_*` (or a cheat), and broadcast their own result. That keeps "only one place changes this value" true.
+
+**How the broadcast is written.** Each service has a local `_on_*_applied(...)` that updates state and emits signals, plus a twin `_on_*_applied_remote(...)` RPC (`call_remote`). The host calls the local one directly, then the RPC so the other PCs do the same. In single-player the RPC simply goes nowhere.
+
 **Debug tip:** if a value is wrong, put a breakpoint in the matching `_apply_*` function. It is the only place that value can change.
 
 ---
@@ -140,31 +144,43 @@ Nothing else may be an autoload without updating this table.
 
 | Feature / behaviour | File(s) | Status |
 |---|---|---|
-| Logging | `autoload/log.gd` | planned |
-| Session start / join / host | `features/networking/net.gd` | planned |
-| Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | planned |
-| Player movement and camera | `features/player/player_controller.gd` | planned |
-| Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | planned |
-| Player spawn / despawn | `features/player/player_spawner.gd` | planned |
-| Aiming and swinging a tool | `features/tools/tool_user.gd` | planned |
-| Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | planned |
-| Ice data (the volume grid) | `features/ice/ice_volume.gd` | planned |
-| Carve shape (organic chip) | `features/ice/carve_brush.gd` | planned |
-| Turning ice data into a mesh | `features/ice/ice_mesher.gd` | planned |
-| Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd`, `ice_chunk.tscn` | planned |
-| Carve validation, authority, RPC | `features/ice/ice_service.gd` | planned |
-| Flying ice debris (cosmetic) | `features/ice/ice_debris.gd` | planned |
-| Ice material / shader | `features/ice/ice.gdshader` | planned |
-| Specimen exposure % and damage | `features/specimen/specimen.gd`, `specimen_service.gd` | planned |
-| Pack (carried ice) | `features/inventory/inventory_service.gd` | planned |
-| Selling ice, wallet | `features/economy/economy_service.gd`, `sell_station.gd` | planned |
-| Prices | `data/economy.tres` | planned |
-| Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | planned |
-| Player stats with upgrades applied | `features/upgrades/stat_block.gd` | planned |
-| HUD (money, pack, progress) | `features/ui/hud/*` | planned |
-| Shop screen | `features/ui/shop/*` | planned |
-| Save / load | `features/save/save_service.gd`, `save_migrations.gd` | planned |
-| Debug overlay and cheat console | `features/debug/*` | planned |
+| Logging | `autoload/log.gd` | done |
+| Live services for the current dig | `autoload/game_session.gd` | done |
+| Session start / join / host, player messages | `features/networking/net.gd` | done |
+| Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
+| Level assembly and wiring (startup order) | `levels/dig_site.gd`, `levels/dig_site.tscn` | done |
+| Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
+| Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |
+| Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
+| "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
+| Player spawn / despawn | `features/player/player_spawner.gd` | done |
+| Aiming and swinging a tool | `features/tools/tool_user.gd` | done |
+| First-person tool model + swing animation | `features/tools/tool_view.gd` | done (placeholder) |
+| Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
+| Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
+| Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
+| Carve shape (organic chip) | `features/ice/carve_brush.gd`, `carve_op.gd` | done |
+| Turning ice data into a mesh | `features/ice/ice_mesher.gd` | done |
+| Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
+| Ice block node, threaded chunk rebuilds | `features/ice/ice_block.gd`, `data/ice_config.tres` | done |
+| Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
+| Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
+| Ice material / shader | `features/ice/ice.gdshader`, `ice_material.tres` | done (first pass) |
+| Specimen shape (distance function) | `features/specimen/specimen_shape.gd` | done |
+| Specimen exposure % and damage | `features/specimen/specimen.gd`, `specimen_service.gd` | done |
+| Specimen data (bonus, threshold, block size) | `data/specimens/*.tres` | done |
+| Arctic fox placeholder model | `features/specimen/placeholder/arctic_fox.tscn` | done (placeholder) |
+| Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
+| Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
+| Prices | `data/economy.tres` | done |
+| Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
+| Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
+| HUD (money, pack, progress) | `features/ui/hud/hud.gd` | done |
+| Shop screen | `features/ui/shop/shop_panel.gd` | done |
+| Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
+| Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
+| Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
+| Dev tools (ice benchmark, screenshots) | `tools/bench_ice.gd`, `tools/screenshot.gd` | done |
 
 ---
 
@@ -184,7 +200,9 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 - Litres removed = sum of how much each cell went from ice to air x cell volume. This is the number the economy uses.
 - Every carve is described by a small, deterministic **CarveOp** (`position, direction, radius, roughness, seed`). Applying the same op on every PC gives the same result, so in multiplayer we only send these tiny ops, not meshes.
 
-**Files:** `ice_volume.gd` (grid data, apply CarveOp, litres removed), `carve_brush.gd` (brush shape math), `ice_mesher.gd` (grid -> mesh, pure function), `ice_chunk.gd/.tscn` (MeshInstance3D + StaticBody3D), `ice_service.gd` (authority, validation, RPC), `ice_debris.gd` (cosmetic flying chips, not networked), `ice.gdshader`.
+**As built (Milestone 1):** 4 cm cells, 8x8x8-cell chunks (216 chunks for the 1.5 m block). Carving changes the data instantly on the main thread (~1 ms); touched chunks (typically 8 to 15) are re-meshed on `WorkerThreadPool` from a copy-on-write snapshot and swapped in a frame or two later (max 12 per frame). The specimen's space is hollowed out of the ice at startup, slightly smaller than the model, so the ice wraps it without a visible seam. See `docs/DECISIONS.md` for the measured numbers.
+
+**Files:** `ice_volume.gd` (grid data, apply CarveOp, litres removed), `ice_block.gd` (the node that owns the volume and chunks, threaded rebuilds), `ice_config.gd`, `carve_brush.gd` (brush shape math), `ice_mesher.gd` (grid -> mesh, pure function), `ice_chunk.gd/.tscn` (MeshInstance3D + StaticBody3D), `ice_service.gd` (authority, validation, RPC), `ice_debris.gd` (cosmetic flying chips, not networked), `ice.gdshader`.
 
 **Signals:** `IceService.carve_applied(op: CarveOp, litres: float, by_peer: int)`, `IceVolume.chunk_rebuilt(chunk_coord: Vector3i)`.
 
@@ -306,7 +324,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 - **No magic numbers:** constants or Resource fields.
 - **Errors:** use `assert()` for programmer mistakes and `push_error()` + `Log.error()` for runtime problems. Never silently ignore a failure.
 - **IDs:** use `StringName` ids (`&"ice_pick"`) defined in the Resource, never display names.
-- **Tests:** pure logic (economy math, stat math, carve volume math, save migrations) must have tests in `tests/`. Framework: GUT or gdUnit4, chosen in Milestone 1 setup.
+- **Tests:** pure logic (economy math, stat math, carve volume math, save migrations) must have tests in `tests/`. Framework: a small built-in runner (`tests/run_tests.gd`, no plugin). Run: `godot --headless --path . -s res://tests/run_tests.gd` (add `-- economy` to run only matching files). Integration tests in `tests/integration/` play the loop through the real level.
 - **Git:** small commits, one concern each. Message format: `[system] what changed` (e.g. `[economy] round sell price down`). Every bug fix commit references its entry in `docs/BUGS.md`.
 
 ## 8. Living records
@@ -328,3 +346,4 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-06 | Milestone 1 code landed: map in section 5 filled in, `host_*` convention, ice as-built notes, test runner |

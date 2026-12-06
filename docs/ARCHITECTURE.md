@@ -159,7 +159,7 @@ Nothing else may be an autoload without updating this table.
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
 | Player spawn / despawn | `features/player/player_spawner.gd` | done |
 | Aiming and swinging a tool, gentle chip (right click) | `features/tools/tool_user.gd`, size rule in `features/ice/ice_service.gd` (`_apply_carve`) | done |
-| First-person tool model + swing animation | `features/tools/tool_view.gd` | done (placeholder) |
+| First-person tool model + swing animation | `features/tools/tool_view.gd` (pick built from shapes in code) | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
@@ -170,7 +170,10 @@ Nothing else may be an autoload without updating this table.
 | Ice block node, threaded chunk rebuilds | `features/ice/ice_block.gd`, `data/ice_config.tres` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
-| Ice material / shader | `features/ice/ice.gdshader`, `ice_material.tres` | done (first pass) |
+| Ice material / shader (absorption tint, bubbles, cracks, frost on cuts) | `features/ice/ice.gdshader`, tunables in `ice_material.tres` | done (second pass) |
+| Dig-site scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` | done (placeholder art) |
+| Sell crate and tool shop looks + signs | `levels/props/sell_crate_model.tscn`, `shop_table_model.tscn` | done (placeholder art) |
+| Sky, sun, fog, snow ground | `levels/dig_site.tscn` (Environment, Sun, Ground) | done |
 | Specimen shape (distance function) | `features/specimen/specimen_shape.gd` | done |
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
@@ -355,6 +358,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-06 | Visuals pass: ice shader v2, dig-site scenery, crate/shop models, lighting |
 | 2026-12-06 | Content: 8 finds, progression + Dig menu + compendium, upgrade ladder, gentle chip |
 | 2026-12-06 | Playtest tune-up #1: loose pieces, chip-core damage, low-condition warning, pack upgrades |
 | 2026-12-06 | Milestone 1 code landed: map in section 5 filled in, `host_*` convention, ice as-built notes, test runner |

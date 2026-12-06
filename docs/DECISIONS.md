@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-06: Visuals pass (Avery: "better visuals overall")
+- **Ice:** the view through the ice is darkened and tinted by how thick the ice is (Beer-Lambert absorption from the depth buffer), so a find deep inside reads as a dark blue shape and gets clearer as you dig. Small bubbles and hairline cracks are drawn inside with parallax. Fresh cuts stay frosty white.
+- **Scene:** snow ground with a noise normal map, ring of mountains, research camp (tent, glowing heater with warm light), flags, snow drifts, falling snow, signs over the crate and shop. All built from simple shapes so they can be swapped for real models later without code changes.
+- **Lighting:** warmer, stronger sun with longer shadow distance, AgX tonemap, SSAO, light glow, thinner fog.
+- **Checked only in Godot's Compatibility renderer** (the cloud machine has no GPU). The game uses Forward+, which supports all of this and should look at least as good; Avery's screenshots are the real check.
+- **Not yet:** real 3D models, textures for finds, sound pass, find appearance changing with condition (roadmap).
+
 ## 2026-12-06: Content pass: 8 finds, level order, compendium, upgrade ladder
 - **Lineup (Avery picked):** Arctic Fox, Penguin Pair, Pirate's Treasure Chest, Sabre-Tooth Cat, Crashed Satellite, Leprechaun, Woolly Mammoth, UFO. Fixed order in `data/progression.tres`; each unlocks when the previous is freed; finished ones can be replayed from the Dig menu.
 - **After freeing** you keep mining the leftover ice for cash; **Next dig** is a button in the Dig menu (Tab). Avery's request.

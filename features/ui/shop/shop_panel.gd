@@ -61,8 +61,11 @@ func _refresh() -> void:
 		row.add_child(info)
 		var buy: Button = Button.new()
 		var owned: bool = GameSession.upgrades.is_owned(def.id)
-		buy.text = "Owned" if owned else "Buy"
-		buy.disabled = owned or GameSession.economy.get_money() < def.cost
+		var locked: bool = def.requires != &"" and not GameSession.upgrades.is_owned(def.requires)
+		buy.text = "Owned" if owned else ("Locked" if locked else "Buy")
+		buy.disabled = owned or locked or GameSession.economy.get_money() < def.cost
+		if locked:
+			info.text += "\n(buy %s first)" % GameSession.upgrades.get_display_name(def.requires)
 		buy.custom_minimum_size = Vector2(90, 40)
 		var id: StringName = def.id
 		buy.pressed.connect(func() -> void: GameSession.upgrades.request_buy(id))

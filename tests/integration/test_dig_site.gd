@@ -103,8 +103,48 @@ func test_free_the_fox() -> void:
 func test_hitting_the_fox_damages_it() -> void:
 	var specimen: SpecimenService = GameSession.specimen
 	var fox_center: Vector3 = specimen.specimen.position
-	GameSession.ice.host_carve_exact(CarveOp.create(fox_center, 0.1, 0.3, 4, 1.0))
+	GameSession.ice.host_carve_exact(CarveOp.create(fox_center, 0.1, 0.3, 4, 1.0, 0.03))
 	check(specimen.condition < 100.0, "condition dropped to %.1f" % specimen.condition)
+
+
+func test_chip_edge_next_to_fox_is_safe() -> void:
+	var specimen: SpecimenService = GameSession.specimen
+	var fox: Specimen = specimen.specimen
+	# A chip whose centre is 5 cm from the fox's surface: its edge (9 cm) reaches
+	# the fox, but its damaging core (30 % = 2.7 cm) does not.
+	var top: Vector3 = fox.position + Vector3(0.0, 0.3, 0.0)
+	var surface_y: float = top.y
+	for i: int in 60:
+		if fox.shape.distance(fox.transform.affine_inverse() * Vector3(top.x, surface_y, top.z)) <= 0.0:
+			break
+		surface_y -= 0.005
+	var center: Vector3 = Vector3(top.x, surface_y + 0.05, top.z)
+	GameSession.ice.host_carve_exact(CarveOp.create(center, 0.09, 0.25, 5, 1.0, 0.09 * 0.3))
+	check_near(specimen.condition, 100.0, 0.001, "edge of the chip cleared ice without hurting the fox")
+
+
+func test_low_condition_warning() -> void:
+	var specimen: SpecimenService = GameSession.specimen
+	var warned: Array[float] = []
+	specimen.condition_low.connect(func(p: float) -> void: warned.append(p))
+	var fox_center: Vector3 = specimen.specimen.position
+	for i: int in 40:
+		GameSession.ice.host_carve_exact(CarveOp.create(fox_center, 0.1, 0.3, 100 + i, 1.0, 0.1))
+	check(specimen.condition <= 10.0, "condition dropped (%.1f)" % specimen.condition)
+	check_eq(warned.size(), 1, "warned exactly once when crossing 10 %")
+	check(specimen.is_condition_low(), "HUD can show it as low")
+
+
+func test_pack_upgrades_chain() -> void:
+	var base: float = GameSession.inventory.get_capacity()
+	GameSession.economy.host_add_money(5000, &"cheat")
+	GameSession.upgrades.request_buy(&"bigger_pack_2")
+	check(not GameSession.upgrades.is_owned(&"bigger_pack_2"), "tier II needs tier I first")
+	for id: StringName in [&"bigger_pack_1", &"bigger_pack_2", &"bigger_pack_3"]:
+		GameSession.upgrades.request_buy(id)
+		check(GameSession.upgrades.is_owned(id), "bought %s" % id)
+	check_near(GameSession.inventory.get_capacity(), base * 8.0, 0.001, "three tiers = 8x capacity")
+	check_eq(GameSession.economy.get_money(), 5000 - 250 - 750 - 2000, "paid for all three")
 
 
 func test_save_and_load_restores_everything() -> void:

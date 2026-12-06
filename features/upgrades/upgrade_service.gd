@@ -39,6 +39,12 @@ func get_all_definitions() -> Array[UpgradeDefinition]:
 	return list
 
 
+## Display name for an upgrade id ("" if unknown).
+func get_display_name(upgrade_id: StringName) -> String:
+	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
+	return def.display_name if def != null else ""
+
+
 ## True if the team owns this upgrade.
 func is_owned(upgrade_id: StringName) -> bool:
 	return _owned.has(upgrade_id)

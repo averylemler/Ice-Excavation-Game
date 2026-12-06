@@ -30,24 +30,41 @@ func build_from(root: Node3D) -> void:
 func distance(p: Vector3) -> float:
 	var best: float = INF
 	for i: int in _kinds.size():
-		var q: Vector3 = _inverse[i] * p
-		var prm: Vector3 = _params[i]
-		var d: float
-		match _kinds[i]:
-			Kind.SPHERE:
-				d = q.length() - prm.x
-			Kind.CAPSULE:
-				var half: float = maxf(prm.y * 0.5 - prm.x, 0.0)
-				d = Vector3(q.x, q.y - clampf(q.y, -half, half), q.z).length() - prm.x
-			Kind.CYLINDER:
-				var dx: float = Vector2(q.x, q.z).length() - prm.x
-				var dy: float = absf(q.y) - prm.y * 0.5
-				d = minf(maxf(dx, dy), 0.0) + Vector2(maxf(dx, 0.0), maxf(dy, 0.0)).length()
-			_:
-				var b: Vector3 = q.abs() - prm * 0.5
-				d = b.max(Vector3.ZERO).length() + minf(maxf(b.x, maxf(b.y, b.z)), 0.0)
-		best = minf(best, d)
+		best = minf(best, part_distance(p, i))
 	return best
+
+
+## Number of primitive parts.
+func part_count() -> int:
+	return _kinds.size()
+
+
+## Centre (specimen-local) and radius of a sphere containing one part.
+func part_bounds(i: int) -> Vector4:
+	var aabb: AABB = _transforms[i] * _meshes[i].get_aabb()
+	var c: Vector3 = aabb.get_center()
+	return Vector4(c.x, c.y, c.z, aabb.size.length() * 0.5)
+
+
+## Signed distance from p (specimen-local) to part i only.
+func part_distance(p: Vector3, i: int) -> float:
+	var q: Vector3 = _inverse[i] * p
+	var prm: Vector3 = _params[i]
+	var d: float
+	match _kinds[i]:
+		Kind.SPHERE:
+			d = q.length() - prm.x
+		Kind.CAPSULE:
+			var half: float = maxf(prm.y * 0.5 - prm.x, 0.0)
+			d = Vector3(q.x, q.y - clampf(q.y, -half, half), q.z).length() - prm.x
+		Kind.CYLINDER:
+			var dx: float = Vector2(q.x, q.z).length() - prm.x
+			var dy: float = absf(q.y) - prm.y * 0.5
+			d = minf(maxf(dx, dy), 0.0) + Vector2(maxf(dx, 0.0), maxf(dy, 0.0)).length()
+		_:
+			var b: Vector3 = q.abs() - prm * 0.5
+			d = b.max(Vector3.ZERO).length() + minf(maxf(b.x, maxf(b.y, b.z)), 0.0)
+	return d
 
 
 ## Outward surface direction at p (gradient of distance()).

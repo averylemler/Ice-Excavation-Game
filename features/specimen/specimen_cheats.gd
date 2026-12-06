@@ -16,7 +16,8 @@ static func register(console: CheatConsole, service: SpecimenService, ice: IceSe
 			for p: Vector3 in probes:
 				if service.specimen.get_exposure() >= target:
 					break
-				ice.host_carve_exact(CarveOp.create(p, REVEAL_RADIUS, 0.1, seed, 0.0))
+				var radius: float = maxf(REVEAL_RADIUS, ice.block.volume.cell_size * 1.5)
+				ice.host_carve_exact(CarveOp.create(p, radius, 0.1, seed, 0.0, 0.0))
 				seed += 1
 			return "exposure now %.1f %%" % service.get_exposure_percent())
 	console.register(&"specimen_points", "specimen_points on|off: show exposure sample points (red buried, green exposed)",

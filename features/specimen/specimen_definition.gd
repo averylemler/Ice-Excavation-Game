@@ -5,11 +5,22 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Shown in the compendium once found.
+@export_multiline var description: String = ""
+## Compendium group, e.g. "Animal", "Artifact", "Space debris", "Myth".
+@export var category: String = "Animal"
 ## The placeholder or real model scene. Its root must use specimen.gd.
 @export var scene: PackedScene
 @export_group("Ice block")
 ## Size of the ice block in metres.
 @export var block_size: Vector3 = Vector3(1.5, 1.5, 1.5)
+## Ice grid cell size in metres for this block (0 = data/ice_config.tres).
+## Big blocks use bigger cells so carving and meshing stay fast.
+@export var cell_size: float = 0.0
+## Where the specimen sits inside the block, as a fraction of block_size.
+@export var position_in_block: Vector3 = Vector3(0.5, 0.45, 0.5)
+## Ice from this block sells for this many times the base price per litre.
+@export var ice_price_multiplier: float = 1.0
 @export_group("Reward")
 ## Dollars paid when freed at 100 % condition (scaled by condition).
 @export var base_bonus: int = 1500

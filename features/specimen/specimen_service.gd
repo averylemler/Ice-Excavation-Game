@@ -16,10 +16,19 @@ var condition: float = 100.0
 var freed: bool = false
 
 
-## Connects to the ice and the specimen node. Called by the level.
-func setup(p_specimen: Specimen, ice: IceService) -> void:
-	specimen = p_specimen
+## Connects to the ice. Called once by the level.
+func setup(ice: IceService) -> void:
 	ice.carve_applied.connect(_on_ice_carve_applied)
+
+
+## Switches to a new specimen with full condition. Called on EVERY peer by the
+## level when a level starts (the level start itself is networked), so this
+## local reset is the same everywhere.
+func set_specimen(p_specimen: Specimen) -> void:
+	specimen = p_specimen
+	condition = 100.0
+	freed = false
+	condition_changed.emit(condition)
 
 
 ## True when condition is at or below the definition's warning level.
@@ -48,11 +57,6 @@ func load_snapshot(data: Dictionary) -> void:
 	var c: float = data.get("condition", 100.0)
 	var f: bool = data.get("freed", false)
 	_on_state_applied(c, f, -1)  # -1 = loaded, no celebration
-
-
-## HOST ONLY: resets condition for a fresh block (cheat ice_reset / new dig).
-func host_reset() -> void:
-	_set_state(100.0, false, 0)
 
 
 ## Lines for the debug overlay's specimen panel.

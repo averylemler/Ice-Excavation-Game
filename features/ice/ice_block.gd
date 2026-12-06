@@ -30,15 +30,17 @@ var _litres_cache_msec: int = -100000
 
 
 ## Creates a fresh, uncarved block and builds every chunk immediately.
-func build(block_size: Vector3) -> void:
+## cell_size 0 = use config.cell_size.
+func build(block_size: Vector3, cell_size: float = 0.0) -> void:
 	assert(config != null, "IceBlock needs an IceConfig")
 	_wait_for_workers()
 	for chunk: IceChunk in _chunks.values():
+		remove_child(chunk)
 		chunk.queue_free()
 	_chunks.clear()
 	_dirty.clear()
 	volume = IceVolume.new()
-	volume.setup(block_size, config.cell_size, config.padding_cells)
+	volume.setup(block_size, cell_size if cell_size > 0.0 else config.cell_size, config.padding_cells)
 	_chunk_count = Vector3i((Vector3(volume.cell_count()) / config.chunk_cells).ceil())
 	for z: int in _chunk_count.z:
 		for y: int in _chunk_count.y:

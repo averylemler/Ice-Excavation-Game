@@ -34,16 +34,24 @@ func setup(p_definition: SpecimenDefinition) -> void:
 	_build_collision()
 
 
-## Signed distance in the ICE BLOCK's local space, slightly shrunk. Passed to
-## IceBlock.subtract_shape() to hollow out the specimen's space in the ice.
-func cavity_distance(p_block: Vector3) -> float:
-	return shape.distance(transform.affine_inverse() * p_block) + CAVITY_INSET
+## The specimen's space, slightly shrunk, as one entry per primitive part:
+## {"center": Vector3 (block space), "reach": float, "distance": Callable(Vector3) -> float}.
+## Passed part by part to IceBlock.subtract_shape() to hollow it out of the ice.
+## (Per part keeps each search box small, which matters for the mammoth.)
+func cavity_parts() -> Array[Dictionary]:
+	var parts: Array[Dictionary] = []
+	for i: int in shape.part_count():
+		var b: Vector4 = shape.part_bounds(i)
+		parts.append({
+			"center": transform * Vector3(b.x, b.y, b.z),
+			"reach": b.w + 0.05,
+			"distance": _part_cavity_distance.bind(i),
+		})
+	return parts
 
 
-## Centre and reach of the cavity in block space (for subtract_shape).
-func cavity_bounds() -> Vector4:
-	var c: Vector3 = transform.origin
-	return Vector4(c.x, c.y, c.z, shape.bounding_radius() * transform.basis.get_scale().x + 0.05)
+func _part_cavity_distance(p_block: Vector3, part: int) -> float:
+	return shape.part_distance(transform.affine_inverse() * p_block, part) + CAVITY_INSET
 
 
 ## Re-checks sample points whose probe lies inside `area` (block space).

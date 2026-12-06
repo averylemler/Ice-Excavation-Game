@@ -20,22 +20,28 @@ var _last_swing_msec: Dictionary[int, int] = {}
 
 ## Builds a fresh block and hollows out the specimen's space. Same result on
 ## every PC, so it is called locally everywhere (not networked).
-func build_block(block_size: Vector3, specimen: Specimen) -> void:
-	block.build(block_size)
-	var bounds: Vector4 = specimen.cavity_bounds()
-	block.subtract_shape(Vector3(bounds.x, bounds.y, bounds.z), bounds.w, specimen.cavity_distance)
+## cell_size 0 = the default from the block's IceConfig.
+func build_block(block_size: Vector3, cell_size: float, specimen: Specimen) -> void:
+	block.build(block_size, cell_size)
+	for part: Dictionary in specimen.cavity_parts():
+		var center: Vector3 = part["center"]
+		var reach: float = part["reach"]
+		var distance: Callable = part["distance"]
+		block.subtract_shape(center, reach, distance)
 	block.rebuild_all_now()
 	_next_seed = 1
 	total_carves = 0
 
 
 ## Asks to hit the ice with a tool. Anyone may call (usually ToolUser).
-## hit_world / aim_world are in world space.
-func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
+## hit_world / aim_world are in world space. precise = the gentle chip, which
+## uses the tool's base chip size (ignoring size upgrades) for careful work
+## next to the specimen.
+func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName, precise: bool = false) -> void:
 	if Net.is_host():
-		_apply_carve(Net.local_peer_id(), hit_world, aim_world, tool_id)
+		_apply_carve(Net.local_peer_id(), hit_world, aim_world, tool_id, precise)
 	else:
-		_rpc_request_carve.rpc_id(Net.HOST_PEER_ID, hit_world, aim_world, tool_id)
+		_rpc_request_carve.rpc_id(Net.HOST_PEER_ID, hit_world, aim_world, tool_id, precise)
 
 
 ## Save / late-join data.
@@ -69,13 +75,13 @@ func debug_lines() -> PackedStringArray:
 
 ## Client -> host.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
+func _rpc_request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName, precise: bool) -> void:
 	if Net.is_host():
-		_apply_carve(multiplayer.get_remote_sender_id(), hit_world, aim_world, tool_id)
+		_apply_carve(multiplayer.get_remote_sender_id(), hit_world, aim_world, tool_id, precise)
 
 
 ## HOST ONLY. Validates a hit and turns it into a CarveOp.
-func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
+func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id: StringName, precise: bool) -> void:
 	var tool: ToolDefinition = ToolCatalog.get_tool(tool_id)
 	if tool == null:
 		return
@@ -88,7 +94,7 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 		Net.notify_peer(peer_id, "Pack full! Sell your ice at the crate.")
 		return
 	_last_swing_msec[peer_id] = now
-	var radius: float = stats[StatIds.BRUSH_RADIUS]
+	var radius: float = tool.brush_radius if precise else stats[StatIds.BRUSH_RADIUS]
 	var local_hit: Vector3 = block.to_local(hit_world)
 	var local_aim: Vector3 = (block.global_basis.inverse() * aim_world).normalized()
 	var center: Vector3 = local_hit + local_aim * radius * tool.bite_depth_ratio

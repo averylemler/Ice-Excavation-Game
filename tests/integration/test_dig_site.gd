@@ -162,14 +162,18 @@ func test_low_condition_warning() -> void:
 
 func test_pack_upgrades_chain() -> void:
 	var base: float = GameSession.inventory.get_capacity()
-	GameSession.economy.host_add_money(5000, &"cheat")
+	var ids: Array[StringName] = [&"bigger_pack_1", &"bigger_pack_2", &"bigger_pack_3"]
+	var total: int = 0
+	for id: StringName in ids:
+		total += GameSession.upgrades.get_definition(id).cost
+	GameSession.economy.host_add_money(total + 100, &"cheat")
 	GameSession.upgrades.request_buy(&"bigger_pack_2")
 	check(not GameSession.upgrades.is_owned(&"bigger_pack_2"), "tier II needs tier I first")
-	for id: StringName in [&"bigger_pack_1", &"bigger_pack_2", &"bigger_pack_3"]:
+	for id: StringName in ids:
 		GameSession.upgrades.request_buy(id)
 		check(GameSession.upgrades.is_owned(id), "bought %s" % id)
 	check_near(GameSession.inventory.get_capacity(), base * 8.0, 0.001, "three tiers = 8x capacity")
-	check_eq(GameSession.economy.get_money(), 5000 - 250 - 750 - 2000, "paid for all three")
+	check_eq(GameSession.economy.get_money(), 100, "paid for all three")
 
 
 func test_save_and_load_restores_everything() -> void:

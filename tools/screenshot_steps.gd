@@ -50,3 +50,29 @@ func _shot(name: String) -> void:
 	var path: String = _out_dir.path_join(name + ".png")
 	img.save_png(path)
 	print("saved ", path)
+
+
+## Gallery mode (pass "gallery" after the folder): every find, uncovered.
+func run_gallery(p_tree: SceneTree, out_dir: String) -> void:
+	tree = p_tree
+	_out_dir = out_dir
+	SaveService.save_dir = "user://screenshot_saves"
+	SaveService.delete_save()
+	DirAccess.make_dir_recursive_absolute(_out_dir)
+	var level: Node3D = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
+	tree.root.add_child(level)
+	await _frames(10)
+	var console: CheatConsole = level.get_node("%CheatConsole") as CheatConsole
+	var player: PlayerController = (level.get_node("%PlayerSpawner") as PlayerSpawner).get_local_player()
+	console.execute("unlock_all_levels")
+	var prog: ProgressionService = GameSession.progression
+	for i: int in prog.get_level_count():
+		prog.request_start_level(i)
+		console.execute("specimen_reveal 95")
+		await _frames(40)
+		var size: Vector3 = GameSession.ice.block.volume.block_size
+		player.global_position = Vector3(0.0, 0.0, size.z * 0.5 + maxf(1.6, size.y * 0.9))
+		player.head.rotation.x = -0.25
+		await _frames(5)
+		await _shot("%02d_%s" % [i + 1, prog.current_definition().id])
+	tree.quit()

@@ -1,0 +1,135 @@
+class_name UpgradeService
+extends Node
+## Owns which upgrades the team has bought and computes final stats
+## (base stats + owned upgrade modifiers). Upgrades are shared by the team.
+## Buying asks EconomyService to take the money first.
+## Must NOT change money directly or touch ice.
+
+signal upgrade_purchased(upgrade_id: StringName)
+## Emitted on every peer when final stats may have changed.
+signal stats_changed()
+
+const UPGRADES_DIR: String = "res://data/upgrades"
+
+var _definitions: Dictionary[StringName, UpgradeDefinition] = {}
+var _owned: Array[StringName] = []
+
+
+func _ready() -> void:
+	for res: Resource in ResourceCatalog.load_all(UPGRADES_DIR):
+		var def: UpgradeDefinition = res as UpgradeDefinition
+		if def != null:
+			_definitions[def.id] = def
+	Log.info(&"upgrades", "Loaded %d upgrade definitions" % _definitions.size())
+
+
+## Asks to buy an upgrade. Anyone may call. Result arrives via upgrade_purchased.
+func request_buy(upgrade_id: StringName) -> void:
+	if Net.is_host():
+		_apply_buy(Net.local_peer_id(), upgrade_id)
+	else:
+		_rpc_request_buy.rpc_id(Net.HOST_PEER_ID, upgrade_id)
+
+
+## All upgrade definitions, sorted by cost (for the shop).
+func get_all_definitions() -> Array[UpgradeDefinition]:
+	var list: Array[UpgradeDefinition] = []
+	list.assign(_definitions.values())
+	list.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return a.cost < b.cost)
+	return list
+
+
+## True if the team owns this upgrade.
+func is_owned(upgrade_id: StringName) -> bool:
+	return _owned.has(upgrade_id)
+
+
+## Final stats for a tool, with all owned upgrades applied.
+func get_tool_stats(tool: ToolDefinition) -> Dictionary[StringName, float]:
+	return StatBlock.apply(tool.base_stats(), _owned_modifiers())
+
+
+## Final value of one stat given its base value (e.g. pack capacity).
+func get_stat(stat: StringName, base_value: float) -> float:
+	var base: Dictionary[StringName, float] = {stat: base_value}
+	return StatBlock.apply(base, _owned_modifiers())[stat]
+
+
+## Save / late-join data.
+func get_snapshot() -> Dictionary:
+	return {"owned": PackedStringArray(_owned)}
+
+
+## Restores get_snapshot() data.
+func load_snapshot(data: Dictionary) -> void:
+	_owned.clear()
+	var owned: PackedStringArray = data.get("owned", PackedStringArray())
+	for id: String in owned:
+		_owned.append(StringName(id))
+	stats_changed.emit()
+
+
+## Host only: gives an upgrade for free (cheat `unlock_upgrade`).
+func host_unlock(upgrade_id: StringName) -> void:
+	if Net.is_host() and _definitions.has(upgrade_id) and not is_owned(upgrade_id):
+		_grant(upgrade_id)
+
+
+## Lines for the debug overlay's upgrades panel.
+func debug_lines() -> PackedStringArray:
+	return PackedStringArray(["owned: %s" % str(_owned)])
+
+
+## Client -> host. Any peer may call; runs on host only.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_buy(upgrade_id: StringName) -> void:
+	if Net.is_host():
+		_apply_buy(multiplayer.get_remote_sender_id(), upgrade_id)
+
+
+## HOST ONLY. The only place upgrades are bought.
+func _apply_buy(peer_id: int, upgrade_id: StringName) -> void:
+	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
+	if def == null:
+		Log.warn(&"upgrades", "Unknown upgrade '%s'" % upgrade_id)
+		return
+	if is_owned(upgrade_id):
+		Net.notify_peer(peer_id, "You already own %s." % def.display_name)
+		return
+	if def.requires != &"" and not is_owned(def.requires):
+		Net.notify_peer(peer_id, "Requires another upgrade first.")
+		return
+	if not GameSession.economy.host_try_spend(def.cost, &"buy_upgrade"):
+		Net.notify_peer(peer_id, "Not enough money for %s." % def.display_name)
+		return
+	_grant(upgrade_id)
+	Net.notify_peer(peer_id, "Bought %s!" % def.display_name)
+
+
+func _grant(upgrade_id: StringName) -> void:
+	Log.info(&"upgrades", "Granted '%s'" % upgrade_id)
+	_on_upgrade_applied(upgrade_id)
+	_on_upgrade_applied_remote.rpc(upgrade_id)
+
+
+## Host -> other peers.
+@rpc("authority", "call_remote", "reliable")
+func _on_upgrade_applied_remote(upgrade_id: StringName) -> void:
+	_on_upgrade_applied(upgrade_id)
+
+
+## Every peer: record the upgrade and tell listeners.
+func _on_upgrade_applied(upgrade_id: StringName) -> void:
+	if not _owned.has(upgrade_id):
+		_owned.append(upgrade_id)
+	upgrade_purchased.emit(upgrade_id)
+	stats_changed.emit()
+
+
+func _owned_modifiers() -> Array[StatModifier]:
+	var mods: Array[StatModifier] = []
+	for id: StringName in _owned:
+		var def: UpgradeDefinition = _definitions.get(id, null)
+		if def != null:
+			mods.append_array(def.modifiers)
+	return mods

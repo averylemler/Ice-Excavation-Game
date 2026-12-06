@@ -1,0 +1,362 @@
+[gd_scene load_steps=22 format=3]
+
+[sub_resource type="StandardMaterial3D" id="rock_snow"]
+albedo_color = Color(0.860, 0.890, 0.940, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="rock"]
+albedo_color = Color(0.360, 0.380, 0.420, 1)
+roughness = 0.95
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="canvas"]
+albedo_color = Color(0.850, 0.350, 0.100, 1)
+roughness = 0.85
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="canvas_dark"]
+albedo_color = Color(0.300, 0.300, 0.320, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.550, 0.570, 0.600, 1)
+roughness = 0.4
+metallic = 0.8
+
+[sub_resource type="StandardMaterial3D" id="heater_glow"]
+albedo_color = Color(1.000, 0.500, 0.150, 1)
+roughness = 0.5
+metallic = 0
+emission_enabled = true
+emission = Color(1.000, 0.450, 0.100, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="flag_red"]
+albedo_color = Color(0.800, 0.100, 0.100, 1)
+roughness = 0.7
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="snow"]
+albedo_color = Color(0.930, 0.950, 0.990, 1)
+roughness = 0.85
+metallic = 0.0
+
+[sub_resource type="CylinderMesh" id="peak"]
+top_radius = 0.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 7
+
+[sub_resource type="CylinderMesh" id="peak_cap"]
+top_radius = 0.0
+bottom_radius = 0.42
+height = 0.42
+radial_segments = 7
+
+[sub_resource type="PrismMesh" id="tent"]
+size = Vector3(3.2, 2.2, 4.0)
+
+[sub_resource type="BoxMesh" id="tent_floor"]
+size = Vector3(3.4, 0.06, 4.2)
+
+[sub_resource type="CylinderMesh" id="barrel"]
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.8
+
+[sub_resource type="CylinderMesh" id="barrel_top"]
+top_radius = 0.26
+bottom_radius = 0.26
+height = 0.05
+
+[sub_resource type="CylinderMesh" id="pole"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 2.2
+
+[sub_resource type="BoxMesh" id="flag"]
+size = Vector3(0.5, 0.3, 0.02)
+
+[sub_resource type="SphereMesh" id="drift"]
+radius = 1.0
+height = 0.7
+is_hemisphere = true
+
+[sub_resource type="BoxMesh" id="box"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="ParticleProcessMaterial" id="snow_proc"]
+emission_shape = 3
+emission_box_extents = Vector3(25, 1, 25)
+direction = Vector3(0.2, -1, 0.1)
+spread = 10.0
+initial_velocity_min = 0.6
+initial_velocity_max = 1.2
+gravity = Vector3(0, -0.3, 0)
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="StandardMaterial3D" id="flake_mat"]
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.85)
+transparency = 1
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="flake"]
+material = SubResource("flake_mat")
+size = Vector2(0.03, 0.03)
+
+[node name="DigSiteProps" type="Node3D"]
+
+[node name="Mountains" type="Node3D" parent="."]
+
+
+[node name="Peak0" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(48.9, 0, 0, 0, 34.6, 0, 0, 0, 48.9, 148.373, 15.325, -16.472)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap0" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(48.9, 0, 0, 0, 34.6, 0, 0, 0, 48.9, 148.373, 25.383, -16.472)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak1" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(67.1, 0, 0, 0, 54.0, 0, 0, 0, 67.1, 153.161, 25.007, 86.995)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap1" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(67.1, 0, 0, 0, 54.0, 0, 0, 0, 67.1, 153.161, 40.681, 86.995)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak2" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(53.8, 0, 0, 0, 38.3, 0, 0, 0, 53.8, 10.145, 17.150, 159.652)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap2" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(53.8, 0, 0, 0, 38.3, 0, 0, 0, 53.8, 10.145, 28.267, 159.652)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak3" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(42.5, 0, 0, 0, 57.8, 0, 0, 0, 42.5, -56.373, 26.912, 138.525)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap3" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(42.5, 0, 0, 0, 57.8, 0, 0, 0, 42.5, -56.373, 43.691, 138.525)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak4" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(63.0, 0, 0, 0, 35.8, 0, 0, 0, 63.0, -207.871, 15.902, 44.586)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap4" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(63.0, 0, 0, 0, 35.8, 0, 0, 0, 63.0, -207.871, 26.294, 44.586)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak5" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(60.6, 0, 0, 0, 55.6, 0, 0, 0, 60.6, -189.342, 25.820, -52.283)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap5" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(60.6, 0, 0, 0, 55.6, 0, 0, 0, 60.6, -189.342, 41.965, -52.283)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak6" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(56.2, 0, 0, 0, 50.2, 0, 0, 0, 56.2, -52.676, 23.076, -138.099)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap6" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(56.2, 0, 0, 0, 50.2, 0, 0, 0, 56.2, -52.676, 37.629, -138.099)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak7" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(51.6, 0, 0, 0, 32.7, 0, 0, 0, 51.6, 27.472, 14.340, -153.563)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap7" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(51.6, 0, 0, 0, 32.7, 0, 0, 0, 51.6, 27.472, 23.828, -153.563)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Peak8" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(54.2, 0, 0, 0, 39.0, 0, 0, 0, 54.2, 189.514, 17.504, -107.527)
+mesh = SubResource("peak")
+surface_material_override/0 = SubResource("rock")
+
+[node name="Cap8" type="MeshInstance3D" parent="Mountains"]
+transform = Transform3D(54.2, 0, 0, 0, 39.0, 0, 0, 0, 54.2, 189.514, 28.826, -107.527)
+mesh = SubResource("peak_cap")
+surface_material_override/0 = SubResource("rock_snow")
+
+[node name="Camp" type="Node3D" parent="."]
+transform = Transform3D(0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, 0.9063, -6.500, 0.000, -2.500)
+
+[node name="TentFloor" type="MeshInstance3D" parent="Camp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.030, 0.000)
+mesh = SubResource("tent_floor")
+surface_material_override/0 = SubResource("canvas_dark")
+
+[node name="Tent" type="MeshInstance3D" parent="Camp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.100, 0.000)
+mesh = SubResource("tent")
+surface_material_override/0 = SubResource("canvas")
+
+[node name="Barrel" type="MeshInstance3D" parent="Camp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.400, 0.400, 1.600)
+mesh = SubResource("barrel")
+surface_material_override/0 = SubResource("metal")
+
+[node name="BarrelGlow" type="MeshInstance3D" parent="Camp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.400, 0.810, 1.600)
+mesh = SubResource("barrel_top")
+surface_material_override/0 = SubResource("heater_glow")
+
+[node name="HeaterLight" type="OmniLight3D" parent="Camp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.400, 1.200, 1.600)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 1.5
+omni_range = 5.0
+
+[node name="Crate1" type="MeshInstance3D" parent="Camp"]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -2.200, 0.350, 1.000)
+mesh = SubResource("box")
+surface_material_override/0 = SubResource("canvas_dark")
+
+[node name="FlagPole0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.000, 1.100, 6.000)
+mesh = SubResource("pole")
+surface_material_override/0 = SubResource("metal")
+
+[node name="Flag0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.740, 2.000, 6.000)
+mesh = SubResource("flag")
+surface_material_override/0 = SubResource("flag_red")
+
+[node name="FlagPole1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.000, 1.100, -8.000)
+mesh = SubResource("pole")
+surface_material_override/0 = SubResource("metal")
+
+[node name="Flag1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.260, 2.000, -8.000)
+mesh = SubResource("flag")
+surface_material_override/0 = SubResource("flag_red")
+
+[node name="FlagPole2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.000, 1.100, 7.000)
+mesh = SubResource("pole")
+surface_material_override/0 = SubResource("metal")
+
+[node name="Flag2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.260, 2.000, 7.000)
+mesh = SubResource("flag")
+surface_material_override/0 = SubResource("flag_red")
+
+[node name="FlagPole3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.000, 1.100, -10.000)
+mesh = SubResource("pole")
+surface_material_override/0 = SubResource("metal")
+
+[node name="Flag3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.740, 2.000, -10.000)
+mesh = SubResource("flag")
+surface_material_override/0 = SubResource("flag_red")
+
+[node name="Drifts" type="Node3D" parent="."]
+
+
+[node name="Drift0" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.71, 0, 0, 0, 1.11, 0, 0, 0, 3.91, 15.713, -0.050, -10.194)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift1" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(2.58, 0, 0, 0, 0.70, 0, 0, 0, 2.35, -16.432, -0.050, 9.895)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift2" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(1.62, 0, 0, 0, 0.98, 0, 0, 0, 1.45, 3.707, -0.050, -9.001)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift3" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(2.36, 0, 0, 0, 1.20, 0, 0, 0, 1.97, -16.616, -0.050, -3.643)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift4" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.08, 0, 0, 0, 0.77, 0, 0, 0, 2.92, -10.615, -0.050, 6.497)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift5" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(2.90, 0, 0, 0, 1.14, 0, 0, 0, 2.23, -0.312, -0.050, -14.448)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift6" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.41, 0, 0, 0, 0.97, 0, 0, 0, 2.96, 11.938, -0.050, 4.864)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift7" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(2.65, 0, 0, 0, 0.63, 0, 0, 0, 3.15, -5.849, -0.050, 10.499)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift8" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.34, 0, 0, 0, 1.18, 0, 0, 0, 2.38, 19.982, -0.050, -15.405)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift9" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.44, 0, 0, 0, 0.85, 0, 0, 0, 4.68, -6.144, -0.050, 24.668)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift10" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(2.23, 0, 0, 0, 0.71, 0, 0, 0, 2.26, -16.678, -0.050, -15.700)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift11" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.90, 0, 0, 0, 0.80, 0, 0, 0, 2.76, 10.142, -0.050, 11.705)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift12" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(3.46, 0, 0, 0, 0.82, 0, 0, 0, 3.12, 11.416, -0.050, 3.299)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Drift13" type="MeshInstance3D" parent="Drifts"]
+transform = Transform3D(2.56, 0, 0, 0, 0.72, 0, 0, 0, 1.90, 21.059, -0.050, 14.713)
+mesh = SubResource("drift")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Snowfall" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 12.000, 0.000)
+amount = 3000
+lifetime = 14.0
+preprocess = 14.0
+visibility_aabb = AABB(-30, -15, -30, 60, 20, 60)
+process_material = SubResource("snow_proc")
+draw_pass_1 = SubResource("flake")

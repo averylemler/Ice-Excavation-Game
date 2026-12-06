@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://levels/dig_site.gd" id="1"]
 [ext_resource type="Resource" path="res://data/progression.tres" id="2"]
@@ -23,13 +23,18 @@
 [ext_resource type="Script" path="res://features/debug/cheat_console.gd" id="21"]
 [ext_resource type="Script" path="res://features/progression/progression_service.gd" id="22"]
 [ext_resource type="Script" path="res://features/ui/menus/dig_menu.gd" id="23"]
+[ext_resource type="PackedScene" path="res://levels/props/dig_site_props.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://levels/props/sell_crate_model.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://levels/props/shop_table_model.tscn" id="26"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.32, 0.5, 0.75, 1)
-sky_horizon_color = Color(0.78, 0.85, 0.92, 1)
-ground_bottom_color = Color(0.7, 0.75, 0.8, 1)
-ground_horizon_color = Color(0.78, 0.85, 0.92, 1)
-sun_angle_max = 20.0
+sky_top_color = Color(0.2, 0.4, 0.72, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.9, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.75, 0.8, 0.86, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.9, 1)
+sun_angle_max = 12.0
+sun_curve = 0.1
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -38,40 +43,50 @@ sky_material = SubResource("sky_mat")
 background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
+ambient_light_sky_contribution = 0.7
 reflected_light_source = 2
 tonemap_mode = 4
+tonemap_white = 6.0
 ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.5
 glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
 fog_enabled = true
-fog_light_color = Color(0.8, 0.86, 0.92, 1)
-fog_density = 0.004
+fog_light_color = Color(0.78, 0.85, 0.93, 1)
+fog_density = 0.0025
+fog_sky_affect = 0.3
+adjustment_enabled = true
+adjustment_saturation = 1.08
+
+[sub_resource type="FastNoiseLite" id="snow_noise"]
+frequency = 0.02
+
+[sub_resource type="NoiseTexture2D" id="snow_normal"]
+width = 512
+height = 512
+seamless = true
+as_normal_map = true
+bump_strength = 4.0
+noise = SubResource("snow_noise")
 
 [sub_resource type="PlaneMesh" id="ground_mesh"]
-size = Vector2(60, 60)
+size = Vector2(500, 500)
 
 [sub_resource type="StandardMaterial3D" id="snow"]
-albedo_color = Color(0.92, 0.94, 0.97, 1)
+albedo_color = Color(0.93, 0.95, 0.99, 1)
 roughness = 0.85
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = SubResource("snow_normal")
+uv1_scale = Vector3(24, 24, 24)
 
 [sub_resource type="BoxShape3D" id="ground_shape"]
-size = Vector3(60, 1, 60)
-
-[sub_resource type="BoxMesh" id="crate_mesh"]
-size = Vector3(0.9, 0.8, 0.9)
-
-[sub_resource type="StandardMaterial3D" id="crate_mat"]
-albedo_color = Color(0.55, 0.38, 0.2, 1)
-roughness = 0.8
+size = Vector3(500, 1, 500)
 
 [sub_resource type="BoxShape3D" id="crate_shape"]
 size = Vector3(0.9, 0.8, 0.9)
-
-[sub_resource type="BoxMesh" id="table_mesh"]
-size = Vector3(1.4, 0.9, 0.7)
-
-[sub_resource type="StandardMaterial3D" id="table_mat"]
-albedo_color = Color(0.25, 0.4, 0.6, 1)
-roughness = 0.6
 
 [sub_resource type="BoxShape3D" id="table_shape"]
 size = Vector3(1.4, 0.9, 0.7)
@@ -84,8 +99,10 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
-light_energy = 1.1
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.3
 shadow_enabled = true
+directional_shadow_max_distance = 60.0
 
 [node name="Ground" type="StaticBody3D" parent="."]
 
@@ -96,6 +113,8 @@ surface_material_override/0 = SubResource("snow")
 [node name="Shape" type="CollisionShape3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("ground_shape")
+
+[node name="Props" parent="." instance=ExtResource("24")]
 
 [node name="Services" type="Node" parent="."]
 
@@ -144,9 +163,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.4, 1.6)
 script = ExtResource("14")
 prompt = "Press E to sell your ice"
 
-[node name="Mesh" type="MeshInstance3D" parent="SellCrate"]
-mesh = SubResource("crate_mesh")
-surface_material_override/0 = SubResource("crate_mat")
+[node name="Model" parent="SellCrate" instance=ExtResource("25")]
 
 [node name="Shape" type="CollisionShape3D" parent="SellCrate"]
 shape = SubResource("crate_shape")
@@ -157,9 +174,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.45, -1.6)
 script = ExtResource("15")
 prompt = "Press E to open the tool shop"
 
-[node name="Mesh" type="MeshInstance3D" parent="ShopTable"]
-mesh = SubResource("table_mesh")
-surface_material_override/0 = SubResource("table_mat")
+[node name="Model" parent="ShopTable" instance=ExtResource("26")]
 
 [node name="Shape" type="CollisionShape3D" parent="ShopTable"]
 shape = SubResource("table_shape")

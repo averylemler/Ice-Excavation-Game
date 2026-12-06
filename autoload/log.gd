@@ -9,7 +9,7 @@ signal line_logged(text: String)
 
 const KNOWN_CATEGORIES: Array[StringName] = [
 	&"app", &"net", &"ice", &"carve", &"specimen", &"tools", &"inventory",
-	&"economy", &"upgrades", &"player", &"save", &"debug",
+	&"economy", &"upgrades", &"progression", &"player", &"save", &"debug",
 ]
 
 ## Very chatty categories start switched off (printing every hit slows the

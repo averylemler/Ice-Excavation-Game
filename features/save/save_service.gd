@@ -94,6 +94,7 @@ func build_save_data() -> Dictionary:
 		"game_version": str(ProjectSettings.get_setting("application/config/version", "dev")),
 		"saved_at": Time.get_datetime_string_from_system(),
 		"sections": {
+			"progression": GameSession.progression.get_snapshot(),
 			"ice": GameSession.ice.get_snapshot(),
 			"specimen": GameSession.specimen.get_snapshot(),
 			"inventory": GameSession.inventory.get_snapshot(),
@@ -105,6 +106,9 @@ func build_save_data() -> Dictionary:
 
 ## Hands each section to its service. Returns false if the ice did not fit.
 func apply_sections(sections: Dictionary) -> bool:
+	# Progression first: it may switch level, which rebuilds the right block
+	# for the saved ice to load into.
+	GameSession.progression.load_snapshot(_section(sections, "progression"))
 	if not GameSession.ice.load_snapshot(_section(sections, "ice")):
 		return false
 	GameSession.economy.load_snapshot(_section(sections, "economy"))

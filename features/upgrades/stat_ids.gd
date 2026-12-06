@@ -10,3 +10,5 @@ const SPECIMEN_IMPACT: StringName = &"specimen_impact"
 ## Fraction of the chip radius (around its centre) that can damage a specimen.
 const DAMAGE_CORE: StringName = &"damage_core"
 const PACK_CAPACITY: StringName = &"pack_capacity"
+## Dollars per litre when selling.
+const SELL_PRICE: StringName = &"sell_price"

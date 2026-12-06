@@ -1,6 +1,6 @@
 extends Node
 ## Autoload "GameSession": the one place to reach the live services of the
-## current dig (ice, specimen, inventory, economy, upgrades).
+## current dig (ice, specimen, inventory, economy, upgrades, progression).
 ## The level (levels/dig_site.gd) calls begin() when it loads and end() when it
 ## unloads. Must NOT contain game logic or hold game state itself.
 
@@ -12,16 +12,18 @@ var specimen: SpecimenService = null
 var inventory: InventoryService = null
 var economy: EconomyService = null
 var upgrades: UpgradeService = null
+var progression: ProgressionService = null
 
 
 ## Registers the services of the level that just loaded.
 func begin(p_ice: IceService, p_specimen: SpecimenService, p_inventory: InventoryService,
-		p_economy: EconomyService, p_upgrades: UpgradeService) -> void:
+		p_economy: EconomyService, p_upgrades: UpgradeService, p_progression: ProgressionService) -> void:
 	ice = p_ice
 	specimen = p_specimen
 	inventory = p_inventory
 	economy = p_economy
 	upgrades = p_upgrades
+	progression = p_progression
 	Log.info(&"app", "Game session began")
 	session_began.emit()
 
@@ -34,6 +36,7 @@ func end() -> void:
 	inventory = null
 	economy = null
 	upgrades = null
+	progression = null
 	Log.info(&"app", "Game session ended")
 
 

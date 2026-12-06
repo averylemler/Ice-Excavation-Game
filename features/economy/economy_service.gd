@@ -17,6 +17,16 @@ func _ready() -> void:
 	_wallet.money = config.starting_money
 
 
+## Dollars per litre right now: base price x this block's ice value x upgrades.
+func get_price_per_litre() -> float:
+	var price: float = config.price_per_litre
+	if GameSession.progression != null:
+		price *= GameSession.progression.current_definition().ice_price_multiplier
+	if GameSession.upgrades != null:
+		price = GameSession.upgrades.get_stat(StatIds.SELL_PRICE, price)
+	return price
+
+
 ## Current team money.
 func get_money() -> int:
 	return _wallet.money
@@ -58,7 +68,7 @@ func load_snapshot(data: Dictionary) -> void:
 
 ## Lines for the debug overlay's economy panel.
 func debug_lines() -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray(["money $%d  price $%.2f/L" % [_wallet.money, config.price_per_litre]])
+	var lines: PackedStringArray = PackedStringArray(["money $%d  price $%.2f/L" % [_wallet.money, get_price_per_litre()]])
 	for i: int in range(maxi(0, _wallet.history.size() - 4), _wallet.history.size()):
 		var entry: Dictionary = _wallet.history[i]
 		lines.append("  %+d (%s) -> %d" % [entry["delta"], entry["reason"], entry["total"]])
@@ -75,7 +85,7 @@ func _rpc_request_sell() -> void:
 ## HOST ONLY. The only place ice is turned into money.
 func _apply_sell(peer_id: int) -> void:
 	var litres: float = GameSession.inventory.get_litres(peer_id)
-	var sale: Vector2 = WalletState.sell_value(litres, config.price_per_litre)
+	var sale: Vector2 = WalletState.sell_value(litres, get_price_per_litre())
 	var dollars: int = int(sale.x)
 	if dollars <= 0:
 		Net.notify_peer(peer_id, "Nothing to sell. Chip some ice first!")

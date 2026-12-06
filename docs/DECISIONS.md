@@ -2,6 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-06: Content pass: 8 finds, level order, compendium, upgrade ladder
+- **Lineup (Avery picked):** Arctic Fox, Penguin Pair, Pirate's Treasure Chest, Sabre-Tooth Cat, Crashed Satellite, Leprechaun, Woolly Mammoth, UFO. Fixed order in `data/progression.tres`; each unlocks when the previous is freed; finished ones can be replayed from the Dig menu.
+- **After freeing** you keep mining the leftover ice for cash; **Next dig** is a button in the Dig menu (Tab). Avery's request.
+- **Economy scale:** each find's ice sells for more (`ice_price_multiplier` x1 fox ... x25 leprechaun, x10 UFO) and bonuses grow ($1,500 fox to $3,000,000 UFO), so later upgrades can cost hundreds of thousands to millions as Avery wants. Upgrade ladder: chip size (Sharpened Pick $400 to Plasma Cutter $2M), swing speed (3 tiers), sell price (3 tiers), pack (6 tiers).
+- **Bigger blocks use bigger ice cells** (`cell_size` per find: 4 cm fox to 10 cm UFO) so building and carving stay fast (biggest block builds in about 1 s). Downside: the starter pick's 9 cm chip is coarse on the biggest blocks, which is fine because players arrive there with bigger tools.
+- **Gentle chip (right click):** the tool's base chip size, ignoring size upgrades. Big upgrades would otherwise make careful work next to the find impossible (the "bulk vs detail" idea in the design doc). Replaceable later by dedicated precision tools.
+- **Specimen cavity is carved part by part** (one box per primitive) instead of one huge box; the mammoth would otherwise take several seconds to build.
+- **Shop shows only the next step** of each upgrade line (plus an "Owned" list) so it stays short.
+- **Known gap:** tall blocks (mammoth 3.6 m) need the player to dig steps to reach the top; scaffolding or a ladder may be needed after playtesting. Placeholder models are simple shapes until the visuals pass.
+
 ## 2026-12-06: Playtest tune-up #1 (Avery)
 - **Loose ice:** a piece of ice counts as "loose" if, within a small box around the hit (chip reach + 3 cells), it is not connected (through the 6 direct grid neighbours) to anything outside the box. Loose pieces up to `loose_piece_max_litres` (3 L) are removed and their litres go into the pack. Bigger free pieces stay: later a laser tool can cut big chunks that the player breaks up. Cost: about 1 ms extra per hit (main thread, measured with `tools/soak_ice.gd`). Runs identically on every PC, so it stays multiplayer-safe.
 - **Specimen damage:** only the core of a chip (`damage_core_ratio` = 30 % of the radius) damages a specimen. It is a tool stat so a future precision tool or upgrade can shrink it. Damage per hit unchanged (Avery).

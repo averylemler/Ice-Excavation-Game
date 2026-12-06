@@ -15,12 +15,15 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 |---|---|
 | W A S D / Space / Shift | Move / jump / sprint |
 | Mouse, left click (hold) | Look, chip ice |
+| Right click (hold) | Gentle chip: small, careful chip for work next to the find |
+| Tab | Dig menu: progress, Next dig, replay levels, compendium |
 | E | Sell at the brown crate, open the shop at the blue table |
 | Esc | Free the mouse (click to grab it again) |
 | F3 | Debug overlay |
 | ~ | Cheat console (type `help`) |
 
-Your game saves automatically (on quit, every 2 minutes, and when the fox is freed). Type `save_delete` in the console and restart to begin fresh.
+Your game saves automatically (on quit, every 2 minutes, and when a find is freed).
+Cheats for testing: `unlock_all_levels`, `level 7`, `add_money 100000`, `specimen_reveal 90`. Type `save_delete` in the console and restart to begin fresh.
 
 ## Run the tests
 

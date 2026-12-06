@@ -125,7 +125,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (IceService, EconomyService, ...). Created when a level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, progression). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -146,15 +146,19 @@ Nothing else may be an autoload without updating this table.
 |---|---|---|
 | Logging | `autoload/log.gd` | done |
 | Live services for the current dig | `autoload/game_session.gd` | done |
+| Level order, unlocks, Next dig, replay | `features/progression/progression_service.gd`, `data/progression.tres` | done |
+| Compendium records (best condition, times freed) | `features/progression/progression_service.gd` | done |
+| Dig menu (Tab): this dig, levels, compendium | `features/ui/menus/dig_menu.gd` | done |
+| Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
-| Level assembly and wiring (startup order) | `levels/dig_site.gd`, `levels/dig_site.tscn` | done |
+| Level assembly, wiring, rebuilding for a new find | `levels/dig_site.gd` (`_build_level`), `levels/dig_site.tscn` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
 | Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |
 | Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
 | Player spawn / despawn | `features/player/player_spawner.gd` | done |
-| Aiming and swinging a tool | `features/tools/tool_user.gd` | done |
+| Aiming and swinging a tool, gentle chip (right click) | `features/tools/tool_user.gd`, size rule in `features/ice/ice_service.gd` (`_apply_carve`) | done |
 | First-person tool model + swing animation | `features/tools/tool_view.gd` | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
@@ -170,11 +174,12 @@ Nothing else may be an autoload without updating this table.
 | Specimen shape (distance function) | `features/specimen/specimen_shape.gd` | done |
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
-| Specimen data (bonus, threshold, block size) | `data/specimens/*.tres` | done |
-| Arctic fox placeholder model | `features/specimen/placeholder/arctic_fox.tscn` | done (placeholder) |
+| Specimen data (bonus, block size, cell size, ice price, compendium text) | `data/specimens/*.tres` | done |
+| Placeholder models (8 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
+| Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`build_block`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
-| Prices | `data/economy.tres` | done |
+| Prices | `data/economy.tres` (base), `ice_price_multiplier` per find, `sell_price` upgrades; combined in `EconomyService.get_price_per_litre` | done |
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
 | HUD (money, pack, progress) | `features/ui/hud/hud.gd` | done |
@@ -182,7 +187,7 @@ Nothing else may be an autoload without updating this table.
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
-| Dev tools (ice benchmark, long-dig soak test, screenshots) | `tools/bench_ice.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
+| Dev tools (ice benchmark, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 
 ---
 
@@ -350,5 +355,6 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-06 | Content: 8 finds, progression + Dig menu + compendium, upgrade ladder, gentle chip |
 | 2026-12-06 | Playtest tune-up #1: loose pieces, chip-core damage, low-condition warning, pack upgrades |
 | 2026-12-06 | Milestone 1 code landed: map in section 5 filled in, `host_*` convention, ice as-built notes, test runner |

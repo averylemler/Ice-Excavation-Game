@@ -28,6 +28,10 @@ Tasks are in order. Each has a clear "done when" so progress is easy to check.
 
 Sizes: S = up to 1 day, M = 2 to 3 days, L = about a week.
 
+## Beyond Milestone 1, already done (2026-12-06, Avery's playtest requests)
+
+8 finds in a fixed order, Next dig + replay, compendium, upgrade ladder to $2M, gentle chip. See DECISIONS.md "Content pass".
+
 ## Milestone 2 preview (not committed)
 
 Steam lobbies via GodotSteam, 2 to 4 player co-op, a second tool, Tier 2 specimen, real art for the dig site.

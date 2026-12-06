@@ -18,7 +18,7 @@ func setup(op: CarveOp) -> void:
 	_noise.seed = op.seed
 	_noise.frequency = NOISE_FREQUENCY
 	_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-	_noise.fractal_octaves = 2
+	_noise.fractal_octaves = 1  # 2 octaves left thin slivers (Avery playtest)
 
 
 ## Largest distance from the centre the brush can ever reach.

@@ -3,6 +3,16 @@ extends RefCounted
 ## What one carve did: litres removed and which grid points may have changed
 ## (so only the matching chunks are rebuilt). Plain data.
 
+## Ice cut out by the chip itself.
 var litres: float = 0.0
+## Ice from small loose pieces that broke free and were collected (see
+## IceVolume.remove_loose_pieces). Already included in total_litres().
+var loose_litres: float = 0.0
+var loose_pieces: int = 0
 var min_point: Vector3i = Vector3i.ZERO
 var max_point: Vector3i = Vector3i.ZERO
+
+
+## Everything this carve removed (chip + loose pieces).
+func total_litres() -> float:
+	return litres + loose_litres

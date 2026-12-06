@@ -11,15 +11,22 @@ const SOUND_SECONDS: float = 0.18
 const SAMPLE_RATE: int = 22050
 
 static var _crunch: AudioStreamWAV = null
+static var _chip_material: StandardMaterial3D = null
 
 
 func _ready() -> void:
 	ice.carve_applied.connect(_on_carve_applied)
 	if _crunch == null:
 		_crunch = _make_crunch()
+	if _chip_material == null:
+		_chip_material = StandardMaterial3D.new()
+		_chip_material.albedo_color = Color(0.85, 0.93, 1.0, 0.85)
+		_chip_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_chip_material.roughness = 0.2
 
 
-func _on_carve_applied(op: CarveOp, litres: float, _by_peer: int) -> void:
+func _on_carve_applied(op: CarveOp, result: IceCarveResult, _by_peer: int) -> void:
+	var litres: float = result.total_litres()
 	var world_pos: Vector3 = (get_parent() as Node3D).to_global(op.center)
 	_burst(world_pos, op.radius, litres)
 	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
@@ -36,11 +43,7 @@ func _burst(at: Vector3, radius: float, litres: float) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	var chip: BoxMesh = BoxMesh.new()
 	chip.size = Vector3.ONE * radius * 0.18
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.85, 0.93, 1.0, 0.85)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.2
-	chip.material = mat
+	chip.material = _chip_material
 	p.mesh = chip
 	p.one_shot = true
 	p.emitting = false

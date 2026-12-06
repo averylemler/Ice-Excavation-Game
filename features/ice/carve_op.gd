@@ -11,13 +11,17 @@ var roughness: float = 0.3
 var seed: int = 0
 ## How hard the tool hits, used ONLY to damage the specimen (not for the shape).
 var impact: float = 1.0
+## Only a specimen within this distance of the chip CENTRE is damaged; the
+## rest of the chip clears ice safely. Used ONLY for specimen damage.
+var damage_radius: float = 0.03
 
 
 ## Builds an op from its fields.
 static func create(p_center: Vector3, p_radius: float, p_roughness: float, p_seed: int,
-		p_impact: float = 1.0) -> CarveOp:
+		p_impact: float = 1.0, p_damage_radius: float = 0.03) -> CarveOp:
 	var op: CarveOp = CarveOp.new()
 	op.impact = p_impact
+	op.damage_radius = p_damage_radius
 	op.center = p_center
 	op.radius = p_radius
 	op.roughness = p_roughness
@@ -27,7 +31,7 @@ static func create(p_center: Vector3, p_radius: float, p_roughness: float, p_see
 
 ## Serialises for RPC and save files.
 func to_dict() -> Dictionary:
-	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact}
+	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius}
 
 
 ## Rebuilds an op sent by to_dict().
@@ -37,7 +41,8 @@ static func from_dict(data: Dictionary) -> CarveOp:
 	var o: float = data.get("o", 0.3)
 	var s: int = data.get("s", 0)
 	var i: float = data.get("i", 1.0)
-	return create(c, r, o, s, i)
+	var d: float = data.get("d", 0.03)
+	return create(c, r, o, s, i, d)
 
 
 func _to_string() -> String:

@@ -4,7 +4,7 @@ Stores the ice block as numbers, carves organic chips out of it, and keeps the v
 
 | File | Job |
 |---|---|
-| `ice_volume.gd` | The data: a 3D grid of signed distances (negative = ice). Carving, litres removed, save bytes |
+| `ice_volume.gd` | The data: a 3D grid of signed distances (negative = ice). Carving, loose-piece removal, litres removed, save bytes |
 | `carve_op.gd` | One carve as tiny, deterministic data (centre, radius, roughness, seed, impact) |
 | `carve_brush.gd` | Chip shape: a sphere wobbled by seeded noise |
 | `ice_carve_result.gd` | What a carve did (litres, touched grid range) |
@@ -17,4 +17,5 @@ Stores the ice block as numbers, carves organic chips out of it, and keeps the v
 | `ice_config.gd` (+ `data/ice_config.tres`) | Cell size, chunk size, rebuild budget |
 | `ice_cheats.gd` | `ice_carve_test` |
 
+**Per-hit log:** `log carve on` in the console (off by default; printing every hit slowed the editor).
 **Debug:** F3 "Ice" panel shows carve time, pending rebuilds, triangles, litres left. Wrong amount of money per hit? Check `IceVolume._subtract` (litres). Holes or invisible walls? Check `IceChunk.apply_arrays` and log category `ice`.

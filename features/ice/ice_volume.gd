@@ -76,10 +76,84 @@ func sample(p: Vector3) -> float:
 
 
 ## Carves one chip. Returns litres of ice removed and the touched grid range.
-func carve(op: CarveOp) -> IceCarveResult:
+## If loose_max_litres > 0, small pieces that the chip broke free are removed
+## too (see remove_loose_pieces) and the touched range grows to cover them.
+func carve(op: CarveOp, loose_max_litres: float = 0.0, loose_margin_cells: int = 3) -> IceCarveResult:
 	var brush: CarveBrush = CarveBrush.new()
 	brush.setup(op)
-	return _subtract(op.center, brush.max_reach() + cell_size, brush.distance)
+	var result: IceCarveResult = _subtract(op.center, brush.max_reach() + cell_size, brush.distance)
+	if loose_max_litres > 0.0:
+		var margin: Vector3i = Vector3i.ONE * loose_margin_cells
+		result.min_point = (result.min_point - margin).max(Vector3i.ZERO)
+		result.max_point = (result.max_point + margin).min(points - Vector3i.ONE)
+		remove_loose_pieces(result, loose_max_litres)
+	return result
+
+
+## Finds pieces of ice inside the result's range that are no longer connected
+## to anything outside that range (so they are floating free) and removes the
+## ones up to max_litres. Adds what it removed to result.loose_litres.
+## Pieces are "connected" through the 6 direct neighbours of each grid point.
+## Bigger free pieces are left alone (later: break them up / laser tool).
+func remove_loose_pieces(result: IceCarveResult, max_litres: float) -> void:
+	var lo: Vector3i = result.min_point
+	var dim: Vector3i = result.max_point - lo + Vector3i.ONE
+	var sx: int = dim.x
+	var sxy: int = dim.x * dim.y
+	# state: 0 = air, 1 = ice not yet visited, 2 = visited. edge: 1 on the range's faces.
+	var state: PackedByteArray = PackedByteArray()
+	state.resize(sxy * dim.z)
+	var edge: PackedByteArray = PackedByteArray()
+	edge.resize(sxy * dim.z)
+	var grid: PackedInt32Array = PackedInt32Array()  # local index -> values index
+	grid.resize(sxy * dim.z)
+	for z: int in dim.z:
+		for y: int in dim.y:
+			var row_g: int = index(lo.x, lo.y + y, lo.z + z)
+			var row_l: int = sx * y + sxy * z
+			var face: bool = y == 0 or z == 0 or y == dim.y - 1 or z == dim.z - 1
+			for x: int in dim.x:
+				grid[row_l + x] = row_g + x
+				if values[row_g + x] < 0.0:
+					state[row_l + x] = 1
+				if face or x == 0 or x == dim.x - 1:
+					edge[row_l + x] = 1
+	var limit: float = CLAMP_CELLS * cell_size
+	var offsets: PackedInt32Array = PackedInt32Array([1, -1, sx, -sx, sxy, -sxy])
+	var stack: PackedInt32Array = PackedInt32Array()
+	var piece: PackedInt32Array = PackedInt32Array()
+	for start: int in state.size():
+		if state[start] != 1:
+			continue
+		# Flood-fill one piece, noting whether it reaches the edge of the range.
+		piece.clear()
+		var reaches_edge: bool = false
+		state[start] = 2
+		stack.append(start)
+		while not stack.is_empty():
+			var l: int = stack[stack.size() - 1]
+			stack.resize(stack.size() - 1)
+			piece.append(l)
+			if edge[l] == 1:
+				reaches_edge = true
+				continue  # never step outside the range
+			for off: int in offsets:
+				var n: int = l + off
+				if state[n] == 1:
+					state[n] = 2
+					stack.append(n)
+		if reaches_edge:
+			continue
+		var removed: float = 0.0
+		for l: int in piece:
+			removed += _occupancy(values[grid[l]])
+		removed *= _litres_per_point()
+		if removed > max_litres:
+			continue
+		for l: int in piece:
+			values[grid[l]] = limit
+		result.loose_litres += removed
+		result.loose_pieces += 1
 
 
 ## Removes any shape given as a signed-distance function (Callable(Vector3) -> float).

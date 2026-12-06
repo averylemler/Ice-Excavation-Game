@@ -7,6 +7,7 @@ var coord: Vector3i = Vector3i.ZERO
 
 var _mesh_instance: MeshInstance3D = MeshInstance3D.new()
 var _shape_node: CollisionShape3D = CollisionShape3D.new()
+var _triangles: int = 0
 
 
 ## Creates child nodes. Call once right after new().
@@ -21,7 +22,10 @@ func setup(p_coord: Vector3i, material: Material) -> void:
 
 
 ## Swaps in a freshly built mesh (empty arrays = no surface in this chunk).
-func apply_arrays(arrays: Array) -> void:
+## `faces` = IceMesher.collision_faces(arrays); pass it if already computed
+## (worker threads do), otherwise it is computed here.
+func apply_arrays(arrays: Array, faces: PackedVector3Array = PackedVector3Array()) -> void:
+	_triangles = 0
 	if arrays.is_empty():
 		_mesh_instance.mesh = null
 		_shape_node.shape = null
@@ -31,15 +35,12 @@ func apply_arrays(arrays: Array) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_mesh_instance.mesh = mesh
 	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
-	shape.set_faces(IceMesher.collision_faces(arrays))
+	shape.set_faces(faces if not faces.is_empty() else IceMesher.collision_faces(arrays))
+	_triangles = (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	_shape_node.shape = shape
 	_shape_node.disabled = false
 
 
 ## Triangle count, for the debug overlay.
 func triangle_count() -> int:
-	var mesh: Mesh = _mesh_instance.mesh
-	if mesh == null:
-		return 0
-	var arrays: Array = mesh.surface_get_arrays(0)
-	return (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	return _triangles

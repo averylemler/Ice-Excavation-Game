@@ -8,11 +8,13 @@ extends Node
 signal line_logged(text: String)
 
 const KNOWN_CATEGORIES: Array[StringName] = [
-	&"app", &"net", &"ice", &"specimen", &"tools", &"inventory",
+	&"app", &"net", &"ice", &"carve", &"specimen", &"tools", &"inventory",
 	&"economy", &"upgrades", &"player", &"save", &"debug",
 ]
 
-var _disabled: Dictionary[StringName, bool] = {}
+## Very chatty categories start switched off (printing every hit slows the
+## editor's Output panel). Turn on with the cheat `log carve on`.
+var _disabled: Dictionary[StringName, bool] = {&"carve": true}
 
 
 ## Logs an informational line if the category is enabled.

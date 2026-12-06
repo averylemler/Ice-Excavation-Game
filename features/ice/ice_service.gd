@@ -6,7 +6,8 @@ extends Node
 ## change money.
 
 ## Emitted on EVERY peer after a carve is applied to the local ice.
-signal carve_applied(op: CarveOp, litres: float, by_peer: int)
+## result.litres = the chip, result.loose_litres = small free pieces collected with it.
+signal carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int)
 
 ## The ice block this service controls. Set in the level scene.
 @export var block: IceBlock
@@ -92,7 +93,7 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	var local_aim: Vector3 = (block.global_basis.inverse() * aim_world).normalized()
 	var center: Vector3 = local_hit + local_aim * radius * tool.bite_depth_ratio
 	var op: CarveOp = CarveOp.create(center, radius, stats[StatIds.ROUGHNESS], _next_seed,
-			stats[StatIds.SPECIMEN_IMPACT])
+			stats[StatIds.SPECIMEN_IMPACT], radius * stats[StatIds.DAMAGE_CORE])
 	_next_seed += 1
 	var litres: float = _broadcast(op, peer_id)
 	if litres > 0.0:
@@ -115,6 +116,7 @@ func _on_carve_applied_remote(op_data: Dictionary, peer_id: int) -> void:
 func _on_carve_applied(op: CarveOp, peer_id: int) -> float:
 	var result: IceCarveResult = block.carve(op)
 	total_carves += 1
-	Log.info(&"ice", "%s by peer %d removed %.2f L" % [op, peer_id, result.litres])
-	carve_applied.emit(op, result.litres, peer_id)
-	return result.litres
+	Log.info(&"carve", "%s by peer %d removed %.2f L + %d loose pieces %.2f L" % [
+		op, peer_id, result.litres, result.loose_pieces, result.loose_litres])
+	carve_applied.emit(op, result, peer_id)
+	return result.total_litres()

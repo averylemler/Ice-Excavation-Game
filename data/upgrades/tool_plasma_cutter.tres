@@ -7,6 +7,6 @@ script = ExtResource("1")
 id = &"tool_plasma_cutter"
 display_name = "Plasma Cutter"
 description = "New tool: Cuts ice like butter. Devastating if it touches the find."
-cost = 2000000
+cost = 2500000
 requires = &"tool_thermal_drill"
 unlocks_tool = &"plasma_cutter"

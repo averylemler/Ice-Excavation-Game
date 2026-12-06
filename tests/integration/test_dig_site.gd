@@ -11,6 +11,10 @@ func before_each() -> void:
 	level = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
 	tree.root.add_child(level)
 	await wait_frames(3)
+	# These tests were written for the fox's 1.5 m block (level 3 since the bone and fish).
+	GameSession.progression.host_unlock_all()
+	GameSession.progression.request_start_level(GameSession.progression.index_of(&"arctic_fox"))
+	await wait_frames(2)
 
 
 func after_each() -> void:
@@ -196,7 +200,8 @@ func test_old_prototype_save_with_freed_fox_shows_next_dig() -> void:
 	f.close()
 	check(SaveService.load_into_session(), "old save loads")
 	check(GameSession.specimen.freed, "fox still freed")
-	check_eq(GameSession.progression.next_index(), 1, "Next dig (penguins) is available")
+	check_eq(GameSession.progression.current_definition().id, &"arctic_fox", "still on the fox")
+	check_eq(GameSession.progression.next_index(), GameSession.progression.index_of(&"penguin_pair"), "Next dig (penguins) is available")
 
 
 func test_corrupt_save_is_quarantined() -> void:

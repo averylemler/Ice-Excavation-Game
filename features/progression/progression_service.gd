@@ -47,9 +47,24 @@ func is_completed(index: int) -> bool:
 	return _records.has(String(level_list.levels[index].id))
 
 
-## True if level i may be started (the first level, or the one before it is done).
+## True if level i may be started: the first level, or any level up to one
+## past the furthest find freed so far. (So finds added before ones you've
+## already freed are open too.)
 func is_unlocked(index: int) -> bool:
-	return index == 0 or (index < get_level_count() and is_completed(index - 1))
+	if index == 0:
+		return true
+	for j: int in range(index - 1, get_level_count()):
+		if is_completed(j):
+			return true
+	return false
+
+
+## Level index of a find id, or -1.
+func index_of(id: StringName) -> int:
+	for i: int in get_level_count():
+		if level_list.levels[i].id == id:
+			return i
+	return -1
 
 
 ## Index of the next level after the current one, or -1 if it is locked or the last.
@@ -73,14 +88,15 @@ func request_start_level(index: int) -> void:
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"current": current_index, "records": _records.duplicate(true)}
+	return {"current_id": String(current_definition().id), "records": _records.duplicate(true)}
 
 
 ## Restores get_snapshot() data. Rebuilds the level if it differs.
 func load_snapshot(data: Dictionary) -> void:
 	var records: Dictionary = data.get("records", {})
 	_on_records_applied(records)
-	var index: int = data.get("current", 0)
+	var current_id: String = data.get("current_id", "")
+	var index: int = maxi(0, index_of(StringName(current_id)))
 	if index != current_index and index >= 0 and index < get_level_count():
 		_on_level_applied(index)
 

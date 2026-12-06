@@ -86,7 +86,7 @@ func test_climbs_out_of_a_deep_box_pit_with_jump() -> void:
 func test_climbs_out_of_a_pit_dug_in_the_ice() -> void:
 	# A closed 1.3 m deep pit in a 3 m block, away from the find.
 	GameSession.progression.host_unlock_all()
-	GameSession.progression.request_start_level(4)
+	GameSession.progression.request_start_level(GameSession.progression.index_of(&"crashed_satellite"))
 	await wait_frames(5)
 	var block: IceBlock = GameSession.ice.block
 	var top: float = block.volume.block_size.y

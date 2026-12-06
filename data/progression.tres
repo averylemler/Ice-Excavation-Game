@@ -1,16 +1,20 @@
-[gd_resource type="Resource" script_class="LevelList" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="LevelList" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://features/progression/level_list.gd" id="1"]
-[ext_resource type="Resource" path="res://data/specimens/arctic_fox.tres" id="2"]
-[ext_resource type="Resource" path="res://data/specimens/penguin_pair.tres" id="3"]
-[ext_resource type="Resource" path="res://data/specimens/treasure_chest.tres" id="4"]
-[ext_resource type="Resource" path="res://data/specimens/sabre_tooth_cat.tres" id="5"]
-[ext_resource type="Resource" path="res://data/specimens/crashed_satellite.tres" id="6"]
-[ext_resource type="Resource" path="res://data/specimens/leprechaun.tres" id="7"]
-[ext_resource type="Resource" path="res://data/specimens/woolly_mammoth.tres" id="8"]
-[ext_resource type="Resource" path="res://data/specimens/ufo.tres" id="9"]
+[ext_resource type="Resource" path="res://data/specimens/bone.tres" id="2"]
+[ext_resource type="Resource" path="res://data/specimens/frozen_fish.tres" id="3"]
+[ext_resource type="Resource" path="res://data/specimens/arctic_fox.tres" id="4"]
+[ext_resource type="Resource" path="res://data/specimens/penguin_pair.tres" id="5"]
+[ext_resource type="Resource" path="res://data/specimens/treasure_chest.tres" id="6"]
+[ext_resource type="Resource" path="res://data/specimens/sabre_tooth_cat.tres" id="7"]
+[ext_resource type="Resource" path="res://data/specimens/dinosaur_skull.tres" id="8"]
+[ext_resource type="Resource" path="res://data/specimens/crashed_satellite.tres" id="9"]
+[ext_resource type="Resource" path="res://data/specimens/leprechaun.tres" id="10"]
+[ext_resource type="Resource" path="res://data/specimens/viking_longship.tres" id="11"]
+[ext_resource type="Resource" path="res://data/specimens/woolly_mammoth.tres" id="12"]
+[ext_resource type="Resource" path="res://data/specimens/ufo.tres" id="13"]
 [ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="99"]
 
 [resource]
 script = ExtResource("1")
-levels = Array[ExtResource("99")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])
+levels = Array[ExtResource("99")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13")])

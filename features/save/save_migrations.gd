@@ -11,6 +11,9 @@ const FIRST_LEVEL_ID: String = "arctic_fox"
 ## it now grants. Everyone already had the ice pick for free, so every older
 ## save gets the toothpick-to-ice-pick tools.
 const STARTER_TOOL_UPGRADES: PackedStringArray = ["tool_spoon", "tool_chisel", "tool_ice_pick"]
+## Level order before schema 3 (saves stored the level as a position in it).
+const OLD_LEVEL_ORDER: PackedStringArray = ["arctic_fox", "penguin_pair", "treasure_chest",
+		"sabre_tooth_cat", "crashed_satellite", "leprechaun", "woolly_mammoth", "ufo"]
 const OLD_TOOL_UPGRADES: Dictionary[String, String] = {
 	"steel_pickaxe": "tool_steel_pickaxe",
 	"power_chisel": "tool_power_chisel",
@@ -67,8 +70,15 @@ static func _migrate_1_to_2(data: Dictionary) -> Dictionary:
 ## Steel Pickaxe, ...). Version 3 has the tool ladder (DECISIONS "Tool ladder"): keep
 ## the Ice Pick (and the cheaper tools) and turn owned size upgrades into the
 ## matching tools. "sharpened_pick" is dropped (no matching tool).
+## Schema 3 also has 12 levels (bone and fish before the fox), so the saved
+## level is stored by find id ("current_id") instead of by position.
 static func _migrate_2_to_3(data: Dictionary) -> Dictionary:
 	var sections: Dictionary = data.get("sections", {})
+	var progression: Dictionary = sections.get("progression", {})
+	var old_index: int = progression.get("current", 0)
+	progression.erase("current")
+	progression["current_id"] = OLD_LEVEL_ORDER[clampi(old_index, 0, OLD_LEVEL_ORDER.size() - 1)]
+	sections["progression"] = progression
 	var upgrades: Dictionary = sections.get("upgrades", {})
 	var old: PackedStringArray = upgrades.get("owned", PackedStringArray())
 	var owned: PackedStringArray = STARTER_TOOL_UPGRADES.duplicate()

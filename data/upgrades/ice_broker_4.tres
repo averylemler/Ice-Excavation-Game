@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"sell_price"
+add = 0
+multiply = 1.25
+
+[resource]
+script = ExtResource("1")
+id = &"ice_broker_4"
+display_name = "Ice Baron"
+description = "Your ice sells for another 25% more."
+cost = 600000
+requires = &"ice_broker_3"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])

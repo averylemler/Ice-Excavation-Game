@@ -7,6 +7,6 @@ script = ExtResource("1")
 id = &"tool_ice_pick"
 display_name = "Ice Pick"
 description = "New tool: The classic. Fist-sized chunks of ice per swing."
-cost = 500
+cost = 600
 requires = &"tool_chisel"
 unlocks_tool = &"ice_pick"

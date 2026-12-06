@@ -28,7 +28,7 @@ func test_v1_freed_fox_unlocks_next_level() -> void:
 	var prog: Dictionary = sections.get("progression", {})
 	var records: Dictionary = prog.get("records", {})
 	check(records.has("arctic_fox"), "freed fox is recorded in the compendium")
-	check_eq(prog.get("current"), 0, "still on the fox level")
+	check_eq(prog.get("current_id"), "arctic_fox", "still on the fox level")
 
 
 func test_v1_unfreed_fox_stays_locked() -> void:
@@ -48,3 +48,12 @@ func test_v2_keeps_the_ice_pick_and_maps_old_tool_upgrades() -> void:
 		check(owned.has(id), "owns %s" % id)
 	check(not owned.has("sharpened_pick"), "old size upgrade removed")
 	check(not owned.has("steel_pickaxe"), "old id replaced by the tool")
+
+
+func test_v2_level_position_becomes_find_id() -> void:
+	# Old saves stored "level 2" = penguins; bone and fish now come first.
+	var v2: Dictionary = {"schema_version": 2, "sections": {"progression": {"current": 1, "records": {"arctic_fox": {}}}}}
+	var sections: Dictionary = SaveMigrations.migrate(v2)["sections"]
+	var prog: Dictionary = sections["progression"]
+	check_eq(prog.get("current_id"), "penguin_pair", "still on the penguins")
+	check(not prog.has("current"), "old position removed")

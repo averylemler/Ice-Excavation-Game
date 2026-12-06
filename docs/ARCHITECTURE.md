@@ -146,7 +146,8 @@ Nothing else may be an autoload without updating this table.
 |---|---|---|
 | Logging | `autoload/log.gd` | done |
 | Live services for the current dig | `autoload/game_session.gd` | done |
-| Level order, unlocks, Next dig, replay | `features/progression/progression_service.gd`, `data/progression.tres` | done |
+| Level order, unlocks, Next dig, replay | `features/progression/progression_service.gd`, `data/progression.tres` (12 levels, saved by find id) | done |
+| Economy pacing check (2 to 3 upgrades per level) | `tests/economy/test_pacing.gd` | done |
 | Compendium records (best condition, times freed) | `features/progression/progression_service.gd` | done |
 | Dig menu (Tab): this dig, levels, compendium | `features/ui/menus/dig_menu.gd` | done |
 | Money text ("$1,234") | `core/format.gd` | done |
@@ -183,7 +184,7 @@ Nothing else may be an autoload without updating this table.
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
 | Specimen data (bonus, block size, cell size, ice price, compendium text) | `data/specimens/*.tres` | done |
-| Placeholder models (8 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
+| Placeholder models (12 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`build_block`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
@@ -365,6 +366,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-06 | Round 2: climbing out of pits, tool ladder (toothpick to plasma cutter), 12 levels, pacing test, save schema 3 |
 | 2026-12-06 | Visuals pass: ice shader v2, dig-site scenery, crate/shop models, lighting |
 | 2026-12-06 | Content: 8 finds, progression + Dig menu + compendium, upgrade ladder, gentle chip |
 | 2026-12-06 | Playtest tune-up #1: loose pieces, chip-core damage, low-condition warning, pack upgrades |

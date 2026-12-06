@@ -7,6 +7,6 @@ script = ExtResource("1")
 id = &"tool_power_chisel"
 display_name = "Power Chisel"
 description = "New tool: Motorised and fast. Clears ice quickly; hits on the find hurt more."
-cost = 15000
+cost = 20000
 requires = &"tool_steel_pickaxe"
 unlocks_tool = &"power_chisel"

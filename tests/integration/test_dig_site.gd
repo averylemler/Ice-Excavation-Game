@@ -162,6 +162,22 @@ func test_save_and_load_restores_everything() -> void:
 	check_near(GameSession.inventory.get_litres(1), pack_before, 0.0001, "pack restored")
 
 
+func test_old_prototype_save_with_freed_fox_shows_next_dig() -> void:
+	# Write a v1 save like the first prototype made: fox freed, no progression.
+	var data: Dictionary = SaveService.build_save_data()
+	var sections: Dictionary = data["sections"]
+	sections.erase("progression")
+	sections["specimen"] = {"condition": 0.0, "freed": true}
+	data["schema_version"] = 1
+	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
+	var f: FileAccess = FileAccess.open(SaveService.save_path(), FileAccess.WRITE)
+	f.store_var(data)
+	f.close()
+	check(SaveService.load_into_session(), "old save loads")
+	check(GameSession.specimen.freed, "fox still freed")
+	check_eq(GameSession.progression.next_index(), 1, "Next dig (penguins) is available")
+
+
 func test_corrupt_save_is_quarantined() -> void:
 	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
 	var f: FileAccess = FileAccess.open(SaveService.save_path(), FileAccess.WRITE)

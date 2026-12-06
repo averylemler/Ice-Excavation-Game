@@ -1,7 +1,7 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://levels/dig_site.gd" id="1"]
-[ext_resource type="Resource" path="res://data/specimens/arctic_fox.tres" id="2"]
+[ext_resource type="Resource" path="res://data/progression.tres" id="2"]
 [ext_resource type="Script" path="res://features/ice/ice_service.gd" id="3"]
 [ext_resource type="Script" path="res://features/specimen/specimen_service.gd" id="4"]
 [ext_resource type="Script" path="res://features/inventory/inventory_service.gd" id="5"]
@@ -21,6 +21,8 @@
 [ext_resource type="Script" path="res://features/ui/shop/shop_panel.gd" id="19"]
 [ext_resource type="Script" path="res://features/debug/debug_overlay.gd" id="20"]
 [ext_resource type="Script" path="res://features/debug/cheat_console.gd" id="21"]
+[ext_resource type="Script" path="res://features/progression/progression_service.gd" id="22"]
+[ext_resource type="Script" path="res://features/ui/menus/dig_menu.gd" id="23"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.5, 0.75, 1)
@@ -76,7 +78,6 @@ size = Vector3(1.4, 0.9, 0.7)
 
 [node name="DigSite" type="Node3D"]
 script = ExtResource("1")
-specimen_definition = ExtResource("2")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
@@ -121,6 +122,11 @@ config = ExtResource("8")
 unique_name_in_owner = true
 script = ExtResource("9")
 
+[node name="ProgressionService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("22")
+level_list = ExtResource("2")
+
 [node name="IceBlock" type="Node3D" parent="."]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0, -0.75)
@@ -133,6 +139,7 @@ script = ExtResource("13")
 ice = NodePath("../../Services/IceService")
 
 [node name="SellCrate" type="StaticBody3D" parent="."]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.4, 1.6)
 script = ExtResource("14")
 prompt = "Press E to sell your ice"
@@ -158,6 +165,7 @@ surface_material_override/0 = SubResource("table_mat")
 shape = SubResource("table_shape")
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 3.2)
 
 [node name="Players" type="Node3D" parent="."]
@@ -176,6 +184,10 @@ script = ExtResource("18")
 [node name="ShopPanel" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 script = ExtResource("19")
+
+[node name="DigMenu" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("23")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 unique_name_in_owner = true

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"power_chisel"
 display_name = "Power Chisel"
+blurb = "Motorised and fast"
 tier = 6
 starts_owned = false
 model = &"power_chisel"

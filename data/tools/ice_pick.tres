@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"ice_pick"
 display_name = "Ice Pick"
+blurb = "Fist-sized chunks"
 tier = 4
 starts_owned = false
 model = &"ice_pick"

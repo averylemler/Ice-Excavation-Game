@@ -216,3 +216,30 @@ func test_corrupt_save_is_quarantined() -> void:
 	check(not SaveService.load_into_session(), "corrupt save not loaded")
 	check(FileAccess.file_exists(SaveService.save_path() + ".bad"), "moved aside as .bad")
 	DirAccess.remove_absolute(SaveService.save_path() + ".bad")
+
+
+func test_tech_tree_shows_past_next_and_future_tools() -> void:
+	var shop: ShopPanel = level.find_child("ShopPanel", true, false) as ShopPanel
+	check(shop != null, "found the shop")
+	if shop == null:
+		return
+	GameSession.economy.host_add_money(1000, &"cheat")
+	shop.open()
+	var texts: PackedStringArray = PackedStringArray()
+	for node: Node in shop.find_children("*", "Label", true, false):
+		if not node.is_queued_for_deletion():
+			texts.append((node as Label).text)
+	var all: String = "\n".join(texts)
+	for expected: String in ["Toothpick", "Start tool", "Spoon", "Plasma Cutter", "Laser Cutter", "Coming later", "Steady Hands"]:
+		check(all.contains(expected), "tech tree shows '%s'" % expected)
+	var bought: bool = false
+	for node: Node in shop.find_children("*", "Button", true, false):
+		var b: Button = node as Button
+		if b.text == "Buy" and not b.disabled and b.get_parent().get_child(0) is Label \
+				and (b.get_parent().get_child(0) as Label).text == "Spoon":
+			b.pressed.emit()
+			bought = true
+			break
+	check(bought, "Buy button on the Spoon box")
+	check(GameSession.upgrades.owns_tool(&"spoon"), "bought the spoon from the tech tree")
+	shop.close()

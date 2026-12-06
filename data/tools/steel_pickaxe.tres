@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"steel_pickaxe"
 display_name = "Steel Pickaxe"
+blurb = "Big two-handed bites"
 tier = 5
 starts_owned = false
 model = &"steel_pickaxe"

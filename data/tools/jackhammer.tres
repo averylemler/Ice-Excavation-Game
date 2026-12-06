@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"jackhammer"
 display_name = "Jackhammer"
+blurb = "Bulk breaker"
 tier = 7
 starts_owned = false
 model = &"jackhammer"

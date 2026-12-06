@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"plasma_cutter"
 display_name = "Plasma Cutter"
+blurb = "Cuts ice like butter"
 tier = 9
 starts_owned = false
 model = &"plasma_cutter"

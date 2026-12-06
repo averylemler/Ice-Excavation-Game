@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"thermal_drill"
 display_name = "Thermal Drill"
+blurb = "Melts huge volumes"
 tier = 8
 starts_owned = false
 model = &"thermal_drill"

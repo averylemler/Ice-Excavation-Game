@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"toothpick"
 display_name = "Toothpick"
+blurb = "Tiny and gentle, for crevices next to a find"
 tier = 1
 starts_owned = true
 model = &"toothpick"

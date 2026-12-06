@@ -12,6 +12,11 @@ extends Resource
 ## True for tools every player has from the start. Other tools are unlocked
 ## by an UpgradeDefinition with unlocks_tool = this id (it holds the price).
 @export var starts_owned: bool = false
+## Shown in the shop's tech tree as "coming later" only; can't be owned or
+## used yet (the laser and other future tools on the roadmap).
+@export var coming_later: bool = false
+## One line for the tech tree.
+@export var blurb: String = ""
 ## Which first-person model ToolModels builds for it.
 @export var model: StringName = &""
 @export_group("Chip shape")

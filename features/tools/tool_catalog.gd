@@ -7,11 +7,20 @@ const TOOLS_DIR: String = "res://data/tools"
 static var _cache: Dictionary[StringName, ToolDefinition] = {}
 
 
-## Every tool, sorted by tier (toothpick first).
+## Every usable tool, sorted by tier (toothpick first).
 static func get_all() -> Array[ToolDefinition]:
+	return _sorted(false)
+
+
+## Future tools shown in the tech tree only, sorted by tier.
+static func get_coming_later() -> Array[ToolDefinition]:
+	return _sorted(true)
+
+
+static func _sorted(later: bool) -> Array[ToolDefinition]:
 	_load()
 	var list: Array[ToolDefinition] = []
-	list.assign(_cache.values())
+	list.assign(_cache.values().filter(func(t: ToolDefinition) -> bool: return t.coming_later == later))
 	list.sort_custom(func(a: ToolDefinition, b: ToolDefinition) -> bool: return a.tier < b.tier)
 	return list
 
@@ -20,6 +29,8 @@ static func get_all() -> Array[ToolDefinition]:
 static func get_tool(id: StringName) -> ToolDefinition:
 	_load()
 	var tool: ToolDefinition = _cache.get(id, null)
+	if tool != null and tool.coming_later:
+		return null  # not usable yet
 	if tool == null:
 		Log.warn(&"tools", "Unknown tool id '%s'" % id)
 	return tool

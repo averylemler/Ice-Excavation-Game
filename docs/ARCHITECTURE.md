@@ -155,7 +155,7 @@ Nothing else may be an autoload without updating this table.
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
 | Level assembly, wiring, rebuilding for a new find | `levels/dig_site.gd` (`_build_level`), `levels/dig_site.tscn` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
-| Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres` | done |
+| Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres`. Tested on a staircase dug into the mammoth block (`tests/player/test_climbing.gd`) | done |
 | Get unstuck (Dig menu button, `unstuck` cheat) | `levels/dig_site.gd` `unstick_player()`, button in `features/ui/menus/dig_menu.gd` | done |
 | Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |
 | Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
@@ -192,7 +192,8 @@ Nothing else may be an autoload without updating this table.
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
 | HUD (money, pack, progress) | `features/ui/hud/hud.gd` | done |
-| Shop screen | `features/ui/shop/shop_panel.gd` | done |
+| Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
+| Shop tech tree tab (every upgrade line, owned / next / locked / coming later) | `features/ui/shop/tech_tree_view.gd`; future tools are `data/tools/*.tres` with `coming_later = true` (`ToolCatalog.get_coming_later()`) | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |

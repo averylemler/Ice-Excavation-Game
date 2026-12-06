@@ -133,3 +133,58 @@ func test_get_unstuck_button_moves_player_to_start() -> void:
 	check(not menu.is_open(), "menu closes")
 	var spawn: Node3D = level.get_node("%SpawnPoint") as Node3D
 	check(player.global_position.distance_to(spawn.global_position) < 0.01, "player is back at the start")
+
+
+## Signed distance to an axis-aligned box (negative inside).
+static func _box_distance(p: Vector3, lo: Vector3, hi: Vector3) -> float:
+	var c: Vector3 = (lo + hi) * 0.5
+	var q: Vector3 = (p - c).abs() - (hi - lo) * 0.5
+	return q.max(Vector3.ZERO).length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
+
+
+func test_walks_up_and_down_steps_dug_into_the_mammoth_block() -> void:
+	# Avery's mammoth plan: dig your own steps up the 3.6 m block. Cut a
+	# staircase (0.35 m rise, 0.5 m run) into one side and walk it both ways
+	# without jumping. The player must never fall through the ice.
+	GameSession.progression.host_unlock_all()
+	GameSession.progression.request_start_level(GameSession.progression.index_of(&"woolly_mammoth"))
+	await wait_frames(5)
+	var block: IceBlock = GameSession.ice.block
+	var size: Vector3 = block.volume.block_size
+	var rise: float = 0.35
+	var run: float = 0.5
+	var z0: float = 0.0
+	var z1: float = 1.0
+	var steps: int = ceili(size.y / rise)
+	for k: int in steps:
+		var lo: Vector3 = Vector3(k * run, (k + 1) * rise, z0 - 0.5)
+		var hi: Vector3 = Vector3((k + 1) * run + 0.01, size.y + 1.0, z1)
+		block.subtract_shape((lo + hi) * 0.5, (hi - lo).length() * 0.5 + 0.2,
+				func(p: Vector3) -> float: return _box_distance(p, lo, hi))
+	block.rebuild_all_now()
+	await wait_frames(5)
+	var ground_y: float = block.to_global(Vector3.ZERO).y
+	var top_y: float = block.to_global(Vector3(0, size.y, 0)).y
+	# Start outside the block on the -X side, in line with the stairs.
+	player.teleport_to(block.to_global(Vector3(-1.0, 0.05, (z0 + z1) * 0.5)))
+	player.rotation = Vector3(0.0, -PI * 0.5, 0.0)  # face +X, up the stairs
+	await wait_frames(10)
+	var lowest: float = player.global_position.y
+	var highest: float = lowest
+	Input.action_press(InputActions.MOVE_FORWARD)
+	for i: int in 300:
+		await wait_frames(1)
+		lowest = minf(lowest, player.global_position.y)
+		highest = maxf(highest, player.global_position.y)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	check(highest > top_y - 0.6, "walked up the steps (reached %.2f, top %.2f)" % [highest, top_y])
+	player.rotation = Vector3(0.0, PI * 0.5, 0.0)  # face -X, back down
+	Input.action_press(InputActions.MOVE_FORWARD)
+	for i: int in 300:
+		await wait_frames(1)
+		lowest = minf(lowest, player.global_position.y)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	await wait_frames(30)
+	check(player.global_position.y < ground_y + 0.5, "walked back down to the ground (%.2f)" % player.global_position.y)
+	check(lowest > ground_y - 0.3, "never fell through the ice or the ground (lowest %.2f)" % lowest)
+	check(player.is_on_floor(), "standing on the ground at the end")

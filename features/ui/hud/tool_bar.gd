@@ -11,10 +11,16 @@ var _tool_user: ToolUser = null
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	anchor_left = 0.5
+	anchor_right = 0.5
+	anchor_top = 1.0
+	anchor_bottom = 1.0
+	offset_left = 0.0
+	offset_right = 0.0
+	offset_top = -24.0
+	offset_bottom = -24.0
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	position.y -= 24
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("separation", 22)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

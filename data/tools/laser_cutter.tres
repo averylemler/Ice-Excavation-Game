@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"laser_cutter"
+display_name = "Laser Cutter"
+blurb = "Slices whole slabs of ice off the block"
+tier = 11
+coming_later = true
+model = &"laser_cutter"

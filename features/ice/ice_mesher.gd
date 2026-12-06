@@ -1,0 +1,164 @@
+class_name IceMesher
+extends RefCounted
+## Turns one chunk of the ice grid into a smooth triangle mesh ("surface nets").
+## Pure function: reads an IceVolume, returns arrays. No nodes, no state, so it
+## can later run on a worker thread or be swapped for a C++ version with the
+## same signature.
+##
+## How it works: every grid cell whose 8 corners are not all ice or all air
+## gets ONE vertex, placed at the average of where the surface crosses its
+## edges. Every grid edge that crosses the surface becomes a quad joining the
+## 4 cells around that edge. Normals come from the SDF gradient.
+##
+## Vertex colour red channel = "frost": 0 on the original outer faces of the
+## block, 1 on freshly cut surfaces (the shader makes cuts cloudy/white).
+
+## The 12 edges of a cell, as pairs of corner numbers (corner bit = x | y<<1 | z<<2).
+const EDGES: Array[Vector2i] = [
+	Vector2i(0, 1), Vector2i(2, 3), Vector2i(4, 5), Vector2i(6, 7),
+	Vector2i(0, 2), Vector2i(1, 3), Vector2i(4, 6), Vector2i(5, 7),
+	Vector2i(0, 4), Vector2i(1, 5), Vector2i(2, 6), Vector2i(3, 7),
+]
+## A cell can only contain surface if a corner is within this many cells of it.
+## (Values are distances, so a big value means "far from any surface".) This
+## early-out is the main speed trick: most cells are skipped after one read.
+const SKIP_CELL_DISTANCE: float = 2.0
+const SKIP_EDGE_DISTANCE: float = 1.5
+## Frost fades in between these depths below the original surface (in cells).
+const FROST_START_CELLS: float = 0.25
+const FROST_FULL_CELLS: float = 1.0
+
+
+## Builds mesh arrays for one chunk. Returns an empty Array if the chunk has no surface.
+## Result format: Mesh.ARRAY_MAX-sized array for ArrayMesh.add_surface_from_arrays.
+static func build_chunk(volume: IceVolume, chunk: Vector3i, chunk_cells: int) -> Array:
+	var cells: Vector3i = volume.cell_count()
+	var c0: Vector3i = chunk * chunk_cells
+	# Vertices are needed for cells one beyond the chunk's low side (shared quads).
+	var v_lo: Vector3i = (c0 - Vector3i.ONE).max(Vector3i.ZERO)
+	var v_hi: Vector3i = (c0 + Vector3i.ONE * chunk_cells).min(cells)  # exclusive
+	var dims: Vector3i = v_hi - v_lo
+	if dims.x <= 0 or dims.y <= 0 or dims.z <= 0:
+		return []
+	var vert_of_cell: PackedInt32Array = PackedInt32Array()
+	vert_of_cell.resize(dims.x * dims.y * dims.z)
+	vert_of_cell.fill(-1)
+
+	var positions: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var colors: PackedColorArray = PackedColorArray()
+	var vals: PackedFloat32Array = volume.values
+	var sx: int = volume.points.x
+	var sxy: int = volume.points.x * volume.points.y
+	var h: float = volume.cell_size
+	var corner: PackedFloat32Array = PackedFloat32Array()
+	corner.resize(8)
+	var skip_cell: float = SKIP_CELL_DISTANCE * h
+	var skip_edge: float = SKIP_EDGE_DISTANCE * h
+
+	# Pass 1: one vertex per cell that the surface passes through.
+	for z: int in range(v_lo.z, v_hi.z):
+		for y: int in range(v_lo.y, v_hi.y):
+			for x: int in range(v_lo.x, v_hi.x):
+				var base: int = x + y * sx + z * sxy
+				if absf(vals[base]) > skip_cell:
+					continue
+				var mask: int = 0
+				for c: int in 8:
+					var v: float = vals[base + (c & 1) + ((c >> 1) & 1) * sx + ((c >> 2) & 1) * sxy]
+					corner[c] = v
+					if v < 0.0:
+						mask |= 1 << c
+				if mask == 0 or mask == 255:
+					continue
+				var sum: Vector3 = Vector3.ZERO
+				var count: int = 0
+				for e: Vector2i in EDGES:
+					var a: float = corner[e.x]
+					var b: float = corner[e.y]
+					if (a < 0.0) == (b < 0.0):
+						continue
+					var t: float = a / (a - b)
+					var pa: Vector3 = Vector3(e.x & 1, (e.x >> 1) & 1, (e.x >> 2) & 1)
+					var pb: Vector3 = Vector3(e.y & 1, (e.y >> 1) & 1, (e.y >> 2) & 1)
+					sum += pa.lerp(pb, t)
+					count += 1
+				var local: Vector3 = volume.origin + (Vector3(x, y, z) + sum / count) * h
+				var grad: Vector3 = Vector3(
+					(corner[1] + corner[3] + corner[5] + corner[7]) - (corner[0] + corner[2] + corner[4] + corner[6]),
+					(corner[2] + corner[3] + corner[6] + corner[7]) - (corner[0] + corner[1] + corner[4] + corner[5]),
+					(corner[4] + corner[5] + corner[6] + corner[7]) - (corner[0] + corner[1] + corner[2] + corner[3]))
+				var depth_cells: float = -volume.original_distance(local) / h
+				var frost: float = clampf(inverse_lerp(FROST_START_CELLS, FROST_FULL_CELLS, depth_cells), 0.0, 1.0)
+				vert_of_cell[(x - v_lo.x) + dims.x * ((y - v_lo.y) + dims.y * (z - v_lo.z))] = positions.size()
+				positions.append(local)
+				normals.append(grad.normalized() if grad.length_squared() > 0.0 else Vector3.UP)
+				colors.append(Color(frost, 0.0, 0.0, 1.0))
+	if positions.is_empty():
+		return []
+
+	# Pass 2: one quad per surface-crossing edge owned by this chunk.
+	var indices: PackedInt32Array = PackedInt32Array()
+	var own_hi: Vector3i = (c0 + Vector3i.ONE * chunk_cells).min(cells)
+	for z: int in range(c0.z, own_hi.z):
+		for y: int in range(c0.y, own_hi.y):
+			for x: int in range(c0.x, own_hi.x):
+				var v0: float = vals[x + y * sx + z * sxy]
+				if absf(v0) > skip_edge:
+					continue
+				var inside: bool = v0 < 0.0
+				# +X edge: cells around it differ in y and z.
+				if y > 0 and z > 0 and inside != (vals[x + 1 + y * sx + z * sxy] < 0.0):
+					_quad(indices, positions, vert_of_cell, v_lo, dims, Vector3(1, 0, 0) if inside else Vector3(-1, 0, 0),
+						Vector3i(x, y - 1, z - 1), Vector3i(x, y, z - 1), Vector3i(x, y, z), Vector3i(x, y - 1, z))
+				# +Y edge: cells differ in x and z.
+				if x > 0 and z > 0 and inside != (vals[x + (y + 1) * sx + z * sxy] < 0.0):
+					_quad(indices, positions, vert_of_cell, v_lo, dims, Vector3(0, 1, 0) if inside else Vector3(0, -1, 0),
+						Vector3i(x - 1, y, z - 1), Vector3i(x, y, z - 1), Vector3i(x, y, z), Vector3i(x - 1, y, z))
+				# +Z edge: cells differ in x and y.
+				if x > 0 and y > 0 and inside != (vals[x + y * sx + (z + 1) * sxy] < 0.0):
+					_quad(indices, positions, vert_of_cell, v_lo, dims, Vector3(0, 0, 1) if inside else Vector3(0, 0, -1),
+						Vector3i(x - 1, y - 1, z), Vector3i(x, y - 1, z), Vector3i(x, y, z), Vector3i(x - 1, y, z))
+	if indices.is_empty():
+		return []
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = positions
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	return arrays
+
+
+## Expands indexed mesh arrays into a flat triangle list for collision shapes.
+static func collision_faces(arrays: Array) -> PackedVector3Array:
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var faces: PackedVector3Array = PackedVector3Array()
+	faces.resize(indices.size())
+	for i: int in indices.size():
+		faces[i] = positions[indices[i]]
+	return faces
+
+
+static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, vert_of_cell: PackedInt32Array,
+		v_lo: Vector3i, dims: Vector3i, outward: Vector3,
+		ca: Vector3i, cb: Vector3i, cc: Vector3i, cd: Vector3i) -> void:
+	var ia: int = vert_of_cell[_local(ca, v_lo, dims)]
+	var ib: int = vert_of_cell[_local(cb, v_lo, dims)]
+	var ic: int = vert_of_cell[_local(cc, v_lo, dims)]
+	var id: int = vert_of_cell[_local(cd, v_lo, dims)]
+	if ia < 0 or ib < 0 or ic < 0 or id < 0:
+		return  # cannot happen for a valid grid; skip rather than crash
+	# Godot treats clockwise triangles (seen from the front) as front faces.
+	var a: Vector3 = positions[ia]
+	var front: Vector3 = (positions[ic] - a).cross(positions[ib] - a)
+	if front.dot(outward) >= 0.0:
+		indices.append_array([ia, ib, ic, ia, ic, id])
+	else:
+		indices.append_array([ia, ic, ib, ia, id, ic])
+
+
+static func _local(cell: Vector3i, v_lo: Vector3i, dims: Vector3i) -> int:
+	var l: Vector3i = cell - v_lo
+	return l.x + dims.x * (l.y + dims.y * l.z)

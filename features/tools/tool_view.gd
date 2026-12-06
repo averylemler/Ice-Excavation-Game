@@ -15,12 +15,13 @@ func _ready() -> void:
 	tool_user.swung.connect(_on_swung)
 
 
-func _on_swung(_tool: ToolDefinition, _hit: bool) -> void:
+func _on_swung(_tool: ToolDefinition, _hit: bool, precise: bool) -> void:
 	if _tween != null:
 		_tween.kill()
 	transform = _rest
 	_tween = create_tween()
-	_tween.tween_property(self, "rotation:x", _rest.basis.get_euler().x - 0.9, 0.06)
+	var swing: float = 0.4 if precise else 0.9  # gentle chips are a small tap
+	_tween.tween_property(self, "rotation:x", _rest.basis.get_euler().x - swing, 0.06)
 	_tween.tween_property(self, "rotation:x", _rest.basis.get_euler().x, 0.14)
 
 

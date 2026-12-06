@@ -5,7 +5,8 @@ extends Node
 ## Only active on the PC that owns the player. Must NOT modify ice itself.
 
 ## Emitted when a swing starts (hit = true if it struck ice or the specimen).
-signal swung(tool: ToolDefinition, hit: bool)
+## precise = the gentle right-click chip.
+signal swung(tool: ToolDefinition, hit: bool, precise: bool)
 signal equipped(tool: ToolDefinition)
 
 ## Tool the player starts with.
@@ -59,11 +60,15 @@ func _process(delta: float) -> void:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if Input.is_action_pressed(InputActions.USE_TOOL) and _cooldown_left <= 0.0:
-		_swing()
+	if _cooldown_left > 0.0:
+		return
+	if Input.is_action_pressed(InputActions.USE_TOOL):
+		_swing(false)
+	elif Input.is_action_pressed(InputActions.PRECISE_TOOL):
+		_swing(true)
 
 
-func _swing() -> void:
+func _swing(precise: bool) -> void:
 	var stats: Dictionary[StringName, float] = current_stats()
 	_cooldown_left = stats[StatIds.SWING_COOLDOWN]
 	var from: Vector3 = camera.global_position
@@ -75,5 +80,5 @@ func _swing() -> void:
 	var struck: bool = collider != null and (collider.collision_layer & (PhysicsLayers.ICE | PhysicsLayers.SPECIMEN)) != 0
 	if struck:
 		last_hit_point = hit["position"]
-		GameSession.ice.request_carve(last_hit_point, aim, tool.id)
-	swung.emit(tool, struck)
+		GameSession.ice.request_carve(last_hit_point, aim, tool.id, precise)
+	swung.emit(tool, struck, precise)

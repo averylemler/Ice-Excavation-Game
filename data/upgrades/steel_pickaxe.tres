@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"brush_radius"
+add = 0.0
+multiply = 1.5
+
+[resource]
+script = ExtResource("1")
+id = &"steel_pickaxe"
+display_name = "Steel Pickaxe Head"
+description = "Heavier head, bigger bites: chips 50% bigger."
+cost = 3000
+requires = &"sharpened_pick"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])

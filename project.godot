@@ -62,6 +62,10 @@ interact={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]
 }
+precise_tool={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
 use_tool={
 "deadzone": 0.2,
 "events": [Object(InputEventMouseButton,"button_index":1)]
@@ -73,6 +77,10 @@ toggle_mouse={
 debug_overlay={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194334)]
+}
+dig_menu={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194306)]
 }
 debug_console={
 "deadzone": 0.2,

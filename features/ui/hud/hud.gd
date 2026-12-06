@@ -31,6 +31,7 @@ func bind_services() -> void:
 	GameSession.inventory.pack_changed.connect(_on_pack_changed)
 	GameSession.specimen.exposure_changed.connect(_set_exposure)
 	GameSession.specimen.condition_changed.connect(_set_condition)
+	GameSession.progression.level_started.connect(_on_level_started)
 	GameSession.specimen.specimen_freed.connect(_on_freed)
 	GameSession.upgrades.stats_changed.connect(_refresh_pack)
 	Net.notification_received.connect(show_message)
@@ -57,7 +58,7 @@ func show_message(text: String) -> void:
 
 
 func _set_money(total: int) -> void:
-	_money.text = "$%d" % total
+	_money.text = Format.money(total)
 
 
 func _on_pack_changed(peer_id: int, _litres: float, _capacity: float) -> void:
@@ -83,8 +84,16 @@ func _set_condition(percent: float) -> void:
 	_condition.add_theme_color_override("font_color", LOW_CONDITION_COLOR if low else CONDITION_COLOR)
 
 
+func _on_level_started(_index: int, definition: SpecimenDefinition) -> void:
+	_banner.visible = false
+	_set_exposure(GameSession.specimen.get_exposure_percent())
+	_set_condition(GameSession.specimen.condition)
+	show_message("New dig: %s" % definition.display_name)
+
+
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
-	_banner.text = "%s FREED!\nCondition %.0f %%   Bonus $%d" % [definition.display_name, condition, bonus]
+	_banner.text = "%s FREED!\nCondition %.0f %%   Bonus %s\nKeep mining for cash, or press Tab for the next dig" % [
+		definition.display_name, condition, Format.money(bonus)]
 	_banner.visible = true
 	get_tree().create_timer(BANNER_SECONDS).timeout.connect(func() -> void: _banner.visible = false)
 
@@ -125,7 +134,7 @@ func _build() -> void:
 	_banner.visible = false
 	var help: Label = Label.new()
 	_style(help, 14, Color(1, 1, 1, 0.6))
-	help.text = "WASD move   Mouse look   Click chip   E use   Esc mouse   F3 debug   ~ console"
+	help.text = "WASD move   Mouse look   Left click chip   Right click gentle chip   E use   Tab dig menu   Esc mouse   F3 debug   ~ console"
 	help.position = Vector2(16, 16)
 	root.add_child(help)
 

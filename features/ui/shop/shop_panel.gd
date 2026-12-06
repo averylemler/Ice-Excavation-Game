@@ -50,32 +50,39 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	if not GameSession.is_active():
 		return
-	_money.text = "Team money: $%d" % GameSession.economy.get_money()
+	_money.text = "Team money: %s" % Format.money(GameSession.economy.get_money())
 	for child: Node in _list.get_children():
 		child.queue_free()
+	var owned_names: PackedStringArray = PackedStringArray()
 	for def: UpgradeDefinition in GameSession.upgrades.get_all_definitions():
+		if GameSession.upgrades.is_owned(def.id):
+			owned_names.append(def.display_name)
+			continue
+		if def.requires != &"" and not GameSession.upgrades.is_owned(def.requires):
+			continue  # only the next step of each upgrade line is shown
 		var row: HBoxContainer = HBoxContainer.new()
 		var info: Label = Label.new()
-		info.text = "%s  ($%d)\n%s" % [def.display_name, def.cost, def.description]
+		info.text = "%s  (%s)\n%s" % [def.display_name, Format.money(def.cost), def.description]
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(info)
 		var buy: Button = Button.new()
-		var owned: bool = GameSession.upgrades.is_owned(def.id)
-		var locked: bool = def.requires != &"" and not GameSession.upgrades.is_owned(def.requires)
-		buy.text = "Owned" if owned else ("Locked" if locked else "Buy")
-		buy.disabled = owned or locked or GameSession.economy.get_money() < def.cost
-		if locked:
-			info.text += "\n(buy %s first)" % GameSession.upgrades.get_display_name(def.requires)
+		buy.text = "Buy"
+		buy.disabled = GameSession.economy.get_money() < def.cost
 		buy.custom_minimum_size = Vector2(90, 40)
-		var id: StringName = def.id
-		buy.pressed.connect(func() -> void: GameSession.upgrades.request_buy(id))
+		buy.pressed.connect(GameSession.upgrades.request_buy.bind(def.id))
 		row.add_child(buy)
 		_list.add_child(row)
+	var owned: Label = Label.new()
+	owned.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	owned.modulate = Color(1, 1, 1, 0.65)
+	owned.text = "Owned: " + (", ".join(owned_names) if not owned_names.is_empty() else "nothing yet")
+	_list.add_child(owned)
 
 
 func _build() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.custom_minimum_size = Vector2(560, 320)
+	_panel.custom_minimum_size = Vector2(640, 520)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -90,7 +97,12 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	box.add_child(title)
 	box.add_child(_money)
-	box.add_child(_list)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 360)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	box.add_child(scroll)
 	var close_btn: Button = Button.new()
 	close_btn.text = "Close (E / Esc)"
 	close_btn.pressed.connect(close)

@@ -184,6 +184,8 @@ Nothing else may be an autoload without updating this table.
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
 | Specimen data (bonus, block size, cell size, ice price, compendium text) | `data/specimens/*.tres` | done |
+| Find surface detail (bumpy, mottled look on placeholder parts) | `features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres` | done |
+| Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
 | Placeholder models (12 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`build_block`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |

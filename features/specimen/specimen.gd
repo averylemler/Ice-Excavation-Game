@@ -32,6 +32,7 @@ func setup(p_definition: SpecimenDefinition) -> void:
 	_exposed.fill(0)
 	_exposed_count = 0
 	_build_collision()
+	SpecimenSurface.apply(self)  # cosmetic only
 
 
 ## The specimen's space, slightly shrunk, as one entry per primitive part:

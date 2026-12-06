@@ -1,0 +1,83 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.580, 0.400, 0.220, 1)
+roughness = 0.85
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="wood_dark"]
+albedo_color = Color(0.360, 0.230, 0.120, 1)
+roughness = 0.90
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="ice"]
+albedo_color = Color(0.750, 0.880, 0.970, 1)
+roughness = 0.10
+metallic = 0.00
+
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(0.86, 0.78, 0.86)
+
+[sub_resource type="BoxMesh" id="plank_h"]
+size = Vector3(0.92, 0.08, 0.92)
+
+[sub_resource type="BoxMesh" id="post"]
+size = Vector3(0.08, 0.82, 0.08)
+
+[sub_resource type="BoxMesh" id="ice"]
+size = Vector3(0.7, 0.1, 0.7)
+
+[node name="SellCrateModel" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.000, 0.000)
+mesh = SubResource("body")
+surface_material_override/0 = SubResource("wood")
+
+[node name="PlankTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.380, 0.000)
+mesh = SubResource("plank_h")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="PlankMid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.000, 0.000)
+mesh = SubResource("plank_h")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="PlankBot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, -0.380, 0.000)
+mesh = SubResource("plank_h")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="PostFL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.430, 0.000, 0.430)
+mesh = SubResource("post")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="PostFR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.430, 0.000, 0.430)
+mesh = SubResource("post")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="PostBL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.430, 0.000, -0.430)
+mesh = SubResource("post")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="PostBR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.430, 0.000, -0.430)
+mesh = SubResource("post")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="IceInside" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.360, 0.000)
+mesh = SubResource("ice")
+surface_material_override/0 = SubResource("ice")
+
+[node name="Sign" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.950, 0.000)
+billboard = 1
+text = "SELL ICE"
+font_size = 64
+outline_size = 12
+modulate = Color(1, 0.95, 0.8, 1)

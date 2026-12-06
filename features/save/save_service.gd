@@ -1,0 +1,145 @@
+extends Node
+## Autoload "SaveService": saves and loads the current dig. Host only.
+## A save file = header (schema_version, game version, date) + one section per
+## service, each made by that service's get_snapshot(). Saves on quit, every
+## AUTOSAVE_SECONDS, and when a specimen is freed.
+## Must NOT know what is inside each section (services own their data).
+
+const AUTOSAVE_SECONDS: float = 120.0
+const SLOT: int = 1
+
+## Folder for save files. Tests point this elsewhere so they never touch real saves.
+var save_dir: String = "user://saves"
+var _autosave_timer: Timer = Timer.new()
+var _skip_save_on_quit: bool = false
+
+
+func _ready() -> void:
+	_autosave_timer.wait_time = AUTOSAVE_SECONDS
+	_autosave_timer.timeout.connect(func() -> void: save_now())
+	add_child(_autosave_timer)
+	GameSession.session_began.connect(_on_session_began)
+	GameSession.session_ending.connect(func() -> void: _autosave_timer.stop())
+	get_tree().auto_accept_quit = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if not _skip_save_on_quit:
+			save_now()
+		get_tree().quit()
+
+
+## Path of the save file.
+func save_path() -> String:
+	return save_dir.path_join("slot_%d.save" % SLOT)
+
+
+## True if a save exists.
+func has_save() -> bool:
+	return FileAccess.file_exists(save_path())
+
+
+## Writes the current dig to disk. Returns true on success.
+func save_now() -> bool:
+	if not Net.is_host() or not GameSession.is_active():
+		return false
+	_skip_save_on_quit = false
+	DirAccess.make_dir_recursive_absolute(save_dir)
+	var data: Dictionary = build_save_data()
+	var file: FileAccess = FileAccess.open(save_path(), FileAccess.WRITE)
+	if file == null:
+		Log.error(&"save", "Cannot write %s: %s" % [save_path(), error_string(FileAccess.get_open_error())])
+		return false
+	file.store_var(data)
+	file.close()
+	Log.info(&"save", "Saved to %s" % save_path())
+	return true
+
+
+## Loads the save into the live services. Returns true if a save was applied.
+func load_into_session() -> bool:
+	if not Net.is_host() or not has_save():
+		return false
+	var file: FileAccess = FileAccess.open(save_path(), FileAccess.READ)
+	var raw: Variant = file.get_var() if file != null else null
+	if file != null:
+		file.close()
+	if not raw is Dictionary:
+		_quarantine("is not a save file")
+		return false
+	var data: Dictionary = SaveMigrations.migrate(raw as Dictionary)
+	if data.is_empty() or not data.has("sections"):
+		_quarantine("unreadable or from a newer version")
+		return false
+	var sections: Dictionary = data["sections"]
+	if not apply_sections(sections):
+		_quarantine("did not match this level")
+		return false
+	Log.info(&"save", "Loaded save (schema %d) from %s" % [data["schema_version"], save_path()])
+	return true
+
+
+## Deletes the save (cheat `save_delete`, or "new game").
+func delete_save() -> void:
+	_skip_save_on_quit = true  # otherwise quitting would write it right back
+	if has_save():
+		DirAccess.remove_absolute(save_path())
+
+
+## The full save dictionary for the current session (also used by save_dump).
+func build_save_data() -> Dictionary:
+	return {
+		"schema_version": SaveMigrations.CURRENT_SCHEMA,
+		"game_version": str(ProjectSettings.get_setting("application/config/version", "dev")),
+		"saved_at": Time.get_datetime_string_from_system(),
+		"sections": {
+			"progression": GameSession.progression.get_snapshot(),
+			"ice": GameSession.ice.get_snapshot(),
+			"specimen": GameSession.specimen.get_snapshot(),
+			"inventory": GameSession.inventory.get_snapshot(),
+			"economy": GameSession.economy.get_snapshot(),
+			"upgrades": GameSession.upgrades.get_snapshot(),
+		},
+	}
+
+
+## Hands each section to its service. Returns false if the ice did not fit.
+func apply_sections(sections: Dictionary) -> bool:
+	# Progression first: it may switch level, which rebuilds the right block
+	# for the saved ice to load into.
+	GameSession.progression.load_snapshot(_section(sections, "progression"))
+	if not GameSession.ice.load_snapshot(_section(sections, "ice")):
+		return false
+	GameSession.economy.load_snapshot(_section(sections, "economy"))
+	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
+	GameSession.inventory.load_snapshot(_section(sections, "inventory"))
+	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
+	GameSession.specimen.recheck_all(GameSession.ice.block.volume)
+	return true
+
+
+## Readable text of the current save data (cheat `save_dump`).
+func dump_text() -> String:
+	var data: Dictionary = build_save_data()
+	var sections: Dictionary = data["sections"]
+	var ice: Dictionary = sections["ice"]
+	ice["volume"] = "<%d compressed bytes>" % (ice["volume"] as PackedByteArray).size()
+	return JSON.stringify(data, "  ")
+
+
+func _section(sections: Dictionary, key: String) -> Dictionary:
+	var value: Variant = sections.get(key, {})
+	return value if value is Dictionary else {}
+
+
+func _on_session_began() -> void:
+	_autosave_timer.start()
+	GameSession.specimen.specimen_freed.connect(
+		func(_d: SpecimenDefinition, _c: float, _b: int) -> void: save_now())
+
+
+func _quarantine(reason: String) -> void:
+	var bad: String = save_path() + ".bad"
+	DirAccess.rename_absolute(save_path(), bad)
+	Log.error(&"save", "Save %s; moved to %s and starting fresh" % [reason, bad])

@@ -1,0 +1,86 @@
+[gd_scene load_steps=10 format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.500, 0.360, 0.220, 1)
+roughness = 0.80
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="wood_dark"]
+albedo_color = Color(0.350, 0.220, 0.120, 1)
+roughness = 0.85
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.450, 0.470, 0.500, 1)
+roughness = 0.40
+metallic = 0.80
+
+[sub_resource type="StandardMaterial3D" id="red"]
+albedo_color = Color(0.750, 0.120, 0.100, 1)
+roughness = 0.50
+metallic = 0.20
+
+[sub_resource type="BoxMesh" id="top"]
+size = Vector3(1.4, 0.08, 0.7)
+
+[sub_resource type="BoxMesh" id="leg"]
+size = Vector3(0.06, 0.82, 0.06)
+
+[sub_resource type="BoxMesh" id="handle"]
+size = Vector3(0.05, 0.04, 0.5)
+
+[sub_resource type="BoxMesh" id="head"]
+size = Vector3(0.22, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="toolbox"]
+size = Vector3(0.5, 0.25, 0.28)
+
+[node name="ShopTableModel" type="Node3D"]
+
+[node name="Top" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.400, 0.000)
+mesh = SubResource("top")
+surface_material_override/0 = SubResource("wood")
+
+[node name="LegFL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.620, -0.050, 0.280)
+mesh = SubResource("leg")
+surface_material_override/0 = SubResource("metal")
+
+[node name="LegFR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.620, -0.050, 0.280)
+mesh = SubResource("leg")
+surface_material_override/0 = SubResource("metal")
+
+[node name="LegBL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.620, -0.050, -0.280)
+mesh = SubResource("leg")
+surface_material_override/0 = SubResource("metal")
+
+[node name="LegBR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.620, -0.050, -0.280)
+mesh = SubResource("leg")
+surface_material_override/0 = SubResource("metal")
+
+[node name="Handle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.250, 0.470, 0.050)
+mesh = SubResource("handle")
+surface_material_override/0 = SubResource("wood_dark")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.250, 0.470, -0.120)
+mesh = SubResource("head")
+surface_material_override/0 = SubResource("metal")
+
+[node name="Toolbox" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.350, 0.550, 0.000)
+mesh = SubResource("toolbox")
+surface_material_override/0 = SubResource("red")
+
+[node name="Sign" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.150, 0.000)
+billboard = 1
+text = "TOOL SHOP"
+font_size = 64
+outline_size = 12
+modulate = Color(1, 0.95, 0.8, 1)

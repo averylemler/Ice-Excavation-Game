@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="EconomyConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/economy/economy_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+price_per_litre = 1.0
+starting_money = 0

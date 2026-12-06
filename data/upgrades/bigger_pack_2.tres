@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="double_pack"]
+script = ExtResource("2")
+stat = &"pack_capacity"
+add = 0.0
+multiply = 2.0
+
+[resource]
+script = ExtResource("1")
+id = &"bigger_pack_2"
+display_name = "Bigger Pack II"
+description = "Double it again."
+cost = 750
+requires = &"bigger_pack_1"
+modifiers = Array[ExtResource("2")]([SubResource("double_pack")])

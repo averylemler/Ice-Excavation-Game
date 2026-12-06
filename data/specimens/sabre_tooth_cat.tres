@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/placeholder/sabre_tooth_cat.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sabre_tooth_cat"
+display_name = "Sabre-Tooth Cat"
+description = "Smilodon. Twenty-centimetre fangs, and a very bad day about 12,000 years ago."
+category = "Animal"
+scene = ExtResource("2")
+block_size = Vector3(3, 2, 2)
+cell_size = 0.05
+position_in_block = Vector3(0.5, 0.5, 0.5)
+ice_price_multiplier = 3.0
+base_bonus = 40000
+freed_threshold = 0.9
+damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
+sample_point_count = 360
+exposure_probe_distance = 0.04

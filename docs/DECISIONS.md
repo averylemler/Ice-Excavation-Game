@@ -2,6 +2,53 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-06: Visuals pass (Avery: "better visuals overall")
+- **Ice:** the view through the ice is darkened and tinted by how thick the ice is (Beer-Lambert absorption from the depth buffer), so a find deep inside reads as a dark blue shape and gets clearer as you dig. Small bubbles and hairline cracks are drawn inside with parallax. Fresh cuts stay frosty white.
+- **Scene:** snow ground with a noise normal map, ring of mountains, research camp (tent, glowing heater with warm light), flags, snow drifts, falling snow, signs over the crate and shop. All built from simple shapes so they can be swapped for real models later without code changes.
+- **Lighting:** warmer, stronger sun with longer shadow distance, AgX tonemap, SSAO, light glow, thinner fog.
+- **Checked only in Godot's Compatibility renderer** (the cloud machine has no GPU). The game uses Forward+, which supports all of this and should look at least as good; Avery's screenshots are the real check.
+- **Not yet:** real 3D models, textures for finds, sound pass, find appearance changing with condition (roadmap).
+
+## 2026-12-06: Content pass: 8 finds, level order, compendium, upgrade ladder
+- **Lineup (Avery picked):** Arctic Fox, Penguin Pair, Pirate's Treasure Chest, Sabre-Tooth Cat, Crashed Satellite, Leprechaun, Woolly Mammoth, UFO. Fixed order in `data/progression.tres`; each unlocks when the previous is freed; finished ones can be replayed from the Dig menu.
+- **After freeing** you keep mining the leftover ice for cash; **Next dig** is a button in the Dig menu (Tab). Avery's request.
+- **Economy scale:** each find's ice sells for more (`ice_price_multiplier` x1 fox ... x25 leprechaun, x10 UFO) and bonuses grow ($1,500 fox to $3,000,000 UFO), so later upgrades can cost hundreds of thousands to millions as Avery wants. Upgrade ladder: chip size (Sharpened Pick $400 to Plasma Cutter $2M), swing speed (3 tiers), sell price (3 tiers), pack (6 tiers).
+- **Bigger blocks use bigger ice cells** (`cell_size` per find: 4 cm fox to 10 cm UFO) so building and carving stay fast (biggest block builds in about 1 s). Downside: the starter pick's 9 cm chip is coarse on the biggest blocks, which is fine because players arrive there with bigger tools.
+- **Gentle chip (right click):** the tool's base chip size, ignoring size upgrades. Big upgrades would otherwise make careful work next to the find impossible (the "bulk vs detail" idea in the design doc). Replaceable later by dedicated precision tools.
+- **Specimen cavity is carved part by part** (one box per primitive) instead of one huge box; the mammoth would otherwise take several seconds to build.
+- **Shop shows only the next step** of each upgrade line (plus an "Owned" list) so it stays short.
+- **Known gap:** tall blocks (mammoth 3.6 m) need the player to dig steps to reach the top; scaffolding or a ladder may be needed after playtesting. Placeholder models are simple shapes until the visuals pass.
+
+## 2026-12-06: Playtest tune-up #1 (Avery)
+- **Loose ice:** a piece of ice counts as "loose" if, within a small box around the hit (chip reach + 3 cells), it is not connected (through the 6 direct grid neighbours) to anything outside the box. Loose pieces up to `loose_piece_max_litres` (3 L) are removed and their litres go into the pack. Bigger free pieces stay: later a laser tool can cut big chunks that the player breaks up. Cost: about 1 ms extra per hit (main thread, measured with `tools/soak_ice.gd`). Runs identically on every PC, so it stays multiplayer-safe.
+- **Specimen damage:** only the core of a chip (`damage_core_ratio` = 30 % of the radius) damages a specimen. It is a tool stat so a future precision tool or upgrade can shrink it. Damage per hit unchanged (Avery).
+- **Low-condition warning** at 10 % (data: `low_condition_warning_percent`), a message to everyone plus a red HUD value.
+- **Pack upgrades:** 3 tiers, each x2 capacity ($250 / $750 / $2,000), each needs the previous one.
+- **Rejected:** lowering damage per hit (Avery: not now); a proximity warning glow (Avery: only warn at 10 %).
+
+## 2026-12-06: Own small test runner instead of GUT / gdUnit4
+- **Decision:** `tests/run_tests.gd` + `tests/test_case.gd` (about 100 lines total).
+- **Why:** no plugin to keep in step with Godot updates; one command, exit code for CI.
+- **Revisit if:** we need mocking, parameterised tests or editor integration. GUT is the likely switch.
+
+## 2026-12-06: Cross-service host calls are named `host_*`
+- **Decision:** when one service's `_apply_*` must change another service's state, it calls a `host_*` method (asserts host, broadcasts its own result). See ARCHITECTURE section 3.
+- **Why:** keeps "one place changes each value" without letting clients call those methods.
+
+## 2026-12-06: Ice backend: custom SDF grid + surface nets in GDScript, meshing on worker threads
+- **Decision:** our own code (`features/ice/`), not the Voxel Tools plugin.
+- **Measured** (`tools/bench_ice.gd`, 1.5 m block, 4 cm cells, 8-cell chunks, cloud dev machine, 4 cores):
+  - Carve data update (main thread): 0.6 ms (starter pick) to 1.2 ms (Sharpened Pick), 3 ms for a 20 cm brush.
+  - Re-mesh of touched chunks: 6 ms (8.6 chunks) for the starter pick, 11 ms (15 chunks) with the upgrade, 17 ms for a 20 cm brush. This runs on worker threads, so the frame itself only pays for the carve plus swapping finished meshes in.
+  - Full block mesh at load: about 140 ms.
+- **Why:** meets the "< 8 ms per hit on the main thread" target today, zero dependencies, deterministic (same CarveOp = same ice on every PC, unit-tested), and every line is ours to debug.
+- **Rejected for now:** Voxel Tools (Zylann). Powerful, but it is a large native dependency that must be rebuilt or re-downloaded for every Godot update (we plan to follow updates), and Milestone 1 only needs one small block. This was a desk comparison, not a hands-on benchmark of Voxel Tools.
+- **Escape hatch:** if bigger tools or the 6 m mammoth block get too slow, move `IceMesher.build_chunk` to C++ (GDExtension) or a compute shader behind the same signature, or switch big blocks to larger cells.
+
+## 2026-12-06: Chipped ice goes into a pack, sold at a crate (Avery, design Q1)
+- **Decision:** each hit adds litres to your pack (60 L to start). Full pack = can't chip until you walk to the sell crate. $1 per litre.
+- **Why:** gives a rhythm (dig, haul, sell, shop) and a natural upgrade target (pack size) later.
+
 ## 2026-12-06: Player-hosted co-op via Steam lobbies
 - **Decision:** one player hosts; friends join through Steam (GodotSteam + SteamMultiplayerPeer). Offline peer for single-player, ENet for local testing.
 - **Why:** free, standard for 4-player co-op, no router setup for players.
@@ -10,5 +57,3 @@ One entry per technical or design decision: what, why, alternatives considered. 
 ## 2026-12-06: GDScript, standard Godot 4.7.2 build
 - **Why:** Godot's built-in language, nothing extra to install, fastest iteration. Performance-critical pieces (ice meshing) may move to C++ GDExtension later behind the same interface.
 
-## Pending: ice deformation backend
-- Custom SDF + marching cubes vs Voxel Tools plugin. Decided by the Milestone 1 spike (task 4).

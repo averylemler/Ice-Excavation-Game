@@ -45,6 +45,7 @@ func _ready() -> void:
 	_shop.bind_services()
 	_dig_menu.bind_services()
 	_shop_table.interacted.connect(_shop.open)
+	_dig_menu.unstuck_requested.connect(unstick_player)
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _dig_menu.toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
@@ -89,6 +90,13 @@ func _build_level(definition: SpecimenDefinition) -> void:
 		definition.display_name, size, _block.volume.cell_size])
 
 
+## Moves the local player back to the start point (Get unstuck button and the
+## `unstuck` cheat). See BUGS B-005.
+func unstick_player() -> void:
+	if _player != null:
+		_player.teleport_to(_spawn_point.global_position)
+
+
 func _on_local_player_spawned(player: PlayerController) -> void:
 	_player = player
 	_hud.bind_player(player)
@@ -120,6 +128,10 @@ func _register_debug() -> void:
 	ProgressionCheats.register(_console, _progression)
 	PlayerCheats.register(_console, func() -> PlayerController: return _player)
 	SaveCheats.register(_console)
+	_console.register(&"unstuck", "Move yourself back to the start point",
+		func(_args: PackedStringArray) -> String:
+			unstick_player()
+			return "moved to the start")
 	_console.register(&"new_dig", "Start the current find again on a fresh block",
 		func(_args: PackedStringArray) -> String:
 			start_new_dig()

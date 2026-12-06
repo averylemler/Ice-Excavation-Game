@@ -11,3 +11,10 @@ extends Resource
 @export var mouse_sensitivity: float = 0.0025
 ## How far the player can reach to press E on things, in metres.
 @export var interact_reach: float = 2.5
+## Ledges up to this height (m) are walked up without jumping (carved steps).
+@export var step_height: float = 0.45
+## Ledges up to this height (m) can be climbed by holding jump against them,
+## so a player can always get out of a pit they dug. See BUGS B-005.
+@export var mantle_height: float = 1.4
+## Seconds a full-height climb takes.
+@export var mantle_time: float = 0.35

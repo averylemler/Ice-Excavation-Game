@@ -6,6 +6,8 @@ extends CanvasLayer
 
 ## Emitted when the menu opens or closes (the level pauses player input).
 signal toggled(is_open: bool)
+## The player pressed "Get unstuck" (the level moves them back to the start).
+signal unstuck_requested()
 
 var _panel: PanelContainer = PanelContainer.new()
 var _tabs: TabContainer = TabContainer.new()
@@ -95,6 +97,12 @@ func _fill_this_dig() -> void:
 		_label(_this_dig, "This is the last find for now.", 14)
 	else:
 		_label(_this_dig, "Free it to unlock the next dig.", 14)
+	_button(_this_dig, "Get unstuck (back to the start)", _on_unstuck_pressed)
+
+
+func _on_unstuck_pressed() -> void:
+	unstuck_requested.emit()
+	close()
 
 
 func _fill_levels() -> void:

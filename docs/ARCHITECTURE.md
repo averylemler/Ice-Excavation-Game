@@ -154,6 +154,8 @@ Nothing else may be an autoload without updating this table.
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
 | Level assembly, wiring, rebuilding for a new find | `levels/dig_site.gd` (`_build_level`), `levels/dig_site.tscn` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
+| Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres` | done |
+| Get unstuck (Dig menu button, `unstuck` cheat) | `levels/dig_site.gd` `unstick_player()`, button in `features/ui/menus/dig_menu.gd` | done |
 | Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |
 | Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
@@ -288,7 +290,9 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Networking:** each player's position is synced with a `MultiplayerSynchronizer`; the owning peer is authority over its own movement (normal for co-op), but **not** over money, ice or inventory.
 
-**Debug:** overlay shows position, velocity, on-floor, authority peer id. Cheat `noclip`.
+**Debug:** overlay shows position, velocity, on-floor, climbing, authority peer id. Cheats `noclip`, `unstuck`.
+
+**Climbing:** `LedgeClimber` (pure helper, uses `test_move` only) finds a ledge in front of the player. Steps up to `step_height` are walked up; ledges up to `mantle_height` are climbed while jump is held, so a player can always get out of a pit they dug (BUGS B-005).
 
 ### 6.8 Networking
 

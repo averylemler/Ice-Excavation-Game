@@ -11,6 +11,12 @@ var input_enabled: bool = true
 ## Debug cheat: fly through everything.
 var noclip: bool = false
 
+# Ledge climb in progress (see LedgeClimber): straight up, then forward.
+var _climb_from: Vector3 = Vector3.ZERO
+var _climb_to: Vector3 = Vector3.ZERO
+var _climb_left: float = 0.0
+var _climb_time: float = 0.0
+
 @onready var head: Node3D = %Head
 @onready var camera: Camera3D = %Camera
 @onready var interactor: Interactor = %Interactor
@@ -41,11 +47,23 @@ func set_input_enabled(enabled: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if enabled else Input.MOUSE_MODE_VISIBLE
 
 
+## Puts the player at `pos`, standing still (Get unstuck button, cheats).
+func teleport_to(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	_climb_left = 0.0
+
+
+## True while climbing a ledge or step.
+func is_climbing() -> bool:
+	return _climb_left > 0.0
+
+
 ## Lines for the debug overlay's player panel.
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"pos %s  vel %.2f m/s" % [global_position.snapped(Vector3.ONE * 0.01), velocity.length()],
-		"on floor %s  authority %d  noclip %s" % [is_on_floor(), get_multiplayer_authority(), noclip],
+		"on floor %s  climbing %s  authority %d  noclip %s" % [is_on_floor(), is_climbing(), get_multiplayer_authority(), noclip],
 	])
 
 
@@ -73,13 +91,44 @@ func _physics_process(delta: float) -> void:
 		global_position += fly * delta
 		velocity = Vector3.ZERO
 		return
+	if _climb_left > 0.0:
+		_step_climb(delta)
+		return
 	var dir: Vector3 = (global_basis * Vector3(wish.x, 0.0, wish.y)).normalized()
 	var target: Vector3 = dir * speed
 	velocity.x = move_toward(velocity.x, target.x, config.acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, config.acceleration * delta)
+	var jump_held: bool = input_enabled and Input.is_action_pressed(InputActions.JUMP)
 	if is_on_floor():
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
 			velocity.y = config.jump_velocity
 	else:
 		velocity.y -= config.gravity * delta
 	move_and_slide()
+	if dir != Vector3.ZERO and is_on_wall():
+		_try_climb(dir, jump_held)
+
+
+## Blocked by a wall while moving: walk up a low step, or climb a ledge while
+## jump is held (on the ground or mid-jump). See BUGS B-005.
+func _try_climb(dir: Vector3, jump_held: bool) -> void:
+	var max_h: float = config.mantle_height if jump_held else (config.step_height if is_on_floor() else 0.0)
+	if max_h <= 0.0:
+		return
+	var to: Vector3 = LedgeClimber.find_climb(self, dir, max_h, not jump_held)
+	if to == global_position:
+		return
+	_climb_from = global_position
+	_climb_to = to
+	_climb_time = LedgeClimber.climb_duration(to.y - global_position.y, config.mantle_height, config.mantle_time)
+	_climb_left = _climb_time
+	velocity = Vector3.ZERO
+
+
+func _step_climb(delta: float) -> void:
+	_climb_left = maxf(0.0, _climb_left - delta)
+	var t: float = 1.0 - _climb_left / _climb_time
+	var up: float = clampf(t / 0.55, 0.0, 1.0)  # rise first, then move onto the ledge,
+	var fwd: float = clampf((t - 0.55) / 0.45, 0.0, 1.0)  # the path find_climb checked
+	var flat: Vector3 = Vector3(_climb_to.x - _climb_from.x, 0.0, _climb_to.z - _climb_from.z)
+	global_position = _climb_from + Vector3.UP * (_climb_to.y - _climb_from.y) * up + flat * fwd

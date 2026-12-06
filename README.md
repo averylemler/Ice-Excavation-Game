@@ -13,10 +13,10 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 
 | Key | Does |
 |---|---|
-| W A S D / Space / Shift | Move / jump / sprint |
+| W A S D / Space / Shift | Move / jump / sprint. Low steps are walked up; hold Space against a chest-high ledge to climb it |
 | Mouse, left click (hold) | Look, chip ice |
 | Right click (hold) | Gentle chip: small, careful chip for work next to the find |
-| Tab | Dig menu: progress, Next dig, replay levels, compendium |
+| Tab | Dig menu: progress, Next dig, Get unstuck, replay levels, compendium |
 | E | Sell at the brown crate, open the shop at the blue table |
 | Esc | Free the mouse (click to grab it again) |
 | F3 | Debug overlay |

@@ -11,3 +11,6 @@ jump_velocity = 4.5
 gravity = 12.0
 mouse_sensitivity = 0.0025
 interact_reach = 2.5
+step_height = 0.45
+mantle_height = 1.4
+mantle_time = 0.35

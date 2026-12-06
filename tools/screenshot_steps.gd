@@ -36,6 +36,10 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	player.head.rotation.x = -0.35
 	await _frames(5)
 	await _shot("03_freed")
+	var menu: DigMenu = level.get_node("%DigMenu") as DigMenu
+	menu.open()
+	await _frames(5)
+	await _shot("04_dig_menu")
 	tree.quit()
 
 

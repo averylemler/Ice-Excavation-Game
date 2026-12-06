@@ -111,3 +111,17 @@ func test_gentle_chip_ignores_size_upgrades() -> void:
 	check_eq(sizes.size(), 1, "carved")
 	if sizes.size() == 1:
 		check_near(sizes[0], 0.09, 0.0001, "gentle chip uses the pick's base size")
+
+
+func test_dig_menu_shows_next_dig_button() -> void:
+	# B-004: the menu opened with empty tabs, so the button never appeared.
+	var menu: DigMenu = level.get_node("%DigMenu") as DigMenu
+	_free_current()
+	menu.open()
+	var button: Button = menu.find_next_dig_button()
+	check(button != null, "Next dig button is shown")
+	if button != null:
+		check(button.is_visible_in_tree(), "and visible")
+		button.pressed.emit()
+		check_eq(GameSession.progression.current_definition().id, &"penguin_pair", "pressing it starts the penguins")
+	menu.close()

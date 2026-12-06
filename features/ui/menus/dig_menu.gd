@@ -29,8 +29,8 @@ func bind_services() -> void:
 
 ## Opens the menu.
 func open() -> void:
+	_panel.visible = true  # must be visible first: _refresh() skips hidden menus (BUGS B-004)
 	_refresh()
-	_panel.visible = true
 	toggled.emit(true)
 
 
@@ -40,6 +40,15 @@ func close() -> void:
 		return
 	_panel.visible = false
 	toggled.emit(false)
+
+
+## The "Next dig" button, or null if there is none right now (used by tests).
+func find_next_dig_button() -> Button:
+	for child: Node in _this_dig.get_children():
+		var b: Button = child as Button
+		if b != null and b.text.begins_with("Next dig") and not b.is_queued_for_deletion():
+			return b
+	return null
 
 
 ## True while open.

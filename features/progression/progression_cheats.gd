@@ -16,3 +16,10 @@ static func register(console: CheatConsole, progression: ProgressionService) -> 
 				return "usage: level <number>"
 			progression.request_start_level(args[0].to_int() - 1)
 			return "now on level %d (%s)" % [progression.current_index + 1, progression.current_definition().display_name])
+	console.register(&"next_dig", "Start the next dig (same as the Dig menu button)",
+		func(_args: PackedStringArray) -> String:
+			var next: int = progression.next_index()
+			if next < 0:
+				return "next dig is locked (free the current find first)"
+			progression.request_start_level(next)
+			return "now digging %s" % progression.current_definition().display_name)

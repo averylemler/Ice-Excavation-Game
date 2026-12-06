@@ -1,7 +1,7 @@
 extends SceneTree
 ## Measures litres of ice per swing for a range of chip radii, digging into the
 ## top of a block like a player would. Used to price the tool ladder
-## (docs/DECISIONS.md D-021). Run: godot --headless --path . -s res://tools/bench_tools.gd
+## (docs/DECISIONS.md "Tool ladder"). Run: godot --headless --path . -s res://tools/bench_tools.gd
 
 const BLOCK: Vector3 = Vector3(1.5, 1.5, 1.5)
 const SWINGS: int = 300

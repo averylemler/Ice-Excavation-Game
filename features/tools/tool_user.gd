@@ -1,16 +1,15 @@
 class_name ToolUser
 extends Node
-## The player's "hands": holds the current tool, handles swing timing, aims
-## with a raycast from the camera and turns a hit into IceService.request_carve().
+## The player's "hands": holds one of the team's owned tools, switches tools
+## (mouse wheel or number keys), handles swing timing, aims with a raycast
+## from the camera and turns a hit into IceService.request_carve().
 ## Only active on the PC that owns the player. Must NOT modify ice itself.
 
 ## Emitted when a swing starts (hit = true if it struck ice or the specimen).
-## precise = the gentle right-click chip.
-signal swung(tool: ToolDefinition, hit: bool, precise: bool)
+signal swung(tool: ToolDefinition, hit: bool)
+## Emitted when the held tool changes.
 signal equipped(tool: ToolDefinition)
 
-## Tool the player starts with.
-@export var starting_tool_id: StringName = &"ice_pick"
 @export var camera: Camera3D
 
 var tool: ToolDefinition = null
@@ -21,7 +20,9 @@ var _cooldown_left: float = 0.0
 
 
 func _ready() -> void:
-	equip(starting_tool_id)
+	if GameSession.upgrades != null:
+		GameSession.upgrades.tools_changed.connect(equip_best)
+	equip_best()
 
 
 ## Turns tool use on/off (off for remote players and in menus).
@@ -29,13 +30,39 @@ func set_active(on: bool) -> void:
 	_active = on
 
 
-## Switches to another tool by id.
-func equip(tool_id: StringName) -> void:
+## Switches to an owned tool by id. Returns false if the team doesn't own it.
+func equip(tool_id: StringName) -> bool:
 	var def: ToolDefinition = ToolCatalog.get_tool(tool_id)
-	if def == null:
-		return
+	if def == null or not _owns(def):
+		return false
 	tool = def
 	equipped.emit(tool)
+	return true
+
+
+## Holds the highest-tier tool the team owns (after buying or loading).
+func equip_best() -> void:
+	var owned: Array[ToolDefinition] = owned_tools()
+	if not owned.is_empty():
+		equip(owned[owned.size() - 1].id)
+
+
+## Switches to the next (+1) or previous (-1) owned tool, wrapping around.
+func cycle(step: int) -> void:
+	var owned: Array[ToolDefinition] = owned_tools()
+	if owned.is_empty():
+		return
+	var i: int = maxi(0, owned.find(tool))
+	equip(owned[posmod(i + step, owned.size())].id)
+
+
+## Tools this player can hold, toothpick first.
+func owned_tools() -> Array[ToolDefinition]:
+	if GameSession.upgrades == null:
+		var starters: Array[ToolDefinition] = []
+		starters.assign(ToolCatalog.get_all().filter(func(t: ToolDefinition) -> bool: return t.starts_owned))
+		return starters
+	return GameSession.upgrades.get_owned_tools()
 
 
 ## Final stats of the held tool (base + upgrades).
@@ -51,7 +78,23 @@ func debug_lines() -> PackedStringArray:
 	var parts: PackedStringArray = PackedStringArray()
 	for key: StringName in stats:
 		parts.append("%s=%.3f" % [key, stats[key]])
-	return PackedStringArray(["tool: %s" % tool.id, " ".join(parts), "last hit %s" % last_hit_point.snapped(Vector3.ONE * 0.01)])
+	return PackedStringArray(["tool: %s (tier %d)" % [tool.id, tool.tier], " ".join(parts),
+			"last hit %s" % last_hit_point.snapped(Vector3.ONE * 0.01)])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _active or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if event.is_action_pressed(InputActions.TOOL_NEXT):
+		cycle(1)
+	elif event.is_action_pressed(InputActions.TOOL_PREV):
+		cycle(-1)
+	else:
+		for slot: int in InputActions.TOOL_SLOTS.size():
+			if event.is_action_pressed(InputActions.TOOL_SLOTS[slot]):
+				var owned: Array[ToolDefinition] = owned_tools()
+				if slot < owned.size():
+					equip(owned[slot].id)
 
 
 func _process(delta: float) -> void:
@@ -60,15 +103,15 @@ func _process(delta: float) -> void:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if _cooldown_left > 0.0:
-		return
-	if Input.is_action_pressed(InputActions.USE_TOOL):
-		_swing(false)
-	elif Input.is_action_pressed(InputActions.PRECISE_TOOL):
-		_swing(true)
+	if _cooldown_left <= 0.0 and Input.is_action_pressed(InputActions.USE_TOOL):
+		_swing()
 
 
-func _swing(precise: bool) -> void:
+func _owns(def: ToolDefinition) -> bool:
+	return def.starts_owned if GameSession.upgrades == null else GameSession.upgrades.owns_tool(def.id)
+
+
+func _swing() -> void:
 	var stats: Dictionary[StringName, float] = current_stats()
 	_cooldown_left = stats[StatIds.SWING_COOLDOWN]
 	var from: Vector3 = camera.global_position
@@ -80,5 +123,5 @@ func _swing(precise: bool) -> void:
 	var struck: bool = collider != null and (collider.collision_layer & (PhysicsLayers.ICE | PhysicsLayers.SPECIMEN)) != 0
 	if struck:
 		last_hit_point = hit["position"]
-		GameSession.ice.request_carve(last_hit_point, aim, tool.id, precise)
-	swung.emit(tool, struck, precise)
+		GameSession.ice.request_carve(last_hit_point, aim, tool.id)
+	swung.emit(tool, struck)

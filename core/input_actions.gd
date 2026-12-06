@@ -11,7 +11,12 @@ const JUMP: StringName = &"jump"
 const SPRINT: StringName = &"sprint"
 const INTERACT: StringName = &"interact"
 const USE_TOOL: StringName = &"use_tool"
-const PRECISE_TOOL: StringName = &"precise_tool"
+## Mouse wheel: switch to the next / previous owned tool.
+const TOOL_NEXT: StringName = &"tool_next"
+const TOOL_PREV: StringName = &"tool_prev"
+## Number keys 1-9: hold the tool in that slot of the tool bar.
+const TOOL_SLOTS: Array[StringName] = [&"tool_1", &"tool_2", &"tool_3", &"tool_4", &"tool_5",
+		&"tool_6", &"tool_7", &"tool_8", &"tool_9"]
 const DIG_MENU: StringName = &"dig_menu"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const DEBUG_OVERLAY: StringName = &"debug_overlay"

@@ -34,14 +34,12 @@ func build_block(block_size: Vector3, cell_size: float, specimen: Specimen) -> v
 
 
 ## Asks to hit the ice with a tool. Anyone may call (usually ToolUser).
-## hit_world / aim_world are in world space. precise = the gentle chip, which
-## uses the tool's base chip size (ignoring size upgrades) for careful work
-## next to the specimen.
-func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName, precise: bool = false) -> void:
+## hit_world / aim_world are in world space. The host checks the team owns the tool.
+func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
 	if Net.is_host():
-		_apply_carve(Net.local_peer_id(), hit_world, aim_world, tool_id, precise)
+		_apply_carve(Net.local_peer_id(), hit_world, aim_world, tool_id)
 	else:
-		_rpc_request_carve.rpc_id(Net.HOST_PEER_ID, hit_world, aim_world, tool_id, precise)
+		_rpc_request_carve.rpc_id(Net.HOST_PEER_ID, hit_world, aim_world, tool_id)
 
 
 ## Save / late-join data.
@@ -75,15 +73,15 @@ func debug_lines() -> PackedStringArray:
 
 ## Client -> host.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName, precise: bool) -> void:
+func _rpc_request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
 	if Net.is_host():
-		_apply_carve(multiplayer.get_remote_sender_id(), hit_world, aim_world, tool_id, precise)
+		_apply_carve(multiplayer.get_remote_sender_id(), hit_world, aim_world, tool_id)
 
 
 ## HOST ONLY. Validates a hit and turns it into a CarveOp.
-func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id: StringName, precise: bool) -> void:
+func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
 	var tool: ToolDefinition = ToolCatalog.get_tool(tool_id)
-	if tool == null:
+	if tool == null or not GameSession.upgrades.owns_tool(tool_id):
 		return
 	var stats: Dictionary[StringName, float] = GameSession.upgrades.get_tool_stats(tool)
 	var now: int = Time.get_ticks_msec()
@@ -94,7 +92,9 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 		Net.notify_peer(peer_id, "Pack full! Sell your ice at the crate.")
 		return
 	_last_swing_msec[peer_id] = now
-	var radius: float = tool.brush_radius if precise else stats[StatIds.BRUSH_RADIUS]
+	# Chips smaller than the ice grid can't show, so tiny tools are clamped up
+	# on coarse (big) blocks. See DECISIONS "Tool ladder".
+	var radius: float = maxf(stats[StatIds.BRUSH_RADIUS], block.volume.cell_size * block.config.min_chip_radius_cells)
 	var local_hit: Vector3 = block.to_local(hit_world)
 	var local_aim: Vector3 = (block.global_basis.inverse() * aim_world).normalized()
 	var center: Vector3 = local_hit + local_aim * radius * tool.bite_depth_ratio

@@ -10,3 +10,6 @@ extends Resource
 ## Upgrade id that must be owned first (empty = none).
 @export var requires: StringName = &""
 @export var modifiers: Array[StatModifier] = []
+## Tool id this upgrade gives the team (empty = none). Tool upgrades are the
+## tool ladder in the shop: toothpick (free) -> spoon -> chisel -> ...
+@export var unlocks_tool: StringName = &""

@@ -36,3 +36,15 @@ func test_v1_unfreed_fox_stays_locked() -> void:
 	var sections: Dictionary = SaveMigrations.migrate(v1)["sections"]
 	var records: Dictionary = (sections["progression"] as Dictionary)["records"]
 	check(records.is_empty(), "nothing found yet")
+
+
+func test_v2_keeps_the_ice_pick_and_maps_old_tool_upgrades() -> void:
+	# Before the tool ladder everyone had the Ice Pick for free (DECISIONS "Tool ladder").
+	var v2: Dictionary = {"schema_version": 2, "sections": {"upgrades": {"owned": PackedStringArray(
+			["sharpened_pick", "steel_pickaxe", "bigger_pack_1"])}}}
+	var sections: Dictionary = SaveMigrations.migrate(v2)["sections"]
+	var owned: PackedStringArray = (sections["upgrades"] as Dictionary)["owned"]
+	for id: String in ["tool_spoon", "tool_chisel", "tool_ice_pick", "tool_steel_pickaxe", "bigger_pack_1"]:
+		check(owned.has(id), "owns %s" % id)
+	check(not owned.has("sharpened_pick"), "old size upgrade removed")
+	check(not owned.has("steel_pickaxe"), "old id replaced by the tool")

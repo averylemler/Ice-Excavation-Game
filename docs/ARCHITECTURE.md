@@ -160,8 +160,11 @@ Nothing else may be an autoload without updating this table.
 | Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
 | Player spawn / despawn | `features/player/player_spawner.gd` | done |
-| Aiming and swinging a tool, gentle chip (right click) | `features/tools/tool_user.gd`, size rule in `features/ice/ice_service.gd` (`_apply_carve`) | done |
-| First-person tool model + swing animation | `features/tools/tool_view.gd` (pick built from shapes in code) | done (placeholder) |
+| Aiming and swinging a tool, switching tools (wheel, Q, 1-9) | `features/tools/tool_user.gd` | done |
+| Tool ladder (toothpick -> plasma cutter): which tools the team owns | `data/tools/*.tres` (`tier`, `starts_owned`), shop upgrades `data/upgrades/tool_*.tres` (`unlocks_tool`), `UpgradeService.owns_tool()` / `get_owned_tools()` | done |
+| Host refuses unowned tools, smallest chip size on coarse blocks | `features/ice/ice_service.gd` (`_apply_carve`), `min_chip_radius_cells` in `data/ice_config.tres` | done |
+| Tool bar at the bottom of the screen | `features/ui/hud/tool_bar.gd` (made by `hud.gd`) | done |
+| First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
@@ -192,7 +195,7 @@ Nothing else may be an autoload without updating this table.
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
-| Dev tools (ice benchmark, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
+| Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 
 ---
 
@@ -244,11 +247,11 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Responsibility:** what the player holds, aiming (raycast), swing timing/cooldown, and turning a hit into `IceService.request_carve()`. Does **not** modify ice itself.
 
-**Files:** `tool_definition.gd` (Resource: id, display name, price, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `data/tools/*.tres`.
+**Files:** `tool_definition.gd` (Resource: id, display name, tier, starts_owned, model, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `tool_models.gd` (placeholder models), `data/tools/*.tres`. Prices live on the matching shop upgrade (`data/upgrades/tool_*.tres`).
 
-**Signals:** `ToolUser.swung(tool: ToolDefinition)`, `ToolUser.equipped(tool: ToolDefinition)`.
+**Signals:** `ToolUser.swung(tool: ToolDefinition, hit: bool)`, `ToolUser.equipped(tool: ToolDefinition)`.
 
-**Debug:** overlay shows current tool, effective stats after upgrades, and the last raycast hit point. Cheat `give_tool <id>`.
+**Debug:** overlay shows current tool, effective stats after upgrades, and the last raycast hit point. Cheats `give_tool <id>` (own it and hold it), `unlock_tools`.
 
 ### 6.4 Inventory (the pack)
 
@@ -278,7 +281,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** `upgrade_definition.gd` (Resource: id, cost, requirement, list of stat modifiers), `upgrade_service.gd` (`request_buy`, which asks EconomyService to spend first), `stat_block.gd` (pure function: base stats + modifiers -> final stats), `data/upgrades/*.tres`.
 
-**Signals:** `upgrade_purchased(upgrade_id: StringName)`, `stats_changed()`.
+**Signals:** `upgrade_purchased(upgrade_id: StringName)`, `stats_changed()`, `tools_changed()`.
 
 **Debug:** overlay lists owned upgrades and final stats; cheat `unlock_upgrade <id>`; `stat_block.gd` is fully unit-tested since it is pure math.
 

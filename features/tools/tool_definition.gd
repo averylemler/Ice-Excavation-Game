@@ -6,7 +6,14 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
-@export var price: int = 0
+## Position in the tool ladder (1 = toothpick). Sorts the tool bar and
+## decides which tool is "best" to hold after buying or loading.
+@export var tier: int = 1
+## True for tools every player has from the start. Other tools are unlocked
+## by an UpgradeDefinition with unlocks_tool = this id (it holds the price).
+@export var starts_owned: bool = false
+## Which first-person model ToolModels builds for it.
+@export var model: StringName = &""
 @export_group("Chip shape")
 ## Average chip radius in metres.
 @export var brush_radius: float = 0.09

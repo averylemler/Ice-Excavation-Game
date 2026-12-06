@@ -18,6 +18,7 @@ var _prompt: Label = Label.new()
 var _message: Label = Label.new()
 var _banner: Label = Label.new()
 var _message_tween: Tween = null
+var _tool_bar: ToolBar = ToolBar.new()
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func bind_services() -> void:
 ## Connects to the local player's interaction prompt.
 func bind_player(player: PlayerController) -> void:
 	player.interactor.prompt_changed.connect(func(text: String) -> void: _prompt.text = text)
+	_tool_bar.bind(player.tool_user)
 
 
 ## Shows a short message in the middle of the screen.
@@ -134,9 +136,10 @@ func _build() -> void:
 	_banner.visible = false
 	var help: Label = Label.new()
 	_style(help, 14, Color(1, 1, 1, 0.6))
-	help.text = "WASD move   Mouse look   Left click chip   Right click gentle chip   E use   Tab dig menu   Esc mouse   F3 debug   ~ console"
+	help.text = "WASD move   Mouse look   Left click chip   Wheel / 1-9 switch tool   E use   Tab dig menu   Esc mouse   F3 debug   ~ console"
 	help.position = Vector2(16, 16)
 	root.add_child(help)
+	root.add_child(_tool_bar)
 
 
 func _style(label: Label, size: int, color: Color) -> void:

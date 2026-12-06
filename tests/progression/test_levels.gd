@@ -101,16 +101,17 @@ func test_rarer_ice_sells_for_more() -> void:
 	check_near(GameSession.economy.get_price_per_litre(), fox_price * 25.0, 0.001, "leprechaun ice x25")
 
 
-func test_gentle_chip_ignores_size_upgrades() -> void:
-	GameSession.economy.host_add_money(400, &"cheat")
-	GameSession.upgrades.request_buy(&"sharpened_pick")
+func test_toothpick_is_raised_to_the_grid_on_coarse_blocks() -> void:
+	# DECISIONS "Tool ladder": a 3 cm chip can't show on the UFO's 10 cm grid, so it is raised.
 	var sizes: Array[float] = []
 	GameSession.ice.carve_applied.connect(func(op: CarveOp, _r: IceCarveResult, _p: int) -> void: sizes.append(op.radius))
+	console.execute("unlock_all_levels")
+	GameSession.progression.request_start_level(7)
 	var block: IceBlock = GameSession.ice.block
-	GameSession.ice.request_carve(block.to_global(Vector3(0.4, 1.5, 0.4)), Vector3.DOWN, &"ice_pick", true)
+	GameSession.ice.request_carve(block.to_global(Vector3(0.4, block.volume.block_size.y, 0.4)), Vector3.DOWN, &"toothpick")
 	check_eq(sizes.size(), 1, "carved")
 	if sizes.size() == 1:
-		check_near(sizes[0], 0.09, 0.0001, "gentle chip uses the pick's base size")
+		check_near(sizes[0], block.volume.cell_size * 0.75, 0.0001, "chip radius = 0.75 cells")
 
 
 func test_dig_menu_shows_next_dig_button() -> void:

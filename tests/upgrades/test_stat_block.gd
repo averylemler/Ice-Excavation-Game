@@ -34,8 +34,20 @@ func test_ignores_unrelated_stats() -> void:
 	check_near(out[StatIds.REACH], 2.0, 0.00001, "reach unchanged")
 
 
-func test_sharpened_pick_data() -> void:
-	var def: UpgradeDefinition = load("res://data/upgrades/sharpened_pick.tres") as UpgradeDefinition
-	var tool: ToolDefinition = load("res://data/tools/ice_pick.tres") as ToolDefinition
-	var out: Dictionary[StringName, float] = StatBlock.apply(tool.base_stats(), def.modifiers)
-	check_near(out[StatIds.BRUSH_RADIUS], tool.brush_radius * 1.4, 0.00001, "Sharpened Pick = +40 % chip radius")
+func test_tool_ladder_data() -> void:
+	# DECISIONS "Tool ladder": every tool is a step up from the one before, and each paid tool
+	# has exactly one shop upgrade that needs the previous tool.
+	var tools: Array[ToolDefinition] = ToolCatalog.get_all()
+	check_eq(tools[0].id, &"toothpick", "the ladder starts with the toothpick")
+	check(tools[0].starts_owned, "toothpick is owned from the start")
+	var prev_cost: int = 0
+	for i: int in range(1, tools.size()):
+		check(tools[i].brush_radius > tools[i - 1].brush_radius, "%s chips bigger than %s" % [tools[i].id, tools[i - 1].id])
+		check(not tools[i].starts_owned, "%s must be bought" % tools[i].id)
+		var def: UpgradeDefinition = load("res://data/upgrades/tool_%s.tres" % tools[i].id) as UpgradeDefinition
+		check(def != null and def.unlocks_tool == tools[i].id, "shop upgrade for %s" % tools[i].id)
+		if def != null:
+			check(def.cost > prev_cost, "%s costs more than the tool before" % tools[i].id)
+			var needs: StringName = &"" if i == 1 else StringName("tool_%s" % tools[i - 1].id)
+			check_eq(def.requires, needs, "%s needs the previous tool" % tools[i].id)
+			prev_cost = def.cost

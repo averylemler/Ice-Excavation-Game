@@ -23,7 +23,7 @@ func after_each() -> void:
 func _chip(x: float, z: float) -> void:
 	var block: IceBlock = GameSession.ice.block
 	var top: Vector3 = block.to_global(Vector3(x, block.volume.block_size.y, z))
-	GameSession.ice.request_carve(top, Vector3.DOWN, &"ice_pick")
+	GameSession.ice.request_carve(top, Vector3.DOWN, &"toothpick")
 
 
 func test_single_player_is_host() -> void:
@@ -46,14 +46,15 @@ func test_ice_has_collision_from_above() -> void:
 func test_chip_fills_pack_then_sell() -> void:
 	_chip(0.4, 0.4)
 	var litres: float = GameSession.inventory.get_litres(1)
-	check(litres > 0.2, "a chip puts ice in the pack (got %.2f L)" % litres)
+	check(litres > 0.02, "a toothpick chip puts ice in the pack (got %.2f L)" % litres)
 	await tree.create_timer(0.35).timeout
 	_chip(0.9, 0.9)
 	check(GameSession.inventory.get_litres(1) > litres, "second chip adds more")
 	GameSession.inventory.host_add_ice(1, 10.0)
 	var before: float = GameSession.inventory.get_litres(1)
 	GameSession.economy.request_sell()
-	check_eq(GameSession.economy.get_money(), floori(before), "sold for $1 per whole litre")
+	var price: float = GameSession.economy.get_price_per_litre()
+	check_eq(GameSession.economy.get_money(), floori(before * price), "sold at $%.2f per litre" % price)
 	check(GameSession.inventory.get_litres(1) < 1.0, "pack emptied")
 
 
@@ -72,17 +73,37 @@ func test_full_pack_blocks_carving() -> void:
 	check_eq(GameSession.ice.total_carves, before, "no carving with a full pack")
 
 
-func test_buy_upgrade_makes_chips_bigger() -> void:
-	var tool: ToolDefinition = ToolCatalog.get_tool(&"ice_pick")
-	var before: float = GameSession.upgrades.get_tool_stats(tool)[StatIds.BRUSH_RADIUS]
-	GameSession.upgrades.request_buy(&"sharpened_pick")
-	check(not GameSession.upgrades.is_owned(&"sharpened_pick"), "can't buy without money")
-	GameSession.economy.host_add_money(400, &"cheat")
-	GameSession.upgrades.request_buy(&"sharpened_pick")
-	check(GameSession.upgrades.is_owned(&"sharpened_pick"), "bought with $400")
-	check_eq(GameSession.economy.get_money(), 0, "cost $400")
-	var after: float = GameSession.upgrades.get_tool_stats(tool)[StatIds.BRUSH_RADIUS]
-	check_near(after, before * 1.4, 0.0001, "chips 40 % bigger")
+func test_buy_spoon_makes_chips_bigger() -> void:
+	var sizes: Array[float] = []
+	GameSession.ice.carve_applied.connect(func(op: CarveOp, _r: IceCarveResult, _p: int) -> void: sizes.append(op.radius))
+	check(not GameSession.upgrades.owns_tool(&"spoon"), "spoon not owned at the start")
+	GameSession.ice.request_carve(GameSession.ice.block.to_global(Vector3(0.3, 1.5, 0.3)), Vector3.DOWN, &"spoon")
+	check(sizes.is_empty(), "host refuses a tool the team doesn't own")
+	var spoon: UpgradeDefinition = GameSession.upgrades.get_tool_upgrade(&"spoon")
+	GameSession.upgrades.request_buy(spoon.id)
+	check(not GameSession.upgrades.owns_tool(&"spoon"), "can't buy without money")
+	GameSession.economy.host_add_money(spoon.cost, &"cheat")
+	GameSession.upgrades.request_buy(spoon.id)
+	check(GameSession.upgrades.owns_tool(&"spoon"), "bought")
+	check_eq(GameSession.economy.get_money(), 0, "cost $%d" % spoon.cost)
+	GameSession.ice.request_carve(GameSession.ice.block.to_global(Vector3(0.3, 1.5, 0.3)), Vector3.DOWN, &"spoon")
+	check_eq(sizes.size(), 1, "spoon carves once owned")
+	if sizes.size() == 1:
+		check(sizes[0] > ToolCatalog.get_tool(&"toothpick").brush_radius, "spoon chips are bigger than toothpick chips")
+
+
+func test_player_switches_to_new_tool_and_back() -> void:
+	var player: PlayerController = level.find_child("1", true, false) as PlayerController
+	check(player != null, "found the local player")
+	if player == null:
+		return
+	check_eq(player.tool_user.tool.id, &"toothpick", "starts with the toothpick")
+	GameSession.economy.host_add_money(1000, &"cheat")
+	GameSession.upgrades.request_buy(&"tool_spoon")
+	check_eq(player.tool_user.tool.id, &"spoon", "holds the spoon right after buying it")
+	player.tool_user.cycle(1)
+	check_eq(player.tool_user.tool.id, &"toothpick", "wheel wraps back to the toothpick")
+	check(not player.tool_user.equip(&"jackhammer"), "can't hold a tool the team doesn't own")
 
 
 func test_free_the_fox() -> void:

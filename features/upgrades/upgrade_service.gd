@@ -8,6 +8,9 @@ extends Node
 signal upgrade_purchased(upgrade_id: StringName)
 ## Emitted on every peer when final stats may have changed.
 signal stats_changed()
+## Emitted on every peer when the team's set of tools changed (a tool was
+## bought, or a save was loaded). ToolUser then holds the best tool.
+signal tools_changed()
 
 const UPGRADES_DIR: String = "res://data/upgrades"
 
@@ -45,6 +48,42 @@ func get_display_name(upgrade_id: StringName) -> String:
 	return def.display_name if def != null else ""
 
 
+## The upgrade definition with this id, or null.
+func get_definition(upgrade_id: StringName) -> UpgradeDefinition:
+	return _definitions.get(upgrade_id, null)
+
+
+## True if the team can use this tool (it starts owned, or its upgrade is bought).
+func owns_tool(tool_id: StringName) -> bool:
+	var tool: ToolDefinition = ToolCatalog.get_tool(tool_id)
+	if tool == null:
+		return false
+	if tool.starts_owned:
+		return true
+	for id: StringName in _owned:
+		var def: UpgradeDefinition = _definitions.get(id, null)
+		if def != null and def.unlocks_tool == tool_id:
+			return true
+	return false
+
+
+## Tools the team can use, toothpick first.
+func get_owned_tools() -> Array[ToolDefinition]:
+	var list: Array[ToolDefinition] = []
+	for tool: ToolDefinition in ToolCatalog.get_all():
+		if owns_tool(tool.id):
+			list.append(tool)
+	return list
+
+
+## The upgrade that unlocks this tool, or null (for starting tools).
+func get_tool_upgrade(tool_id: StringName) -> UpgradeDefinition:
+	for def: UpgradeDefinition in _definitions.values():
+		if def.unlocks_tool == tool_id:
+			return def
+	return null
+
+
 ## True if the team owns this upgrade.
 func is_owned(upgrade_id: StringName) -> bool:
 	return _owned.has(upgrade_id)
@@ -73,6 +112,7 @@ func load_snapshot(data: Dictionary) -> void:
 	for id: String in owned:
 		_owned.append(StringName(id))
 	stats_changed.emit()
+	tools_changed.emit()
 
 
 ## Host only: gives an upgrade for free (cheat `unlock_upgrade`).
@@ -83,7 +123,10 @@ func host_unlock(upgrade_id: StringName) -> void:
 
 ## Lines for the debug overlay's upgrades panel.
 func debug_lines() -> PackedStringArray:
-	return PackedStringArray(["owned: %s" % str(_owned)])
+	var tools: PackedStringArray = PackedStringArray()
+	for tool: ToolDefinition in get_owned_tools():
+		tools.append(String(tool.id))
+	return PackedStringArray(["owned: %s" % str(_owned), "tools: %s" % ", ".join(tools)])
 
 
 ## Client -> host. Any peer may call; runs on host only.
@@ -130,6 +173,9 @@ func _on_upgrade_applied(upgrade_id: StringName) -> void:
 		_owned.append(upgrade_id)
 	upgrade_purchased.emit(upgrade_id)
 	stats_changed.emit()
+	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
+	if def != null and def.unlocks_tool != &"":
+		tools_changed.emit()
 
 
 func _owned_modifiers() -> Array[StatModifier]:

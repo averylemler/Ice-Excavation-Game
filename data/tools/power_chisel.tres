@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"power_chisel"
+display_name = "Power Chisel"
+tier = 6
+starts_owned = false
+model = &"power_chisel"
+brush_radius = 0.18
+roughness = 0.25
+bite_depth_ratio = 0.35
+swing_cooldown = 0.2
+reach = 2.5
+specimen_impact = 1.5
+damage_core_ratio = 0.3
+hit_pitch = 0.9

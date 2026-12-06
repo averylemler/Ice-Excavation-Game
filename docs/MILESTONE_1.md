@@ -51,5 +51,5 @@ Steam lobbies via GodotSteam, 2 to 4 player co-op, a second tool, Tier 2 specime
 | 13 | Done | Save on quit / 2 min / freed, carved ice included, `schema_version` + migrations |
 | 14 | First pass | Clear blue refractive ice, frosty fresh cuts; needs a look on real hardware |
 | 15 | Done | 32 tests incl. full-loop integration tests: `godot --headless --path . -s res://tests/run_tests.gd` |
-| 16 | Not started | Needs real people playing |
+| 16 | In progress | Avery playtest #1: fox freed, ~$2,400 earned (felt right). Fixes: loose pieces, lag, chip-core damage, 10 % warning, 3 pack upgrades |
 | 17 | Not started | ENet backend exists; no join UI or two-window test yet |

@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-06: Playtest tune-up #1 (Avery)
+- **Loose ice:** a piece of ice counts as "loose" if, within a small box around the hit (chip reach + 3 cells), it is not connected (through the 6 direct grid neighbours) to anything outside the box. Loose pieces up to `loose_piece_max_litres` (3 L) are removed and their litres go into the pack. Bigger free pieces stay: later a laser tool can cut big chunks that the player breaks up. Cost: about 1 ms extra per hit (main thread, measured with `tools/soak_ice.gd`). Runs identically on every PC, so it stays multiplayer-safe.
+- **Specimen damage:** only the core of a chip (`damage_core_ratio` = 30 % of the radius) damages a specimen. It is a tool stat so a future precision tool or upgrade can shrink it. Damage per hit unchanged (Avery).
+- **Low-condition warning** at 10 % (data: `low_condition_warning_percent`), a message to everyone plus a red HUD value.
+- **Pack upgrades:** 3 tiers, each x2 capacity ($250 / $750 / $2,000), each needs the previous one.
+- **Rejected:** lowering damage per hit (Avery: not now); a proximity warning glow (Avery: only warn at 10 %).
+
 ## 2026-12-06: Own small test runner instead of GUT / gdUnit4
 - **Decision:** `tests/run_tests.gd` + `tests/test_case.gd` (about 100 lines total).
 - **Why:** no plugin to keep in step with Godot updates; one command, exit code for CI.

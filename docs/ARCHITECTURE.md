@@ -159,6 +159,7 @@ Nothing else may be an autoload without updating this table.
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
+| Loose ice pieces auto-collected | `features/ice/ice_volume.gd` (`remove_loose_pieces`), limits in `data/ice_config.tres` | done |
 | Carve shape (organic chip) | `features/ice/carve_brush.gd`, `carve_op.gd` | done |
 | Turning ice data into a mesh | `features/ice/ice_mesher.gd` | done |
 | Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
@@ -167,7 +168,8 @@ Nothing else may be an autoload without updating this table.
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
 | Ice material / shader | `features/ice/ice.gdshader`, `ice_material.tres` | done (first pass) |
 | Specimen shape (distance function) | `features/specimen/specimen_shape.gd` | done |
-| Specimen exposure % and damage | `features/specimen/specimen.gd`, `specimen_service.gd` | done |
+| Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
+| Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
 | Specimen data (bonus, threshold, block size) | `data/specimens/*.tres` | done |
 | Arctic fox placeholder model | `features/specimen/placeholder/arctic_fox.tscn` | done (placeholder) |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
@@ -180,7 +182,7 @@ Nothing else may be an autoload without updating this table.
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
-| Dev tools (ice benchmark, screenshots) | `tools/bench_ice.gd`, `tools/screenshot.gd` | done |
+| Dev tools (ice benchmark, long-dig soak test, screenshots) | `tools/bench_ice.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 
 ---
 
@@ -204,7 +206,9 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Files:** `ice_volume.gd` (grid data, apply CarveOp, litres removed), `ice_block.gd` (the node that owns the volume and chunks, threaded rebuilds), `ice_config.gd`, `carve_brush.gd` (brush shape math), `ice_mesher.gd` (grid -> mesh, pure function), `ice_chunk.gd/.tscn` (MeshInstance3D + StaticBody3D), `ice_service.gd` (authority, validation, RPC), `ice_debris.gd` (cosmetic flying chips, not networked), `ice.gdshader`.
 
-**Signals:** `IceService.carve_applied(op: CarveOp, litres: float, by_peer: int)`, `IceVolume.chunk_rebuilt(chunk_coord: Vector3i)`.
+**Loose pieces:** after each chip, pieces of ice near it that are no longer attached to the block (and are at most 3 L) are removed and paid into the pack with the chip. Bigger free pieces stay.
+
+**Signals:** `IceService.carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int)`, `IceVolume.chunk_rebuilt(chunk_coord: Vector3i)`.
 
 **Performance plan / technical risk:** remeshing in GDScript may be too slow for big tools. Mitigations, in order: run meshing on `WorkerThreadPool`, limit rebuilds per frame, then move only `ice_mesher.gd` to a C++ GDExtension or a compute shader *behind the same function signature*. An alternative is the open-source **Voxel Tools** plugin (Zylann) which already does smooth SDF terrain with editing; it is powerful but adds a large dependency that must keep pace with Godot updates. **Milestone 1 starts with a 2-day spike comparing the two before we commit** (recorded in `docs/DECISIONS.md`).
 
@@ -346,4 +350,5 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-06 | Playtest tune-up #1: loose pieces, chip-core damage, low-condition warning, pack upgrades |
 | 2026-12-06 | Milestone 1 code landed: map in section 5 filled in, `host_*` convention, ice as-built notes, test runner |

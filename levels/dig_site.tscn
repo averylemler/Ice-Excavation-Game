@@ -1,0 +1,186 @@
+[gd_scene load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://levels/dig_site.gd" id="1"]
+[ext_resource type="Resource" path="res://data/specimens/arctic_fox.tres" id="2"]
+[ext_resource type="Script" path="res://features/ice/ice_service.gd" id="3"]
+[ext_resource type="Script" path="res://features/specimen/specimen_service.gd" id="4"]
+[ext_resource type="Script" path="res://features/inventory/inventory_service.gd" id="5"]
+[ext_resource type="Resource" path="res://data/inventory_config.tres" id="6"]
+[ext_resource type="Script" path="res://features/economy/economy_service.gd" id="7"]
+[ext_resource type="Resource" path="res://data/economy.tres" id="8"]
+[ext_resource type="Script" path="res://features/upgrades/upgrade_service.gd" id="9"]
+[ext_resource type="Script" path="res://features/ice/ice_block.gd" id="10"]
+[ext_resource type="Resource" path="res://data/ice_config.tres" id="11"]
+[ext_resource type="Material" path="res://features/ice/ice_material.tres" id="12"]
+[ext_resource type="Script" path="res://features/ice/ice_debris.gd" id="13"]
+[ext_resource type="Script" path="res://features/economy/sell_station.gd" id="14"]
+[ext_resource type="Script" path="res://core/interactable.gd" id="15"]
+[ext_resource type="Script" path="res://features/player/player_spawner.gd" id="16"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="17"]
+[ext_resource type="Script" path="res://features/ui/hud/hud.gd" id="18"]
+[ext_resource type="Script" path="res://features/ui/shop/shop_panel.gd" id="19"]
+[ext_resource type="Script" path="res://features/debug/debug_overlay.gd" id="20"]
+[ext_resource type="Script" path="res://features/debug/cheat_console.gd" id="21"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.32, 0.5, 0.75, 1)
+sky_horizon_color = Color(0.78, 0.85, 0.92, 1)
+ground_bottom_color = Color(0.7, 0.75, 0.8, 1)
+ground_horizon_color = Color(0.78, 0.85, 0.92, 1)
+sun_angle_max = 20.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 4
+ssao_enabled = true
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.8, 0.86, 0.92, 1)
+fog_density = 0.004
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+size = Vector2(60, 60)
+
+[sub_resource type="StandardMaterial3D" id="snow"]
+albedo_color = Color(0.92, 0.94, 0.97, 1)
+roughness = 0.85
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxMesh" id="crate_mesh"]
+size = Vector3(0.9, 0.8, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="crate_mat"]
+albedo_color = Color(0.55, 0.38, 0.2, 1)
+roughness = 0.8
+
+[sub_resource type="BoxShape3D" id="crate_shape"]
+size = Vector3(0.9, 0.8, 0.9)
+
+[sub_resource type="BoxMesh" id="table_mesh"]
+size = Vector3(1.4, 0.9, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="table_mat"]
+albedo_color = Color(0.25, 0.4, 0.6, 1)
+roughness = 0.6
+
+[sub_resource type="BoxShape3D" id="table_shape"]
+size = Vector3(1.4, 0.9, 0.7)
+
+[node name="DigSite" type="Node3D"]
+script = ExtResource("1")
+specimen_definition = ExtResource("2")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+light_energy = 1.1
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("ground_mesh")
+surface_material_override/0 = SubResource("snow")
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("ground_shape")
+
+[node name="Services" type="Node" parent="."]
+
+[node name="IceService" type="Node" parent="Services" node_paths=PackedStringArray("block")]
+unique_name_in_owner = true
+script = ExtResource("3")
+block = NodePath("../../IceBlock")
+
+[node name="SpecimenService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("4")
+
+[node name="InventoryService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("5")
+config = ExtResource("6")
+
+[node name="EconomyService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("7")
+config = ExtResource("8")
+
+[node name="UpgradeService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("9")
+
+[node name="IceBlock" type="Node3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0, -0.75)
+script = ExtResource("10")
+config = ExtResource("11")
+material = ExtResource("12")
+
+[node name="IceDebris" type="Node3D" parent="IceBlock" node_paths=PackedStringArray("ice")]
+script = ExtResource("13")
+ice = NodePath("../../Services/IceService")
+
+[node name="SellCrate" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.4, 1.6)
+script = ExtResource("14")
+prompt = "Press E to sell your ice"
+
+[node name="Mesh" type="MeshInstance3D" parent="SellCrate"]
+mesh = SubResource("crate_mesh")
+surface_material_override/0 = SubResource("crate_mat")
+
+[node name="Shape" type="CollisionShape3D" parent="SellCrate"]
+shape = SubResource("crate_shape")
+
+[node name="ShopTable" type="StaticBody3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.45, -1.6)
+script = ExtResource("15")
+prompt = "Press E to open the tool shop"
+
+[node name="Mesh" type="MeshInstance3D" parent="ShopTable"]
+mesh = SubResource("table_mesh")
+surface_material_override/0 = SubResource("table_mat")
+
+[node name="Shape" type="CollisionShape3D" parent="ShopTable"]
+shape = SubResource("table_shape")
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 3.2)
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="." node_paths=PackedStringArray("spawn_point")]
+unique_name_in_owner = true
+spawn_path = NodePath("../Players")
+script = ExtResource("16")
+player_scene = ExtResource("17")
+spawn_point = NodePath("../SpawnPoint")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("18")
+
+[node name="ShopPanel" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("19")
+
+[node name="DebugOverlay" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("20")
+
+[node name="CheatConsole" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("21")

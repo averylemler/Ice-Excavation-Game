@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/placeholder/arctic_fox.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"arctic_fox"
+display_name = "Arctic Fox"
+scene = ExtResource("2")
+block_size = Vector3(1.5, 1.5, 1.5)
+base_bonus = 1500
+freed_threshold = 0.9
+damage_per_hit = 4.0
+sample_point_count = 300
+exposure_probe_distance = 0.03

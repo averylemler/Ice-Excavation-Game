@@ -1,0 +1,139 @@
+class_name SpecimenShape
+extends RefCounted
+## Turns the specimen's primitive meshes (spheres, capsules, cylinders, boxes)
+## into a signed distance function: how far a point is from the specimen.
+## Used to hollow its space out of the ice, to damage it, and to place
+## exposure sample points. Pure math after setup. Must NOT touch ice or nodes' state.
+##
+## Placeholder models are built from primitives so this is exact. A real model
+## later can keep the primitives as an invisible "collision body" for this.
+
+enum Kind { SPHERE, CAPSULE, CYLINDER, BOX }
+
+var _kinds: Array[Kind] = []
+var _inverse: Array[Transform3D] = []
+var _params: Array[Vector3] = []
+var _meshes: Array[Mesh] = []
+var _transforms: Array[Transform3D] = []
+
+
+## Reads every MeshInstance3D below `root` (transforms relative to root).
+func build_from(root: Node3D) -> void:
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		var xf: Transform3D = root.global_transform.affine_inverse() * mi.global_transform \
+				if root.is_inside_tree() else _relative_transform(root, mi)
+		_add(mi.mesh, xf)
+
+
+## Signed distance from a point (in the specimen's local space) to its surface.
+func distance(p: Vector3) -> float:
+	var best: float = INF
+	for i: int in _kinds.size():
+		var q: Vector3 = _inverse[i] * p
+		var prm: Vector3 = _params[i]
+		var d: float
+		match _kinds[i]:
+			Kind.SPHERE:
+				d = q.length() - prm.x
+			Kind.CAPSULE:
+				var half: float = maxf(prm.y * 0.5 - prm.x, 0.0)
+				d = Vector3(q.x, q.y - clampf(q.y, -half, half), q.z).length() - prm.x
+			Kind.CYLINDER:
+				var dx: float = Vector2(q.x, q.z).length() - prm.x
+				var dy: float = absf(q.y) - prm.y * 0.5
+				d = minf(maxf(dx, dy), 0.0) + Vector2(maxf(dx, 0.0), maxf(dy, 0.0)).length()
+			_:
+				var b: Vector3 = q.abs() - prm * 0.5
+				d = b.max(Vector3.ZERO).length() + minf(maxf(b.x, maxf(b.y, b.z)), 0.0)
+		best = minf(best, d)
+	return best
+
+
+## Outward surface direction at p (gradient of distance()).
+func normal_at(p: Vector3) -> Vector3:
+	var e: float = 0.002
+	return Vector3(
+		distance(p + Vector3(e, 0, 0)) - distance(p - Vector3(e, 0, 0)),
+		distance(p + Vector3(0, e, 0)) - distance(p - Vector3(0, e, 0)),
+		distance(p + Vector3(0, 0, e)) - distance(p - Vector3(0, 0, e))).normalized()
+
+
+## Radius of a sphere around the local origin that contains the whole shape.
+func bounding_radius() -> float:
+	var r: float = 0.0
+	for i: int in _meshes.size():
+		var aabb: AABB = _transforms[i] * _meshes[i].get_aabb()
+		for c: int in 8:
+			r = maxf(r, aabb.get_endpoint(c).length())
+	return r
+
+
+## Evenly spread points on the OUTER surface (hidden overlaps are skipped).
+## Deterministic for a given seed.
+func sample_surface(count: int, seed: int, skin: float) -> PackedVector3Array:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed
+	var tris: PackedVector3Array = PackedVector3Array()
+	var areas: PackedFloat32Array = PackedFloat32Array()
+	var total: float = 0.0
+	for i: int in _meshes.size():
+		var faces: PackedVector3Array = _meshes[i].get_faces()
+		for f: int in range(0, faces.size(), 3):
+			var a: Vector3 = _transforms[i] * faces[f]
+			var b: Vector3 = _transforms[i] * faces[f + 1]
+			var c: Vector3 = _transforms[i] * faces[f + 2]
+			tris.append_array([a, b, c])
+			total += (b - a).cross(c - a).length() * 0.5
+			areas.append(total)
+	var out: PackedVector3Array = PackedVector3Array()
+	var attempts: int = 0
+	while out.size() < count and attempts < count * 20 and total > 0.0:
+		attempts += 1
+		var t: int = areas.bsearch(rng.randf() * total)
+		t = mini(t, areas.size() - 1)
+		var u: float = rng.randf()
+		var v: float = rng.randf()
+		if u + v > 1.0:
+			u = 1.0 - u
+			v = 1.0 - v
+		var p: Vector3 = tris[t * 3] + (tris[t * 3 + 1] - tris[t * 3]) * u + (tris[t * 3 + 2] - tris[t * 3]) * v
+		if distance(p) > -skin:  # on the outside, not buried inside another part
+			out.append(p)
+	return out
+
+
+func _add(mesh: Mesh, xf: Transform3D) -> void:
+	var kind: Kind
+	var prm: Vector3
+	if mesh is SphereMesh:
+		kind = Kind.SPHERE
+		prm = Vector3((mesh as SphereMesh).radius, 0, 0)
+	elif mesh is CapsuleMesh:
+		kind = Kind.CAPSULE
+		prm = Vector3((mesh as CapsuleMesh).radius, (mesh as CapsuleMesh).height, 0)
+	elif mesh is CylinderMesh:
+		var cyl: CylinderMesh = mesh as CylinderMesh
+		kind = Kind.CYLINDER
+		prm = Vector3((cyl.top_radius + cyl.bottom_radius) * 0.5, cyl.height, 0)
+	elif mesh is BoxMesh:
+		kind = Kind.BOX
+		prm = (mesh as BoxMesh).size
+	else:
+		push_warning("SpecimenShape: unsupported mesh %s ignored" % mesh)
+		return
+	_kinds.append(kind)
+	_params.append(prm)
+	_inverse.append(xf.affine_inverse())
+	_meshes.append(mesh)
+	_transforms.append(xf)
+
+
+static func _relative_transform(root: Node3D, node: Node3D) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf

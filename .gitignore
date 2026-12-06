@@ -1,0 +1,11 @@
+# Godot 4 generated folders (rebuilt automatically when the project opens)
+.godot/
+.import/
+/android/
+*.translation
+export_presets.cfg
+export_credentials.cfg
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.tmp

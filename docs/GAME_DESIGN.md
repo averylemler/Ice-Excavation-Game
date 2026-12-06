@@ -1,0 +1,121 @@
+# Game Design Document
+
+> Working title: **Frostbound** (placeholder, change any time)
+> Engine: Godot 4.7.2 · Language: GDScript · Platform: PC (Steam)
+> Status: Draft v0.1 (2026-12-06). Owner: Avery. Living document: update it when a design decision changes.
+
+---
+
+## 1. One-line pitch
+
+A realistic first-person co-op game where you and up to 3 friends chip a frozen creature out of a giant block of ice, sell the ice you remove, buy better tools, and work your way up from a frozen fox to a woolly mammoth and beyond.
+
+## 2. Reference games and what we take from them
+
+| Reference | What we borrow | What we do differently |
+|---|---|---|
+| Moon Sweepers | Co-op, simple repeatable action, constant visible progress, upgrade ladder | Our action carves a 3D shape instead of sweeping a surface |
+| No Asteroids | Dig into a big object, sell what you remove, upgrade to dig faster | There is a *prize* inside. Careful digging near it matters |
+
+The feeling we want: "one more swing". Every hit removes a visible piece of ice, every trip to the sell crate gives money, every upgrade makes the next block go noticeably faster.
+
+## 3. Core loop
+
+```
+ Chip ice  ->  Collect ice  ->  Sell ice  ->  Buy upgrades / tools
+    ^                                               |
+    +-----------------------------------------------+
+                         |
+            Free the specimen fully  ->  Big reward + unlock next, bigger specimen
+```
+
+1. **Chip.** Aim at the ice and hit it. Each hit removes an irregular, organic piece of ice exactly where you aimed (no cubes). Bigger tools remove bigger pieces.
+2. **Collect.** Removed ice goes straight into your pack, which has limited space. When it's full, walk it to the sell crate. Bigger packs are an upgrade.
+3. **Sell.** Bring the pack to the sell crate. Money depends on how much ice you sold.
+4. **Upgrade.** Spend money on better tools and upgrades (bigger pack, faster swings, wider hits).
+5. **Excavate.** The goal of each block is to fully expose the specimen inside. Freeing it pays a big bonus and unlocks the next, larger specimen.
+
+## 4. The twist that makes it more than a clicker: precision near the specimen
+
+Big tools are fast but clumsy. If you hit the specimen itself, you damage it and its final bonus goes down. So the game naturally shifts between:
+
+- **Bulk phase:** big, fast tools to clear lots of ice far from the specimen (makes money).
+- **Detail phase:** small, precise tools near the specimen (protects the bonus).
+
+That gives every tool a purpose for the whole game, instead of the starter tool becoming useless. *(Open question Q3: confirm we want specimen damage.)*
+
+## 5. Specimens (progression)
+
+Start small so the first block can be finished in one short session, then scale up.
+
+| Tier | Specimen (proposal) | Approx ice block | Purpose |
+|---|---|---|---|
+| 1 | Arctic fox | 1.5 m cube | Tutorial. Finish in 10 to 15 minutes solo |
+| 2 | Penguin colony / seal | 3 m | Teaches the bulk vs detail phases |
+| 3 | Sabre-tooth cat | 4 m | First "wow" reveal |
+| 4 | Woolly mammoth | 6 x 4 x 4 m | The headline specimen, great with 4 players |
+| 5+ | UFO, ancient ship, etc. | huge | Later content and marketing beats |
+
+Milestone 1 only needs Tier 1.
+
+## 6. Tools and upgrades
+
+Tools are defined as data (see Architecture doc), so designers can tune them without touching code.
+
+| Tool (proposal) | Hit size | Speed | Precision | Notes |
+|---|---|---|---|---|
+| Ice pick (starter) | Small | Medium | High | Always useful near the specimen |
+| Chisel + mallet | Small | Slow | Very high | Detail tool, minimal specimen damage |
+| Pickaxe | Medium | Medium | Medium | First real upgrade |
+| Jackhammer | Large | Fast | Low | Bulk tool |
+| Heat lance / steam drill | Large, melts | Continuous | Low | Late game, no chips, faster pay |
+
+Upgrades are permanent stat boosts: pack capacity, swing speed, hit size, sell price, move speed while carrying.
+
+## 7. Economy (starting numbers, will be tuned in playtests)
+
+- Ice sells per litre removed. Start value: **$1 per litre**.
+- Tier 1 block (1.5 m cube, minus the fox) is about **3,000 litres**, so roughly $3,000 for clearing all of it.
+- First upgrade costs about **$400**, so the player gets their first upgrade within ~3 to 4 minutes.
+- Freeing the specimen pays a bonus = base bonus x (specimen condition %).
+
+## 8. Multiplayer
+
+- Co-op only, 1 to 4 players.
+- One player hosts, friends join through Steam (see Architecture doc, section "Networking explained").
+- Everyone works on the same ice block at the same time.
+- *(Open question Q2: shared team wallet or separate wallets?)*
+
+## 9. Art and audio direction
+
+- **Realistic.** The ice is the star: clear, refractive, slightly blue, with frosty, cloudy surfaces where it was freshly chipped, and the specimen visible as a dark shape through the ice from the start. Seeing it slowly sharpen is the main reward.
+- Setting (proposal): a research tent / dig site on a glacier, with a sell crate, a tool shop table and a heater.
+- Audio: satisfying crunchy hit sounds that change with tool size; a distinct "crack" sound when a large chunk breaks off.
+- Milestone 1 uses placeholder art. Realistic art comes after the loop is proven fun.
+
+## 10. Milestone 1 scope (playable single-player prototype)
+
+In scope: one player, one ice block with an Arctic fox placeholder, one starter tool, collect and sell ice, one upgrade, freeing the fox, save and load. Built on the multiplayer-ready architecture, but no online play yet.
+
+Out of scope: Steam, online play, more specimens, final art, menus beyond the basics.
+
+Full task list: [MILESTONE_1.md](MILESTONE_1.md).
+
+## 11. Open questions for Avery
+
+These are design choices only you should make. Each has a default we will use until you say otherwise.
+
+| # | Question | Default we will build with |
+|---|---|---|
+| Q1 | How does chipped ice become money? | **Decided 2026-12-06:** pack with limited capacity, walk to sell crate |
+| Q2 | Co-op money: one shared team wallet, or each player earns their own? | Shared team wallet |
+| Q3 | Should hitting the specimen damage it and lower the reward? | Yes |
+| Q4 | First specimen: Arctic fox OK? | Arctic fox |
+| Q5 | Working title | "Frostbound" (placeholder) |
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-06 | First draft |
+| 2026-12-06 | Q1 decided: pack + walk to sell crate |

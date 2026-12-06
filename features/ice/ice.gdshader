@@ -1,25 +1,34 @@
-// Ice material (Milestone 1 look pass).
-// - Clear, slightly blue, refracts what is behind it (so the specimen shows
-//   through as a dark, blurry shape that sharpens as ice gets thinner).
-// - Fresnel: edges reflect more sky.
-// - Freshly cut surfaces (vertex colour red = "frost", set by ice_mesher.gd)
-//   are cloudy, white and rough; the original block faces are glassy.
-// Tunables are uniforms so they can be tweaked in the material, not code.
+// Ice material (visuals pass 2).
+// What you see, from back to front:
+// 1. Whatever is behind/inside the ice (the find, the ground), refracted.
+// 2. Light absorption: the thicker the ice in front of something, the bluer
+//    and darker it gets (Beer-Lambert law, using the depth buffer). So a find
+//    deep inside reads as a dark blue shape and sharpens as you dig closer.
+// 3. Tiny air bubbles and hairline cracks inside the ice (procedural, seen
+//    with parallax so they look like they sit at different depths).
+// 4. Freshly cut surfaces (vertex colour red = "frost", set by ice_mesher.gd)
+//    are cloudy, white and rough; the original block faces stay glassy.
+// 5. Fresnel rim: edges reflect more sky.
+// Every number is a uniform, tweakable in features/ice/ice_material.tres.
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back, specular_schlick_ggx;
 
-uniform vec3 tint : source_color = vec3(0.62, 0.82, 0.95);
+uniform vec3 deep_color : source_color = vec3(0.08, 0.32, 0.5);
+uniform vec3 absorption = vec3(2.2, 0.9, 0.45);  // per metre, red absorbed most
 uniform vec3 frost_color : source_color = vec3(0.9, 0.95, 1.0);
-uniform float clarity : hint_range(0.0, 1.0) = 0.55;
-uniform float refraction_strength : hint_range(0.0, 0.2) = 0.05;
-uniform float blur_lod : hint_range(0.0, 6.0) = 1.5;
-uniform float frost_opacity : hint_range(0.0, 1.0) = 0.8;
+uniform float refraction_strength : hint_range(0.0, 0.2) = 0.04;
+uniform float blur_lod : hint_range(0.0, 6.0) = 1.2;
+uniform float frost_opacity : hint_range(0.0, 1.0) = 0.85;
 uniform float frost_scale = 18.0;
+uniform float bubble_scale = 70.0;
+uniform float bubble_amount : hint_range(0.0, 1.0) = 0.5;
+uniform float crack_amount : hint_range(0.0, 1.0) = 0.15;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform sampler2D depth_tex : hint_depth_texture;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying float frost;
 varying vec3 local_pos;
+varying vec3 world_pos;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -37,26 +46,61 @@ float noise3(vec3 x) {
 				mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+// Distance (view space, metres) to the opaque scene behind this pixel.
+float scene_depth(vec2 uv, mat4 inv_proj) {
+	float d = textureLod(depth_tex, uv, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec4 ndc = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+#else
+	vec4 ndc = vec4(uv * 2.0 - 1.0, d, 1.0);
+#endif
+	vec4 v = inv_proj * ndc;
+	return -v.z / v.w;
+}
+
+// Bubbles + cracks seen through the surface at a few depths.
+float inclusions(vec3 p, vec3 ray) {
+	float sum = 0.0;
+	for (int i = 1; i <= 3; i++) {
+		vec3 q = p + ray * (0.06 * float(i));
+		float b = noise3(q * bubble_scale);
+		sum += smoothstep(0.9, 0.95, b) * bubble_amount;
+		float c = noise3(q * 2.2 + vec3(float(i) * 7.1));
+		sum += (1.0 - smoothstep(0.0, 0.005, abs(c - 0.5))) * crack_amount * step(0.55, noise3(q * 1.3));
+	}
+	return clamp(sum, 0.0, 1.0);
+}
+
 void vertex() {
 	frost = COLOR.r;
 	local_pos = VERTEX;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	float n = noise3(local_pos * frost_scale) * 0.6 + noise3(local_pos * frost_scale * 3.1) * 0.4;
 	float f = clamp(frost * (0.75 + 0.5 * n), 0.0, 1.0);
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	// Refraction: bend the screen lookup along the surface normal.
+
 	vec2 offset = NORMAL.xy * refraction_strength * (0.4 + 0.6 * n);
-	vec3 behind = textureLod(screen_tex, SCREEN_UV - offset, blur_lod + f * 3.0).rgb;
-	vec3 ice_col = mix(behind * tint, tint * 0.6, 1.0 - clarity);
-	ALBEDO = mix(ice_col, frost_color, f * frost_opacity);
-	ALPHA = mix(0.88, 0.97, f);
-	ROUGHNESS = mix(0.04, 0.6, f);
-	SPECULAR = 0.6;
-	EMISSION = behind * tint * 0.25 * (1.0 - f);
-	RIM = fresnel * 0.4;
-	RIM_TINT = 0.6;
-	// Slight surface wobble so flat faces don't look like plastic.
-	NORMAL_MAP = vec3(0.5 + (n - 0.5) * 0.15 * (1.0 - f), 0.5, 1.0);
+	vec2 uv = SCREEN_UV - offset;
+	vec3 behind = textureLod(screen_tex, uv, blur_lod + f * 3.0).rgb;
+	float thickness = max(scene_depth(uv, INV_PROJECTION_MATRIX) - (-VERTEX.z), 0.0);
+	vec3 transmit = exp(-absorption * thickness);
+	vec3 through = behind * transmit + deep_color * (1.0 - transmit) * 0.6;
+
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
+	float inc = inclusions(world_pos, normalize(world_pos - cam)) * (1.0 - f);
+
+	// The view through the ice is "emitted" (it is already lit), the surface
+	// itself is dark glass (only shows highlights) or white frost.
+	float cover = f * frost_opacity;
+	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color, cover);
+	EMISSION = mix(through, vec3(0.85, 0.93, 1.0), inc * 0.4) * (1.0 - cover);
+	ALPHA = mix(0.9, 0.97, f);
+	ROUGHNESS = mix(0.03, 0.65, f);
+	SPECULAR = 0.65;
+	RIM = fresnel * 0.5;
+	RIM_TINT = 0.7;
+	NORMAL_MAP = vec3(0.5 + (n - 0.5) * 0.12 * (1.0 - f), 0.5, 1.0);
 }

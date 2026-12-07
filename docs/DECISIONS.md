@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: A collection of finds across pits, shown on a board at camp (Avery)
+- **Decision:** new system `features/collection/`: `CollectionService` records each kind of find ever freed (times, best condition), saved with the pit and sent to joining players. A freed find is hidden in the ice and a copy of its model flies onto `FindBoard` at camp, with a slot per kind of find ("?" until found).
+- **Why:** Avery wants to see everything they have found. Cold cases (collect about 5 items to close a case) will build on the same records.
+- **Note:** the collection lives in the pit save, so "New pit" keeps it; deleting the save clears it.
+
 ## 2026-12-07: The single-block levels are removed; the open pit is the whole game (Avery)
 - **Decision:** deleted `levels/dig_site.*`, the progression system (level order, unlocks, compendium, `data/progression.tres`), the Dig menu, `IceBlock`, and the levels/pit switch. The game starts in `levels/pit_site.tscn`. Tests that used the old level now use the pit (co-op, climbing, Get unstuck); the old level-only tests are gone, and so is the "2 to 3 upgrades per level" pacing model (pit pacing still needs a playtest).
 - **Kept:** the ice engine (`IceVolume`, mesher, brushes) that the pit is built on, old save migrations (pure functions), and the `slot_*.save` files on disk (no longer read).

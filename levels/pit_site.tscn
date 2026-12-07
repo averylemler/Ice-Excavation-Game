@@ -33,6 +33,8 @@
 [ext_resource type="Script" path="res://features/rumors/rumor_service.gd" id="37"]
 [ext_resource type="Script" path="res://features/ui/menus/pit_menu.gd" id="38"]
 [ext_resource type="Script" path="res://features/ui/loading/loading_screen.gd" id="loading_screen"]
+[ext_resource type="Script" path="res://features/collection/collection_service.gd" id="collection_service"]
+[ext_resource type="Resource" path="res://data/collection/collection_config.tres" id="collection_config"]
 [ext_resource type="Script" path="res://features/ui/hud/pit_hud.gd" id="39"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
@@ -191,6 +193,11 @@ config = ExtResource("35")
 [node name="RumorService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("37")
+
+[node name="CollectionService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("collection_service")
+config = ExtResource("collection_config")
 
 [node name="CoopService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
 unique_name_in_owner = true

@@ -30,6 +30,7 @@ static func register(console: CheatConsole, pit: PitService, terrain: PitTerrain
 			var box: AABB = specimens.finds[n].bounds()
 			player.noclip = true
 			player.teleport_to(terrain.to_global(box.get_center() + Vector3(0.0, 0.0, box.size.z * 0.5 + 0.6)))
+			specimens.focus_on(n)
 			return "noclip on (type noclip to turn it off); at %s" % specimens.finds[n].definition.display_name)
 	console.register(&"pit_shaft", "pit_shaft <depth m>: dig a shaft straight down where you stand (any ice)",
 		func(args: PackedStringArray) -> String:

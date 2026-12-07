@@ -23,6 +23,7 @@ const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config
 @onready var _pit: PitService = %PitService
 @onready var _machines: MachineService = %MachineService
 @onready var _rumors: RumorService = %RumorService
+@onready var _collection: CollectionService = %CollectionService
 @onready var _coop: CoopService = %CoopService
 @onready var _terrain: PitTerrain = %PitTerrain
 @onready var _surroundings: PitSurroundings = %PitSurroundings
@@ -45,16 +46,26 @@ var _player: PlayerController = null
 var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
 var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
+var _board: FindBoard = FindBoard.new()
 
 
 func _ready() -> void:
-	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors)
+	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors, _collection)
 	_specimen_service.setup(_ice)
 	_rumors.setup(_pit.config, _ice, _specimen_service, _pit)
+	# The find flies to the board first, then the collection records it (so
+	# the board waits for the landing before showing it).
+	_specimen_service.specimen_freed.connect(func(_d: SpecimenDefinition, _c: float, _b: int) -> void:
+		_board.fly_in(_specimen_service.finds[_specimen_service.focus_index]))
+	_specimen_service.states_loaded.connect(_take_freed_finds_out)
+	_collection.setup(_specimen_service)
 	_pit.pit_started.connect(_build_pit)
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	_place_camp()
+	_board.name = "FindBoard"
+	add_child(_board)
+	_board.bind(_collection)
 	_setup_scanner()
 	_machine_view.bind(_machines, _lift_world())
 	if Net.is_host() and SaveService.has_save():
@@ -140,6 +151,9 @@ func _place_camp() -> void:
 	_sell_crate.position = Vector3(CRATE_ON_DECK.x, deck_y + 0.4, CRATE_ON_DECK.y)
 	_shop_table.position = Vector3(SHOP_ON_DECK.x, deck_y + 0.45, SHOP_ON_DECK.y)
 	_camp_props.position = Vector3(CAMP_PROPS_ON_DECK.x, deck_y, CAMP_PROPS_ON_DECK.y)
+	var board_at: Vector2 = _collection.config.board_on_deck
+	_board.position = Vector3(board_at.x, deck_y, board_at.y)
+	_board.rotation.y = deg_to_rad(_collection.config.board_facing_degrees)
 
 
 # A "Dig here" sign at the foot of the mound nearest the camp, facing the
@@ -155,6 +169,13 @@ func _place_dig_here_sign() -> void:
 	_dig_here.position = Vector3(spot.x, _terrain.surface_y(), spot.y)
 	var away: Vector2 = spot * 2.0 - _pit.config.camp_center
 	_dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
+
+
+# Freed finds are on the board, not in the ice (after a save or a join).
+func _take_freed_finds_out() -> void:
+	for i: int in _finds.size():
+		if _specimen_service.is_freed(i):
+			_finds[i].take_out_of_ice()
 
 
 func _lift_world() -> Vector3:
@@ -206,6 +227,8 @@ func _register_debug() -> void:
 	_overlay.register_panel("Machines", _machines.debug_lines)
 	_overlay.register_panel("Rumors", _rumors.debug_lines)
 	_overlay.register_panel("Scanner", _scanner.debug_lines)
+	_overlay.register_panel("Collection", _collection.debug_lines)
+	CollectionCheats.register(_console, _collection)
 	var get_player: Callable = func() -> PlayerController: return _player if is_instance_valid(_player) else null
 	LevelCommon.register_shared(_overlay, _console, _coop, get_player)
 	PitCheats.register(_console, _pit, _terrain, _ice, _specimen_service, get_player)

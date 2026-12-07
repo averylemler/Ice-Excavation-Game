@@ -43,6 +43,15 @@ func setup(p_definition: SpecimenDefinition) -> void:
 	SpecimenSurface.apply(self)  # cosmetic only
 
 
+## Takes the find out of the world once it is freed (it flies to the find
+## board at camp): hidden, and nothing bumps into it any more.
+func take_out_of_ice() -> void:
+	visible = false
+	var body: StaticBody3D = get_node_or_null("SpecimenBody") as StaticBody3D
+	if body != null:
+		body.collision_layer = 0
+
+
 ## The specimen's space, slightly shrunk, as one entry per primitive part:
 ## {"center": Vector3 (block space), "reach": float, "distance": Callable(Vector3) -> float}.
 ## Passed part by part to IceTerrain.subtract_shape() to hollow it out of the ice.

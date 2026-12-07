@@ -18,6 +18,8 @@ signal condition_low(percent: float)
 signal find_discovered(definition: SpecimenDefinition)
 ## Emitted on every peer when the HUD should show a different find.
 signal focus_changed(index: int)
+## Emitted after load_snapshot() (a save or a join) restored every find.
+signal states_loaded()
 
 ## All finds, in a fixed order that is the same on every PC.
 var finds: Array[Specimen] = []
@@ -129,6 +131,7 @@ func load_snapshot(data: Dictionary) -> void:
 		_on_state_applied(i, c, f, -1)  # -1 = loaded, no celebration
 	var focus: int = data.get("focus", focus_index)
 	_set_focus(focus if focus < finds.size() else -1)
+	states_loaded.emit()
 
 
 ## Lines for the debug overlay's specimen panel.
@@ -155,6 +158,13 @@ func _on_ice_carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int) ->
 			exposure_changed.emit(get_exposure_percent())
 		if Net.is_host():
 			_apply_hit(i, op, by_peer)
+
+
+## Makes find `index` the one the HUD shows (cheat pit_goto_find). Only this
+## PC's view; no game state changes.
+func focus_on(index: int) -> void:
+	if index >= 0 and index < finds.size():
+		_set_focus(index)
 
 
 func _set_focus(index: int) -> void:

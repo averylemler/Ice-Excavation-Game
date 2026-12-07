@@ -119,6 +119,7 @@ res://
 │  ├─ machines/               ← ladders, bucket lift, ice compactor
 │  ├─ rumors/                 ← letters that lead to the next layer, the snowbird
 │  ├─ scanner/                ← Find Scanner (R): finds glow through the ice
+│  ├─ collection/             ← every find ever freed, the find board at camp
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -133,7 +134,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -233,6 +234,8 @@ Nothing else may be an autoload without updating this table.
 | Snowbird that brings each letter (cosmetic) | `features/rumors/snowbird.gd`, started in `levels/pit_site.gd` | done (placeholder art) |
 | Find Scanner (R): buried finds glow through the ice | `features/scanner/scanner.gd`, `scanner_glow.gdshader`, `data/scanner/scanner_config.tres`, upgrades `data/upgrades/pit/scanner_*.tres` | done |
 | Rescue tether (T): pulled up to camp | `features/machines/tether.gd`, numbers in `data/pit/machine_config.tres`, upgrade `data/upgrades/pit/rescue_tether.tres` | done |
+| Find collection (every kind ever freed, across pits; saved) | `features/collection/collection_service.gd`, cheats `collection_cheats.gd` | done |
+| Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
 | Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
@@ -420,6 +423,14 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** see `features/scanner/README.md`. **Signals:** `Scanner.scanned(count, range_m)`, `Scanner.scan_refused(reason)` (the HUD shows both). **Debug:** F3 "Scanner" panel; cheat `scan`.
 
+### 6.16 Collection
+
+**Responsibility:** remembers every kind of find the team has freed, across pits (times freed, best condition), and shows them on the find board at camp. A freed find rises out of the ice and flies onto its slot.
+
+**Flow:** `SpecimenService.specimen_freed` -> the level calls `FindBoard.fly_in(find)` (the find is hidden and a copy flies) -> on the host `CollectionService._apply_collect()` -> `_on_collected()` on every PC -> `collected` -> the board shows the model once the flight lands.
+
+**Files:** see `features/collection/README.md`. **Save:** section `collection`. **Debug:** F3 "Collection" panel; cheats `collect_all`, `collect <id>`, `collection_clear`.
+
 ---
 
 ## 7. Coding conventions
@@ -453,7 +464,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
-| 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign |
+| 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
 | 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |
 | 2026-12-07 | Open pit prototype: sparse pit ice with 3 layers and tool hardness, random finds by layer, ladders, bucket lift, compactor, rumor letters, separate pit save; `IceTerrain` base class; levels mode kept behind a menu switch |
 | 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |

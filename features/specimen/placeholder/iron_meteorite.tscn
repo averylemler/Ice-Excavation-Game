@@ -1,0 +1,61 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.280, 0.260, 0.240, 1)
+roughness = 0.45
+metallic = 0.90
+
+[sub_resource type="StandardMaterial3D" id="rust"]
+albedo_color = Color(0.450, 0.250, 0.120, 1)
+roughness = 0.80
+metallic = 0.30
+
+[sub_resource type="SphereMesh" id="m0"]
+radius = 0.65
+height = 1.2
+
+[sub_resource type="SphereMesh" id="m1"]
+radius = 0.4
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m2"]
+radius = 0.35
+height = 0.6
+
+[sub_resource type="SphereMesh" id="m3"]
+radius = 0.3
+height = 0.55
+
+[sub_resource type="SphereMesh" id="m4"]
+radius = 0.28
+height = 0.5
+
+[node name="IronMeteorite" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000)
+mesh = SubResource("m0")
+surface_material_override/0 = SubResource("iron")
+
+[node name="LumpA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.4500, 0.2000, 0.1000)
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("rust")
+
+[node name="LumpB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.4000, -0.2500, 0.2500)
+mesh = SubResource("m2")
+surface_material_override/0 = SubResource("iron")
+
+[node name="LumpC" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.1000, 0.3500, -0.4000)
+mesh = SubResource("m3")
+surface_material_override/0 = SubResource("iron")
+
+[node name="LumpD" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.2000, -0.3500, -0.3500)
+mesh = SubResource("m4")
+surface_material_override/0 = SubResource("rust")

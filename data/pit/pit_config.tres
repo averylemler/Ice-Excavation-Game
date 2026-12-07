@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PitConfig" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="PitConfig" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://features/pit/pit_config.gd" id="1"]
 [ext_resource type="Script" path="res://features/pit/pit_layer.gd" id="2"]
@@ -15,6 +15,25 @@
 [ext_resource type="Resource" path="res://data/specimens/ufo.tres" id="s_ufo"]
 [ext_resource type="Resource" path="res://data/specimens/viking_longship.tres" id="s_viking_longship"]
 [ext_resource type="Resource" path="res://data/specimens/woolly_mammoth.tres" id="s_woolly_mammoth"]
+[ext_resource type="Resource" path="res://data/specimens/lost_mitten.tres" id="s_lost_mitten"]
+[ext_resource type="Resource" path="res://data/specimens/tin_can.tres" id="s_tin_can"]
+[ext_resource type="Resource" path="res://data/specimens/old_boot.tres" id="s_old_boot"]
+[ext_resource type="Resource" path="res://data/specimens/giant_pine_cone.tres" id="s_giant_pine_cone"]
+[ext_resource type="Resource" path="res://data/specimens/arctic_hare.tres" id="s_arctic_hare"]
+[ext_resource type="Resource" path="res://data/specimens/explorers_lantern.tres" id="s_explorers_lantern"]
+[ext_resource type="Resource" path="res://data/specimens/walrus_tusk.tres" id="s_walrus_tusk"]
+[ext_resource type="Resource" path="res://data/specimens/wooden_sled.tres" id="s_wooden_sled"]
+[ext_resource type="Resource" path="res://data/specimens/snowy_owl.tres" id="s_snowy_owl"]
+[ext_resource type="Resource" path="res://data/specimens/seal_pup.tres" id="s_seal_pup"]
+[ext_resource type="Resource" path="res://data/specimens/brass_telescope.tres" id="s_brass_telescope"]
+[ext_resource type="Resource" path="res://data/specimens/giant_beaver.tres" id="s_giant_beaver"]
+[ext_resource type="Resource" path="res://data/specimens/cave_bear_skull.tres" id="s_cave_bear_skull"]
+[ext_resource type="Resource" path="res://data/specimens/glyptodon.tres" id="s_glyptodon"]
+[ext_resource type="Resource" path="res://data/specimens/carved_totem.tres" id="s_carved_totem"]
+[ext_resource type="Resource" path="res://data/specimens/iron_meteorite.tres" id="s_iron_meteorite"]
+[ext_resource type="Resource" path="res://data/specimens/stone_door.tres" id="s_stone_door"]
+[ext_resource type="Resource" path="res://data/specimens/golden_idol.tres" id="s_golden_idol"]
+[ext_resource type="Resource" path="res://data/specimens/sea_serpent.tres" id="s_sea_serpent"]
 
 [sub_resource type="Resource" id="layer_0"]
 script = ExtResource("2")
@@ -24,7 +43,7 @@ min_tool_tier = 1
 value_multiplier = 1.0
 shade = 0.0
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox"), ExtResource("s_lost_mitten"), ExtResource("s_tin_can"), ExtResource("s_old_boot"), ExtResource("s_giant_pine_cone")])
 
 [sub_resource type="Resource" id="layer_1"]
 script = ExtResource("2")
@@ -34,7 +53,7 @@ min_tool_tier = 3
 value_multiplier = 2.0
 shade = 0.15
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_arctic_fox"), ExtResource("s_frozen_fish"), ExtResource("s_leprechaun"), ExtResource("s_bone")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_arctic_fox"), ExtResource("s_frozen_fish"), ExtResource("s_leprechaun"), ExtResource("s_bone"), ExtResource("s_arctic_hare"), ExtResource("s_explorers_lantern"), ExtResource("s_walrus_tusk"), ExtResource("s_wooden_sled")])
 
 [sub_resource type="Resource" id="layer_2"]
 script = ExtResource("2")
@@ -44,7 +63,7 @@ min_tool_tier = 4
 value_multiplier = 4.0
 shade = 0.3
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_penguin_pair"), ExtResource("s_treasure_chest"), ExtResource("s_leprechaun")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_penguin_pair"), ExtResource("s_treasure_chest"), ExtResource("s_leprechaun"), ExtResource("s_snowy_owl"), ExtResource("s_seal_pup"), ExtResource("s_brass_telescope")])
 
 [sub_resource type="Resource" id="layer_3"]
 script = ExtResource("2")
@@ -54,7 +73,7 @@ min_tool_tier = 5
 value_multiplier = 7.0
 shade = 0.45
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_sabre_tooth_cat"), ExtResource("s_dinosaur_skull"), ExtResource("s_treasure_chest"), ExtResource("s_penguin_pair")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_sabre_tooth_cat"), ExtResource("s_dinosaur_skull"), ExtResource("s_treasure_chest"), ExtResource("s_penguin_pair"), ExtResource("s_giant_beaver"), ExtResource("s_cave_bear_skull")])
 
 [sub_resource type="Resource" id="layer_4"]
 script = ExtResource("2")
@@ -64,7 +83,7 @@ min_tool_tier = 6
 value_multiplier = 12.0
 shade = 0.65
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_crashed_satellite"), ExtResource("s_dinosaur_skull"), ExtResource("s_sabre_tooth_cat")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_crashed_satellite"), ExtResource("s_dinosaur_skull"), ExtResource("s_sabre_tooth_cat"), ExtResource("s_glyptodon"), ExtResource("s_carved_totem")])
 
 [sub_resource type="Resource" id="layer_5"]
 script = ExtResource("2")
@@ -74,7 +93,7 @@ min_tool_tier = 7
 value_multiplier = 20.0
 shade = 0.85
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_viking_longship"), ExtResource("s_woolly_mammoth"), ExtResource("s_crashed_satellite")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_viking_longship"), ExtResource("s_woolly_mammoth"), ExtResource("s_crashed_satellite"), ExtResource("s_iron_meteorite"), ExtResource("s_stone_door")])
 
 [sub_resource type="Resource" id="layer_6"]
 script = ExtResource("2")
@@ -84,7 +103,7 @@ min_tool_tier = 8
 value_multiplier = 35.0
 shade = 1.0
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_ufo"), ExtResource("s_woolly_mammoth"), ExtResource("s_viking_longship")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_ufo"), ExtResource("s_woolly_mammoth"), ExtResource("s_viking_longship"), ExtResource("s_golden_idol"), ExtResource("s_sea_serpent")])
 
 [resource]
 script = ExtResource("1")
@@ -103,7 +122,7 @@ mound_distance = Vector2(6, 12)
 mound_radius = Vector2(2.2, 3.2)
 mound_height = Vector2(1, 1.4)
 mound_camp_gap = 1.5
-mound_find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish")])
+mound_find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_lost_mitten"), ExtResource("s_tin_can"), ExtResource("s_old_boot"), ExtResource("s_giant_pine_cone")])
 find_soft_margin = 0.35
 find_gap = 0.4
 find_box_scale = 0.8

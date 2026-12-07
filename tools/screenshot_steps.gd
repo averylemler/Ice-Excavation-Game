@@ -81,7 +81,7 @@ func run_gallery(p_tree: SceneTree, out_dir: String) -> void:
 		var find: Node3D = def.scene.instantiate() as Node3D
 		stage.add_child(find)
 		var size: float = maxf(def.block_size.x, maxf(def.block_size.y, def.block_size.z))
-		camera.position = Vector3(0.0, size * 0.35, size * 1.3)
+		camera.position = Vector3(size * 0.8, size * 0.45, size * 1.0)  # three-quarter view
 		camera.look_at(Vector3.ZERO)
 		await _frames(5)
 		await _shot("find_%s" % def.id)

@@ -2,6 +2,22 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: First batch of new finds (31 in all, goal 100+)
+- **Decision:** 19 new finds as placeholder models built from simple shapes, like the existing ones, so they cost nothing and can be swapped for real models later (same scene path). Every layer's pool grew, and the mounds can now hold small finds too:
+
+  | Layer | New finds |
+  |---|---|
+  | Fresh Snowpack (and mounds) | Lost Mitten, Explorer's Tin Can, Old Snow Boot, Giant Pine Cone |
+  | Firn | Arctic Hare, Explorer's Lantern, Walrus Tusk, Old Wooden Sled |
+  | Glacier Ice | Snowy Owl, Seal Pup, Brass Telescope |
+  | Blue Ice | Giant Beaver, Cave Bear Skull |
+  | Ancient Blue Ice | Glyptodon, Carved Totem (deep city) |
+  | Black Ice | Iron Meteorite, Stone Door of the Deep City |
+  | Primordial Ice | Golden Idol (deep city), Sea Serpent Skeleton |
+
+- **Kept:** two finds per layer per pit, so each new pit shows a different mix; more kinds means more pits to fill the board.
+- **Fixed on the way:** the satellite, longship and mammoth models stuck out of the space the pit gives them. Their sizes and positions were adjusted, and `tests/specimen/test_find_catalog.gd` now checks every find fits and is buried somewhere.
+
 ## 2026-12-07: Cut ice clears up near a find; leftover see-through spots not reproduced
 - **Decision:** the ice shader fades the frost on cut ice where a find (or anything solid) is less than `clear_near_depth` (0.4 m) behind it, so the last bit of ice over a find turns see-through as you chip it away (Avery: "more transparent as it is being chipped away"). Everywhere else cuts stay frosty (B-007).
 - **See-through spots:** a rough trench (big brush, then 500 mixed sideways chips) was checked from inside with a front/back-face render (no visible back faces) and with rays over the trench and rim (no cracks); the ray check is now a test. One known look limit remains: ice behind other ice is not shown through it (the shader can only see the solid things behind, not other ice), so looking through a thin blade of ice shows what lies beyond it. If Avery still sees spots, a screenshot with F3 open will tell which it is.

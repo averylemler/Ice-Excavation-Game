@@ -1,0 +1,91 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="fur"]
+albedo_color = Color(0.420, 0.280, 0.160, 1)
+roughness = 0.95
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="tail"]
+albedo_color = Color(0.200, 0.150, 0.120, 1)
+roughness = 0.80
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="tooth"]
+albedo_color = Color(0.950, 0.700, 0.200, 1)
+roughness = 0.40
+metallic = 0.00
+
+[sub_resource type="CapsuleMesh" id="m0"]
+radius = 0.36
+height = 1.1
+
+[sub_resource type="SphereMesh" id="m1"]
+radius = 0.24
+height = 0.44
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(0.1, 0.12, 0.04)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(0.34, 0.06, 0.5)
+
+[sub_resource type="CapsuleMesh" id="m4"]
+radius = 0.08
+height = 0.3
+
+[sub_resource type="CapsuleMesh" id="m5"]
+radius = 0.08
+height = 0.3
+
+[sub_resource type="CapsuleMesh" id="m6"]
+radius = 0.1
+height = 0.32
+
+[sub_resource type="CapsuleMesh" id="m7"]
+radius = 0.1
+height = 0.32
+
+[node name="GiantBeaver" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, -0.0500)
+mesh = SubResource("m0")
+surface_material_override/0 = SubResource("fur")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0800, 0.5500)
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("fur")
+
+[node name="Teeth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0500, 0.7600)
+mesh = SubResource("m2")
+surface_material_override/0 = SubResource("tooth")
+
+[node name="Tail" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.2500, -0.7500)
+mesh = SubResource("m3")
+surface_material_override/0 = SubResource("tail")
+
+[node name="LegFL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.2200, -0.3000, 0.3000)
+mesh = SubResource("m4")
+surface_material_override/0 = SubResource("fur")
+
+[node name="LegFR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.2200, -0.3000, 0.3000)
+mesh = SubResource("m5")
+surface_material_override/0 = SubResource("fur")
+
+[node name="LegBL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.2400, -0.3000, -0.3000)
+mesh = SubResource("m6")
+surface_material_override/0 = SubResource("fur")
+
+[node name="LegBR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.2400, -0.3000, -0.3000)
+mesh = SubResource("m7")
+surface_material_override/0 = SubResource("fur")

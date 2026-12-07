@@ -1,0 +1,79 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="bone"]
+albedo_color = Color(0.850, 0.800, 0.680, 1)
+roughness = 0.75
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.150, 0.120, 0.100, 1)
+roughness = 0.90
+metallic = 0.00
+
+[sub_resource type="SphereMesh" id="m0"]
+radius = 0.3
+height = 0.5
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(0.32, 0.22, 0.45)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(0.3, 0.08, 0.5)
+
+[sub_resource type="SphereMesh" id="m3"]
+radius = 0.06
+height = 0.12
+
+[sub_resource type="SphereMesh" id="m4"]
+radius = 0.06
+height = 0.12
+
+[sub_resource type="CylinderMesh" id="m5"]
+top_radius = 0.0
+bottom_radius = 0.03
+height = 0.12
+
+[sub_resource type="CylinderMesh" id="m6"]
+top_radius = 0.0
+bottom_radius = 0.03
+height = 0.12
+
+[node name="CaveBearSkull" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Cranium" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0500, -0.1500)
+mesh = SubResource("m0")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Snout" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0200, 0.2500)
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Jaw" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.2000, 0.1500)
+mesh = SubResource("m2")
+surface_material_override/0 = SubResource("bone")
+
+[node name="EyeL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.1400, 0.1000, 0.0800)
+mesh = SubResource("m3")
+surface_material_override/0 = SubResource("dark")
+
+[node name="EyeR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.1400, 0.1000, 0.0800)
+mesh = SubResource("m4")
+surface_material_override/0 = SubResource("dark")
+
+[node name="FangL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, -1.0000, 0.0000, 0.0000, -0.0000, -1.0000, -0.1000, -0.1400, 0.4200)
+mesh = SubResource("m5")
+surface_material_override/0 = SubResource("bone")
+
+[node name="FangR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, -1.0000, 0.0000, 0.0000, -0.0000, -1.0000, 0.1000, -0.1400, 0.4200)
+mesh = SubResource("m6")
+surface_material_override/0 = SubResource("bone")

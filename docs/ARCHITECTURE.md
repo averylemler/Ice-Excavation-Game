@@ -197,7 +197,7 @@ Nothing else may be an autoload without updating this table.
 | Specimen data (bonus, size, compendium text) | `data/specimens/*.tres` | done |
 | Find surface detail (bumpy, mottled look on placeholder parts) | `features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres` | done |
 | Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
-| Placeholder models (9 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
+| Placeholder models (28 finds, built from simple shapes) | `features/specimen/placeholder/*.tscn`, data `data/specimens/*.tres`, which layer buries them in `data/pit/pit_config.tres` (`find_pool`, `mound_find_pool`); catalog checks in `tests/specimen/test_find_catalog.gd` | done (placeholder) |
 | Real models: bone, fish, fox (Tripo AI, .glb + hidden sphere stand-ins for gameplay) | scenes `features/specimen/models/*.tscn`, meshes/textures `assets/specimens/<find>/`, licences `docs/CREDITS.md`, tests `tests/specimen/test_real_models.gd` | done |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`hollow_out`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |

@@ -8,7 +8,7 @@ config_version=5
 
 config/name="Ice Excavation (working title: Frostbound)"
 config/description="Co-op first-person ice excavation game. Milestone 1: single-player prototype."
-run/main_scene="res://levels/dig_site.tscn"
+run/main_scene="res://levels/pit_site.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

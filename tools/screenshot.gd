@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool: loads the dig site, carves a little, and saves screenshots to
+## Dev tool: loads the open pit, carves a little, and saves screenshots to
 ## user://screenshots/ (or the folder given after --). Needs a display/GPU.
 ##   godot --path . --rendering-driver opengl3 -s res://tools/screenshot.gd -- /tmp/shots [gallery]
 ## (The steps live in screenshot_steps.gd because autoloads such as

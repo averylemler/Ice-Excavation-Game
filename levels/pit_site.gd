@@ -48,7 +48,7 @@ var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
 
 
 func _ready() -> void:
-	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, null, _pit, _machines, _rumors)
+	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors)
 	_specimen_service.setup(_ice)
 	_rumors.setup(_pit.config, _ice, _specimen_service, _pit)
 	_pit.pit_started.connect(_build_pit)
@@ -69,10 +69,6 @@ func _ready() -> void:
 	_menu.bind_services(_coop)
 	_shop_table.interacted.connect(_shop.open)
 	_menu.unstuck_requested.connect(unstick_player)
-	_menu.levels_mode_requested.connect(func() -> void:
-		var refused: String = LevelCommon.switch_scene(get_tree(), LevelCommon.LEVELS_SCENE)
-		if refused != "":
-			_hud.show_message(refused))
 	add_child(_snowbird)
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_sell_crate.global_position + Vector3.UP * 0.55)
@@ -223,10 +219,6 @@ func _register_debug() -> void:
 		func(_args: PackedStringArray) -> String:
 			unstick_player()
 			return "back at camp")
-	_console.register(&"levels", "Switch back to the single-block levels",
-		func(_args: PackedStringArray) -> String:
-			var refused: String = LevelCommon.switch_scene(get_tree(), LevelCommon.LEVELS_SCENE)
-			return refused if refused != "" else "loading the levels")
 
 
 func _setup_scanner() -> void:

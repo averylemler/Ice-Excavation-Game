@@ -1,10 +1,8 @@
 extends Node
 ## Autoload "GameSession": the one place to reach the live services of the
-## current dig (ice, specimen, inventory, economy, upgrades, progression).
-## The level calls begin() when it loads and end() when it unloads. Two kinds
-## of level: the single-block levels (levels/dig_site.gd: progression set,
-## pit services null) and the open pit (levels/pit_site.gd: pit, machines and
-## rumors set, progression null).
+## current game (ice, specimen, inventory, economy, upgrades, pit, machines,
+## rumors). The level (levels/pit_site.gd) calls begin() when it loads and
+## end() when it unloads.
 ## Must NOT contain game logic or hold game state itself.
 
 signal session_began()
@@ -15,18 +13,15 @@ var specimen: SpecimenService = null
 var inventory: InventoryService = null
 var economy: EconomyService = null
 var upgrades: UpgradeService = null
-var progression: ProgressionService = null
-## Open pit only (null in the single-block levels).
 var pit: PitService = null
 var machines: MachineService = null
 var rumors: RumorService = null
 
 
 ## Registers the services of the level that just loaded.
-## Pass null for progression in the pit, and the pit services only in the pit.
 func begin(p_ice: IceService, p_specimen: SpecimenService, p_inventory: InventoryService,
-		p_economy: EconomyService, p_upgrades: UpgradeService, p_progression: ProgressionService,
-		p_pit: PitService = null, p_machines: MachineService = null, p_rumors: RumorService = null) -> void:
+		p_economy: EconomyService, p_upgrades: UpgradeService,
+		p_pit: PitService, p_machines: MachineService, p_rumors: RumorService) -> void:
 	pit = p_pit
 	machines = p_machines
 	rumors = p_rumors
@@ -35,7 +30,6 @@ func begin(p_ice: IceService, p_specimen: SpecimenService, p_inventory: Inventor
 	inventory = p_inventory
 	economy = p_economy
 	upgrades = p_upgrades
-	progression = p_progression
 	Log.info(&"app", "Game session began")
 	session_began.emit()
 
@@ -48,7 +42,6 @@ func end() -> void:
 	inventory = null
 	economy = null
 	upgrades = null
-	progression = null
 	pit = null
 	machines = null
 	rumors = null
@@ -60,6 +53,7 @@ func is_active() -> bool:
 	return ice != null
 
 
-## True in the open pit.
+## True while the open pit's services are registered (always, in a game;
+## false only in unit tests that build services by hand).
 func is_pit() -> bool:
 	return pit != null

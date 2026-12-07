@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Co-op smoke test: a host and a client on this machine over 127.0.0.1.
-# Passes if both end with the same level, the same ice, the same money,
+# Passes if both end with the same pit, the same ice, the same money,
 # and the client's chips and sale reached the host.
 #   GODOT=/path/to/godot tools/lan_test.sh
 set -u

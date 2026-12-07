@@ -2,7 +2,7 @@ class_name IceDebris
 extends Node3D
 ## Cosmetic feedback for every carve on every PC: a burst of flying ice chips
 ## and a crunchy hit sound at the chip. Not networked, no gameplay effect.
-## Must be a child of the IceBlock (uses its local space).
+## Must be a child of the IceTerrain (uses its local space).
 
 @export var ice: IceService
 

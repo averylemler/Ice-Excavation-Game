@@ -2,15 +2,13 @@ class_name PitMenu
 extends CanvasLayer
 ## The Tab menu in the open pit: the layers and what is buried in each (names
 ## show once uncovered), letters received, and the Co-op tab. Buttons: get
-## unstuck, start a new pit, go back to the single-block levels.
+## unstuck, start a new pit.
 ## READ-ONLY: shows service state, calls request_* or emits signals the level handles.
 
 ## Emitted when the menu opens or closes (the level pauses player input).
 signal toggled(is_open: bool)
 ## "Get unstuck" pressed (the level moves the player back to camp).
 signal unstuck_requested()
-## "Back to the single-block levels" pressed (the level switches scene).
-signal levels_mode_requested()
 
 var _panel: PanelContainer = PanelContainer.new()
 var _tabs: TabContainer = TabContainer.new()
@@ -104,7 +102,6 @@ func _fill_pit() -> void:
 		close())
 	_button(_pit_tab, "Click again to throw away this pit and start a new one" if _confirm_new_pit
 			else "Start a new pit (new ice, finds in new places)", _on_new_pit_pressed)
-	_button(_pit_tab, "<  Back to the single-block levels", func() -> void: levels_mode_requested.emit())
 
 
 func _on_new_pit_pressed() -> void:

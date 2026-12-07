@@ -10,7 +10,6 @@ Read-only screens. They listen to service signals and call `request_*`. Section 
 | `shop/tech_tree_view.gd` | Shop "Tech tree" tab: every line, owned / next (Buy) / locked / coming later |
 | `loading/loading_screen.gd` | Loading screen while a pit is built or loaded (begin, step, finish_after_meshing) |
 | `loading/melting_block.gd` | The loading screen's melting ice block, drawn with shapes |
-| `menus/dig_menu.gd` | Tab menu: this dig + Next dig + Get unstuck, Levels (replay), Compendium |
 
 Money text formatting: `core/format.gd`.
 

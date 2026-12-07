@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: The single-block levels are removed; the open pit is the whole game (Avery)
+- **Decision:** deleted `levels/dig_site.*`, the progression system (level order, unlocks, compendium, `data/progression.tres`), the Dig menu, `IceBlock`, and the levels/pit switch. The game starts in `levels/pit_site.tscn`. Tests that used the old level now use the pit (co-op, climbing, Get unstuck); the old level-only tests are gone, and so is the "2 to 3 upgrades per level" pacing model (pit pacing still needs a playtest).
+- **Kept:** the ice engine (`IceVolume`, mesher, brushes) that the pit is built on, old save migrations (pure functions), and the `slot_*.save` files on disk (no longer read).
+- **Note:** co-op PR 5 (Steam) was written against the old level and will need a small merge.
+
 ## 2026-12-07: Mounds are drift-like height fields, not ellipsoids (Avery: "a little bit round")
 - **Decision:** a mound is a height above the flat surface: a smootherstep profile (soft top, soft foot) inside an outline that wobbles with three sine waves, plus gentle ripples. Wider and a bit taller (2.2 to 3.2 m across, 1.0 to 1.4 m high, 6 to 12 m from camp). The wobble comes from a hash of the mound's box, so the box alone still describes the mound (nothing new to save or send).
 - **Why:** reads as a snow drift instead of a ball; a height field is cheap and easy to keep inside its box and over its find (tests check both).

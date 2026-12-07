@@ -122,7 +122,7 @@ res://
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
-├─ levels/                    ← level scenes that assemble features (dig_site.tscn = levels mode, pit_site.tscn = open pit)
+├─ levels/                    ← the level scene that assembles features (pit_site.tscn = the open pit, the whole game)
 ├─ assets/                    ← models, textures, audio (no scripts); finds in assets/specimens/<find>/
 └─ tests/                     ← automated tests, mirrors features/ layout
 ```
@@ -133,7 +133,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, progression; in the open pit also pit, machines, rumors and no progression). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -154,21 +154,17 @@ Nothing else may be an autoload without updating this table.
 |---|---|---|
 | Logging | `autoload/log.gd` | done |
 | Live services for the current dig | `autoload/game_session.gd` | done |
-| Level order, unlocks, Next dig, replay | `features/progression/progression_service.gd`, `data/progression.tres` (12 levels, saved by find id) | done |
-| Economy pacing check (2 to 3 upgrades per level) | `tests/economy/test_pacing.gd` | done |
-| Compendium records (best condition, times freed) | `features/progression/progression_service.gd` | done |
-| Dig menu (Tab): this dig, levels, compendium | `features/ui/menus/dig_menu.gd` | done |
+| Economy price check (tool prices climb steeply) | `tests/economy/test_pacing.gd` | done |
 | Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
 | Co-op: host / join / leave, sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done (LAN) |
-| Co-op tab in the Dig menu | `features/ui/menus/coop_tab.gd` | done |
+| Co-op tab in the Pit menu | `features/ui/menus/coop_tab.gd` | done |
 | Which tool a friend is holding (synced) | `PlayerController.held_tool`, synced by `Sync` in `features/player/player.tscn` | done |
 | Two-game co-op smoke test | `tools/lan_test.sh`, `tools/lan_test.gd`, `lan_test_steps.gd`; one-game tests in `tests/coop/` | done |
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
-| Level assembly, wiring, rebuilding for a new find | `levels/dig_site.gd` (`_build_level`), `levels/dig_site.tscn` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
 | Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres`. Tested on a staircase dug into the mammoth block (`tests/player/test_climbing.gd`) | done |
-| Get unstuck (Dig menu button, `unstuck` cheat) | `levels/dig_site.gd` `unstick_player()`, button in `features/ui/menus/dig_menu.gd` | done |
+| Get unstuck (Pit menu button, `unstuck` cheat) | `levels/pit_site.gd` `unstick_player()`, button in `features/ui/menus/pit_menu.gd` | done |
 | Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |
 | Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
@@ -187,26 +183,24 @@ Nothing else may be an autoload without updating this table.
 | Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
 | Coarse ice collision players walk on (layer `ice_walk`) vs detailed collision tools aim at (layer `ice`) | `IceMesher.build_walk_faces()`, `ice_chunk.gd`, player mask in `player_controller.gd`, layers in `core/physics_layers.gd` | done |
 | Specimen collision (primitive shapes per part, from `ShapeParts` on real models) | `features/specimen/specimen.gd` `_simple_shape()` | done |
-| Speed tests (walking against dug ice, chipping next to a find) | `tests/perf/test_dig_performance.gd` | done |
-| Ice block node, threaded chunk rebuilds | `features/ice/ice_block.gd`, `data/ice_config.tres` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
 | Ice material / shader (absorption tint, bubbles, cracks, frost on cuts) | `features/ice/ice.gdshader`, tunables in `ice_material.tres` | done (second pass) |
-| Dig-site scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` | done (placeholder art) |
+| Scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` (used by the pit) | done (placeholder art) |
 | Sell crate and tool shop looks + signs | `levels/props/sell_crate_model.tscn`, `shop_table_model.tscn` | done (placeholder art) |
-| Sky, sun, fog, snow ground | `levels/dig_site.tscn` (Environment, Sun, Ground) | done |
+| Sky, sun, fog | `levels/pit_site.tscn` (Environment, Sun) | done |
 | Specimen shape (distance function; real models use only the hidden `ShapeParts` node) | `features/specimen/specimen_shape.gd` (`shape_meshes`) | done |
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
-| Specimen data (bonus, block size, cell size, ice price, compendium text) | `data/specimens/*.tres` | done |
+| Specimen data (bonus, size, compendium text) | `data/specimens/*.tres` | done |
 | Find surface detail (bumpy, mottled look on placeholder parts) | `features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres` | done |
 | Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
 | Placeholder models (9 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
 | Real models: bone, fish, fox (Tripo AI, .glb + hidden sphere stand-ins for gameplay) | scenes `features/specimen/models/*.tscn`, meshes/textures `assets/specimens/<find>/`, licences `docs/CREDITS.md`, tests `tests/specimen/test_real_models.gd` | done |
-| Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`build_block`) | done |
+| Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`hollow_out`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
-| Prices | `data/economy.tres` (base), `ice_price_multiplier` per find, `sell_price` upgrades; combined in `EconomyService.get_price_per_litre` | done |
+| Prices | `data/economy.tres` (base), layer value in `data/pit/pit_config.tres`, `sell_price` upgrades; combined in `EconomyService` | done |
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
 | HUD (money, pack, progress) | `features/ui/hud/hud.gd` | done |
@@ -215,8 +209,7 @@ Nothing else may be an autoload without updating this table.
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
-| **Open pit prototype** (section 6.12) | | |
-| Switching between the levels mode and the open pit (menu button, `pit` / `levels` console commands, shared panels and cheats) | `levels/level_common.gd`, button in `features/ui/menus/dig_menu.gd` and `pit_menu.gd` | done |
+| **Open pit** (section 6.12; the whole game since 2026-12-07) | | |
 | Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn` | done |
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
 | Random find placement per new game (seeded, by layer) | `features/pit/pit_layout.gd`, started by `pit_service.gd` | done |
@@ -228,7 +221,7 @@ Nothing else may be an autoload without updating this table.
 | Pit meshing on worker threads (chips first, a new or loaded pit in the background nearest first), flat untouched sheet | `features/pit/pit_mesh_queue.gd`, `pit_terrain.gd` (`rebuild_soon`), `pit_surface.gd`; mesher `IceMesher.build_region` / `build_walk_region` | done |
 | Layer colours in the ice | `features/ice/ice.gdshader` (`deep_layer_tint`), `IceVolume.layer_shade` / `PitRegion.layer_shade` | done |
 | Pit walls, bedrock, camp island | `features/pit/pit_surroundings.gd` | done |
-| Ice that can be carved (block or pit) | `features/ice/ice_terrain.gd` (base of `IceBlock` and `PitTerrain`) | done |
+| Ice that can be carved | `features/ice/ice_terrain.gd` (base of `PitTerrain`) | done |
 | Tool tier sent with every chip | `features/ice/carve_op.gd` (`tier`), set in `ice_service.gd` | done |
 | Deeper ice is worth more (value-weighted pack) | `IceCarveResult.value_litres`, `InventoryService.host_add_ice` / `get_value`, `EconomyService` sell | done |
 | Several finds at once (focus find for the HUD, discovered / freed per find) | `features/specimen/specimen_service.gd` | done |
@@ -265,7 +258,7 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **As built (Milestone 1):** 4 cm cells, 8x8x8-cell chunks (216 chunks for the 1.5 m block). Carving changes the data instantly on the main thread (~1 ms); touched chunks (typically 8 to 15) are re-meshed on `WorkerThreadPool` from a copy-on-write snapshot and swapped in a frame or two later (max 12 per frame). The specimen's space is hollowed out of the ice at startup, slightly smaller than the model, so the ice wraps it without a visible seam. See `docs/DECISIONS.md` for the measured numbers.
 
-**Files:** `ice_volume.gd` (grid data, apply CarveOp, litres removed), `ice_block.gd` (the node that owns the volume and chunks, threaded rebuilds), `ice_config.gd`, `carve_brush.gd` (brush shape math), `ice_mesher.gd` (grid -> mesh, pure function), `ice_chunk.gd/.tscn` (MeshInstance3D + StaticBody3D), `ice_service.gd` (authority, validation, RPC), `ice_debris.gd` (cosmetic flying chips, not networked), `ice.gdshader`.
+**Files:** `ice_volume.gd` (grid data, apply CarveOp, litres removed), `ice_terrain.gd` (base of the node that owns the ice; in the game that is `PitTerrain`), `ice_config.gd`, `carve_brush.gd` (brush shape math), `ice_mesher.gd` (grid -> mesh, pure function), `ice_chunk.gd/.tscn` (MeshInstance3D + StaticBody3D), `ice_service.gd` (authority, validation, RPC), `ice_debris.gd` (cosmetic flying chips, not networked), `ice.gdshader`.
 
 **Loose pieces:** after each chip, pieces of ice near it that are no longer attached to the block (and are at most 3 L) are removed and paid into the pack with the chip. Bigger free pieces stay.
 
@@ -459,6 +452,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign |
 | 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |
 | 2026-12-07 | Open pit prototype: sparse pit ice with 3 layers and tool hardness, random finds by layer, ladders, bucket lift, compactor, rumor letters, separate pit save; `IceTerrain` base class; levels mode kept behind a menu switch |
 | 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |

@@ -38,8 +38,6 @@ func bind_services() -> void:
 	GameSession.specimen.find_discovered.connect(func(def: SpecimenDefinition) -> void:
 		if GameSession.is_pit():
 			show_message("You hit something frozen in the ice: %s!" % def.display_name))
-	if GameSession.progression != null:
-		GameSession.progression.level_started.connect(_on_level_started)
 	GameSession.specimen.specimen_freed.connect(_on_freed)
 	GameSession.upgrades.stats_changed.connect(_refresh_pack)
 	Net.notification_received.connect(show_message)
@@ -105,16 +103,8 @@ func _set_condition(percent: float) -> void:
 	_condition.add_theme_color_override("font_color", LOW_CONDITION_COLOR if low else CONDITION_COLOR)
 
 
-func _on_level_started(_index: int, definition: SpecimenDefinition) -> void:
-	_banner.visible = false
-	_set_exposure(GameSession.specimen.get_exposure_percent())
-	_set_condition(GameSession.specimen.condition)
-	show_message("New dig: %s" % definition.display_name)
-
-
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
-	var after: String = "Keep digging: more finds are buried deeper" if GameSession.is_pit() \
-			else "Keep mining for cash, or press Tab for the next dig"
+	var after: String = "Keep digging: more finds are buried deeper"
 	_banner.text = "%s FREED!\nCondition %.0f %%   Bonus %s\n%s" % [
 		definition.display_name, condition, Format.money(bonus), after]
 	_banner.visible = true

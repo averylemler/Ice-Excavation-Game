@@ -2,7 +2,7 @@ class_name Specimen
 extends Node3D
 ## The frozen creature in the world (root of its model scene). Knows its own
 ## shape, where its exposure sample points are, and which ones are uncovered.
-## Must be a direct child of the IceTerrain (IceBlock or PitTerrain) so both
+## Must be a direct child of the IceTerrain (PitTerrain) so both
 ## share the same local space.
 ## Must NOT change condition, money or ice (SpecimenService does that).
 
@@ -45,7 +45,7 @@ func setup(p_definition: SpecimenDefinition) -> void:
 
 ## The specimen's space, slightly shrunk, as one entry per primitive part:
 ## {"center": Vector3 (block space), "reach": float, "distance": Callable(Vector3) -> float}.
-## Passed part by part to IceBlock.subtract_shape() to hollow it out of the ice.
+## Passed part by part to IceTerrain.subtract_shape() to hollow it out of the ice.
 ## (Per part keeps each search box small, which matters for the mammoth.)
 func cavity_parts() -> Array[Dictionary]:
 	var parts: Array[Dictionary] = []

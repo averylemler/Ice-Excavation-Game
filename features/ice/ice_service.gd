@@ -2,32 +2,20 @@ class_name IceService
 extends Node
 ## Authority for carving: decides whether a hit is allowed, creates the
 ## deterministic CarveOp, applies it on every PC, and credits the litres to
-## the player's pack. Works with any IceTerrain: the single block of the
-## level mode (IceBlock) or the open pit (PitTerrain).
+## the player's pack. Works with any IceTerrain (in the game: PitTerrain).
 ## Must NOT do carving math (IceVolume/CarveBrush/PitVolume) or change money.
 
 ## Emitted on EVERY peer after a carve is applied to the local ice.
 ## result.litres = the chip, result.loose_litres = small free pieces collected with it.
 signal carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int)
 
-## The ice this service controls (IceBlock or PitTerrain). Set in the level scene.
+## The ice this service controls (PitTerrain). Set in the level scene.
 @export var block: IceTerrain
 
 var total_carves: int = 0
 
 var _next_seed: int = 1
 var _last_swing_msec: Dictionary[int, int] = {}
-
-
-## Builds a fresh block and hollows out the specimen's space. Same result on
-## every PC, so it is called locally everywhere (not networked).
-## cell_size 0 = the default from the block's IceConfig.
-func build_block(block_size: Vector3, cell_size: float, specimen: Specimen) -> void:
-	var ice_block: IceBlock = block as IceBlock
-	assert(ice_block != null, "build_block is for the single-block levels")
-	ice_block.build(block_size, cell_size)
-	hollow_out(specimen)
-	reset_counters()
 
 
 ## Removes a find's own space from the ice (all PCs, deterministic).

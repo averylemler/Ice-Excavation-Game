@@ -9,7 +9,7 @@ func run(p_tree: SceneTree, role: String) -> void:
 	tree = p_tree
 	SaveService.save_dir = "user://lan_test_%s" % role
 	SaveService.delete_save()
-	level = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
+	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
 	tree.root.add_child(level)
 	await _wait(0.5)
 	var coop: CoopService = level.get_node("%CoopService") as CoopService
@@ -24,12 +24,8 @@ func _run_host(coop: CoopService) -> void:
 	GameSession.economy.host_add_money(100, &"cheat")
 	var console: CheatConsole = level.get_node("%CheatConsole") as CheatConsole
 	console.execute("unlock_tools")
-	var big: String = OS.get_environment("LAN_LEVEL")  # e.g. woolly_mammoth: test a big sync
-	if big != "":
-		console.execute("unlock_all_levels")
-		GameSession.progression.request_start_level(GameSession.progression.index_of(StringName(big)))
-		console.execute("specimen_reveal 60")
-		print("STEP host: on ", big, " with ", GameSession.ice.total_carves, " carves")
+	GameSession.pit.host_start_pit(4242)
+	(GameSession.ice.block as PitTerrain).rebuild_all_now()
 	coop.request_host()
 	print("STEP host: ", coop.status)
 	var t0: int = Time.get_ticks_msec()
@@ -43,7 +39,7 @@ func _run_host(coop: CoopService) -> void:
 	for i: int in 5:
 		_chip(0.2 + i * 0.1, 0.2)
 		await _wait(0.4)
-	await _wait(6.0)
+	await _wait(9.0)  # the client chips, sells and waits ~8 s after joining
 	print("STEP host: peer packs ", GameSession.inventory.get_snapshot())
 	_result("host")
 	t0 = Time.get_ticks_msec()
@@ -74,20 +70,21 @@ func _run_client(coop: CoopService) -> void:
 	_result("client")
 
 
-## Chips the top of the block at (x, z), like ToolUser does (ice pick).
+## Chips the pit's top at (x, z) metres from the camp's corner, like ToolUser
+## does (ice pick).
 func _chip(x: float, z: float) -> void:
-	var block: IceBlock = GameSession.ice.block as IceBlock
-	var top: Vector3 = block.to_global(Vector3(x, block.volume.block_size.y, z))
+	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
+	var top: Vector3 = terrain.to_global(Vector3(5.0 + x, terrain.surface_y(), 5.0 + z))
 	GameSession.ice.request_carve(top, Vector3.DOWN, &"ice_pick")
 
 
 func _result(role: String) -> void:
-	var vol: IceVolume = (GameSession.ice.block as IceBlock).volume
+	var ice: PackedByteArray = (GameSession.ice.block as PitTerrain).to_bytes()
 	var host_player: Node3D = level.get_node_or_null("Players/1") as Node3D
 	var at: Vector3 = host_player.global_position.snapped(Vector3.ONE * 0.5) if host_player != null else Vector3.INF
 	var held: String = String((host_player as PlayerController).tool_user.tool.id) if host_player != null else "?"
-	print("RESULT %s host_player=%s holding=%s level=%s ice=%d carves=%d money=%d peers=%d" % [role, at, held, GameSession.progression.current_definition().id,
-		hash(vol.values), GameSession.ice.total_carves, GameSession.economy.get_money(), Net.get_peers().size()])
+	print("RESULT %s host_player=%s holding=%s pit=%d ice=%d carves=%d money=%d peers=%d" % [role, at, held, GameSession.pit.seed,
+		hash(ice), GameSession.ice.total_carves, GameSession.economy.get_money(), Net.get_peers().size()])
 
 
 func _wait(seconds: float) -> void:

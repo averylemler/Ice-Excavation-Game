@@ -26,6 +26,7 @@ const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config
 @onready var _rappel_view: RappelView = %RappelView
 @onready var _rumors: RumorService = %RumorService
 @onready var _collection: CollectionService = %CollectionService
+@onready var _cold_cases: ColdCaseService = %ColdCaseService
 @onready var _coop: CoopService = %CoopService
 @onready var _terrain: PitTerrain = %PitTerrain
 @onready var _surroundings: PitSurroundings = %PitSurroundings
@@ -63,6 +64,7 @@ func _ready() -> void:
 		_board.fly_in(_specimen_service.finds[_specimen_service.focus_index]))
 	_specimen_service.states_loaded.connect(_take_freed_finds_out)
 	_collection.setup(_specimen_service)
+	_cold_cases.setup(_collection)
 	_pit.pit_started.connect(_build_pit)
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
@@ -82,7 +84,10 @@ func _ready() -> void:
 	_register_debug()
 	_hud.bind_services()
 	_shop.bind_services()
-	_menu.bind_services(_coop)
+	_menu.bind_services(_coop, _cold_cases)
+	_cold_cases.case_closed.connect(func(case: ColdCaseDefinition, loaded: bool) -> void:
+		if not loaded:
+			_hud.show_message("Cold case closed: %s! Reward %s" % [case.title, Format.money(case.reward)]))
 	_shop_table.interacted.connect(_shop.open)
 	_menu.unstuck_requested.connect(unstick_player)
 	add_child(_snowbird)
@@ -239,6 +244,8 @@ func _register_debug() -> void:
 	_overlay.register_panel("Scanner", _scanner.debug_lines)
 	_overlay.register_panel("Collection", _collection.debug_lines)
 	CollectionCheats.register(_console, _collection)
+	_overlay.register_panel("Cases", _cold_cases.debug_lines)
+	ColdCaseCheats.register(_console, _cold_cases, _collection)
 	var get_player: Callable = func() -> PlayerController: return _player if is_instance_valid(_player) else null
 	LevelCommon.register_shared(_overlay, _console, _coop, get_player)
 	PitCheats.register(_console, _pit, _terrain, _ice, _specimen_service, get_player)

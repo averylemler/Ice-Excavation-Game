@@ -1,7 +1,7 @@
 class_name PitMenu
 extends CanvasLayer
 ## The Tab menu in the open pit: the layers and what is buried in each (names
-## show once uncovered), letters received, and the Co-op tab. Buttons: get
+## show once uncovered), letters received, cold cases, and the Co-op tab. Buttons: get
 ## unstuck, start a new pit.
 ## READ-ONLY: shows service state, calls request_* or emits signals the level handles.
 
@@ -15,6 +15,7 @@ var _tabs: TabContainer = TabContainer.new()
 var _pit_tab: VBoxContainer = VBoxContainer.new()
 var _letters_tab: VBoxContainer = VBoxContainer.new()
 var _coop_tab: CoopTab = CoopTab.new()
+var _cases_tab: CasesTab = CasesTab.new()
 var _confirm_new_pit: bool = false
 
 
@@ -25,8 +26,9 @@ func _ready() -> void:
 
 
 ## Connects to services. Called by the level.
-func bind_services(coop: CoopService) -> void:
+func bind_services(coop: CoopService, cases: ColdCaseService) -> void:
 	_coop_tab.bind(coop)
+	_cases_tab.bind(cases, GameSession.collection)
 	GameSession.specimen.specimen_freed.connect(func(_d: SpecimenDefinition, _c: float, _b: int) -> void: _refresh())
 	GameSession.rumors.letter_delivered.connect(func(_l: RumorLetter) -> void: _refresh())
 	GameSession.pit.pit_started.connect(func(_s: int, _fresh: bool) -> void: close())
@@ -71,6 +73,7 @@ func _refresh() -> void:
 		return
 	_fill_pit()
 	_fill_letters()
+	_cases_tab.refresh()
 
 
 func _fill_pit() -> void:
@@ -168,6 +171,7 @@ func _build() -> void:
 		box.add_theme_constant_override("separation", 8)
 		scroll.add_child(box)
 		_tabs.add_child(scroll)
+	_tabs.add_child(_cases_tab)
 	_tabs.add_child(_coop_tab)
 	var root: VBoxContainer = VBoxContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL

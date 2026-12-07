@@ -1,6 +1,6 @@
 # Collection
 
-Every kind of find the team has ever freed, across pits, and the board at camp that shows them (Avery: freed finds fly out of the ice onto a board). Section 6.16. Later the base for cold cases.
+Every kind of find the team has ever freed, across pits, and the board at camp that shows them (Avery: freed finds fly out of the ice onto a board). Section 6.16. Cold cases (`features/cold_cases/`) are worked out from these records.
 
 | File | Job |
 |---|---|

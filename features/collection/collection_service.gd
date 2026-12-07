@@ -2,7 +2,7 @@ class_name CollectionService
 extends Node
 ## Every kind of find the team has ever freed, across pits: how many times
 ## and in the best condition. Shown on the find board at camp (FindBoard),
-## and the base for cold cases later.
+## and the base for cold cases (ColdCaseService).
 ## Freeing a find (SpecimenService.specimen_freed, on the host) ->
 ## _apply_collect() on the host -> _on_collected() on every PC -> collected.
 ## Must NOT move finds or change money.

@@ -114,7 +114,6 @@ These are design choices only you should make. Each has a default we will use un
 | **Uses for water** | Later: water plants at your base, give water to pets. Gives meltwater a purpose beyond selling. |
 | **Find looks worse as condition drops** | Cracks, chips or discolouring on the find as condition falls. |
 | **In-game company: Permafrost Recovery Co.** | The player works for this company (Avery's pick). It is not the game's title. Future expansions can be divisions, for example "Permafrost Recovery Co. Space Division" digging meteorites, or digging into rock instead of ice. |
-| **Cold cases** | Some digs hold an item that belongs to a cold case. Collect about 5 items to close a case, as an achievement. Fits the compendium: a "Cases" tab next to it. |
 | **Open pit** (the whole game since 2026-12-07; 40 x 40 m, 7 layers, mounds with starter finds, "Dig here" sign, loading screen) | One big pit (Avery). Fixed endpoint at bedrock; finds random each game but standard by layer (small and common near the top, rarer and bigger deeper). The old single-block levels were removed. |
 | **Rumors and the end goal** | Letters at camp (later a snowbird drops them off) point to the next layer. The big end-goal rumor: an **ancient civilization** deep in the ice, bigger than any single find. The trial has the letters; the civilization itself is not built yet. |
 | **Scanner, more levels** | Built: Find Scanner I to III (key R). Ideas for later: a map of what it found, a direction ping, showing how deep a find is. |
@@ -138,3 +137,4 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-07 | Open pit trial (Avery's answers), rumors and ancient civilization end goal, rappel hooks and tether |
 | 2026-12-07 | Heat tools built: Hair Dryer, Heat Gun, Water Canister (moved off the roadmap) |
 | 2026-12-07 | Rappel hooks built: H hangs a rope over an edge, ropes climb at 6 m/s (moved off the roadmap) |
+| 2026-12-07 | Cold cases built: 6 cases, "Cases" tab in the Pit menu, a reward when a case closes (moved off the roadmap) |

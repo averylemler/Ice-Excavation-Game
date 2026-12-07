@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Cold cases come from the collection and pay a one-time reward
+- **Decision:** 6 cold cases of 4 to 5 finds each (The Lost Expedition, Arctic Wildlife Census, The Lost Treasure, Ice Age Menagerie, Not From Around Here, The Deep City), from $2,500 to $3,000,000. A case closes when every one of its finds has been freed at least once, in any pit; the team gets the reward and a HUD message. The Pit menu (Tab) has a "Cases" tab showing each story, which finds are on the board (missing ones stay "???") and the reward.
+- **Why:** Avery's roadmap: "collect about 5 items to close a case, as an achievement", with a Cases tab. The find board already remembers every find across pits, so cases are worked out from it instead of being saved separately. That can't get out of step with the board, and a case can only pay once: its last missing find is new only once, and loading a save never pays.
+- **Kept out of cases (for now):** Mammoth Bone, Frozen Arctic Char, Giant Pine Cone and Triceratops Skull, so not every find is a case piece. New cases are a `.tres` in `data/cold_cases/`.
+- **Alternatives:** cases as special finds that only spawn for an active case (needs a "pick a case" step and changes how pits are laid out); a trophy instead of money (no use yet; can be added next to the reward later).
+
 ## 2026-12-07: Rappel hooks are fast ladders you hang from the top
 - **Decision:** the Rappel Hooks upgrade ($3,000) lets the team hang up to 4 ropes. Stand at an edge (the pit rim or a ledge you dug), look over it and press H: the rope hangs from a hook at your feet down to the floor below. Ropes are climbed like ladders (W / Space up, S down, nothing = hang on) but at 6 m/s instead of 2.6. E on a hook pulls the rope up. Ropes are saved with the pit and cleared for a new pit.
 - **Why:** Avery asked for "rappel hooks / easier transportation to and from lower levels in the pit". Ladders are placed from the bottom and are slow; the tether only goes up, to camp. A rope placed from the top is the missing "get down quickly, and back up the same way" piece.

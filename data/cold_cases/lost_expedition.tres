@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ColdCaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lost_expedition"
+title = "The Lost Expedition"
+story = "In 1893 a polar expedition walked onto this glacier and was never seen again. Find what they left behind."
+find_ids = Array[StringName]([&"lost_mitten", &"tin_can", &"old_boot", &"explorers_lantern", &"wooden_sled"])
+reward = 2500

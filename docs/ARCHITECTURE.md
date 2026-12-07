@@ -121,6 +121,7 @@ res://
 │  ├─ scanner/                ← Find Scanner (R): finds glow through the ice
 │  ├─ collection/             ← every find ever freed, the find board at camp
 │  ├─ rappel/                 ← rappel hooks: ropes hung over edges, climbed fast
+│  ├─ cold_cases/             ← groups of finds that close a case for a reward
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -239,6 +240,7 @@ Nothing else may be an autoload without updating this table.
 | Find collection (every kind ever freed, across pits; saved) | `features/collection/collection_service.gd`, cheats `collection_cheats.gd` | done |
 | Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
 | Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
+| Cold cases (about 5 finds each; closing one pays a reward once) and the Pit menu's "Cases" tab | `features/cold_cases/cold_case_service.gd` (derived from the collection), cases in `data/cold_cases/*.tres`, cheats `cold_case_cheats.gd`; tab `features/ui/menus/cases_tab.gd`; tests `tests/cold_cases/test_cold_cases.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
 | Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
@@ -444,6 +446,14 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** see `features/rappel/README.md`. **Save:** section `rappel` (also sent to late joiners). **Debug:** F3 "Rappel" panel; cheats `give_hooks`, `rope_here`, `ropes_clear`.
 
+### 6.18 Cold cases
+
+**Responsibility:** groups of finds that tell a story. A case is closed when every one of its finds is in the collection. Works this out on every PC from `CollectionService.records`, so it has no save section; the host pays the reward through `EconomyService.host_add_money` (in `_apply_reward`).
+
+**Flow:** `CollectionService.collected(def, first_time, loaded)` -> `ColdCaseService._on_collected()` on every PC: if this find was new and it completes a case -> `case_closed(case, loaded)` (the level shows a HUD message) -> on the host, if not loaded, `_apply_reward()`. A case can only complete once (its last missing find is new only once), so it pays once; loading a save emits `loaded = true` and pays nothing.
+
+**Files:** see `features/cold_cases/README.md`. **Debug:** F3 "Cases" panel; cheats `case_close <id>`, `cases`.
+
 ---
 
 ## 7. Coding conventions
@@ -478,7 +488,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
-| 2026-12-07 | Heat tools (side branch, Water Canister) and rappel hooks (section 6.17) |
+| 2026-12-07 | Heat tools (side branch, Water Canister), rappel hooks (section 6.17), cold cases (section 6.18) |
 | 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |
 | 2026-12-07 | Open pit prototype: sparse pit ice with 3 layers and tool hardness, random finds by layer, ladders, bucket lift, compactor, rumor letters, separate pit save; `IceTerrain` base class; levels mode kept behind a menu switch |
 | 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |

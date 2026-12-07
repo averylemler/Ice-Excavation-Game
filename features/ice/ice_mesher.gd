@@ -27,13 +27,46 @@ const SKIP_EDGE_DISTANCE: float = 1.5
 ## Frost fades in between these depths below the original surface (in cells).
 const FROST_START_CELLS: float = 0.25
 const FROST_FULL_CELLS: float = 1.0
+## Walk collision uses every WALK_STRIDE-th grid point (see build_walk_faces).
+const WALK_STRIDE: int = 2
 
 
 ## Builds mesh arrays for one chunk. Returns an empty Array if the chunk has no surface.
 ## Result format: Mesh.ARRAY_MAX-sized array for ArrayMesh.add_surface_from_arrays.
 static func build_chunk(volume: IceVolume, chunk: Vector3i, chunk_cells: int) -> Array:
+	return _build_cells(volume, chunk * chunk_cells, chunk_cells)
+
+
+## Collision triangles for the player to walk on, from the same surface at
+## WALK_STRIDE times coarser resolution (about 4x fewer triangles). Rough,
+## dense collision made walking next to a find very slow (BUGS B-006).
+## Neighbouring chunks share the coarse grid, so their edges line up.
+static func build_walk_faces(volume: IceVolume, chunk: Vector3i, chunk_cells: int) -> PackedVector3Array:
+	var coarse_points: Vector3i = (volume.points - Vector3i.ONE) / WALK_STRIDE + Vector3i.ONE
+	var c0: Vector3i = chunk * chunk_cells / WALK_STRIDE
+	var cells: int = maxi(1, chunk_cells / WALK_STRIDE)
+	var k_lo: Vector3i = (c0 - Vector3i.ONE).max(Vector3i.ZERO)
+	var k_hi: Vector3i = (c0 + Vector3i.ONE * (cells + 1)).min(coarse_points - Vector3i.ONE)  # inclusive
+	var coarse: IceVolume = IceVolume.new()
+	coarse.block_size = volume.block_size
+	coarse.cell_size = volume.cell_size * WALK_STRIDE
+	coarse.padding_cells = 0
+	coarse.points = k_hi - k_lo + Vector3i.ONE
+	coarse.origin = volume.origin + Vector3(k_lo * WALK_STRIDE) * volume.cell_size
+	coarse.values.resize(coarse.points.x * coarse.points.y * coarse.points.z)
+	var i: int = 0
+	for z: int in coarse.points.z:
+		for y: int in coarse.points.y:
+			var row: int = volume.index(k_lo.x * WALK_STRIDE, (k_lo.y + y) * WALK_STRIDE, (k_lo.z + z) * WALK_STRIDE)
+			for x: int in coarse.points.x:
+				coarse.values[i] = volume.values[row + x * WALK_STRIDE]
+				i += 1
+	var arrays: Array = _build_cells(coarse, c0 - k_lo, cells)
+	return PackedVector3Array() if arrays.is_empty() else collision_faces(arrays)
+
+
+static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> Array:
 	var cells: Vector3i = volume.cell_count()
-	var c0: Vector3i = chunk * chunk_cells
 	# Vertices are needed for cells one beyond the chunk's low side (shared quads).
 	var v_lo: Vector3i = (c0 - Vector3i.ONE).max(Vector3i.ZERO)
 	var v_hi: Vector3i = (c0 + Vector3i.ONE * chunk_cells).min(cells)  # exclusive

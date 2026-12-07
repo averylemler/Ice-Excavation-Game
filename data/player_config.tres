@@ -14,3 +14,4 @@ interact_reach = 2.5
 step_height = 0.45
 mantle_height = 1.4
 mantle_time = 0.35
+climb_check_interval = 0.1

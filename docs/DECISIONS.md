@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Two ice collision shapes: detailed for tools, coarse for walking (BUGS B-006)
+- **Decision:** each ice chunk has its normal collision (layer `ice`) that tool raycasts use, so aiming stays exact next to a find, plus a coarse one (layer `ice_walk`, built from every 2nd grid point) that players collide with.
+- **Why:** walking against the detailed surface cost 3 to 6 ms per move once a find was dug out. The coarse one is about 4x fewer triangles and 2 to 3x cheaper. Players can't feel a few centimetres of difference.
+- **Trade-off:** ice thinner than about 2 grid cells may have gaps in the walk collision, so you might step through a very thin sliver. Fine for now.
+- **Rejected:** switching to Jolt physics (built into Godot). It was faster in open space but much slower against the dug-out ice (30 to 100 ms per step) and let the player pass through it.
+
 ## 2026-12-06: 12 levels and 2 to 3 upgrades per level (Avery, playtest 2)
 - **Lineup (Avery picked "about 12 levels, bone first"):** Mammoth Bone, Frozen Arctic Char, Arctic Fox, Penguin Pair, Treasure Chest, Sabre-Tooth Cat, Triceratops Skull (new), Crashed Satellite, Leprechaun, Viking Longship (new), Woolly Mammoth, UFO. Finds get bigger and more detailed as you go, so big tools clear bulk ice and precise tools are needed near the find.
 - **Pacing rule:** each level should pay for 2 to 3 upgrades. Checked by `tests/economy/test_pacing.gd`, a simple player model (mine 60 % of the ice, free the find at 70 % condition, buy the cheapest affordable upgrade). It prints what gets bought on each level. Change a price, bonus or multiplier, then run it.

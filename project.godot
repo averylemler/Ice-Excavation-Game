@@ -134,6 +134,7 @@ debug_console={
 3d_physics/layer_3="specimen"
 3d_physics/layer_4="interactable"
 3d_physics/layer_5="player"
+3d_physics/layer_6="ice_walk"
 
 [physics]
 

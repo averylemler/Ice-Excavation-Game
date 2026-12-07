@@ -18,3 +18,6 @@ extends Resource
 @export var mantle_height: float = 1.4
 ## Seconds a full-height climb takes.
 @export var mantle_time: float = 0.35
+## After a failed ledge search, wait this long (s) before searching again.
+## Searching every physics tick while pressed against ice was slow (BUGS B-006).
+@export var climb_check_interval: float = 0.1

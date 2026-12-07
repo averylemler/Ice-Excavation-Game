@@ -173,6 +173,9 @@ Nothing else may be an autoload without updating this table.
 | Carve shape (organic chip) | `features/ice/carve_brush.gd`, `carve_op.gd` | done |
 | Turning ice data into a mesh | `features/ice/ice_mesher.gd` | done |
 | Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
+| Coarse ice collision players walk on (layer `ice_walk`) vs detailed collision tools aim at (layer `ice`) | `IceMesher.build_walk_faces()`, `ice_chunk.gd`, player mask in `player_controller.gd`, layers in `core/physics_layers.gd` | done |
+| Specimen collision (primitive shapes per part) | `features/specimen/specimen.gd` `_simple_shape()` | done |
+| Speed tests (walking against dug ice, chipping next to a find) | `tests/perf/test_dig_performance.gd` | done |
 | Ice block node, threaded chunk rebuilds | `features/ice/ice_block.gd`, `data/ice_config.tres` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
@@ -215,7 +218,7 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 - The block is a 3D grid of numbers (a "signed distance field", SDF). Each number says how far that point is from the ice surface: negative = inside ice, positive = air.
 - A carve subtracts a **brush** shape from the field: a sphere whose radius is wobbled by seeded noise, so every chip is irregular and organic rather than a cube. Brush size and roughness come from the tool.
 - The grid is split into **chunks** (e.g. 16 x 16 x 16 cells, about 4 cm per cell for Tier 1). Only chunks touched by a carve are rebuilt.
-- Each touched chunk is turned into a smooth mesh with **marching cubes / surface nets**, and gets a matching collision shape.
+- Each touched chunk is turned into a smooth mesh with **marching cubes / surface nets**, and gets a matching collision shape for tools to aim at, plus a coarser one (every 2nd grid point, about 4x fewer triangles) that players walk on (BUGS B-006).
 - Litres removed = sum of how much each cell went from ice to air x cell volume. This is the number the economy uses.
 - Every carve is described by a small, deterministic **CarveOp** (`position, direction, radius, roughness, seed`). Applying the same op on every PC gives the same result, so in multiplayer we only send these tiny ops, not meshes.
 

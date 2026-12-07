@@ -15,15 +15,21 @@ static func find_climb(body: CharacterBody3D, dir: Vector3, max_height: float,
 	dir = Vector3(dir.x, 0.0, dir.z).normalized()
 	if dir == Vector3.ZERO or not body.test_move(start, dir * 0.1):
 		return start.origin  # nothing in the way
+	# Cheap early-outs first (BUGS B-006): this runs while you press against a
+	# wall, and every test_move against dense ice collision costs time.
+	if body.test_move(start, Vector3.UP * max_height):
+		return start.origin  # ceiling or overhang within reach
+	if body.test_move(start.translated(Vector3.UP * max_height), dir * ahead):
+		return start.origin  # the wall is taller than we can climb
+	# There is a ledge: find the lowest height where we can move forward.
 	var h: float = step
 	while h <= max_height + 0.001:
-		if body.test_move(start, Vector3.UP * h):
-			return start.origin  # ceiling or overhang
 		var raised: Transform3D = start.translated(Vector3.UP * h)
 		if not body.test_move(raised, dir * ahead):
 			var over: Transform3D = raised.translated(dir * ahead)
 			if not need_floor or body.test_move(over, Vector3.DOWN * (h + 0.1)):
 				return over.origin  # there is a floor to land on
+			return start.origin
 		h += step
 	return start.origin
 

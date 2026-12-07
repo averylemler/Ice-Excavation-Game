@@ -16,6 +16,8 @@ var _climb_from: Vector3 = Vector3.ZERO
 var _climb_to: Vector3 = Vector3.ZERO
 var _climb_left: float = 0.0
 var _climb_time: float = 0.0
+# Seconds until the next ledge search is allowed (BUGS B-006).
+var _climb_check_wait: float = 0.0
 
 @onready var head: Node3D = %Head
 @onready var camera: Camera3D = %Camera
@@ -34,7 +36,7 @@ func _ready() -> void:
 	interactor.set_active(mine)
 	tool_user.set_active(mine)
 	collision_layer = PhysicsLayers.PLAYER
-	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.ICE | PhysicsLayers.SPECIMEN
+	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.ICE_WALK | PhysicsLayers.SPECIMEN  # coarse ice (B-006)
 	if mine:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -105,7 +107,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= config.gravity * delta
 	move_and_slide()
-	if dir != Vector3.ZERO and is_on_wall():
+	_climb_check_wait = maxf(0.0, _climb_check_wait - delta)
+	if dir != Vector3.ZERO and is_on_wall() and _climb_check_wait <= 0.0:
 		_try_climb(dir, jump_held)
 
 
@@ -117,6 +120,7 @@ func _try_climb(dir: Vector3, jump_held: bool) -> void:
 		return
 	var to: Vector3 = LedgeClimber.find_climb(self, dir, max_h, not jump_held)
 	if to == global_position:
+		_climb_check_wait = config.climb_check_interval  # don't search every tick
 		return
 	_climb_from = global_position
 	_climb_to = to

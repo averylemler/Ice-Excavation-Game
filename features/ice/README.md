@@ -8,8 +8,8 @@ Stores the ice block as numbers, carves organic chips out of it, and keeps the v
 | `carve_op.gd` | One carve as tiny, deterministic data (centre, radius, roughness, seed, impact) |
 | `carve_brush.gd` | Chip shape: a sphere wobbled by seeded noise |
 | `ice_carve_result.gd` | What a carve did (litres, touched grid range) |
-| `ice_mesher.gd` | Grid -> triangles ("surface nets"). Pure function, runs on worker threads |
-| `ice_chunk.gd` | One mesh + collision piece of the block |
+| `ice_mesher.gd` | Grid -> triangles ("surface nets"). Pure function, runs on worker threads. Also builds the coarse walk collision (`build_walk_faces`, every 2nd grid point) |
+| `ice_chunk.gd` | One mesh + two collision shapes: detailed (layer `ice`, tools aim at it) and coarse (layer `ice_walk`, players walk on it) |
 | `ice_block.gd` | The block node: owns the data and chunks, schedules rebuilds on worker threads |
 | `ice_service.gd` | Authority: validates hits, makes CarveOps, applies them on every PC, credits the pack |
 | `ice_debris.gd` | Cosmetic flying chips + crunch sound |

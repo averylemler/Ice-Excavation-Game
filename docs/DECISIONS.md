@@ -10,6 +10,65 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Not tested here:** the cloud test machine can't run Steam, so the real-Steam path is checked by Avery with two Steam accounts. The fake-Steam tests cover our side of the flow.
 - **Rejected:** prebuilt GodotSteam editor builds (Avery would have to swap Godot editors); expressobits' separate steam-multiplayer-peer plugin (GodotSteam now ships its own).
 
+## 2026-12-07: Cold cases come from the collection and pay a one-time reward
+- **Decision:** 6 cold cases of 4 to 5 finds each (The Lost Expedition, Arctic Wildlife Census, The Lost Treasure, Ice Age Menagerie, Not From Around Here, The Deep City), from $2,500 to $3,000,000. A case closes when every one of its finds has been freed at least once, in any pit; the team gets the reward and a HUD message. The Pit menu (Tab) has a "Cases" tab showing each story, which finds are on the board (missing ones stay "???") and the reward.
+- **Why:** Avery's roadmap: "collect about 5 items to close a case, as an achievement", with a Cases tab. The find board already remembers every find across pits, so cases are worked out from it instead of being saved separately. That can't get out of step with the board, and a case can only pay once: its last missing find is new only once, and loading a save never pays.
+- **Kept out of cases (for now):** Mammoth Bone, Frozen Arctic Char, Giant Pine Cone and Triceratops Skull, so not every find is a case piece. New cases are a `.tres` in `data/cold_cases/`.
+- **Alternatives:** cases as special finds that only spawn for an active case (needs a "pick a case" step and changes how pits are laid out); a trophy instead of money (no use yet; can be added next to the reward later).
+
+## 2026-12-07: Rappel hooks are fast ladders you hang from the top
+- **Decision:** the Rappel Hooks upgrade ($3,000) lets the team hang up to 4 ropes. Stand at an edge (the pit rim or a ledge you dug), look over it and press H: the rope hangs from a hook at your feet down to the floor below. Ropes are climbed like ladders (W / Space up, S down, nothing = hang on) but at 6 m/s instead of 2.6. E on a hook pulls the rope up. Ropes are saved with the pit and cleared for a new pit.
+- **Why:** Avery asked for "rappel hooks / easier transportation to and from lower levels in the pit". Ladders are placed from the bottom and are slow; the tether only goes up, to camp. A rope placed from the top is the missing "get down quickly, and back up the same way" piece.
+- **How:** a new `features/rappel/` system (`RappelService` state, `RappelView` draws, `RappelPlacer` finds the edge with down rays). The rope's climb zone is on the existing `ladder` physics layer with a `climb_speed` meta, so `PlayerController` needed only a speed lookup instead of a second climbing mode. The client measures the drop and sends it; the host checks ownership, the drop and the rope limit.
+- **Alternatives:** a zipline between two points (needs aiming at a far anchor, more UI); a winch you ride down (the tether already does "up"); adding ropes to `MachineService` (already near the 300-line limit).
+
+## 2026-12-07: Heat tools are a side branch, and melt water is cheap
+- **Decision:** the Hair Dryer ($1,500) and Heat Gun ($30,000, needs the hair dryer) melt a smooth, round hole (roughness 0) very quickly and barely hurt finds (`specimen_impact` 0.1 / 0.2). Melt water is worth 20% of the same ice (`water_value_ratio`), and it only goes in the pack if the team owns the **Water Canister** ($2,000, needs the hair dryer); without it the water drains away and a full pack doesn't stop melting. They cut ice up to tier 4 (Glacier Ice) and tier 6 (Ancient Blue Ice). With 11 tools the tool bar uses smaller text, and only slots 1-9 have number keys (the wheel or Q reaches the rest).
+- **Why:** Avery wanted heat tools that "melt ice gently instead of chipping it". Making them a cheap money-maker would replace the whole tool ladder, so they are the safe, fast way to clear ice next to a find, not the way to earn. The canister gives a small reason to come back to them for income.
+- **How they fit:** heat tools are not steps on the ladder. They have their own "Heat tools" row in the tech tree, sit at the end of the tool bar, are never auto-equipped after buying something, and never appear in "you need a ..." hints (`ToolCatalog.get_ladder()` / `get_heat_tools()`). Every chip they make carries `CarveOp.melt`, so every PC shows steam and a soft hiss instead of flying chips.
+- **Alternatives:** a heat tool that slowly melts any layer (would skip the ladder's hardness gates); a water tank to fill and empty at camp (more UI for little play); heat that spreads over time (not deterministic per op, harder to sync).
+
+## 2026-12-07: First batch of new finds (31 in all, goal 100+)
+- **Decision:** 19 new finds as placeholder models built from simple shapes, like the existing ones, so they cost nothing and can be swapped for real models later (same scene path). Every layer's pool grew, and the mounds can now hold small finds too:
+
+  | Layer | New finds |
+  |---|---|
+  | Fresh Snowpack (and mounds) | Lost Mitten, Explorer's Tin Can, Old Snow Boot, Giant Pine Cone |
+  | Firn | Arctic Hare, Explorer's Lantern, Walrus Tusk, Old Wooden Sled |
+  | Glacier Ice | Snowy Owl, Seal Pup, Brass Telescope |
+  | Blue Ice | Giant Beaver, Cave Bear Skull |
+  | Ancient Blue Ice | Glyptodon, Carved Totem (deep city) |
+  | Black Ice | Iron Meteorite, Stone Door of the Deep City |
+  | Primordial Ice | Golden Idol (deep city), Sea Serpent Skeleton |
+
+- **Kept:** two finds per layer per pit, so each new pit shows a different mix; more kinds means more pits to fill the board.
+- **Fixed on the way:** the satellite, longship and mammoth models stuck out of the space the pit gives them. Their sizes and positions were adjusted, and `tests/specimen/test_find_catalog.gd` now checks every find fits and is buried somewhere.
+
+## 2026-12-07: Cut ice clears up near a find; leftover see-through spots not reproduced
+- **Decision:** the ice shader fades the frost on cut ice where a find (or anything solid) is less than `clear_near_depth` (0.4 m) behind it, so the last bit of ice over a find turns see-through as you chip it away (Avery: "more transparent as it is being chipped away"). Everywhere else cuts stay frosty (B-007).
+- **See-through spots:** a rough trench (big brush, then 500 mixed sideways chips) was checked from inside with a front/back-face render (no visible back faces) and with rays over the trench and rim (no cracks); the ray check is now a test. One known look limit remains: ice behind other ice is not shown through it (the shader can only see the solid things behind, not other ice), so looking through a thin blade of ice shows what lies beyond it. If Avery still sees spots, a screenshot with F3 open will tell which it is.
+
+## 2026-12-07: A collection of finds across pits, shown on a board at camp (Avery)
+- **Decision:** new system `features/collection/`: `CollectionService` records each kind of find ever freed (times, best condition), saved with the pit and sent to joining players. A freed find is hidden in the ice and a copy of its model flies onto `FindBoard` at camp, with a slot per kind of find ("?" until found).
+- **Why:** Avery wants to see everything they have found. Cold cases (collect about 5 items to close a case) will build on the same records.
+- **Note:** the collection lives in the pit save, so "New pit" keeps it; deleting the save clears it.
+
+## 2026-12-07: The single-block levels are removed; the open pit is the whole game (Avery)
+- **Decision:** deleted `levels/dig_site.*`, the progression system (level order, unlocks, compendium, `data/progression.tres`), the Dig menu, `IceBlock`, and the levels/pit switch. The game starts in `levels/pit_site.tscn`. Tests that used the old level now use the pit (co-op, climbing, Get unstuck); the old level-only tests are gone, and so is the "2 to 3 upgrades per level" pacing model (pit pacing still needs a playtest).
+- **Kept:** the ice engine (`IceVolume`, mesher, brushes) that the pit is built on, old save migrations (pure functions), and the `slot_*.save` files on disk (no longer read).
+- **Note:** co-op PR 5 (Steam) was written against the old level and will need a small merge.
+
+## 2026-12-07: Mounds are drift-like height fields, not ellipsoids (Avery: "a little bit round")
+- **Decision:** a mound is a height above the flat surface: a smootherstep profile (soft top, soft foot) inside an outline that wobbles with three sine waves, plus gentle ripples. Wider and a bit taller (2.2 to 3.2 m across, 1.0 to 1.4 m high, 6 to 12 m from camp). The wobble comes from a hash of the mound's box, so the box alone still describes the mound (nothing new to save or send).
+- **Why:** reads as a snow drift instead of a ball; a height field is cheap and easy to keep inside its box and over its find (tests check both).
+- **Cost:** a new pit builds in about 3 s instead of 2 s (bigger mounds); the loading screen covers it.
+
+## 2026-12-07: Loading screen: a short wait before a new pit, a forced redraw during a loaded one
+- **Decision:** a new pit is announced with `PitService.pit_loading`, and the host builds it 2 frames later (`LOADING_FRAMES`), so the loading screen has drawn before the 2 s build stalls the game. Loading a save stays synchronous (the ice must load right after the pit is built), so the level shows the screen and waits 2 frames before it loads. After the build the screen stays up until the nearest 400 chunks are meshed (about 1.5 s) or 6 s pass; the rest mesh in the background as before. `host_start_pit` (tests, `pit_seed` cheat) builds at once and cancels a waiting new pit.
+- **Why:** the build runs in one frame, and Godot draws Control changes a frame late, so a screen shown in the same frame never appears.
+- **Rejected:** spreading the build over many frames (the save loader and tests rely on the pit being built when `pit_started` returns), and a separate loading scene (the pit is built inside the level, not while the scene loads).
+- **Look:** a block of ice melting into a puddle (Avery asked for it), drawn with shapes in `melting_block.gd`.
+
 ## 2026-12-07: More stand-in spheres for big or spiky finds
 - **Decision:** the penguin pair, Triceratops skull and UFO use 64 to 110 hidden spheres (bone, fish, fox use about 40). The "model hugs its shape" test now allows 2 ice cells of difference (at least 2 cm), since the ice grid can't show anything finer; the collision-parts cap in that test is 128.
 - **Why:** horns, the frill, flippers and the saucer's thin rim need many small spheres. Setup still takes about 0.2 to 0.3 s per level load (measured in `test_setup_is_quick`).

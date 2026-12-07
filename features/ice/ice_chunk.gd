@@ -3,7 +3,7 @@ extends StaticBody3D
 ## One piece of the ice block's surface: a mesh, a matching detailed collision
 ## shape (layer ICE, for aiming tools) and a coarser one players walk on
 ## (layer ICE_WALK, child body "Walk"; see BUGS B-006).
-## Built by IceBlock from IceMesher arrays. Must NOT change ice data.
+## Built by PitTerrain from IceMesher arrays. Must NOT change ice data.
 
 var coord: Vector3i = Vector3i.ZERO
 

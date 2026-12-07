@@ -8,7 +8,8 @@ Read-only screens. They listen to service signals and call `request_*`. Section 
 | `hud/tool_bar.gd` | Bottom row of owned tools, held one highlighted |
 | `shop/shop_panel.gd` | Upgrade shop (shop table). "Shop" tab: the next step of each upgrade line, plus what you own |
 | `shop/tech_tree_view.gd` | Shop "Tech tree" tab: every line, owned / next (Buy) / locked / coming later |
-| `menus/dig_menu.gd` | Tab menu: this dig + Next dig + Get unstuck, Levels (replay), Compendium |
+| `loading/loading_screen.gd` | Loading screen while a pit is built or loaded (begin, step, finish_after_meshing) |
+| `loading/melting_block.gd` | The loading screen's melting ice block, drawn with shapes |
 
 Money text formatting: `core/format.gd`.
 

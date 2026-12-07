@@ -8,6 +8,7 @@
 //    with parallax so they look like they sit at different depths).
 // 4. Freshly cut surfaces (vertex colour red = "frost", set by ice_mesher.gd)
 //    are cloudy, white and rough; the original block faces stay glassy.
+//    Cut ice clears up where a find is just behind it (clear_near_depth).
 // 5. Fresnel rim: edges reflect more sky.
 // 6. Pit layers (vertex colour green, 0 = top layer, 1 = deepest): deeper,
 //    older ice is denser and bluer, so you can see when you reach a new layer.
@@ -21,6 +22,10 @@ uniform vec3 frost_color : source_color = vec3(0.9, 0.95, 1.0);
 uniform float refraction_strength : hint_range(0.0, 0.2) = 0.04;
 uniform float blur_lod : hint_range(0.0, 6.0) = 1.2;
 uniform float frost_opacity : hint_range(0.0, 1.0) = 0.85;
+// Cut ice clears up (less frost, less blur) where a find or other solid
+// thing is this close (m) behind it, so the last centimetres over a find
+// turn see-through as you chip them away (Avery).
+uniform float clear_near_depth : hint_range(0.0, 2.0) = 0.4;
 uniform float frost_scale = 18.0;
 uniform float bubble_scale = 70.0;
 uniform float bubble_amount : hint_range(0.0, 1.0) = 0.5;
@@ -89,8 +94,9 @@ void fragment() {
 
 	vec2 offset = NORMAL.xy * refraction_strength * (0.4 + 0.6 * n);
 	vec2 uv = SCREEN_UV - offset;
-	vec3 behind = textureLod(screen_tex, uv, blur_lod + f * 3.0).rgb;
 	float thickness = max(scene_depth(uv, INV_PROJECTION_MATRIX) - (-VERTEX.z), 0.0);
+	f *= smoothstep(clear_near_depth * 0.2, clear_near_depth, thickness);
+	vec3 behind = textureLod(screen_tex, uv, blur_lod + f * 3.0).rgb;
 	vec3 transmit = exp(-absorption * thickness);
 	vec3 through = behind * transmit + deep_color * (1.0 - transmit) * 0.6;
 

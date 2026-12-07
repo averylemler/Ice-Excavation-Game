@@ -31,10 +31,10 @@ extends Resource
 ## Raised mounds of ice on the surface, each holding one small starter find.
 @export var mound_count: int = 3
 ## Distance (min, max) in metres from the camp centre to a mound's centre.
-@export var mound_distance: Vector2 = Vector2(5.0, 10.0)
+@export var mound_distance: Vector2 = Vector2(6.0, 12.0)
 ## Mound radius across (min, max) and height above the surface (min, max).
-@export var mound_radius: Vector2 = Vector2(1.3, 1.9)
-@export var mound_height: Vector2 = Vector2(0.9, 1.2)
+@export var mound_radius: Vector2 = Vector2(2.2, 3.2)
+@export var mound_height: Vector2 = Vector2(1.0, 1.4)
 ## Clear space (m) kept between mounds and the camp deck.
 @export var mound_camp_gap: float = 1.5
 ## Small finds that can be in a mound (one each).

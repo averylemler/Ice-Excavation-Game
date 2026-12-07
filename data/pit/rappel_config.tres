@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RappelConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rappel/rappel_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upgrade = &"rappel_hooks"
+max_ropes = 4
+climb_speed = 6.0
+min_drop = 2.0
+edge_search = 2.5
+top_extra = 1.0

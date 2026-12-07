@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rappel_hooks"
+display_name = "Rappel Hooks"
+description = "Four hooks and ropes. Stand at an edge, look over it and press H to hang a rope; slide down and zip back up three times faster than a ladder."
+cost = 3000
+requires = &""

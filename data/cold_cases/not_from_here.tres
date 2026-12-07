@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ColdCaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"not_from_here"
+title = "Not From Around Here"
+story = "Strange lights over the glacier, a missing satellite and a stargazer's telescope. Something fell out of the sky."
+find_ids = Array[StringName]([&"brass_telescope", &"crashed_satellite", &"iron_meteorite", &"ufo"])
+reward = 1500000

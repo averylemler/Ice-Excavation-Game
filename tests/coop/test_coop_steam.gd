@@ -11,7 +11,7 @@ var fake: FakeSteam = null
 func before_each() -> void:
 	SaveService.save_dir = "user://test_saves"
 	SaveService.delete_save()
-	level = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
+	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
 	tree.root.add_child(level)
 	await wait_frames(3)
 	coop = level.get_node("%CoopService") as CoopService

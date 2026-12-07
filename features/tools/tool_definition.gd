@@ -36,6 +36,14 @@ extends Resource
 ## Only this fraction of the chip radius, around the centre of the hit, can
 ## damage a specimen. The outer part clears ice right up to it safely.
 @export_range(0.05, 1.0) var damage_core_ratio: float = 0.3
+@export_group("Heat")
+## Heat tools (hair dryer, heat gun) melt a smooth hole instead of chipping.
+## They are a side branch of the shop, not a step on the tool ladder: the
+## player never switches to one automatically. See DECISIONS "Heat tools".
+@export var melts: bool = false
+## What melt water is worth, as a fraction of the same ice chipped out.
+## Water is only kept with the Water Canister upgrade (StatIds.WATER_CANISTER).
+@export_range(0.0, 1.0) var water_value_ratio: float = 0.2
 @export_group("Feel")
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0

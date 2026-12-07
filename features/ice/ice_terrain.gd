@@ -1,7 +1,7 @@
 class_name IceTerrain
 extends Node3D
 ## Base class for "a body of ice you can carve": the single block of the
-## level mode (IceBlock) and the open pit (PitTerrain). IceService and
+## open pit (PitTerrain; the old single-block levels had IceBlock). IceService and
 ## SpecimenService only talk to this interface, so they work with both.
 ## Positions are in this node's LOCAL space (finds are its children).
 ## Subclasses override every method below. Must NOT decide who may carve.

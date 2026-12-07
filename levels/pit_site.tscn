@@ -1,4 +1,4 @@
-[gd_scene load_steps=60 format=3]
+[gd_scene load_steps=65 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
 [ext_resource type="Script" path="res://features/ice/ice_service.gd" id="3"]
@@ -32,7 +32,14 @@
 [ext_resource type="Script" path="res://features/machines/machine_view.gd" id="36"]
 [ext_resource type="Script" path="res://features/rumors/rumor_service.gd" id="37"]
 [ext_resource type="Script" path="res://features/ui/menus/pit_menu.gd" id="38"]
+[ext_resource type="Script" path="res://features/ui/loading/loading_screen.gd" id="loading_screen"]
+[ext_resource type="Script" path="res://features/collection/collection_service.gd" id="collection_service"]
+[ext_resource type="Resource" path="res://data/collection/collection_config.tres" id="collection_config"]
 [ext_resource type="Script" path="res://features/ui/hud/pit_hud.gd" id="39"]
+[ext_resource type="Script" path="res://features/rappel/rappel_service.gd" id="rappel_service"]
+[ext_resource type="Resource" path="res://data/pit/rappel_config.tres" id="rappel_config"]
+[ext_resource type="Script" path="res://features/rappel/rappel_view.gd" id="rappel_view"]
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_service.gd" id="cold_case_service"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.2, 0.4, 0.72, 1)
@@ -187,9 +194,23 @@ unique_name_in_owner = true
 script = ExtResource("34")
 config = ExtResource("35")
 
+[node name="RappelService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("rappel_service")
+config = ExtResource("rappel_config")
+
+[node name="ColdCaseService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("cold_case_service")
+
 [node name="RumorService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("37")
+
+[node name="CollectionService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("collection_service")
+config = ExtResource("collection_config")
 
 [node name="CoopService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
 unique_name_in_owner = true
@@ -221,6 +242,10 @@ script = ExtResource("36")
 wood_material = SubResource("wood")
 metal_material = SubResource("metal")
 machine_material = SubResource("machine")
+
+[node name="RappelView" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("rappel_view")
 
 [node name="SellCrate" type="StaticBody3D" parent="."]
 unique_name_in_owner = true
@@ -277,3 +302,7 @@ script = ExtResource("20")
 [node name="CheatConsole" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 script = ExtResource("21")
+
+[node name="LoadingScreen" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("loading_screen")

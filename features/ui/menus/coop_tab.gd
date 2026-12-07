@@ -1,6 +1,6 @@
 class_name CoopTab
 extends VBoxContainer
-## The Dig menu's "Co-op" tab: host over Steam and invite friends, join a
+## The Pit menu's "Co-op" tab: host over Steam and invite friends, join a
 ## friend who is playing, or host/join on the local network (LAN). READ-ONLY:
 ## shows CoopService/Net state and calls CoopService.request_*().
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 	_build_lan_section()
 
 
-## Follows this CoopService. Called by DigMenu.bind_coop().
+## Follows this CoopService. Called by PitMenu.bind_services().
 func bind(coop: CoopService) -> void:
 	_coop = coop
 	coop.state_changed.connect(refresh)

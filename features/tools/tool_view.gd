@@ -2,7 +2,7 @@ class_name ToolView
 extends Node3D
 ## First-person look of the held tool (model from ToolModels, rebuilt when the
 ## tool changes) plus the swing animation: hand tools stab, swinging tools
-## arc, power tools shake. Purely cosmetic. Must NOT affect gameplay.
+## arc, power tools shake, heat tools hum. Purely cosmetic. Must NOT affect gameplay.
 
 @export var tool_user: ToolUser
 
@@ -32,7 +32,10 @@ func _on_swung(tool: ToolDefinition, _hit: bool) -> void:
 	transform = _rest
 	_tween = create_tween()
 	var rest_x: float = _rest.basis.get_euler().x
-	if tool.tier <= 3:  # toothpick, spoon, chisel: a short forward stab
+	if tool.melts:  # heat tools: a small steady hum, no swing
+		_tween.tween_property(self, "position:x", _rest.origin.x + 0.004, 0.04)
+		_tween.tween_property(self, "position", _rest.origin, 0.06)
+	elif tool.tier <= 3:  # toothpick, spoon, chisel: a short forward stab
 		_tween.tween_property(self, "position:z", _rest.origin.z - 0.08, 0.05)
 		_tween.tween_property(self, "position:z", _rest.origin.z, 0.09)
 	elif tool.tier <= 5:  # picks: a full swing

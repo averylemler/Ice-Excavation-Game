@@ -14,7 +14,7 @@ Things you place or unlock in the open pit to get around and move ice. Section 6
 
 - **Ladder:** reaches from where you stand up past the pit's top edge. Hold W (or Space) to climb, S to go down.
 - **Bucket lift** (shop, $1,500): stand at the bucket in the pit, press E to tip your pack in and send it up. It sells at the top automatically, so you don't have to climb out with a full pack.
-- **Rescue tether** (shop, $2,500): press T anywhere in the pit to be pulled straight up to camp. Rappel hooks come later.
+- **Rescue tether** (shop, $2,500): press T anywhere in the pit to be pulled straight up to camp. For quick trips both ways, see Rappel Hooks (`features/rappel/`).
 - **Ice compactor** (shop, $800): press E to squash the loose ice in your pack to free space. Same value, less room. Ice is only squashed once.
 
 **Debug:** F3 "Machines" panel (ladders, bucket phase and load, what's unlocked).

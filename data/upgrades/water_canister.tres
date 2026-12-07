@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="keep_water"]
+script = ExtResource("2")
+stat = &"water_canister"
+add = 1.0
+multiply = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"water_canister"
+display_name = "Water Canister"
+description = "Heat tools keep their melt water in your pack so you can sell it (for much less than ice)."
+cost = 2000
+requires = &"tool_hair_dryer"
+modifiers = Array[ExtResource("2")]([SubResource("keep_water")])

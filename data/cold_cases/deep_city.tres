@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ColdCaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deep_city"
+title = "The Deep City"
+story = "The letters spoke of a city under the ice. Bring up its door, its totem, its idol and the serpent that guarded it."
+find_ids = Array[StringName]([&"carved_totem", &"stone_door", &"golden_idol", &"sea_serpent"])
+reward = 3000000

@@ -20,6 +20,8 @@ var damage_radius: float = 0.03
 ## Tier of the tool that made the chip. Pit layers that need a higher tier are
 ## not cut. ANY_TIER (the default) cuts everything (single-block levels, cheats).
 var tier: int = ANY_TIER
+## True when a heat tool made it: a smooth melt (steam, no chips). Cosmetic only.
+var melt: bool = false
 
 
 ## Builds an op from its fields.
@@ -37,7 +39,7 @@ static func create(p_center: Vector3, p_radius: float, p_roughness: float, p_see
 
 ## Serialises for RPC and save files.
 func to_dict() -> Dictionary:
-	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier}
+	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier, "m": melt}
 
 
 ## Rebuilds an op sent by to_dict().
@@ -50,6 +52,7 @@ static func from_dict(data: Dictionary) -> CarveOp:
 	var d: float = data.get("d", 0.03)
 	var op: CarveOp = create(c, r, o, s, i, d)
 	op.tier = data.get("t", ANY_TIER)
+	op.melt = data.get("m", false)
 	return op
 
 

@@ -12,3 +12,5 @@ const DAMAGE_CORE: StringName = &"damage_core"
 const PACK_CAPACITY: StringName = &"pack_capacity"
 ## Dollars per litre when selling.
 const SELL_PRICE: StringName = &"sell_price"
+## 1 when the team owns the Water Canister: heat tools keep their melt water.
+const WATER_CANISTER: StringName = &"water_canister"

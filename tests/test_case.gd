@@ -38,3 +38,12 @@ func check_near(actual: float, expected: float, tolerance: float, message: Strin
 func wait_frames(count: int) -> void:
 	for i: int in count:
 		await tree.process_frame
+
+
+## Waits (up to 20 s) until the pit level's loading screen has closed, since
+## player input is paused while it is up.
+func wait_for_loading_screen(level: Node) -> void:
+	var loading: LoadingScreen = level.get_node("%LoadingScreen") as LoadingScreen
+	var deadline: int = Time.get_ticks_msec() + 20000
+	while loading.is_open() and Time.get_ticks_msec() < deadline:
+		await tree.process_frame

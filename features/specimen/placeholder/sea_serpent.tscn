@@ -1,0 +1,196 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="bone"]
+albedo_color = Color(0.820, 0.800, 0.700, 1)
+roughness = 0.70
+metallic = 0.00
+
+[sub_resource type="BoxMesh" id="m0"]
+size = Vector3(0.5, 0.35, 0.7)
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(0.4, 0.1, 0.6)
+
+[sub_resource type="SphereMesh" id="m2"]
+radius = 0.2
+height = 0.4
+
+[sub_resource type="CylinderMesh" id="m3"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m4"]
+radius = 0.19
+height = 0.38
+
+[sub_resource type="CylinderMesh" id="m5"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m6"]
+radius = 0.18000000000000002
+height = 0.36000000000000004
+
+[sub_resource type="CylinderMesh" id="m7"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m8"]
+radius = 0.17
+height = 0.34
+
+[sub_resource type="CylinderMesh" id="m9"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m10"]
+radius = 0.16
+height = 0.32
+
+[sub_resource type="CylinderMesh" id="m11"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m12"]
+radius = 0.15000000000000002
+height = 0.30000000000000004
+
+[sub_resource type="CylinderMesh" id="m13"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m14"]
+radius = 0.14
+height = 0.28
+
+[sub_resource type="CylinderMesh" id="m15"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.7
+
+[sub_resource type="SphereMesh" id="m16"]
+radius = 0.13
+height = 0.26
+
+[sub_resource type="SphereMesh" id="m17"]
+radius = 0.12000000000000001
+height = 0.24000000000000002
+
+[sub_resource type="SphereMesh" id="m18"]
+radius = 0.11000000000000001
+height = 0.22000000000000003
+
+[sub_resource type="SphereMesh" id="m19"]
+radius = 0.1
+height = 0.2
+
+[node name="SeaSerpent" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Skull" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 2.6000)
+mesh = SubResource("m0")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Jaw" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.2200, 2.6500)
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 2.1000)
+mesh = SubResource("m2")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib0" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.1500, 2.1000)
+mesh = SubResource("m3")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.1958, 1.6800)
+mesh = SubResource("m4")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0458, 1.6800)
+mesh = SubResource("m5")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.2435, 1.2600)
+mesh = SubResource("m6")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0935, 1.2600)
+mesh = SubResource("m7")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.1068, 0.8400)
+mesh = SubResource("m8")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0432, 0.8400)
+mesh = SubResource("m9")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.1106, 0.4200)
+mesh = SubResource("m10")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.2606, 0.4200)
+mesh = SubResource("m11")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.2444, 0.0000)
+mesh = SubResource("m12")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib5" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.3944, 0.0000)
+mesh = SubResource("m13")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.1932, -0.4200)
+mesh = SubResource("m14")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Rib6" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.3432, -0.4200)
+mesh = SubResource("m15")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0042, -0.8400)
+mesh = SubResource("m16")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.1984, -1.2600)
+mesh = SubResource("m17")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine9" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.2425, -1.6800)
+mesh = SubResource("m18")
+surface_material_override/0 = SubResource("bone")
+
+[node name="Spine10" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.1030, -2.1000)
+mesh = SubResource("m19")
+surface_material_override/0 = SubResource("bone")

@@ -133,8 +133,7 @@ func _build_collision() -> void:
 	body.collision_layer = PhysicsLayers.SPECIMEN
 	body.collision_mask = 0
 	add_child(body)
-	for node: Node in find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = node as MeshInstance3D
+	for mi: MeshInstance3D in SpecimenShape.shape_meshes(self):
 		var col: CollisionShape3D = CollisionShape3D.new()
 		col.shape = _simple_shape(mi.mesh)
 		col.transform = SpecimenShape._relative_transform(self, mi)

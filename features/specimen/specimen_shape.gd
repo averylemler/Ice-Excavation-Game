@@ -6,9 +6,13 @@ extends RefCounted
 ## exposure sample points. Pure math after setup. Must NOT touch ice or nodes' state.
 ##
 ## Placeholder models are built from primitives so this is exact. A real model
-## later can keep the primitives as an invisible "collision body" for this.
+## (a .glb) keeps rough primitives as hidden children of a node named
+## SHAPE_NODE; only those are read, the visible mesh is never used for gameplay.
 
 enum Kind { SPHERE, CAPSULE, CYLINDER, BOX }
+
+## Name of the hidden node holding a real model's primitive stand-in parts.
+const SHAPE_NODE: String = "ShapeParts"
 
 var _kinds: Array[Kind] = []
 var _inverse: Array[Transform3D] = []
@@ -17,10 +21,19 @@ var _meshes: Array[Mesh] = []
 var _transforms: Array[Transform3D] = []
 
 
-## Reads every MeshInstance3D below `root` (transforms relative to root).
+## The meshes that define a find's shape: the children of SHAPE_NODE when the
+## scene has one (real model), otherwise every MeshInstance3D (placeholder).
+static func shape_meshes(root: Node) -> Array[MeshInstance3D]:
+	var holder: Node = root.get_node_or_null(SHAPE_NODE)
+	var out: Array[MeshInstance3D] = []
+	for node: Node in (holder if holder != null else root).find_children("*", "MeshInstance3D", true, false):
+		out.append(node as MeshInstance3D)
+	return out
+
+
+## Reads the shape meshes below `root` (transforms relative to root).
 func build_from(root: Node3D) -> void:
-	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = node as MeshInstance3D
+	for mi: MeshInstance3D in shape_meshes(root):
 		var xf: Transform3D = root.global_transform.affine_inverse() * mi.global_transform \
 				if root.is_inside_tree() else _relative_transform(root, mi)
 		_add(mi.mesh, xf)

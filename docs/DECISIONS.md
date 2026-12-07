@@ -9,6 +9,13 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Rules:** only the host saves. A client's own save is untouched; leaving reloads it.
 - **Next:** Steam lobbies (needs Avery's Steam App ID and the GodotSteam plugin), swing animations for friends, player names.
 
+## 2026-12-07: Real find models keep hidden sphere stand-ins for gameplay
+- **Decision:** a find with a real model (.glb) shows the model, but its shape (ice hollowing, exposure points, damage, collision) comes only from simple spheres under a hidden `ShapeParts` node. The bone, fish and fox each use 38 to 40 spheres.
+- **Why:** the ice, exposure and damage code needs a fast distance function, and B-006 showed detailed collision makes touching a find slow. Spheres are exact for the distance function and the cheapest collision shape.
+- **How the spheres were made:** a one-off script voxelised each model (6 to 8 mm), filled the inside, and greedily placed the largest spheres that fit until about 92 to 95 % of the volume was covered. Most of the visible surface is within 1 to 2 cm of the spheres (checked by `tests/specimen/test_real_models.gd`); thin fins and fur tips are left out and stay in the ice until it is chipped away. Spheres can be moved by hand in the scene if a spot feels wrong.
+- **Models:** Tripo Smart Mesh (6.5k to 9k triangles, 1024 px PBR textures, about 1.4 MB each), decompressed because Godot 4.7.2 cannot import meshopt-compressed glTF. See `docs/CREDITS.md`.
+- **Rejected:** convex hulls or trimesh collision of the model (slow, B-006); capsules (fewer parts but harder to fit to a curled fox automatically).
+
 ## 2026-12-07: Two ice collision shapes: detailed for tools, coarse for walking (BUGS B-006)
 - **Decision:** each ice chunk has its normal collision (layer `ice`) that tool raycasts use, so aiming stays exact next to a find, plus a coarse one (layer `ice_walk`, built from every 2nd grid point) that players collide with.
 - **Why:** walking against the detailed surface cost 3 to 6 ms per move once a find was dug out. The coarse one is about 4x fewer triangles and 2 to 3x cheaper. Players can't feel a few centimetres of difference.

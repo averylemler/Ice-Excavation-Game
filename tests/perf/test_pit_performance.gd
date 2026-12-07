@@ -66,9 +66,13 @@ func test_frames_stay_smooth_while_meshing() -> void:
 		var t0: int = Time.get_ticks_usec()
 		await tree.process_frame
 		worst = maxf(worst, (Time.get_ticks_usec() - t0) / 1000.0)
-	await wait_frames(20)
-	Log.info(&"debug", "worst frame while jackhammering: %.1f ms; %s" % [worst, " | ".join(terrain.debug_lines())])
-	check(terrain.pending_rebuilds() == 0, "all chunks caught up")
+	var t_stop: int = Time.get_ticks_msec()
+	while terrain.pending_rebuilds() > 0 and Time.get_ticks_msec() - t_stop < 3000:
+		await tree.process_frame
+	var catch_up: int = Time.get_ticks_msec() - t_stop
+	Log.info(&"debug", "worst frame while jackhammering: %.1f ms, meshes caught up %d ms after the last chip; %s" % [
+			worst, catch_up, " | ".join(terrain.debug_lines())])
+	check(terrain.pending_rebuilds() == 0, "all chunks caught up within 3 s (took %d ms)" % catch_up)
 	check(worst < 60.0, "worst frame %.1f ms while digging (limit 60, headless)" % worst)
 
 

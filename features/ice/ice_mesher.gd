@@ -21,11 +21,9 @@ const EDGES: Array[Vector2i] = [
 	Vector2i(0, 2), Vector2i(1, 3), Vector2i(4, 6), Vector2i(5, 7),
 	Vector2i(0, 4), Vector2i(1, 5), Vector2i(2, 6), Vector2i(3, 7),
 ]
-## A cell can only contain surface if a corner is within this many cells of it.
-## (Values are distances, so a big value means "far from any surface".) This
-## early-out is the main speed trick: most cells are skipped after one read.
-const SKIP_CELL_DISTANCE: float = 2.0
-const SKIP_EDGE_DISTANCE: float = 1.5
+## No "far from the surface" early-out: chips (noise) and loose-piece removal
+## leave values that are not true distances, so a point at full air can sit
+## right next to ice. Skipping by one corner left holes (BUGS B-007).
 ## Frost fades in between these depths below the original surface (in cells).
 const FROST_START_CELLS: float = 0.25
 const FROST_FULL_CELLS: float = 1.0
@@ -102,16 +100,12 @@ static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> A
 	var h: float = volume.cell_size
 	var corner: PackedFloat32Array = PackedFloat32Array()
 	corner.resize(8)
-	var skip_cell: float = SKIP_CELL_DISTANCE * h
-	var skip_edge: float = SKIP_EDGE_DISTANCE * h
 
 	# Pass 1: one vertex per cell that the surface passes through.
 	for z: int in range(v_lo.z, v_hi.z):
 		for y: int in range(v_lo.y, v_hi.y):
 			for x: int in range(v_lo.x, v_hi.x):
 				var base: int = x + y * sx + z * sxy
-				if absf(vals[base]) > skip_cell:
-					continue
 				var mask: int = 0
 				for c: int in 8:
 					var v: float = vals[base + (c & 1) + ((c >> 1) & 1) * sx + ((c >> 2) & 1) * sxy]
@@ -137,12 +131,11 @@ static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> A
 					(corner[1] + corner[3] + corner[5] + corner[7]) - (corner[0] + corner[2] + corner[4] + corner[6]),
 					(corner[2] + corner[3] + corner[6] + corner[7]) - (corner[0] + corner[1] + corner[4] + corner[5]),
 					(corner[4] + corner[5] + corner[6] + corner[7]) - (corner[0] + corner[1] + corner[2] + corner[3]))
-				var depth_cells: float = -volume.original_distance(local) / h
-				var frost: float = clampf(inverse_lerp(FROST_START_CELLS, FROST_FULL_CELLS, depth_cells), 0.0, 1.0)
+				var normal: Vector3 = grad.normalized() if grad.length_squared() > 0.0 else Vector3.UP
 				vert_of_cell[(x - v_lo.x) + dims.x * ((y - v_lo.y) + dims.y * (z - v_lo.z))] = positions.size()
 				positions.append(local)
-				normals.append(grad.normalized() if grad.length_squared() > 0.0 else Vector3.UP)
-				colors.append(Color(frost, volume.layer_shade(local), 0.0, 1.0))
+				normals.append(normal)
+				colors.append(Color(volume.frost_at(local, normal), volume.layer_shade(local), 0.0, 1.0))
 	if positions.is_empty():
 		return []
 
@@ -153,20 +146,18 @@ static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> A
 		for y: int in range(c0.y, own_hi.y):
 			for x: int in range(c0.x, own_hi.x):
 				var v0: float = vals[x + y * sx + z * sxy]
-				if absf(v0) > skip_edge:
-					continue
 				var inside: bool = v0 < 0.0
 				# +X edge: cells around it differ in y and z.
 				if y > 0 and z > 0 and inside != (vals[x + 1 + y * sx + z * sxy] < 0.0):
-					_quad(indices, positions, vert_of_cell, v_lo, dims, Vector3(1, 0, 0) if inside else Vector3(-1, 0, 0),
+					_quad(indices, positions, normals, vert_of_cell, v_lo, dims, Vector3(1, 0, 0) if inside else Vector3(-1, 0, 0),
 						Vector3i(x, y - 1, z - 1), Vector3i(x, y, z - 1), Vector3i(x, y, z), Vector3i(x, y - 1, z))
 				# +Y edge: cells differ in x and z.
 				if x > 0 and z > 0 and inside != (vals[x + (y + 1) * sx + z * sxy] < 0.0):
-					_quad(indices, positions, vert_of_cell, v_lo, dims, Vector3(0, 1, 0) if inside else Vector3(0, -1, 0),
+					_quad(indices, positions, normals, vert_of_cell, v_lo, dims, Vector3(0, 1, 0) if inside else Vector3(0, -1, 0),
 						Vector3i(x - 1, y, z - 1), Vector3i(x, y, z - 1), Vector3i(x, y, z), Vector3i(x - 1, y, z))
 				# +Z edge: cells differ in x and y.
 				if x > 0 and y > 0 and inside != (vals[x + y * sx + (z + 1) * sxy] < 0.0):
-					_quad(indices, positions, vert_of_cell, v_lo, dims, Vector3(0, 0, 1) if inside else Vector3(0, 0, -1),
+					_quad(indices, positions, normals, vert_of_cell, v_lo, dims, Vector3(0, 0, 1) if inside else Vector3(0, 0, -1),
 						Vector3i(x - 1, y - 1, z), Vector3i(x, y - 1, z), Vector3i(x, y, z), Vector3i(x - 1, y, z))
 	if indices.is_empty():
 		return []
@@ -190,8 +181,8 @@ static func collision_faces(arrays: Array) -> PackedVector3Array:
 	return faces
 
 
-static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, vert_of_cell: PackedInt32Array,
-		v_lo: Vector3i, dims: Vector3i, outward: Vector3,
+static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, normals: PackedVector3Array,
+		vert_of_cell: PackedInt32Array, v_lo: Vector3i, dims: Vector3i, outward: Vector3,
 		ca: Vector3i, cb: Vector3i, cc: Vector3i, cd: Vector3i) -> void:
 	var ia: int = vert_of_cell[_local(ca, v_lo, dims)]
 	var ib: int = vert_of_cell[_local(cb, v_lo, dims)]
@@ -200,12 +191,37 @@ static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, vert
 	if ia < 0 or ib < 0 or ic < 0 or id < 0:
 		return  # cannot happen for a valid grid; skip rather than crash
 	# Godot treats clockwise triangles (seen from the front) as front faces.
-	var a: Vector3 = positions[ia]
-	var front: Vector3 = (positions[ic] - a).cross(positions[ib] - a)
-	if front.dot(outward) >= 0.0:
-		indices.append_array([ia, ib, ic, ia, ic, id])
-	else:
-		indices.append_array([ia, ic, ib, ia, id, ic])
+	# The winding comes from the grid (cell coords), never from the vertex
+	# positions: on a folded quad the old position test picked the wrong side,
+	# both triangles were culled and you could see through the ice (B-007).
+	var g: Vector3 = Vector3(ca)
+	if (Vector3(cc) - g).cross(Vector3(cb) - g).dot(outward) < 0.0:
+		var t: int = ib
+		ib = id
+		id = t
+	# Split along the diagonal whose two triangles both face the way the
+	# surface does (a fold along the other one would hide a triangle).
+	var n: Vector3 = normals[ia] + normals[ib] + normals[ic] + normals[id]
+	var pa: Vector3 = positions[ia]
+	var pb: Vector3 = positions[ib]
+	var pc: Vector3 = positions[ic]
+	var pd: Vector3 = positions[id]
+	var tris: PackedInt32Array = PackedInt32Array([ia, ib, ic, ia, ic, id])
+	if minf(_facing(pa, pb, pc, n), _facing(pa, pc, pd, n)) < minf(_facing(pa, pb, pd, n), _facing(pb, pc, pd, n)):
+		tris = PackedInt32Array([ia, ib, id, ib, ic, id])
+	indices.append_array(tris)
+	# Rare folds where neither split works: also add the back of the
+	# triangle that faces away, so it can't show as a hole.
+	for t: int in [0, 3]:
+		if _facing(positions[tris[t]], positions[tris[t + 1]], positions[tris[t + 2]], n) < 0.0:
+			indices.append_array([tris[t], tris[t + 2], tris[t + 1]])
+
+
+# How well the clockwise triangle a, b, c faces along n (cosine; < 0 = away).
+static func _facing(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> float:
+	var face: Vector3 = (c - a).cross(b - a)
+	var len2: float = face.length_squared() * n.length_squared()
+	return face.dot(n) / sqrt(len2) if len2 > 0.0 else 0.0
 
 
 static func _local(cell: Vector3i, v_lo: Vector3i, dims: Vector3i) -> int:

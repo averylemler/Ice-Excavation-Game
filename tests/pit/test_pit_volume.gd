@@ -90,3 +90,57 @@ func test_save_round_trip_and_determinism() -> void:
 	check(PitVolumeCodec.decode(c, bytes), "bytes load")
 	check(PitVolumeCodec.encode(c) == bytes, "loaded ice identical")
 	check(not PitVolumeCodec.decode(c, bytes.slice(0, 20)), "damaged bytes refused")
+
+
+func test_toothpick_scraping_leaves_no_holes() -> void:
+	# Many small chips at the surface, meshed chunk by chunk like PitTerrain
+	# does. Joined up, the surface must be closed away from the area's edge:
+	# an edge used by only one triangle is the rim of a hole (BUGS B-007).
+	var v: PitVolume = _pit()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 3
+	var centre: Vector3 = Vector3(7.68, v.surface_y, 7.68)  # on a chunk corner, to test seams
+	for i: int in 250:
+		var at: Vector3 = centre + Vector3(rng.randf_range(-0.4, 0.4), 0.0, rng.randf_range(-0.4, 0.4))
+		at.y = v.surface_y - rng.randf_range(0.0, 0.25)
+		var op: CarveOp = CarveOp.create(at, rng.randf_range(0.06, 0.12), 0.25, 50 + i)
+		op.tier = 1
+		v.carve(op, 3.0, 3)
+	var c: int = v.chunk_cells
+	var uses: Dictionary[Vector2i, int] = {}
+	var ids: Dictionary[Vector3i, int] = {}
+	var pos_of: Array[Vector3] = []
+	for key: Vector3i in v.changed_chunks():
+		var c0: Vector3i = key * c
+		var region: PitRegion = v.extract(c0 - Vector3i.ONE * 2, c0 + Vector3i.ONE * (c + 2))
+		var arrays: Array = IceMesher.build_region(region, c0 - (c0 - Vector3i.ONE * 2).max(Vector3i.ZERO), c)
+		if arrays.is_empty():
+			continue
+		var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var seen: Dictionary[Vector3i, bool] = {}
+		for t: int in range(0, idx.size(), 3):
+			var tri: Array[int] = []
+			for k: int in 3:
+				var q: Vector3i = Vector3i((pos[idx[t + k]] * 10000.0).round())
+				if not ids.has(q):
+					ids[q] = pos_of.size()
+					pos_of.append(pos[idx[t + k]])
+				tri.append(ids[q])
+			var sorted: Array[int] = tri.duplicate()
+			sorted.sort()
+			if seen.has(Vector3i(sorted[0], sorted[1], sorted[2])):
+				continue  # the back side of a folded triangle
+			seen[Vector3i(sorted[0], sorted[1], sorted[2])] = true
+			for k: int in 3:
+				var e: Vector2i = Vector2i(mini(tri[k], tri[(k + 1) % 3]), maxi(tri[k], tri[(k + 1) % 3]))
+				uses[e] = uses.get(e, 0) + 1
+	var open: int = 0
+	for e: Vector2i in uses:
+		var mid: Vector3 = (pos_of[e.x] + pos_of[e.y]) * 0.5
+		if absf(mid.x - centre.x) > 0.6 or absf(mid.z - centre.z) > 0.6:
+			continue  # where the dug area meets untouched ice (drawn by PitSurface)
+		if uses[e] % 2 == 1:
+			open += 1  # (4 uses is fine: a thin pinch where two sheets meet)
+	Log.info(&"debug", "pit mesh: %d open edges of %d" % [open, uses.size()])
+	check_eq(open, 0, "edges on the rim of a hole in the dug area")

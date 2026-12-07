@@ -152,6 +152,10 @@ Nothing else may be an autoload without updating this table.
 | Dig menu (Tab): this dig, levels, compendium | `features/ui/menus/dig_menu.gd` | done |
 | Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
+| Co-op: host / join / leave, sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done (LAN) |
+| Co-op tab in the Dig menu | `features/ui/menus/coop_tab.gd` | done |
+| Which tool a friend is holding (synced) | `PlayerController.held_tool`, synced by `Sync` in `features/player/player.tscn` | done |
+| Two-game co-op smoke test | `tools/lan_test.sh`, `tools/lan_test.gd`, `lan_test_steps.gd`; one-game tests in `tests/coop/` | done |
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
 | Level assembly, wiring, rebuilding for a new find | `levels/dig_site.gd` (`_build_level`), `levels/dig_site.tscn` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
@@ -298,7 +302,9 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** `player.tscn`, `player_controller.gd` (CharacterBody3D movement), `player_camera.gd`, `interactor.gd` (raycast for interactables), `player_spawner.gd` (spawns one player per peer using `MultiplayerSpawner`).
 
-**Networking:** each player's position is synced with a `MultiplayerSynchronizer`; the owning peer is authority over its own movement (normal for co-op), but **not** over money, ice or inventory.
+**Networking:** each player's position, look direction and held tool are synced with a `MultiplayerSynchronizer`; the owning peer is authority over its own movement (normal for co-op), but **not** over money, ice or inventory.
+
+**Joining (late-join sync):** a joining PC removes its own offline player, connects, then asks the host for the whole dig. The host sends the same sections a save file has (`SaveService.build_save_data()`), and the client loads them with `SaveService.apply_sections()`. The client's own save is never written while it is a client. Leaving reloads the level, which loads its own save again. Code: `features/coop/coop_service.gd`.
 
 **Debug:** overlay shows position, velocity, on-floor, climbing, authority peer id. Cheats `noclip`, `unstuck`.
 
@@ -372,6 +378,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-07 | Co-op over LAN: host/join/leave, late-join sync, Co-op tab, two-game smoke test |
 | 2026-12-06 | Round 2: climbing out of pits, tool ladder (toothpick to plasma cutter), 12 levels, pacing test, save schema 3 |
 | 2026-12-06 | Visuals pass: ice shader v2, dig-site scenery, crate/shop models, lighting |
 | 2026-12-06 | Content: 8 finds, progression + Dig menu + compendium, upgrade ladder, gentle chip |

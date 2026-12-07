@@ -30,7 +30,8 @@ func _ready() -> void:
 func bind(tool_user: ToolUser) -> void:
 	_tool_user = tool_user
 	tool_user.equipped.connect(func(_t: ToolDefinition) -> void: _refresh())
-	GameSession.upgrades.tools_changed.connect(_refresh)
+	if not GameSession.upgrades.tools_changed.is_connected(_refresh):
+		GameSession.upgrades.tools_changed.connect(_refresh)
 	_refresh()
 
 

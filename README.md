@@ -16,7 +16,7 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 | W A S D / Space / Shift | Move / jump / sprint. Low steps are walked up; hold Space against a chest-high ledge to climb it |
 | Mouse, left click (hold) | Look, chip ice |
 | Mouse wheel, Q, or 1-9 | Switch tool. You keep every tool you buy: big ones for bulk ice, the toothpick for crevices next to the find |
-| Tab | Dig menu: progress, Next dig, Get unstuck, replay levels, compendium |
+| Tab | Dig menu: progress, Next dig, Get unstuck, replay levels, compendium, Co-op |
 | E | Sell at the brown crate, open the shop at the blue table |
 | Esc | Free the mouse (click to grab it again) |
 | F3 | Debug overlay |
@@ -25,11 +25,26 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 Your game saves automatically (on quit, every 2 minutes, and when a find is freed).
 Cheats for testing: `unlock_all_levels`, `level 7`, `add_money 100000`, `specimen_reveal 90`. Type `save_delete` in the console and restart to begin fresh.
 
+## Play co-op (LAN, up to 4 players)
+
+**Two windows on one PC (to try it alone):**
+1. In the Godot editor: **Debug** menu > **Customize Run Instances...** > tick **Enable Multiple Instances**, set the count to **2**, OK.
+2. Press **F5**. Two game windows open.
+3. Window 1: **Tab** > **Co-op** > **Host a co-op game**. If Windows asks about the firewall, allow private networks.
+4. Window 2: **Tab** > **Co-op** > leave the address as `127.0.0.1` > **Join**.
+5. Both windows now dig the same block. Money, tools and the level are shared; each player has their own pack.
+
+**Two PCs on the same network:** the host's Co-op tab shows its address (like `192.168.1.20`). The friend types that address and presses Join.
+
+Leaving (**Leave co-op game**) takes a joined player back to their own dig; their own save is never changed by co-op. Only the host's game is saved. Console shortcuts: `host`, `join 127.0.0.1`, `leave`. Playing over the internet comes later with Steam.
+
 ## Run the tests
 
 ```
 godot --headless --path . -s res://tests/run_tests.gd
 ```
+
+Co-op smoke test (starts a host and a client on this machine and compares them): `GODOT=/path/to/godot tools/lan_test.sh`
 
 ## Where things are
 

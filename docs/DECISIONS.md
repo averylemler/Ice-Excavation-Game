@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Co-op step 1: LAN with ENet, joining sends the save sections
+- **Decision:** co-op works over the local network first (Godot's ENet, port 24580), from the Dig menu's Co-op tab. A joining player gets the host's whole dig as the same sections a save file has, so there is one format to maintain and every service already knows how to load it.
+- **Why:** lets Avery test co-op now with two windows on one PC, without Steam accounts or an App ID. The Steam backend later only replaces how PCs connect (`NetBackend`); the game code stays the same.
+- **Measured:** a dug-out mammoth sync is about 100 KB and loads in well under a second on one machine. Tested by `tools/lan_test.sh`.
+- **Rules:** only the host saves. A client's own save is untouched; leaving reloads it.
+- **Next:** Steam lobbies (needs Avery's Steam App ID and the GodotSteam plugin), swing animations for friends, player names.
+
 ## 2026-12-07: Two ice collision shapes: detailed for tools, coarse for walking (BUGS B-006)
 - **Decision:** each ice chunk has its normal collision (layer `ice`) that tool raycasts use, so aiming stays exact next to a find, plus a coarse one (layer `ice_walk`, built from every 2nd grid point) that players collide with.
 - **Why:** walking against the detailed surface cost 3 to 6 ms per move once a find was dug out. The coarse one is about 4x fewer triangles and 2 to 3x cheaper. Players can't feel a few centimetres of difference.

@@ -7,6 +7,10 @@ signal session_started()
 signal session_ended(reason: String)
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
+## Client only: the connection to the host is up (we have a peer id now).
+signal joined_host()
+## Client only: could not reach the host.
+signal join_failed()
 ## A short message for this player (e.g. "Pack full!"). The HUD shows it.
 signal notification_received(text: String)
 
@@ -20,6 +24,8 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
 	# Single-player by default: we are the host from the first frame.
 	start_host(OfflineBackend.new())
 
@@ -52,8 +58,29 @@ func join(backend: NetBackend, address: String) -> bool:
 ## Leaves the session and returns to offline single-player.
 func leave(reason: String = "left") -> void:
 	Log.info(&"net", "Session ended: %s" % reason)
-	session_ended.emit(reason)
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
 	start_host(OfflineBackend.new())
+	session_ended.emit(reason)
+
+
+## True while connected to other PCs (hosting with ENet/Steam, or joined).
+func is_online() -> bool:
+	return _backend != null and not _backend is OfflineBackend
+
+
+## True on a client that is connected to a host (not the host itself).
+func is_client() -> bool:
+	return is_online() and not is_host()
+
+
+## This PC's LAN addresses (IPv4) to tell a friend who wants to join.
+func get_lan_addresses() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for address: String in IP.get_local_addresses():
+		if address.count(".") == 3 and not address.begins_with("127.") and not address.begins_with("169.254."):
+			out.append(address)
+	return out
 
 
 ## True on the PC that owns the real game state (peer 1). True in single-player.
@@ -115,3 +142,16 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 func _on_server_disconnected() -> void:
 	leave("host disconnected")
+
+
+func _on_connected_to_server() -> void:
+	_peers = [HOST_PEER_ID, local_peer_id()]
+	Log.info(&"net", "Connected to host as peer %d" % local_peer_id())
+	session_started.emit()
+	joined_host.emit()
+
+
+func _on_connection_failed() -> void:
+	Log.warn(&"net", "Could not reach the host")
+	join_failed.emit()
+	leave("could not reach the host")

@@ -35,13 +35,16 @@ func get_local_player() -> PlayerController:
 
 
 func _host_spawn(peer_id: int) -> void:
-	if get_node(spawn_path).has_node(str(peer_id)):
+	# Connected while we were the offline host; after joining someone we are not.
+	if not Net.is_host() or get_node(spawn_path).has_node(str(peer_id)):
 		return
 	var node: Node = spawn(peer_id)
 	_on_spawned(node)
 
 
 func _host_despawn(peer_id: int) -> void:
+	if not Net.is_host():
+		return
 	var node: Node = get_node(spawn_path).get_node_or_null(str(peer_id))
 	if node != null:
 		node.queue_free()

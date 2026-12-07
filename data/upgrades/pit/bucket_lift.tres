@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bucket_lift"
+display_name = "Bucket Lift"
+description = "A crane on the camp deck with a bucket on a rope. Load your pack into the bucket at the bottom of the pit and it rides up and sells itself."
+cost = 1500
+requires = &""

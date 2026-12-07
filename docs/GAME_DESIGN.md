@@ -125,6 +125,11 @@ These are design choices only you should make. Each has a default we will use un
 | **Find looks worse as condition drops** | Cracks, chips or discolouring on the find as condition falls. |
 | **In-game company: Permafrost Recovery Co.** | The player works for this company (Avery's pick). It is not the game's title. Future expansions can be divisions, for example "Permafrost Recovery Co. Space Division" digging meteorites, or digging into rock instead of ice. |
 | **Cold cases** | Some digs hold an item that belongs to a cold case. Collect about 5 items to close a case, as an achievement. Fits the compendium: a "Cases" tab next to it. |
+| **Open pit mode** (trial built; round 2: 40 x 40 m, 7 layers, mounds with starter finds) | One big pit instead of single-block levels (Avery). Fixed endpoint at bedrock; finds random each game but standard by layer (small and common near the top, rare, big and complicated deeper); deeper ice needs better tools; finds keep careful extraction and condition. Camp on an undiggable island. Trial: 30 x 30 m, 3 layers, 6 finds, ladder, bucket lift, compactor. |
+| **Rumors and the end goal** | Letters at camp (later a snowbird drops them off) point to the next layer. The big end-goal rumor: an **ancient civilization** deep in the ice, bigger than any single find. The trial has the letters; the civilization itself is not built yet. |
+| **Rappel hooks** | Later in the upgrade tree (Avery): hooks or anchor points to rappel down from. (The rescue tether, which pulls you back up, is built: shop, $2,500, key T.) |
+| **Scanner, more levels** | Built: Find Scanner I to III (key R). Ideas for later: a map of what it found, a direction ping, showing how deep a find is. |
+| **More pit machines** | More ways to move ice from deep down and pack it tighter as the pit grows (Avery). |
 | **Game title** | Undecided. Should say what the game is and leave room for expansions beyond ice (rock, meteorites), so avoid "ice" in the name. Avery likes "Permafrost" and "Deep Freeze" as words, and "Excavation" as a theme. |
 
 ## Change log
@@ -137,3 +142,5 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-06 | Roadmap: heat tools (hair dryer, heaters) that melt ice |
 | 2026-12-06 | Roadmap: melting is faster but water is worth less, Water Canister upgrade, uses for water |
 | 2026-12-07 | Roadmap: home base, decorations from collections, museum |
+| 2026-12-07 | Pit round 2: bigger pit, 7 layers, mounds, scanner and tether built |
+| 2026-12-07 | Open pit trial (Avery's answers), rumors and ancient civilization end goal, rappel hooks and tether |

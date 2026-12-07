@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MachineConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/machines/machine_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_ladders = 6
+ladder_top_extra = 1.0
+ladder_min_height = 1.5
+ladder_offset = 0.45
+lift_upgrade = &"bucket_lift"
+lift_position = Vector2(24.6, 20)
+bucket_capacity = 150.0
+trip_base_seconds = 2.0
+trip_seconds_per_metre = 0.6
+compactor_upgrade = &"ice_compactor"
+compact_ratio = 2.5
+tether_upgrade = &"rescue_tether"
+tether_speed = 4.0
+tether_min_depth = 1.0

@@ -88,7 +88,7 @@ func test_climbs_out_of_a_pit_dug_in_the_ice() -> void:
 	GameSession.progression.host_unlock_all()
 	GameSession.progression.request_start_level(GameSession.progression.index_of(&"crashed_satellite"))
 	await wait_frames(5)
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var top: float = block.volume.block_size.y
 	for x: float in [0.7, 0.9]:
 		for z: float in [0.7, 0.9]:
@@ -149,7 +149,7 @@ func test_walks_up_and_down_steps_dug_into_the_mammoth_block() -> void:
 	GameSession.progression.host_unlock_all()
 	GameSession.progression.request_start_level(GameSession.progression.index_of(&"woolly_mammoth"))
 	await wait_frames(5)
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var size: Vector3 = block.volume.block_size
 	var rise: float = 0.35
 	var run: float = 0.5

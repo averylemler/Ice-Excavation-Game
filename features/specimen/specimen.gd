@@ -2,7 +2,8 @@ class_name Specimen
 extends Node3D
 ## The frozen creature in the world (root of its model scene). Knows its own
 ## shape, where its exposure sample points are, and which ones are uncovered.
-## Must be a direct child of the IceBlock so both share the same local space.
+## Must be a direct child of the IceTerrain (IceBlock or PitTerrain) so both
+## share the same local space.
 ## Must NOT change condition, money or ice (SpecimenService does that).
 
 ## Seed for placing sample points, so every PC gets the same points.
@@ -18,6 +19,7 @@ var _normals: PackedVector3Array = PackedVector3Array()
 var _exposed: PackedByteArray = PackedByteArray()
 var _exposed_count: int = 0
 var _debug_points: MeshInstance3D = null
+var _bounds: AABB = AABB()
 
 
 ## Builds the shape, collision and sample points. Call once after adding to the tree.
@@ -31,6 +33,12 @@ func setup(p_definition: SpecimenDefinition) -> void:
 	_exposed.resize(_points.size())
 	_exposed.fill(0)
 	_exposed_count = 0
+	_bounds = AABB()
+	var probes: PackedVector3Array = probe_positions_block()
+	if not probes.is_empty():
+		_bounds = AABB(probes[0], Vector3.ZERO)
+		for p: Vector3 in probes:
+			_bounds = _bounds.expand(p)
 	_build_collision()
 	SpecimenSurface.apply(self)  # cosmetic only
 
@@ -55,9 +63,15 @@ func _part_cavity_distance(p_block: Vector3, part: int) -> float:
 	return shape.part_distance(transform.affine_inverse() * p_block, part) + CAVITY_INSET
 
 
-## Re-checks sample points whose probe lies inside `area` (block space).
+## Box around every exposure probe, in the ice's local space. A carve whose
+## area misses this box cannot change this find (cheap test with many finds).
+func bounds() -> AABB:
+	return _bounds
+
+
+## Re-checks sample points whose probe lies inside `area` (ice local space).
 ## Returns true if exposure changed. Pass null to re-check everything.
-func update_exposure(volume: IceVolume, area: Variant) -> bool:
+func update_exposure(volume: IceTerrain, area: Variant) -> bool:
 	var box: AABB = area if area is AABB else AABB()
 	var check_all: bool = not area is AABB
 	var changed: bool = false

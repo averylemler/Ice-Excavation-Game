@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_ancient"
+order = 4
+sender = "A snowbird (note tied to its leg)"
+title = "A light that isn't the sun"
+body = "Fishermen out on the bay at night say something glows under the ice here, way down, twelve metres and more. Metal, they think. The ancient blue ice needs a Power Chisel."
+trigger = 1
+layer = 4

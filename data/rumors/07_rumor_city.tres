@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_city"
+order = 7
+sender = "Professor Halvorsen, Polar Institute"
+title = "The city under the ice"
+body = "You've found everything in this pit. Remarkable! Now the real reason I sent you: old survey records describe straight walls and carved stone far below the bedrock of this valley. Towers. Streets. An entire civilization, frozen.\\n\\nNobody believes me. Keep digging, and we will find it. (Coming in a later version.)"
+trigger = 2
+layer = 0

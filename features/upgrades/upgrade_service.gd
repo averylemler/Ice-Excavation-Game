@@ -14,15 +14,22 @@ signal tools_changed()
 
 const UPGRADES_DIR: String = "res://data/upgrades"
 
+## More folders of upgrades for this level only (the open pit adds its
+## machines from res://data/upgrades/pit). Set in the level scene.
+@export var extra_upgrade_dirs: PackedStringArray = PackedStringArray()
+
 var _definitions: Dictionary[StringName, UpgradeDefinition] = {}
 var _owned: Array[StringName] = []
 
 
 func _ready() -> void:
-	for res: Resource in ResourceCatalog.load_all(UPGRADES_DIR):
-		var def: UpgradeDefinition = res as UpgradeDefinition
-		if def != null:
-			_definitions[def.id] = def
+	var dirs: PackedStringArray = PackedStringArray([UPGRADES_DIR])
+	dirs.append_array(extra_upgrade_dirs)
+	for dir: String in dirs:
+		for res: Resource in ResourceCatalog.load_all(dir):
+			var def: UpgradeDefinition = res as UpgradeDefinition
+			if def != null:
+				_definitions[def.id] = def
 	Log.info(&"upgrades", "Loaded %d upgrade definitions" % _definitions.size())
 
 

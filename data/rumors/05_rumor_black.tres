@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_black"
+order = 5
+sender = "Professor Halvorsen, Polar Institute"
+title = "Something enormous"
+body = "The core samples from the black ice came back with wool. Coarse, reddish wool, and a splinter of carved oak. Something very large is down there, fifteen metres or more. Black ice laughs at hand tools: get a Jackhammer."
+trigger = 1
+layer = 5

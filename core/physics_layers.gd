@@ -10,3 +10,5 @@ const PLAYER: int = 1 << 4
 ## Coarse ice collision that players walk on (BUGS B-006). Tools aim at the
 ## detailed ICE layer; bodies (players) collide with ICE_WALK.
 const ICE_WALK: int = 1 << 5
+## Climb zones in front of ladders (Area3D). Players look for these to climb.
+const LADDER: int = 1 << 6

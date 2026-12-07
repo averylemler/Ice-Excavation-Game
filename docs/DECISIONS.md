@@ -2,6 +2,66 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Pit round 2: bigger pit, 7 layers, one tool per layer (Avery asked for more content)
+- **Decision:** 40 x 40 m, 23.5 m deep, 7 layers. Each layer needs the next tool:
+
+  | Layer | Thickness | Tool needed | Value per litre | Finds come from |
+  |---|---|---|---|---|
+  | Fresh Snowpack | 2.5 m | Toothpick | x1 | bone, fish, fox |
+  | Firn | 3 m | Chisel | x2 | fox, fish, leprechaun, bone |
+  | Glacier Ice | 3 m | Ice Pick | x4 | penguins, chest, leprechaun |
+  | Blue Ice | 3.5 m | Steel Pickaxe | x7 | sabre-tooth, skull, chest, penguins |
+  | Ancient Blue Ice | 3.5 m | Power Chisel | x12 | satellite, skull, sabre-tooth |
+  | Black Ice | 4 m | Jackhammer | x20 | longship, mammoth, satellite |
+  | Primordial Ice | 4 m | Thermal Drill | x35 | UFO, mammoth, longship |
+
+  Two finds per layer plus one in each of 3 mounds = 17 finds. The Plasma Cutter is not required anywhere; it is just faster.
+- **Why:** Avery likes the tool progression so far and wants harder ice deeper. One layer per tool step makes each purchase open new ground. Value per litre grows roughly like tool prices so deeper digging pays for the next tool.
+- **Open:** pacing (how long each layer takes and whether the money keeps up) needs a playtest. Only 12 kinds of finds exist, so some repeat across layers.
+
+## 2026-12-07: A new or loaded pit meshes its buried ice in the background
+- **Decision:** `PitMeshQueue` keeps chips first and meshes everything else a few chunks at a time (one per worker thread), nearest the camp first. A new pit with 17 finds opens in about 3 s (hollowing out the finds); the ice around far finds appears over the next seconds.
+- **Why:** waiting for every chunk took 6 to 7 s more with the bigger pit. Buried finds are far below where anyone is digging at first.
+- **Rejected for now:** hollowing finds only when you dig near them. It would cut the 3 s too, but the big finds (UFO 0.6 s) would then cause a hitch while digging.
+
+## 2026-12-07: Mounds with starter finds (Avery)
+- **Decision:** 3 raised mounds 5 to 10 m from camp (0.9 to 1.2 m high), each with a bone or a fish inside. Placed from the pit seed; added as ice when the pit is made, so they are saved like any other dug ice. Mound ice is above the flat surface, so any tool cuts it.
+- **Why:** lets a new player learn careful extraction on something small before digging down.
+
+## 2026-12-07: Find Scanner is local-only; rescue tether moves only you
+- **Decision:** the scanner (R, 3 shop levels: 8 m, 16 m, whole pit) draws a glow over finds for the player who scanned; nothing is sent to other players. The tether (T, $2,500) pulls the local player straight up (through overhangs) and onto the deck.
+- **Why:** neither changes game state, and player movement is already each player's own (synced by the player node).
+- **Later:** rappel hooks (roadmap). The scanner could show finds on a map or ping a direction.
+
+## 2026-12-07: Open pit prototype runs next to the levels mode (Avery)
+- **Decision:** the open pit is its own scene (`levels/pit_site.tscn`), reached from the Dig menu ("Try the open pit (prototype)") or the console (`pit`). The 12-level mode stays as it is and is reached back with "Back to the single-block levels" or `levels`.
+- **Why:** Avery wants to trial the pit before committing. Keeping both lets them compare, and nothing in the levels mode had to change behaviour. If the pit wins, the levels mode is retired in a later change with its own entry here.
+- **Design answers (Avery):** fixed endpoint (bedrock), finds randomized each game but standard by layer (small and common at the top, rare and big deeper), deeper ice needs better tools, finds keep careful extraction and condition, one big end-goal rumor (an ancient civilization) plus letters pointing to the next layer, camp on an undiggable island. Rappel hooks and a tether are later upgrades (GAME_DESIGN roadmap).
+- **Trial scope:** 30 x 30 m pit, 3 layers (3 m, 3 m, 4 m), 6 finds, ladder, bucket lift, compactor.
+- **Co-op:** only one mode at a time; switching is refused during co-op.
+
+## 2026-12-07: Pit ice is a sparse chunked grid at 6 cm cells
+- **Decision:** `PitVolume` stores only changed 16-cell chunks; untouched ones are computed from the flat surface, fully dug ones are an empty "all air" marker. Each carve works on a dense copy of just the region it touches (`PitRegion`), so the block's mesher and loose-piece code are reused.
+- **Why:** a dense 30 x 30 x 10 m grid at 6 cm is 14.6 million points (about 60 MB) and slow to save. Sparse storage grows with what you dug: a 108 m³ dig measured 4.9 MB in memory and a 381 KB save.
+- **Cell size:** 6 cm (block levels use 2 to 4 cm). Finer cells would make the pit 2 to 4 times heavier; finds still look detailed because they are real models, the ice only wraps them.
+- **Measured** (cloud dev machine, 4 cores, headless): building a new pit with 6 hollowed finds about 1 to 3 s; chip cost on the main thread: toothpick about 1.5 ms, ice pick about 2 ms, jackhammer about 7 ms, plasma cutter about 20 ms; worst frame while jackhammering about 12 ms; player physics step walking in a dug trench about 2 ms median.
+- **Speedups used:** native row slices for copying regions in and out, 4x4x4 block checks so cuts skip empty space and fill solid insides without noise (`PitCutShape`), skipping worker meshing for regions that are all ice or all air, one flat sheet for every untouched chunk.
+- **Next if needed:** the plasma cutter is the slowest chip (about a third of it is the loose-piece search). Options: run loose-piece search on a worker, or move `PitCutShape.cut` to C++.
+
+## 2026-12-07: Hardness by layer, with a soft zone around finds
+- **Decision:** each chip carries the tool tier. Ice in a layer whose `min_tool_tier` is higher is not cut, except inside a box around each find (`find_soft_margin`, 35 cm), where any tool works.
+- **Why:** "better tools to go deeper" without breaking careful extraction: the gentle small tools must still work right next to a deep find.
+- **Rejected:** slowing chips in hard ice instead of refusing them (less clear to the player for a first trial).
+
+## 2026-12-07: The pack tracks value, not only litres
+- **Decision:** `InventoryService` keeps litres and value-weighted litres. Deeper ice adds more value per litre (layer `value_multiplier`); selling pays the value. The compactor reduces litres but keeps value.
+- **Why:** deeper ice should pay more without a second kind of item in the pack.
+- **Known limit:** which ice is already compacted is not saved (after loading, everything in the pack counts as loose once more). Acceptable for the trial.
+
+## 2026-12-07: Separate save file for the open pit
+- **Decision:** the pit saves to `pit_1.save`; the levels mode keeps `slot_1.save`. Each mode refuses the other's file. The pit save holds the seed (finds are rebuilt from it), the changed ice chunks, machines and letters.
+- **Why:** trying the pit must not touch Avery's levels progress.
+
 ## 2026-12-07: Co-op step 1: LAN with ENet, joining sends the save sections
 - **Decision:** co-op works over the local network first (Godot's ENet, port 24580), from the Dig menu's Co-op tab. A joining player gets the host's whole dig as the same sections a save file has, so there is one format to maintain and every service already knows how to load it.
 - **Why:** lets Avery test co-op now with two windows on one PC, without Steam accounts or an App ID. The Steam backend later only replaces how PCs connect (`NetBackend`); the game code stays the same.

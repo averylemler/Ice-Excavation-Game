@@ -122,6 +122,22 @@ dig_menu={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194306)]
 }
+place_ladder={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":76)]
+}
+place_machine={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":67)]
+}
+scan={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
+tether={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":84)]
+}
 debug_console={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":96)]
@@ -135,6 +151,7 @@ debug_console={
 3d_physics/layer_4="interactable"
 3d_physics/layer_5="player"
 3d_physics/layer_6="ice_walk"
+3d_physics/layer_7="ladder"
 
 [physics]
 

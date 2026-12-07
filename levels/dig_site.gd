@@ -49,6 +49,10 @@ func _ready() -> void:
 	_shop_table.interacted.connect(_shop.open)
 	_dig_menu.unstuck_requested.connect(unstick_player)
 	_dig_menu.bind_coop(_coop)
+	_dig_menu.pit_mode_requested.connect(func() -> void:
+		var refused: String = LevelCommon.switch_scene(get_tree(), LevelCommon.PIT_SCENE)
+		if refused != "":
+			_hud.show_message(refused))
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _dig_menu.toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
@@ -83,7 +87,7 @@ func _build_level(definition: SpecimenDefinition) -> void:
 	_specimen.setup(definition)
 	_ice.build_block(size, definition.cell_size, _specimen)
 	_specimen_service.set_specimen(_specimen)
-	_specimen_service.recheck_all(_block.volume)
+	_specimen_service.recheck_all(_block)
 	_sell_crate.position = Vector3(size.x * 0.5 + STATION_GAP, _sell_crate.position.y, 1.2)
 	_shop_table.position = Vector3(size.x * 0.5 + STATION_GAP, _shop_table.position.y, -1.2)
 	_spawn_point.position = Vector3(0.0, 0.1, size.z * 0.5 + SPAWN_GAP)
@@ -112,27 +116,10 @@ func _on_menu_toggled(_is_open: bool) -> void:
 
 
 func _register_debug() -> void:
-	_overlay.register_panel("Network", Net.debug_lines)
-	_overlay.register_panel("Co-op", _coop.debug_lines)
 	_overlay.register_panel("Level", _progression.debug_lines)
-	_overlay.register_panel("Ice", _ice.debug_lines)
-	_overlay.register_panel("Specimen", _specimen_service.debug_lines)
-	_overlay.register_panel("Pack", _inventory.debug_lines)
-	_overlay.register_panel("Economy", _economy.debug_lines)
-	_overlay.register_panel("Upgrades", _upgrades.debug_lines)
-	_overlay.register_panel("Player", func() -> PackedStringArray:
-		return _player.debug_lines() if is_instance_valid(_player) else PackedStringArray())
-	_overlay.register_panel("Tool", func() -> PackedStringArray:
-		return _player.tool_user.debug_lines() if is_instance_valid(_player) else PackedStringArray())
-	IceCheats.register(_console, _ice)
-	SpecimenCheats.register(_console, _specimen_service, _ice)
-	EconomyCheats.register(_console, _economy)
-	InventoryCheats.register(_console, _inventory)
-	UpgradeCheats.register(_console, _upgrades)
+	LevelCommon.register_shared(_overlay, _console, _coop,
+		func() -> PlayerController: return _player if is_instance_valid(_player) else null)
 	ProgressionCheats.register(_console, _progression)
-	PlayerCheats.register(_console, func() -> PlayerController: return _player if is_instance_valid(_player) else null)
-	SaveCheats.register(_console)
-	CoopCheats.register(_console, _coop)
 	_console.register(&"unstuck", "Move yourself back to the start point",
 		func(_args: PackedStringArray) -> String:
 			unstick_player()
@@ -141,3 +128,7 @@ func _register_debug() -> void:
 		func(_args: PackedStringArray) -> String:
 			start_new_dig()
 			return "fresh block ready")
+	_console.register(&"pit", "Switch to the open pit prototype",
+		func(_args: PackedStringArray) -> String:
+			var refused: String = LevelCommon.switch_scene(get_tree(), LevelCommon.PIT_SCENE)
+			return refused if refused != "" else "loading the open pit")

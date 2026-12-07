@@ -25,7 +25,7 @@ func after_each() -> void:
 
 ## Aims at the top face of the block from above and swings, like ToolUser does.
 func _chip(x: float, z: float) -> void:
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var top: Vector3 = block.to_global(Vector3(x, block.volume.block_size.y, z))
 	GameSession.ice.request_carve(top, Vector3.DOWN, &"toothpick")
 
@@ -37,7 +37,7 @@ func test_single_player_is_host() -> void:
 
 func test_ice_has_collision_from_above() -> void:
 	await wait_frames(2)
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var from: Vector3 = block.to_global(Vector3(0.3, 3.0, 0.3))
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 5.0, PhysicsLayers.ICE)
 	var hit: Dictionary = level.get_world_3d().direct_space_state.intersect_ray(query)
@@ -183,14 +183,14 @@ func test_pack_upgrades_chain() -> void:
 func test_save_and_load_restores_everything() -> void:
 	_chip(0.5, 0.5)
 	GameSession.economy.host_add_money(123, &"cheat")
-	var ice_before: PackedFloat32Array = GameSession.ice.block.volume.values.duplicate()
+	var ice_before: PackedFloat32Array = (GameSession.ice.block as IceBlock).volume.values.duplicate()
 	var pack_before: float = GameSession.inventory.get_litres(1)
 	check(SaveService.save_now(), "saved")
 	# Wreck the state, then load.
 	(level.call("start_new_dig"))
 	GameSession.economy.host_add_money(1000, &"cheat")
 	check(SaveService.load_into_session(), "loaded")
-	check(GameSession.ice.block.volume.values == ice_before, "carved ice identical after load")
+	check((GameSession.ice.block as IceBlock).volume.values == ice_before, "carved ice identical after load")
 	check_eq(GameSession.economy.get_money(), 123, "money restored")
 	check_near(GameSession.inventory.get_litres(1), pack_before, 0.0001, "pack restored")
 

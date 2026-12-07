@@ -22,7 +22,7 @@ func after_each() -> void:
 
 func _free_current() -> void:
 	console.execute("specimen_reveal 95")
-	var size: Vector3 = GameSession.ice.block.volume.block_size
+	var size: Vector3 = (GameSession.ice.block as IceBlock).volume.block_size
 	GameSession.ice.host_carve_exact(CarveOp.create(Vector3(0.05, size.y, 0.05), 0.05, 0.2, 77, 0.0, 0.0))
 
 
@@ -46,7 +46,7 @@ func test_freeing_unlocks_next_and_records_compendium() -> void:
 	check_eq(record.get("times_freed"), 1, "compendium counts it")
 	# Keep mining after freeing: carving still pays.
 	var litres_before: float = GameSession.inventory.get_litres(1)
-	var size: Vector3 = GameSession.ice.block.volume.block_size
+	var size: Vector3 = (GameSession.ice.block as IceBlock).volume.block_size
 	GameSession.ice.host_carve_exact(CarveOp.create(Vector3(size.x - 0.1, size.y, size.z - 0.1), 0.1, 0.2, 5))
 	check(GameSession.ice.total_carves > 0 and litres_before >= 0.0, "ice still carvable after freeing")
 
@@ -57,7 +57,7 @@ func test_next_dig_builds_the_new_find() -> void:
 	prog.request_start_level(prog.next_index())
 	await wait_frames(2)
 	check_eq(prog.current_definition().id, &"frozen_fish", "now on the fish")
-	check_eq(GameSession.ice.block.volume.block_size, Vector3(1, 1, 1), "1 m block built")
+	check_eq((GameSession.ice.block as IceBlock).volume.block_size, Vector3(1, 1, 1), "1 m block built")
 	check(not GameSession.specimen.freed, "new find starts buried")
 	check_near(GameSession.specimen.condition, 100.0, 0.001, "full condition")
 	check(GameSession.specimen.get_exposure_percent() < 5.0, "buried (%.1f %%)" % GameSession.specimen.get_exposure_percent())
@@ -77,8 +77,8 @@ func test_every_find_can_be_freed() -> void:
 		_free_current()
 		check(GameSession.specimen.freed, "%s can be freed (%.1f %% uncovered)" % [def.id, GameSession.specimen.get_exposure_percent()])
 		Log.info(&"debug", "%s: block %s cell %.3f, reveal took %d ms, litres %.0f" % [
-			def.id, def.block_size, GameSession.ice.block.volume.cell_size, Time.get_ticks_msec() - t0,
-			GameSession.ice.block.volume.total_litres()])
+			def.id, def.block_size, (GameSession.ice.block as IceBlock).volume.cell_size, Time.get_ticks_msec() - t0,
+			(GameSession.ice.block as IceBlock).volume.total_litres()])
 
 
 func test_save_and_load_on_a_later_level() -> void:
@@ -86,12 +86,12 @@ func test_save_and_load_on_a_later_level() -> void:
 	_free_current()
 	prog.request_start_level(1)
 	GameSession.ice.host_carve_exact(CarveOp.create(Vector3(0.2, 1.0, 0.2), 0.15, 0.2, 9))
-	var ice_before: PackedFloat32Array = GameSession.ice.block.volume.values.duplicate()
+	var ice_before: PackedFloat32Array = (GameSession.ice.block as IceBlock).volume.values.duplicate()
 	check(SaveService.save_now(), "saved")
 	prog.request_start_level(0)
 	check(SaveService.load_into_session(), "loaded")
 	check_eq(prog.current_index, 1, "back on the fish")
-	check(GameSession.ice.block.volume.values == ice_before, "their carved ice restored")
+	check((GameSession.ice.block as IceBlock).volume.values == ice_before, "their carved ice restored")
 	check_eq(prog.get_record(&"bone").get("times_freed"), 1, "compendium restored")
 
 
@@ -112,7 +112,7 @@ func test_toothpick_is_raised_to_the_grid_on_coarse_blocks() -> void:
 	GameSession.ice.carve_applied.connect(func(op: CarveOp, _r: IceCarveResult, _p: int) -> void: sizes.append(op.radius))
 	console.execute("unlock_all_levels")
 	GameSession.progression.request_start_level(GameSession.progression.index_of(&"ufo"))
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	GameSession.ice.request_carve(block.to_global(Vector3(0.4, block.volume.block_size.y, 0.4)), Vector3.DOWN, &"toothpick")
 	check_eq(sizes.size(), 1, "carved")
 	if sizes.size() == 1:

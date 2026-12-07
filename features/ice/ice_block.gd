@@ -1,12 +1,9 @@
 class_name IceBlock
-extends Node3D
+extends IceTerrain
 ## The ice block in the world: owns the IceVolume (data) and the IceChunk nodes
 ## (meshes + collision), and keeps the chunks in sync with the data.
 ## Chunk meshes are rebuilt on worker threads so carving never stalls a frame.
 ## Must NOT decide WHO may carve (IceService does that) or know about money.
-
-## Emitted on every peer after a chunk's new mesh is swapped in.
-signal chunk_rebuilt(chunk_coord: Vector3i)
 
 ## The overlay's "litres left" scans the whole grid; refresh it at most this often.
 const LITRES_CACHE_MSEC: int = 1000
@@ -57,15 +54,40 @@ func carve(op: CarveOp) -> IceCarveResult:
 	var t0: int = Time.get_ticks_usec()
 	var result: IceCarveResult = volume.carve(op, config.loose_piece_max_litres, config.loose_search_margin_cells)
 	last_carve_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	_mark_dirty(result)
+	_finish(result)
 	return result
 
 
 ## Removes an arbitrary SDF shape (e.g. the specimen's own space) and schedules rebuilds.
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
 	var result: IceCarveResult = volume.subtract_shape(center, reach, shape_distance)
-	_mark_dirty(result)
+	_finish(result)
 	return result
+
+
+## Signed distance at a local point (see IceVolume.sample).
+func sample(p: Vector3) -> float:
+	return volume.sample(p)
+
+
+## Size of one grid cell in metres.
+func cell_size() -> float:
+	return volume.cell_size
+
+
+## Chips are at least min_chip_radius_cells of the grid (see DECISIONS "Tool ladder").
+func min_chip_radius() -> float:
+	return volume.cell_size * config.min_chip_radius_cells
+
+
+## The grid as compressed bytes.
+func to_bytes() -> PackedByteArray:
+	return volume.to_bytes()
+
+
+## Same as load_volume_bytes().
+func load_bytes(data: PackedByteArray) -> bool:
+	return load_volume_bytes(data)
 
 
 ## Replaces the ice data (from a save or the host) and rebuilds everything.
@@ -118,6 +140,15 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	_wait_for_workers()
+
+
+# Fills in the parts of the result every terrain reports: value and area.
+func _finish(result: IceCarveResult) -> void:
+	result.value_litres = result.total_litres()
+	var lo: Vector3 = volume.point_position(result.min_point.x, result.min_point.y, result.min_point.z)
+	var hi: Vector3 = volume.point_position(result.max_point.x, result.max_point.y, result.max_point.z)
+	result.area = AABB(lo, hi - lo).grow(volume.cell_size)
+	_mark_dirty(result)
 
 
 func _mark_dirty(result: IceCarveResult) -> void:

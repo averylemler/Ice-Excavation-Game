@@ -92,13 +92,13 @@ func test_chip_top_layer_and_sell() -> void:
 
 func test_second_layer_needs_a_better_tool() -> void:
 	var y2: float = GameSession.pit.config.layer_top(1) - 0.3
-	_shaft(25.0, 25.0, y2 + 0.4)
+	_shaft(31.0, 24.0, y2 + 0.4)
 	var before: int = GameSession.ice.total_carves
-	_chip(25.0, y2 + 0.05, 25.0, &"toothpick")
+	_chip(31.0, y2 + 0.05, 24.0, &"toothpick")
 	check_eq(GameSession.ice.total_carves, before + 1, "the swing happened")
 	check_near(GameSession.inventory.get_litres(1), 0.0, 0.0001, "but cut nothing in the firn")
 	GameSession.upgrades.host_unlock(&"tool_chisel")
-	_chip(25.0, y2 + 0.05, 25.0, &"chisel")
+	_chip(31.0, y2 + 0.05, 24.0, &"chisel")
 	check(GameSession.inventory.get_litres(1) > 0.01, "the chisel cuts it")
 	check(GameSession.inventory.get_value(1) > GameSession.inventory.get_litres(1) * 1.5, "firn is worth more")
 	check_eq(GameSession.rumors.deepest_layer, 1, "reached layer 2")

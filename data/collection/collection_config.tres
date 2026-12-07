@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 definitions_folder = "res://data/specimens"
-board_on_deck = Vector2(-2.2, -2.75)
+board_on_deck = Vector2(-1.5, -4.6)
 board_facing_degrees = 0.0
 columns = 4
 slot_size = 0.5

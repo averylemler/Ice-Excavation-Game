@@ -2,6 +2,10 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Bigger camp deck (Avery: the board sat on top of the tent)
+- **Decision:** the camp deck is 11 x 11 m (was 6 x 6). Tent and heater on the west half, find board along the north edge, shop table and sell crate on the east half, the bucket lift's crane at the east edge (`lift_position` 26.4, 20).
+- **Why:** the find board (4 m tall, 31 slots) and the tent overlapped on the small deck.
+
 ## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now
 - **Decision:** internet co-op uses Steam lobbies (friends-only, 4 players) and GodotSteam's `SteamMultiplayerPeer`, from the GodotSteam 4.24 GDExtension plugin (free, MIT, installed from the editor's AssetLib). Until Avery has a Steam App ID we use Valve's free test app 480 ("Spacewar"); the ID lives only in `data/steam_config.tres`.
 - **Why:** Steam relays the connection, so nobody opens router ports, and invites go through the Steam overlay and friends list players already know. The plugin version doesn't need a custom Godot editor build.

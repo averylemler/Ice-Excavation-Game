@@ -20,7 +20,7 @@ extends Resource
 ## Centre of the camp deck (x, z) in pit space.
 @export var camp_center: Vector2 = Vector2(15.0, 15.0)
 ## Deck size (x, z) in metres. Nobody can dig the deck; ice under it can be dug.
-@export var camp_size: Vector2 = Vector2(6.0, 6.0)
+@export var camp_size: Vector2 = Vector2(11.0, 11.0)
 ## How high the deck sits above the ice surface.
 @export var deck_height: float = 0.3
 ## Posts holding up the deck, one under each corner, reaching down to bedrock.

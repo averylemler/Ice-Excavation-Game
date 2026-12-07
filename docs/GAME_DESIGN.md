@@ -59,6 +59,7 @@ Tools are defined as data (see Architecture doc), so designers can tune them wit
 | Pickaxe | Medium | Medium | Medium | First real upgrade |
 | Jackhammer | Large | Fast | Low | Bulk tool |
 | Heat lance / steam drill | Large, melts | Continuous | Low | Late game, no chips, faster pay |
+| Hair Dryer, Heat Gun (built) | Smooth melt | Fast | High (gentle) | Side branch: safe next to finds; water worth 20% of ice, kept only with the Water Canister |
 
 Upgrades are permanent stat boosts: pack capacity, swing speed, hit size, sell price, move speed while carrying.
 
@@ -109,7 +110,6 @@ These are design choices only you should make. Each has a default we will use un
 |---|---|
 | **Laser Cutter** | Slices whole slabs off the block instead of chipping. Shown in the shop's tech tree as "coming later". Needs a new carve shape (a thin plane cut) plus a way to break up the cut-off slab. |
 | **Nano Scalpel** and other futuristic precision tools | Top of the tool ladder: extremely precise, extremely expensive. Also "coming later" in the tech tree. |
-| **Heat tools: Hair Dryer, Heat Lamp, ...** | A second tool line that melts ice instead of chipping it (Avery). Slow and gentle, safe right next to a find, no chips flying. Melting is **faster** than chipping, but water is worth **far less** than ice. Collecting meltwater needs a **Water Canister** upgrade; without it the water is lost. Needs a melt carve (smooth, no noise) and meltwater handling. The Hair Dryer shows in the tech tree as "coming later". The existing Thermal Drill could later move into this line. |
 | **Home base** | A place of your own between digs (Avery). Collections from digs can decorate it; later a **museum** to display your finds. Ties in with uses for water (plants, pets) and the compendium. |
 | **Uses for water** | Later: water plants at your base, give water to pets. Gives meltwater a purpose beyond selling. |
 | **Find looks worse as condition drops** | Cracks, chips or discolouring on the find as condition falls. |
@@ -137,3 +137,4 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-07 | Roadmap: home base, decorations from collections, museum |
 | 2026-12-07 | Pit round 2: bigger pit, 7 layers, mounds, scanner and tether built |
 | 2026-12-07 | Open pit trial (Avery's answers), rumors and ancient civilization end goal, rappel hooks and tether |
+| 2026-12-07 | Heat tools built: Hair Dryer, Heat Gun, Water Canister (moved off the roadmap) |

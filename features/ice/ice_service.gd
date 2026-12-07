@@ -2,7 +2,8 @@ class_name IceService
 extends Node
 ## Authority for carving: decides whether a hit is allowed, creates the
 ## deterministic CarveOp, applies it on every PC, and credits the litres to
-## the player's pack. Works with any IceTerrain (in the game: PitTerrain).
+## the player's pack (heat tools: melt water, kept only with a Water
+## Canister). Works with any IceTerrain (in the game: PitTerrain).
 ## Must NOT do carving math (IceVolume/CarveBrush/PitVolume) or change money.
 
 ## Emitted on EVERY peer after a carve is applied to the local ice.
@@ -16,6 +17,8 @@ var total_carves: int = 0
 
 var _next_seed: int = 1
 var _last_swing_msec: Dictionary[int, int] = {}
+## Peers already told that their melt water drains away (told once per session).
+var _told_drain: Dictionary[int, bool] = {}
 
 
 ## Removes a find's own space from the ice (all PCs, deterministic).
@@ -41,6 +44,11 @@ func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) 
 		_apply_carve(Net.local_peer_id(), hit_world, aim_world, tool_id)
 	else:
 		_rpc_request_carve.rpc_id(Net.HOST_PEER_ID, hit_world, aim_world, tool_id)
+
+
+## True if the team owns the Water Canister (heat tools keep their melt water).
+func has_water_canister() -> bool:
+	return GameSession.upgrades != null and GameSession.upgrades.get_stat(StatIds.WATER_CANISTER, 0.0) >= 0.5
 
 
 ## Save / late-join data.
@@ -89,7 +97,8 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	# Allow a little timing slack for network jitter.
 	if now - _last_swing_msec.get(peer_id, -100000) < int(stats[StatIds.SWING_COOLDOWN] * 800.0):
 		return
-	if GameSession.inventory.is_full(peer_id):
+	var keeps_water: bool = has_water_canister()
+	if GameSession.inventory.is_full(peer_id) and (not tool.melts or keeps_water):
 		Net.notify_peer(peer_id, "Pack full! Sell your ice at the crate.")
 		return
 	_last_swing_msec[peer_id] = now
@@ -102,10 +111,17 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	var op: CarveOp = CarveOp.create(center, radius, stats[StatIds.ROUGHNESS], _next_seed,
 			stats[StatIds.SPECIMEN_IMPACT], radius * stats[StatIds.DAMAGE_CORE])
 	op.tier = tool.tier
+	op.melt = tool.melts
 	_next_seed += 1
 	var result: IceCarveResult = _broadcast(op, peer_id)
 	if result.total_litres() > 0.0:
-		GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres)
+		if not tool.melts:
+			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres)
+		elif keeps_water:
+			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres * tool.water_value_ratio)
+		elif not _told_drain.get(peer_id, false):
+			_told_drain[peer_id] = true
+			Net.notify_peer(peer_id, "The melt water drains away. Buy a Water Canister to keep it.")
 	else:
 		var why: String = block.blocked_message(op, result)
 		if why != "":

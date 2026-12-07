@@ -177,6 +177,7 @@ Nothing else may be an autoload without updating this table.
 | Tool bar at the bottom of the screen | `features/ui/hud/tool_bar.gd` (made by `hud.gd`) | done |
 | First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
+| Heat tools (hair dryer, heat gun): smooth melt, never auto-equipped, own tech tree row; melt water kept only with the Water Canister | `melts` / `water_value_ratio` in `data/tools/hair_dryer.tres`, `heat_gun.tres`; water rule in `features/ice/ice_service.gd` (`_apply_carve`, `has_water_canister`); `data/upgrades/water_canister.tres` (stat `water_canister`); steam + hiss in `features/ice/ice_debris.gd`; tests `tests/tools/test_heat_tools.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
 | Loose ice pieces auto-collected | `features/ice/ice_volume.gd` (`remove_loose_pieces`), limits in `data/ice_config.tres` | done |
@@ -294,9 +295,11 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Files:** `tool_definition.gd` (Resource: id, display name, tier, starts_owned, model, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `tool_models.gd` (placeholder models), `data/tools/*.tres`. Prices live on the matching shop upgrade (`data/upgrades/tool_*.tres`).
 
+**Heat tools** (`melts = true`) are a side branch: they melt a smooth hole (roughness 0, `CarveOp.melt` for steam instead of chips), are listed after the ladder in the tool bar, are never picked by `equip_best()` or named in "you need a ..." hints (`ToolCatalog.get_ladder()` vs `get_heat_tools()`). Their melt water goes in the pack at `water_value_ratio` of the ice's value only if the team owns the Water Canister; otherwise it drains away.
+
 **Signals:** `ToolUser.swung(tool: ToolDefinition, hit: bool)`, `ToolUser.equipped(tool: ToolDefinition)`.
 
-**Debug:** overlay shows current tool, effective stats after upgrades, and the last raycast hit point. Cheats `give_tool <id>` (own it and hold it), `unlock_tools`.
+**Debug:** overlay shows current tool, effective stats after upgrades, and the last raycast hit point. Cheats `give_tool <id>` (own it and hold it, e.g. `give_tool hair_dryer`), `unlock_tools` (ladder and heat tools), `unlock_upgrade water_canister`.
 
 ### 6.4 Inventory (the pack)
 

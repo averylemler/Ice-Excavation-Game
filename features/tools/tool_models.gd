@@ -37,6 +37,10 @@ static func build(model_id: StringName) -> Node3D:
 			_power(root, Color(0.95, 0.45, 0.1), 0.045, 0.22, _mat(Color(0.4, 0.4, 0.42), 0.4, 0.8), 0.02, 0.14, Color(1.0, 0.35, 0.1))
 		&"plasma_cutter":
 			_power(root, Color(0.18, 0.2, 0.24), 0.04, 0.22, _mat(Color(0.5, 0.52, 0.56), 0.3, 0.9), 0.014, 0.1, Color(0.3, 0.9, 1.0))
+		&"hair_dryer":
+			_heater(root, Color(0.95, 0.55, 0.7), 0.04, 0.12, 0.024)
+		&"heat_gun":
+			_heater(root, Color(0.2, 0.45, 0.85), 0.045, 0.17, 0.03)
 		_:
 			_pick(root, 0.36, Vector3(0.04, 0.05, 0.05), 0.15, 0.09, _mat(STEEL, 0.3, 0.9))
 	return root
@@ -66,6 +70,20 @@ static func _power(root: Node3D, body: Color, radius: float, length: float, bit_
 		tip.emission = glow
 		tip.emission_energy_multiplier = 3.0
 		_sphere(root, Vector3.ONE * bit_radius * 1.2, tip, Vector3(0, length + bit_length, 0))
+
+
+## Heat tool: a grip, a fat barrel and a nozzle with a glowing orange mouth.
+static func _heater(root: Node3D, body: Color, radius: float, length: float, nozzle: float) -> void:
+	var shell: StandardMaterial3D = _mat(body, 0.45)
+	_cyl(root, 0.017, 0.02, 0.11, shell, Vector3(0, -0.04, 0))
+	_cyl(root, radius, radius, length, shell, Vector3(0, 0.02 + length * 0.5, 0))
+	_cyl(root, radius * 1.02, radius * 1.02, 0.02, _mat(DARK, 0.8), Vector3(0, 0.03, 0))
+	_cyl(root, nozzle, radius * 0.8, 0.05, _mat(DARK, 0.7), Vector3(0, 0.045 + length, 0))
+	var glow: StandardMaterial3D = _mat(Color(1.0, 0.45, 0.1), 0.3)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.4, 0.1)
+	glow.emission_energy_multiplier = 2.5
+	_cyl(root, nozzle * 0.8, nozzle * 0.8, 0.004, glow, Vector3(0, 0.072 + length, 0))
 
 
 static func _cyl(root: Node3D, top: float, bottom: float, height: float, mat: Material, pos: Vector3) -> MeshInstance3D:

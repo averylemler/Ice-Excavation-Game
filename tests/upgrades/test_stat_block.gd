@@ -37,7 +37,7 @@ func test_ignores_unrelated_stats() -> void:
 func test_tool_ladder_data() -> void:
 	# DECISIONS "Tool ladder": every tool is a step up from the one before, and each paid tool
 	# has exactly one shop upgrade that needs the previous tool.
-	var tools: Array[ToolDefinition] = ToolCatalog.get_all()
+	var tools: Array[ToolDefinition] = ToolCatalog.get_ladder()
 	check_eq(tools[0].id, &"toothpick", "the ladder starts with the toothpick")
 	check(tools[0].starts_owned, "toothpick is owned from the start")
 	var prev_cost: int = 0

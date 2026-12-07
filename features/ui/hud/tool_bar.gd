@@ -41,11 +41,15 @@ func _refresh() -> void:
 	if _tool_user == null:
 		return
 	var owned: Array[ToolDefinition] = _tool_user.owned_tools()
+	# Many tools (ladder + heat tools): smaller text so the row fits the screen.
+	var crowded: bool = owned.size() > 9
+	add_theme_constant_override("separation", 12 if crowded else 22)
 	for i: int in owned.size():
 		var label: Label = Label.new()
 		var held: bool = owned[i] == _tool_user.tool
-		label.text = "%d %s" % [i + 1, owned[i].display_name]
-		label.add_theme_font_size_override("font_size", 20 if held else 16)
+		# Keys 1-9 pick slots 1-9; later tools are reached with the wheel or Q.
+		label.text = ("%d %s" % [i + 1, owned[i].display_name]) if i < 9 else owned[i].display_name
+		label.add_theme_font_size_override("font_size", (18 if held else 13) if crowded else (20 if held else 16))
 		label.add_theme_color_override("font_color", HELD_COLOR if held else OTHER_COLOR)
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 5)

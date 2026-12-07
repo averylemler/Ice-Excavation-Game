@@ -9,7 +9,10 @@ The frozen creature: how uncovered it is, how damaged it is, and the "Freed!" bo
 | `specimen.gd` | The model node: sample points, exposure check, collision, debug points |
 | `specimen_service.gd` | Authority: condition, freed, bonus payout |
 | `specimen_cheats.gd` | `specimen_reveal <pct>`, `specimen_points on/off` |
-| `placeholder/arctic_fox.tscn` | Fox made of spheres/capsules/cylinders |
+| `placeholder/*.tscn` | Finds still made of spheres/capsules/cylinders |
+| `models/*.tscn` | Real models (bone, fish, fox): the .glb from `assets/specimens/` plus a hidden `ShapeParts` node of spheres that gameplay uses |
+
+**Real models:** gameplay never reads the visible mesh. Put simple spheres/capsules/boxes that fill the model under a hidden child named `ShapeParts`; `SpecimenShape.shape_meshes()` then uses only those.
 
 **How exposure works:** ~300 points on the fox's surface. A point is "exposed" when there is air 3 cm out from it. Exposure % = exposed / all. Freed at 90 % (data).
 **Damage:** only the core of a chip (tool stat `damage_core_ratio`, 30 %) hurts the specimen. Warning to everyone at 10 % condition.

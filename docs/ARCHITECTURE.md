@@ -115,7 +115,7 @@ res://
 │  ├─ ui/
 │  └─ debug/
 ├─ levels/                    ← level scenes that assemble features (dig_site.tscn)
-├─ assets/                    ← models, textures, audio (no scripts)
+├─ assets/                    ← models, textures, audio (no scripts); finds in assets/specimens/<find>/
 └─ tests/                     ← automated tests, mirrors features/ layout
 ```
 
@@ -174,7 +174,7 @@ Nothing else may be an autoload without updating this table.
 | Turning ice data into a mesh | `features/ice/ice_mesher.gd` | done |
 | Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
 | Coarse ice collision players walk on (layer `ice_walk`) vs detailed collision tools aim at (layer `ice`) | `IceMesher.build_walk_faces()`, `ice_chunk.gd`, player mask in `player_controller.gd`, layers in `core/physics_layers.gd` | done |
-| Specimen collision (primitive shapes per part) | `features/specimen/specimen.gd` `_simple_shape()` | done |
+| Specimen collision (primitive shapes per part, from `ShapeParts` on real models) | `features/specimen/specimen.gd` `_simple_shape()` | done |
 | Speed tests (walking against dug ice, chipping next to a find) | `tests/perf/test_dig_performance.gd` | done |
 | Ice block node, threaded chunk rebuilds | `features/ice/ice_block.gd`, `data/ice_config.tres` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
@@ -183,13 +183,14 @@ Nothing else may be an autoload without updating this table.
 | Dig-site scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` | done (placeholder art) |
 | Sell crate and tool shop looks + signs | `levels/props/sell_crate_model.tscn`, `shop_table_model.tscn` | done (placeholder art) |
 | Sky, sun, fog, snow ground | `levels/dig_site.tscn` (Environment, Sun, Ground) | done |
-| Specimen shape (distance function) | `features/specimen/specimen_shape.gd` | done |
+| Specimen shape (distance function; real models use only the hidden `ShapeParts` node) | `features/specimen/specimen_shape.gd` (`shape_meshes`) | done |
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
 | Specimen data (bonus, block size, cell size, ice price, compendium text) | `data/specimens/*.tres` | done |
 | Find surface detail (bumpy, mottled look on placeholder parts) | `features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres` | done |
 | Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
-| Placeholder models (12 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
+| Placeholder models (9 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
+| Real models: bone, fish, fox (Tripo AI, .glb + hidden sphere stand-ins for gameplay) | scenes `features/specimen/models/*.tscn`, meshes/textures `assets/specimens/<find>/`, licences `docs/CREDITS.md`, tests `tests/specimen/test_real_models.gd` | done |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`build_block`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
@@ -371,6 +372,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |
 | 2026-12-06 | First draft |
 | 2026-12-06 | Round 2: climbing out of pits, tool ladder (toothpick to plasma cutter), 12 levels, pacing test, save schema 3 |
 | 2026-12-06 | Visuals pass: ice shader v2, dig-site scenery, crate/shop models, lighting |

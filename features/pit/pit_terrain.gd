@@ -1,0 +1,254 @@
+class_name PitTerrain
+extends IceTerrain
+## The open pit in the world: owns the PitVolume (data), one IceChunk node per
+## chunk that was ever dug near (meshed on worker threads), and the PitSurface
+## sheet that draws all untouched flat ice cheaply. Its local space is pit
+## space; finds (Specimen nodes) are its children.
+## Must NOT decide who may carve (IceService) or know about money.
+
+## Emitted on every peer after the ice changed (carve, load, new pit).
+signal ice_changed(area: AABB)
+
+@export var config: PitConfig
+## Loose-piece and mesh-swap limits are shared with the single block.
+@export var ice_config: IceConfig
+@export var material: Material
+
+var volume: PitVolume = PitVolume.new()
+## Pit-space point to mesh around first after a new pit or a load (the local
+## player; set by the level). Vector3.INF = the camp.
+var mesh_focus: Vector3 = Vector3.INF
+## Debug numbers shown on the overlay.
+var last_carve_ms: float = 0.0
+var last_frame_apply_ms: float = 0.0
+
+var _surface: PitSurface = PitSurface.new()
+var _chunks: Dictionary[Vector3i, IceChunk] = {}
+var _queue: PitMeshQueue = PitMeshQueue.new()
+
+
+func _ready() -> void:
+	add_child(_surface)
+
+
+## Makes a fresh, untouched pit. Finds are hollowed out afterwards by the level.
+func build() -> void:
+	assert(config != null and ice_config != null, "PitTerrain needs a PitConfig and an IceConfig")
+	_queue.clear()
+	for chunk: IceChunk in _chunks.values():
+		remove_child(chunk)
+		chunk.queue_free()
+	_chunks.clear()
+	volume = PitVolume.new()
+	volume.setup(config)
+	_surface.setup(volume, material)
+
+
+## Raises the mounds of ice on the surface (PitMounds), when a pit is made.
+## Meshed with everything else by rebuild_soon().
+func add_mounds(mounds: Array[AABB]) -> void:
+	volume.rules.mounds = mounds
+	var sy: float = volume.surface_y
+	for mound: AABB in mounds:
+		volume.add_shape(mound.grow(PitMounds.BLEND), func(p: Vector3) -> float:
+			return PitMounds.mound_distance(p, sy, mound))
+
+
+## Ice within these pit-space boxes can be cut by any tool (around finds).
+func set_soft_boxes(boxes: Array[AABB]) -> void:
+	volume.rules.soft_boxes = boxes
+
+
+## Pit-space height of the original surface.
+func surface_y() -> float:
+	return volume.surface_y
+
+
+## Index of the layer at a pit-space height.
+func layer_index_at(y: float) -> int:
+	return volume.rules.layer_index_at(y)
+
+
+## Highest ice point below `top` in the column at pit-space (x, z), or -1 if
+## the column is dug to bedrock. Same answer on every PC (reads the data).
+func floor_height(x: float, z: float, top: float) -> float:
+	var h: float = volume.cell_size
+	var y: float = minf(top, volume.surface_y)
+	while y > 0.0:
+		if volume.sample(Vector3(x, y, z)) < 0.0:
+			return y
+		y -= h
+	return -1.0
+
+
+func carve(op: CarveOp) -> IceCarveResult:
+	var t0: int = Time.get_ticks_usec()
+	var result: IceCarveResult = volume.carve(op, ice_config.loose_piece_max_litres, ice_config.loose_search_margin_cells)
+	last_carve_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	_mark_dirty(result)
+	return result
+
+
+## Hollows a find out when a pit is made. Not meshed right away: the level
+## calls rebuild_soon() once every find is in (IceService.reset_counters).
+func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
+	var result: IceCarveResult = volume.subtract_shape(center, reach, shape_distance)
+	ice_changed.emit(result.area)
+	return result
+
+
+func sample(p: Vector3) -> float:
+	return volume.sample(p)
+
+
+func cell_size() -> float:
+	return volume.cell_size
+
+
+func min_chip_radius() -> float:
+	return volume.cell_size * ice_config.min_chip_radius_cells
+
+
+func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
+	if result.blocked_points == 0:
+		return ""
+	var index: int = layer_index_at(op.center.y)
+	var layer: PitLayer = config.layers[index]
+	if op.center.y < volume.cell_size * 2.0:
+		return "That's bedrock. You've reached the bottom of the dig."
+	if layer.min_tool_tier <= op.tier:
+		return "That's rock or a camp post: it can't be dug."
+	var tool: ToolDefinition = ToolCatalog.get_tier(layer.min_tool_tier)
+	return "%s is too hard for this tool. You need a %s or better." % [
+		layer.display_name, tool.display_name if tool != null else "better tool"]
+
+
+## Meshes every changed chunk (and its neighbours) and waits for it (tests,
+## cheats). The game itself uses rebuild_soon(), which doesn't stall.
+func rebuild_all_now() -> void:
+	_queue.clear()
+	var all: Array[Vector3i] = []
+	all.assign(_changed_and_neighbours().keys())
+	_queue.mark_background(all)
+	_queue.dispatch(volume, true)
+	var sheet_changed: bool = false
+	for coord: Vector3i in _queue.wait_all():
+		sheet_changed = _apply_result(coord) or sheet_changed
+	if sheet_changed:
+		_surface.rebuild()
+	ice_changed.emit(AABB(Vector3.ZERO, Vector3(volume.points) * volume.cell_size))
+
+
+## Meshes every changed chunk (and its neighbours) a few at a time in the
+## background, nearest to mesh_focus first. A new or loaded pit is playable at
+## once; buried finds far away get their ice a few seconds later.
+func rebuild_soon() -> void:
+	var focus: Vector3 = mesh_focus if mesh_focus != Vector3.INF \
+			else Vector3(config.camp_center.x, volume.surface_y, config.camp_center.y)
+	var c: float = volume.chunk_cells * volume.cell_size
+	var keys: Array[Vector3i] = []
+	keys.assign(_changed_and_neighbours().keys())
+	keys.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
+		return (Vector3(a) * c).distance_squared_to(focus) < (Vector3(b) * c).distance_squared_to(focus))
+	_queue.mark_background(keys)
+	ice_changed.emit(AABB(Vector3.ZERO, Vector3(volume.points) * volume.cell_size))
+
+
+func to_bytes() -> PackedByteArray:
+	return PitVolumeCodec.encode(volume)
+
+
+func load_bytes(data: PackedByteArray) -> bool:
+	_queue.clear()
+	if not PitVolumeCodec.decode(volume, data):
+		return false
+	rebuild_soon()
+	return true
+
+
+## Number of chunks waiting for or being meshed.
+func pending_rebuilds() -> int:
+	return _queue.pending()
+
+
+func debug_lines() -> PackedStringArray:
+	var tris: int = 0
+	for chunk: IceChunk in _chunks.values():
+		tris += chunk.triangle_count()
+	return PackedStringArray([
+		"pit grid %s pts, cell %.3f m, chunks %s" % [volume.points, volume.cell_size, volume.chunk_count],
+		"changed chunks %d (%.1f MB), meshed %d, flat sheet %d" % [volume.changed_chunks().size(),
+			volume.memory_mb(), _chunks.size(), _surface.flat_count()],
+		"last carve %.2f ms, last mesh swap %.2f ms, pending %d, triangles %d" % [
+			last_carve_ms, last_frame_apply_ms, pending_rebuilds(), tris],
+	])
+
+
+func _process(_delta: float) -> void:
+	_apply_finished_chunks(ice_config.max_chunk_applies_per_frame, ice_config.max_apply_ms_per_frame)
+	_queue.dispatch(volume)
+
+
+func _exit_tree() -> void:
+	_queue.clear()
+
+
+func _mark_dirty(result: IceCarveResult) -> void:
+	var c: float = float(volume.chunk_cells)
+	var lo: Vector3i = Vector3i(((Vector3(result.min_point) - Vector3.ONE * 2.0) / c).floor())
+	var hi: Vector3i = Vector3i(((Vector3(result.max_point) + Vector3.ONE * 2.0) / c).floor())
+	lo = lo.max(Vector3i.ZERO)
+	hi = hi.min(volume.chunk_count - Vector3i.ONE)
+	for z: int in range(lo.z, hi.z + 1):
+		for y: int in range(lo.y, hi.y + 1):
+			for x: int in range(lo.x, hi.x + 1):
+				_queue.mark(Vector3i(x, y, z))
+	ice_changed.emit(result.area)
+
+
+# Every changed chunk and the chunks around it (they share its surface).
+func _changed_and_neighbours() -> Dictionary[Vector3i, bool]:
+	var out: Dictionary[Vector3i, bool] = {}
+	for key: Vector3i in volume.changed_chunks():
+		for dz: int in range(-1, 2):
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var n: Vector3i = key + Vector3i(dx, dy, dz)
+					if n.x >= 0 and n.y >= 0 and n.z >= 0 and n.x < volume.chunk_count.x \
+							and n.y < volume.chunk_count.y and n.z < volume.chunk_count.z:
+						out[n] = true
+	return out
+
+
+func _apply_finished_chunks(max_count: int, max_ms: float) -> void:
+	var t0: int = Time.get_ticks_usec()
+	var applied: int = 0
+	var sheet_changed: bool = false
+	for coord: Vector3i in _queue.finished(max_count):
+		sheet_changed = _apply_result(coord) or sheet_changed
+		applied += 1
+		if (Time.get_ticks_usec() - t0) / 1000.0 > max_ms:
+			break  # (the rest stay finished and are taken next frame)
+	if sheet_changed:
+		_surface.rebuild()
+	if applied > 0:
+		last_frame_apply_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+
+# Swaps a finished worker result into its chunk node (creating it the first
+# time it has a surface). Returns true if the flat sheet lost a quad.
+func _apply_result(coord: Vector3i) -> bool:
+	var built: Array = _queue.take_result(coord)
+	var arrays: Array = built[0]
+	var faces: PackedVector3Array = built[1]
+	var walk: PackedVector3Array = built[2]
+	var chunk: IceChunk = _chunks.get(coord, null)
+	if chunk == null and not arrays.is_empty():
+		chunk = IceChunk.new()
+		chunk.setup(coord, material)
+		add_child(chunk)
+		_chunks[coord] = chunk
+	if chunk != null:
+		chunk.apply_arrays(arrays, faces, walk)
+	chunk_rebuilt.emit(coord)
+	return _surface.mark_meshed(coord)

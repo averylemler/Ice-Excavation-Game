@@ -1,0 +1,68 @@
+class_name IceTerrain
+extends Node3D
+## Base class for "a body of ice you can carve": the single block of the
+## level mode (IceBlock) and the open pit (PitTerrain). IceService and
+## SpecimenService only talk to this interface, so they work with both.
+## Positions are in this node's LOCAL space (finds are its children).
+## Subclasses override every method below. Must NOT decide who may carve.
+
+## Emitted on every peer after a chunk's new mesh is swapped in.
+signal chunk_rebuilt(chunk_coord: Vector3i)
+
+
+## Applies a carve to the data and schedules the touched chunks for rebuild.
+func carve(_op: CarveOp) -> IceCarveResult:
+	push_error("IceTerrain.carve not implemented")
+	return IceCarveResult.new()
+
+
+## Removes an arbitrary SDF shape (e.g. a find's own space).
+func subtract_shape(_center: Vector3, _reach: float, _shape_distance: Callable) -> IceCarveResult:
+	push_error("IceTerrain.subtract_shape not implemented")
+	return IceCarveResult.new()
+
+
+## Signed distance at a local point: negative = ice, positive = air.
+func sample(_p: Vector3) -> float:
+	return 1.0
+
+
+## Size of one grid cell in metres.
+func cell_size() -> float:
+	return 0.04
+
+
+## Smallest chip radius worth cutting (chips smaller than the grid can't show).
+func min_chip_radius() -> float:
+	return 0.0
+
+
+## Why a carve with this op removed nothing (e.g. "too hard"), or "" if it was not blocked.
+func blocked_message(_op: CarveOp, _result: IceCarveResult) -> String:
+	return ""
+
+
+## Rebuilds every mesh on this thread (load time only).
+func rebuild_all_now() -> void:
+	pass
+
+
+## The carved ice as compressed bytes (save files, late-joining players).
+## Remeshes everything after a big change (new pit, hollowed finds) without
+## stalling if the terrain can: the open pit does it in the background.
+func rebuild_soon() -> void:
+	rebuild_all_now()
+
+
+func to_bytes() -> PackedByteArray:
+	return PackedByteArray()
+
+
+## Restores to_bytes() data and rebuilds. Returns false if it does not fit.
+func load_bytes(_data: PackedByteArray) -> bool:
+	return false
+
+
+## Lines for the debug overlay's ice panel.
+func debug_lines() -> PackedStringArray:
+	return PackedStringArray()

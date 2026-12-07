@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rescue_tether"
+display_name = "Rescue Tether"
+description = "A rope from the camp winch clipped to your harness. Press T anywhere in the pit and it pulls you straight back up to camp."
+cost = 2500
+requires = &""

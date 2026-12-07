@@ -22,6 +22,8 @@ var _climb_left: float = 0.0
 var _climb_time: float = 0.0
 # Seconds until the next ledge search is allowed (BUGS B-006).
 var _climb_check_wait: float = 0.0
+var _ladder_probe: PhysicsShapeQueryParameters3D = null
+var _on_ladder: bool = false
 
 @onready var head: Node3D = %Head
 @onready var camera: Camera3D = %Camera
@@ -83,7 +85,8 @@ func is_climbing() -> bool:
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"pos %s  vel %.2f m/s" % [global_position.snapped(Vector3.ONE * 0.01), velocity.length()],
-		"on floor %s  climbing %s  authority %d  noclip %s" % [is_on_floor(), is_climbing(), get_multiplayer_authority(), noclip],
+		"on floor %s  climbing %s  on ladder %s  authority %d  noclip %s" % [is_on_floor(), is_climbing(),
+			_on_ladder, get_multiplayer_authority(), noclip],
 	])
 
 
@@ -119,7 +122,12 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target.x, config.acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, config.acceleration * delta)
 	var jump_held: bool = input_enabled and Input.is_action_pressed(InputActions.JUMP)
-	if is_on_floor():
+	_on_ladder = _touching_ladder()
+	if _on_ladder:
+		# Forward or jump climbs, back climbs down, nothing = hang on.
+		var climb: float = -wish.y if wish.y != 0.0 else (1.0 if jump_held else 0.0)
+		velocity.y = climb * config.ladder_climb_speed
+	elif is_on_floor():
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
 			velocity.y = config.jump_velocity
 	else:
@@ -128,6 +136,20 @@ func _physics_process(delta: float) -> void:
 	_climb_check_wait = maxf(0.0, _climb_check_wait - delta)
 	if dir != Vector3.ZERO and is_on_wall() and _climb_check_wait <= 0.0:
 		_try_climb(dir, jump_held)
+
+
+## True if the player overlaps a ladder's climb zone (open pit ladders).
+func _touching_ladder() -> bool:
+	if _ladder_probe == null:
+		var sphere: SphereShape3D = SphereShape3D.new()
+		sphere.radius = 0.35
+		_ladder_probe = PhysicsShapeQueryParameters3D.new()
+		_ladder_probe.shape = sphere
+		_ladder_probe.collision_mask = PhysicsLayers.LADDER
+		_ladder_probe.collide_with_areas = true
+		_ladder_probe.collide_with_bodies = false
+	_ladder_probe.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.9)
+	return not get_world_3d().direct_space_state.intersect_shape(_ladder_probe, 1).is_empty()
 
 
 ## Blocked by a wall while moving: walk up a low step, or climb a ledge while

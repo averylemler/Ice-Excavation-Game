@@ -5,3 +5,4 @@
 [resource]
 render_priority = 0
 shader = ExtResource("1")
+shader_parameter/frost_opacity = 0.5

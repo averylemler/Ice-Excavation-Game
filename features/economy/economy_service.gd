@@ -49,6 +49,16 @@ func host_try_spend(amount: int, reason: StringName) -> bool:
 	return true
 
 
+## HOST ONLY. Pays for ice that left the pit some other way than a player's
+## pack being sold at the crate (the bucket lift). Returns dollars paid.
+func host_sell_ice(value_litres: float, reason: StringName) -> int:
+	assert(Net.is_host())
+	var dollars: int = int(WalletState.sell_value(value_litres, get_price_per_litre()).x)
+	if dollars > 0:
+		_change_money(dollars, reason)
+	return dollars
+
+
 ## HOST ONLY. Adds money (specimen bonus, cheats).
 func host_add_money(amount: int, reason: StringName) -> void:
 	assert(Net.is_host())
@@ -85,15 +95,18 @@ func _rpc_request_sell() -> void:
 ## HOST ONLY. The only place ice is turned into money.
 func _apply_sell(peer_id: int) -> void:
 	var litres: float = GameSession.inventory.get_litres(peer_id)
-	var sale: Vector2 = WalletState.sell_value(litres, get_price_per_litre())
+	var value: float = GameSession.inventory.get_value(peer_id)
+	var sale: Vector2 = WalletState.sell_value(value, get_price_per_litre())
 	var dollars: int = int(sale.x)
 	if dollars <= 0:
 		Net.notify_peer(peer_id, "Nothing to sell. Chip some ice first!")
 		return
-	GameSession.inventory.host_remove_ice(peer_id, sale.y)
+	# Deeper pit ice is worth more per litre, so value and litres can differ.
+	var sold_litres: float = litres * sale.y / value if value > 0.0 else 0.0
+	GameSession.inventory.host_remove_ice(peer_id, sold_litres)
 	_change_money(dollars, &"sell")
-	Net.notify_peer(peer_id, "Sold %.0f L of ice for $%d" % [sale.y, dollars])
-	Log.info(&"economy", "Peer %d sold %.2f L for $%d" % [peer_id, sale.y, dollars])
+	Net.notify_peer(peer_id, "Sold %.0f L of ice for $%d" % [sold_litres, dollars])
+	Log.info(&"economy", "Peer %d sold %.2f L for $%d" % [peer_id, sold_litres, dollars])
 
 
 func _change_money(delta: int, reason: StringName) -> void:

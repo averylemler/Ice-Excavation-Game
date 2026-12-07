@@ -1,0 +1,92 @@
+class_name PitConfig
+extends Resource
+## Tunable numbers for the open pit. Edit data/pit/pit_config.tres.
+## Pit space: the pit's bottom corner is (0,0,0); x and z go across, y goes
+## up to the original ice surface at depth() metres.
+
+## Width (x) and length (z) of the diggable area in metres.
+@export var size_xz: Vector2 = Vector2(30.0, 30.0)
+## Layers from the surface down. Their thicknesses add up to the pit depth;
+## solid bedrock lies below the last one (the bottom of the dig).
+@export var layers: Array[PitLayer] = []
+## Ice grid cell size in metres. Smaller = finer chips but more memory.
+@export var cell_size: float = 0.06
+## Cells per chunk edge (each chunk is meshed on its own).
+@export var chunk_cells: int = 16
+## Rows of air grid points kept above the surface.
+@export var air_cells_above: int = 3
+
+@export_group("Camp island")
+## Centre of the camp deck (x, z) in pit space.
+@export var camp_center: Vector2 = Vector2(15.0, 15.0)
+## Deck size (x, z) in metres. Nobody can dig the deck; ice under it can be dug.
+@export var camp_size: Vector2 = Vector2(6.0, 6.0)
+## How high the deck sits above the ice surface.
+@export var deck_height: float = 0.3
+## Posts holding up the deck, one under each corner, reaching down to bedrock.
+@export var post_radius: float = 0.3
+@export var post_inset: float = 0.6
+
+@export_group("Mounds")
+## Raised mounds of ice on the surface, each holding one small starter find.
+@export var mound_count: int = 3
+## Distance (min, max) in metres from the camp centre to a mound's centre.
+@export var mound_distance: Vector2 = Vector2(5.0, 10.0)
+## Mound radius across (min, max) and height above the surface (min, max).
+@export var mound_radius: Vector2 = Vector2(1.3, 1.9)
+@export var mound_height: Vector2 = Vector2(0.9, 1.2)
+## Clear space (m) kept between mounds and the camp deck.
+@export var mound_camp_gap: float = 1.5
+## Small finds that can be in a mound (one each).
+@export var mound_find_pool: Array[SpecimenDefinition] = []
+
+@export_group("Finds")
+## Ice this close (m) to a find can be cut by any tool, so careful work with
+## small tools still works in hard layers.
+@export var find_soft_margin: float = 0.35
+## Minimum gap (m) between a find's box and the walls, the layer edges,
+## the camp and other finds.
+@export var find_gap: float = 0.4
+## Each find reserves its level-mode block size times this (the level blocks
+## have extra ice around the find that the pit doesn't need).
+@export var find_box_scale: float = 0.8
+## Tries per find to find a free spot before giving up on it.
+@export var placement_tries: int = 60
+
+
+## Total depth of all layers in metres.
+func depth() -> float:
+	var total: float = 0.0
+	for layer: PitLayer in layers:
+		total += layer.thickness
+	return total
+
+
+## Index of the layer at pit-space height y (0 = top). Below the last layer
+## returns the last layer; above the surface returns 0.
+func layer_index_at(y: float) -> int:
+	var top: float = depth()
+	for i: int in layers.size():
+		top -= layers[i].thickness
+		if y >= top:
+			return i
+	return layers.size() - 1
+
+
+## Pit-space height of the top of layer `index`.
+func layer_top(index: int) -> float:
+	var top: float = depth()
+	for i: int in index:
+		top -= layers[i].thickness
+	return top
+
+
+## The deck's footprint in pit space (x, z).
+func camp_rect() -> Rect2:
+	return Rect2(camp_center - camp_size * 0.5, camp_size)
+
+
+## Post positions (x, z) in pit space.
+func post_positions() -> PackedVector2Array:
+	var r: Rect2 = camp_rect().grow(-post_inset)
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])

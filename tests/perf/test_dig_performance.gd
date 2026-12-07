@@ -59,7 +59,7 @@ func test_walking_against_dug_ice_next_to_the_find_is_fast() -> void:
 
 func test_power_chisel_chips_next_to_the_find_are_fast() -> void:
 	(level.get_node("%CheatConsole") as CheatConsole).execute("unlock_tools")
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var spec: Specimen = GameSession.specimen.specimen
 	var pts: PackedVector3Array = spec.probe_positions_block()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()

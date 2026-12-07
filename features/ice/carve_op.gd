@@ -5,6 +5,9 @@ extends RefCounted
 ## Positions are in the ice block's LOCAL space (metres).
 ## Must NOT contain carving math (see carve_brush.gd).
 
+## Tier value that cuts every kind of ice.
+const ANY_TIER: int = 1000
+
 var center: Vector3 = Vector3.ZERO
 var radius: float = 0.1
 var roughness: float = 0.3
@@ -14,6 +17,9 @@ var impact: float = 1.0
 ## Only a specimen within this distance of the chip CENTRE is damaged; the
 ## rest of the chip clears ice safely. Used ONLY for specimen damage.
 var damage_radius: float = 0.03
+## Tier of the tool that made the chip. Pit layers that need a higher tier are
+## not cut. ANY_TIER (the default) cuts everything (single-block levels, cheats).
+var tier: int = ANY_TIER
 
 
 ## Builds an op from its fields.
@@ -31,7 +37,7 @@ static func create(p_center: Vector3, p_radius: float, p_roughness: float, p_see
 
 ## Serialises for RPC and save files.
 func to_dict() -> Dictionary:
-	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius}
+	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier}
 
 
 ## Rebuilds an op sent by to_dict().
@@ -42,7 +48,9 @@ static func from_dict(data: Dictionary) -> CarveOp:
 	var s: int = data.get("s", 0)
 	var i: float = data.get("i", 1.0)
 	var d: float = data.get("d", 0.03)
-	return create(c, r, o, s, i, d)
+	var op: CarveOp = create(c, r, o, s, i, d)
+	op.tier = data.get("t", ANY_TIER)
+	return op
 
 
 func _to_string() -> String:

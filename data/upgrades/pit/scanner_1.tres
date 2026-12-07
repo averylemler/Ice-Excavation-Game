@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scanner_1"
+display_name = "Find Scanner"
+description = "A handheld ice scanner. Press R to make finds within 8 m glow through the ice for a few seconds."
+cost = 400
+requires = &""

@@ -1,126 +1,222 @@
 class_name SpecimenService
 extends Node
-## Owns the specimen's condition (damage) and whether it has been freed, and
-## pays the "Freed!" bonus. Exposure is recalculated on every PC from the ice,
-## but only the host decides damage and "freed".
+## Owns each find's condition (damage) and whether it has been freed, and
+## pays the "Freed!" bonus. The single-block levels have one find; the open
+## pit has several. Exposure is recalculated on every PC from the ice, but
+## only the host decides damage and "freed".
+## The HUD shows the "focused" find: the one most recently uncovered or hit.
+## `specimen`, `condition` and `freed` always describe that find.
 ## Must NOT carve ice or change money except via EconomyService.host_add_money.
 
+## Exposure / condition of the FOCUSED find.
 signal exposure_changed(percent: float)
 signal condition_changed(percent: float)
 signal specimen_freed(definition: SpecimenDefinition, condition: float, bonus: int)
-## Emitted on every peer when condition first drops to the warning level.
+## Emitted on every peer when the focused find's condition first drops to the warning level.
 signal condition_low(percent: float)
+## Emitted on every peer the first time any ice is cleared off a find.
+signal find_discovered(definition: SpecimenDefinition)
+## Emitted on every peer when the HUD should show a different find.
+signal focus_changed(index: int)
 
-var specimen: Specimen = null
-var condition: float = 100.0
-var freed: bool = false
+## All finds, in a fixed order that is the same on every PC.
+var finds: Array[Specimen] = []
+## Index of the focused find in `finds` (-1 = none yet).
+var focus_index: int = -1
+## The focused find, or null.
+var specimen: Specimen:
+	get:
+		return finds[focus_index] if focus_index >= 0 and focus_index < finds.size() else null
+## Condition of the focused find (100 if none).
+var condition: float:
+	get:
+		return _condition[focus_index] if specimen != null else 100.0
+## True if the focused find is freed.
+var freed: bool:
+	get:
+		return _freed[focus_index] == 1 if specimen != null else false
+
+var _condition: PackedFloat32Array = PackedFloat32Array()
+var _freed: PackedByteArray = PackedByteArray()
+var _discovered: PackedByteArray = PackedByteArray()
+var _terrain: IceTerrain = null
 
 
 ## Connects to the ice. Called once by the level.
 func setup(ice: IceService) -> void:
 	ice.carve_applied.connect(_on_ice_carve_applied)
+	_terrain = ice.block
 
 
-## Switches to a new specimen with full condition. Called on EVERY peer by the
-## level when a level starts (the level start itself is networked), so this
-## local reset is the same everywhere.
+## One find with full condition (single-block levels). See set_specimens().
 func set_specimen(p_specimen: Specimen) -> void:
-	specimen = p_specimen
-	condition = 100.0
-	freed = false
+	set_specimens([p_specimen])
+
+
+## Replaces all finds; each starts at full condition, buried. Called on EVERY
+## peer when a level or pit is built (that itself is networked), so this
+## local reset is the same everywhere. The first find is focused when there
+## is only one; with several, nothing is focused until one is uncovered.
+func set_specimens(list: Array[Specimen]) -> void:
+	finds = list
+	_condition.resize(finds.size())
+	_condition.fill(100.0)
+	_freed.resize(finds.size())
+	_freed.fill(0)
+	_discovered.resize(finds.size())
+	_discovered.fill(0)
+	focus_index = 0 if finds.size() == 1 else -1
+	focus_changed.emit(focus_index)
 	condition_changed.emit(condition)
 
 
-## True when condition is at or below the definition's warning level.
+## Condition (0..100) of find `index`.
+func condition_of(index: int) -> float:
+	return _condition[index]
+
+
+## True if find `index` is freed.
+func is_freed(index: int) -> bool:
+	return _freed[index] == 1
+
+
+## True once any ice has been cleared off find `index`.
+func is_discovered(index: int) -> bool:
+	return _discovered[index] == 1
+
+
+## Number of finds freed so far.
+func freed_count() -> int:
+	return _freed.count(1)
+
+
+## True when the focused find's condition is at or below its warning level.
 func is_condition_low() -> bool:
 	return specimen != null and condition <= specimen.definition.low_condition_warning_percent
 
 
-## Fraction uncovered, 0..100.
+## Fraction of the focused find uncovered, 0..100.
 func get_exposure_percent() -> float:
 	return specimen.get_exposure() * 100.0 if specimen != null else 0.0
 
 
-## Recounts every sample point (after load or reset).
-func recheck_all(volume: IceVolume) -> void:
-	specimen.update_exposure(volume, null)
+## Recounts every sample point of every find (after load or reset).
+func recheck_all(terrain: IceTerrain) -> void:
+	for i: int in finds.size():
+		finds[i].update_exposure(terrain, null)
+		if finds[i].get_exposure() > 0.0:
+			_discovered[i] = 1
 	exposure_changed.emit(get_exposure_percent())
 
 
-## Save / late-join data.
+## Save / late-join data. "condition"/"freed" are the first find's, kept for
+## the single-block levels' older save readers; "finds" has every find.
 func get_snapshot() -> Dictionary:
-	return {"condition": condition, "freed": freed}
+	var list: Array = []
+	for i: int in finds.size():
+		list.append({"condition": _condition[i], "freed": _freed[i] == 1})
+	var first: Dictionary = list[0] if not list.is_empty() else {"condition": 100.0, "freed": false}
+	return {"condition": first["condition"], "freed": first["freed"], "finds": list, "focus": focus_index}
 
 
 ## Restores get_snapshot() data.
 func load_snapshot(data: Dictionary) -> void:
-	var c: float = data.get("condition", 100.0)
-	var f: bool = data.get("freed", false)
-	_on_state_applied(c, f, -1)  # -1 = loaded, no celebration
+	var list: Array = data.get("finds", [{"condition": data.get("condition", 100.0), "freed": data.get("freed", false)}])
+	for i: int in mini(list.size(), finds.size()):
+		var entry: Dictionary = list[i]
+		var c: float = entry.get("condition", 100.0)
+		var f: bool = entry.get("freed", false)
+		_on_state_applied(i, c, f, -1)  # -1 = loaded, no celebration
+	var focus: int = data.get("focus", focus_index)
+	_set_focus(focus if focus < finds.size() else -1)
 
 
 ## Lines for the debug overlay's specimen panel.
 func debug_lines() -> PackedStringArray:
-	return PackedStringArray([
-		"%s exposure %.1f %% (freed at %.0f %%)" % [specimen.definition.display_name, get_exposure_percent(),
-			specimen.definition.freed_threshold * 100.0],
-		"condition %.1f %%  freed: %s" % [condition, freed],
-	])
+	var lines: PackedStringArray = PackedStringArray()
+	for i: int in finds.size():
+		var def: SpecimenDefinition = finds[i].definition
+		lines.append("%s%s exposure %.1f %% (freed at %.0f %%) condition %.1f %% freed %s" % [
+			"> " if i == focus_index else "  ", def.display_name, finds[i].get_exposure() * 100.0,
+			def.freed_threshold * 100.0, _condition[i], _freed[i] == 1])
+	return lines
 
 
 func _on_ice_carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int) -> void:
-	var volume: IceVolume = GameSession.ice.block.volume
-	var lo: Vector3 = volume.point_position(result.min_point.x, result.min_point.y, result.min_point.z)
-	var hi: Vector3 = volume.point_position(result.max_point.x, result.max_point.y, result.max_point.z)
-	var area: AABB = AABB(lo, hi - lo).grow(volume.cell_size)
-	if specimen.update_exposure(volume, area):
-		exposure_changed.emit(get_exposure_percent())
-	if Net.is_host():
-		_apply_hit(op, by_peer)
+	for i: int in finds.size():
+		var find: Specimen = finds[i]
+		if not find.bounds().intersects(result.area):
+			continue
+		if find.update_exposure(_terrain, result.area):
+			if _discovered[i] == 0 and find.get_exposure() > 0.0:
+				_discovered[i] = 1
+				find_discovered.emit(find.definition)
+			_set_focus(i)
+			exposure_changed.emit(get_exposure_percent())
+		if Net.is_host():
+			_apply_hit(i, op, by_peer)
+
+
+func _set_focus(index: int) -> void:
+	if index == focus_index:
+		return
+	focus_index = index
+	focus_changed.emit(focus_index)
+	exposure_changed.emit(get_exposure_percent())
+	condition_changed.emit(condition)
 
 
 ## HOST ONLY. The only place condition and "freed" change during play.
-func _apply_hit(op: CarveOp, by_peer: int) -> void:
-	if freed:
+func _apply_hit(index: int, op: CarveOp, by_peer: int) -> void:
+	if _freed[index] == 1:
 		return
-	var new_condition: float = condition
-	var depth: float = specimen.penetration(op)
+	var find: Specimen = finds[index]
+	var def: SpecimenDefinition = find.definition
+	var old_condition: float = _condition[index]
+	var new_condition: float = old_condition
+	var depth: float = find.penetration(op)
 	if depth > 0.0:
-		new_condition = maxf(0.0, condition - specimen.definition.damage_per_hit * op.impact * depth)
-		Net.notify_peer(by_peer, "Careful! You hit the %s." % specimen.definition.display_name.to_lower())
-		var warn_at: float = specimen.definition.low_condition_warning_percent
-		if condition > warn_at and new_condition <= warn_at:
+		new_condition = maxf(0.0, old_condition - def.damage_per_hit * op.impact * depth)
+		Net.notify_peer(by_peer, "Careful! You hit the %s." % def.display_name.to_lower())
+		var warn_at: float = def.low_condition_warning_percent
+		if old_condition > warn_at and new_condition <= warn_at:
 			for peer: int in Net.get_peers():
 				Net.notify_peer(peer, "WARNING: the %s is badly damaged (%.0f %%)! Use gentle hits." % [
-					specimen.definition.display_name.to_lower(), new_condition])
-	if specimen.get_exposure() >= specimen.definition.freed_threshold:
-		var bonus: int = roundi(specimen.definition.base_bonus * new_condition / 100.0)
+					def.display_name.to_lower(), new_condition])
+	if find.get_exposure() >= def.freed_threshold:
+		var bonus: int = roundi(def.base_bonus * new_condition / 100.0)
 		GameSession.economy.host_add_money(bonus, &"specimen_bonus")
-		_set_state(new_condition, true, bonus)
-		Log.info(&"specimen", "Freed at %.1f %% condition, bonus $%d" % [new_condition, bonus])
-	elif new_condition != condition:
-		_set_state(new_condition, false, 0)
+		_set_state(index, new_condition, true, bonus)
+		Log.info(&"specimen", "%s freed at %.1f %% condition, bonus $%d" % [def.id, new_condition, bonus])
+	elif new_condition != old_condition:
+		_set_state(index, new_condition, false, 0)
 
 
-func _set_state(new_condition: float, new_freed: bool, bonus: int) -> void:
-	_on_state_applied(new_condition, new_freed, bonus)
-	_on_state_applied_remote.rpc(new_condition, new_freed, bonus)
+func _set_state(index: int, new_condition: float, new_freed: bool, bonus: int) -> void:
+	_on_state_applied(index, new_condition, new_freed, bonus)
+	_on_state_applied_remote.rpc(index, new_condition, new_freed, bonus)
 
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_state_applied_remote(new_condition: float, new_freed: bool, bonus: int) -> void:
-	_on_state_applied(new_condition, new_freed, bonus)
+func _on_state_applied_remote(index: int, new_condition: float, new_freed: bool, bonus: int) -> void:
+	_on_state_applied(index, new_condition, new_freed, bonus)
 
 
-## Every peer: store and announce.
-func _on_state_applied(new_condition: float, new_freed: bool, bonus: int) -> void:
-	var just_freed: bool = new_freed and not freed
-	var was_low: bool = is_condition_low()
-	condition = new_condition
-	if is_condition_low() and not was_low and bonus >= 0:
-		condition_low.emit(condition)
-	freed = new_freed
-	condition_changed.emit(condition)
+## Every peer: store and announce. bonus -1 = loaded from a save (no celebration).
+func _on_state_applied(index: int, new_condition: float, new_freed: bool, bonus: int) -> void:
+	if index < 0 or index >= finds.size():
+		return
+	if bonus >= 0:
+		_set_focus(index)
+	var def: SpecimenDefinition = finds[index].definition
+	var just_freed: bool = new_freed and _freed[index] == 0
+	var was_low: bool = _condition[index] <= def.low_condition_warning_percent
+	_condition[index] = new_condition
+	_freed[index] = 1 if new_freed else 0
+	if index == focus_index:
+		if new_condition <= def.low_condition_warning_percent and not was_low and bonus >= 0:
+			condition_low.emit(new_condition)
+		condition_changed.emit(condition)
 	if just_freed and bonus >= 0:
-		specimen_freed.emit(specimen.definition, condition, bonus)
+		specimen_freed.emit(def, new_condition, bonus)

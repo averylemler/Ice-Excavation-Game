@@ -25,6 +25,26 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 Your game saves automatically (on quit, every 2 minutes, and when a find is freed).
 Cheats for testing: `unlock_all_levels`, `level 7`, `add_money 100000`, `specimen_reveal 90`. Type `save_delete` in the console and restart to begin fresh.
 
+## Try the open pit (prototype)
+
+Instead of one block per level, dig out one big pit and find things buried in it. Your levels save is not touched.
+
+1. Start the game, press **Tab**, and click **Try the open pit (prototype) >** (or type `pit` in the `~` console).
+2. You start on the camp island in the middle. The ice around it is a 40 x 40 m pit, 23.5 m deep, in 7 layers. Each layer needs a better tool (the HUD shows the layer and what you need) and its ice pays more.
+3. Three mounds of ice near camp each hold a small find: a good first dig. Two more finds are hidden in each layer, small ones near the top, big ones at the bottom. A new pit puts them somewhere else.
+4. Letters arrive at camp as you go deeper (a snowbird brings them; read them in **Tab** > **Letters**). They hint at what's below.
+
+| Key | Does |
+|---|---|
+| L | Stand a ladder where you are (it reaches up past the top of the pit). Walk into it and hold W to climb, S to go down. E on its back takes it down |
+| C | Place the ice compactor (after buying it): E on it squashes the ice in your pack to free space |
+| E at the bucket | After buying the bucket lift: tip your pack in at the bottom of the pit; it goes up and sells by itself |
+| R | Find Scanner (shop): buried finds near you glow through the ice for a few seconds |
+| T | Rescue Tether (shop): the camp winch pulls you straight up to the deck |
+| Tab | Pit menu: progress, Get unstuck, start a new pit, letters, co-op, back to the levels |
+
+Cheats for testing: `add_money 100000`, `unlock_tools`, `give_machines` (lift, compactor, tether, scanners), `scan` (light up every find), `pit_finds` (where the finds are), `pit_goto_find 1`, `pit_shaft 4` (dig straight down), `pit_new`, `letter <id>`. The pit saves to its own file.
+
 ## Play co-op on the same network (LAN, up to 4 players)
 
 **Two windows on one PC (to try it alone):**

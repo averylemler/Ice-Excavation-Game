@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_firn"
+order = 1
+sender = "A snowbird (note tied to its leg)"
+title = "Red fur in the firn"
+body = "A trapper lost a whole sled of catch in a storm here, sixty winters back. Fox, fish, the lot. It should be in the packed firn below the fresh snow. Firn is hard stuff: you'll want a Chisel or better."
+trigger = 1
+layer = 1

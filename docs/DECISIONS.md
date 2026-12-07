@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Rappel hooks are fast ladders you hang from the top
+- **Decision:** the Rappel Hooks upgrade ($3,000) lets the team hang up to 4 ropes. Stand at an edge (the pit rim or a ledge you dug), look over it and press H: the rope hangs from a hook at your feet down to the floor below. Ropes are climbed like ladders (W / Space up, S down, nothing = hang on) but at 6 m/s instead of 2.6. E on a hook pulls the rope up. Ropes are saved with the pit and cleared for a new pit.
+- **Why:** Avery asked for "rappel hooks / easier transportation to and from lower levels in the pit". Ladders are placed from the bottom and are slow; the tether only goes up, to camp. A rope placed from the top is the missing "get down quickly, and back up the same way" piece.
+- **How:** a new `features/rappel/` system (`RappelService` state, `RappelView` draws, `RappelPlacer` finds the edge with down rays). The rope's climb zone is on the existing `ladder` physics layer with a `climb_speed` meta, so `PlayerController` needed only a speed lookup instead of a second climbing mode. The client measures the drop and sends it; the host checks ownership, the drop and the rope limit.
+- **Alternatives:** a zipline between two points (needs aiming at a far anchor, more UI); a winch you ride down (the tether already does "up"); adding ropes to `MachineService` (already near the 300-line limit).
+
 ## 2026-12-07: Heat tools are a side branch, and melt water is cheap
 - **Decision:** the Hair Dryer ($1,500) and Heat Gun ($30,000, needs the hair dryer) melt a smooth, round hole (roughness 0) very quickly and barely hurt finds (`specimen_impact` 0.1 / 0.2). Melt water is worth 20% of the same ice (`water_value_ratio`), and it only goes in the pack if the team owns the **Water Canister** ($2,000, needs the hair dryer); without it the water drains away and a full pack doesn't stop melting. They cut ice up to tier 4 (Glacier Ice) and tier 6 (Ancient Blue Ice).
 - **Why:** Avery wanted heat tools that "melt ice gently instead of chipping it". Making them a cheap money-maker would replace the whole tool ladder, so they are the safe, fast way to clear ice next to a find, not the way to earn. The canister gives a small reason to come back to them for income.

@@ -120,6 +120,7 @@ res://
 │  ├─ rumors/                 ← letters that lead to the next layer, the snowbird
 │  ├─ scanner/                ← Find Scanner (R): finds glow through the ice
 │  ├─ collection/             ← every find ever freed, the find board at camp
+│  ├─ rappel/                 ← rappel hooks: ropes hung over edges, climbed fast
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -134,7 +135,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -237,6 +238,7 @@ Nothing else may be an autoload without updating this table.
 | Rescue tether (T): pulled up to camp | `features/machines/tether.gd`, numbers in `data/pit/machine_config.tres`, upgrade `data/upgrades/pit/rescue_tether.tres` | done |
 | Find collection (every kind ever freed, across pits; saved) | `features/collection/collection_service.gd`, cheats `collection_cheats.gd` | done |
 | Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
+| Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
 | Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
@@ -434,6 +436,14 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** see `features/collection/README.md`. **Save:** section `collection`. **Debug:** F3 "Collection" panel; cheats `collect_all`, `collect <id>`, `collection_clear`.
 
+### 6.17 Rappel
+
+**Responsibility:** ropes the team hangs from hooks on the pit rim or a dug ledge, for fast trips up and down. Host authority for where the ropes hang. Does **not** move players: a rope's climb zone is on layer `ladder` with meta `climb_speed`, and `PlayerController` climbs any ladder zone at that zone's speed.
+
+**Flow:** H -> `RappelPlacer.place()` (local: walks forward until the floor drops by `min_drop`, finds the floor below) -> `RappelService.request_place_rope(top, bottom_y)` -> host `_apply_place_rope()` (owns the hooks? drop big enough? under `max_ropes`?) -> `_on_ropes_applied()` on every PC -> `ropes_changed` -> `RappelView` rebuilds the `Rope` nodes. E on a hook -> `request_remove_rope(index)`.
+
+**Files:** see `features/rappel/README.md`. **Save:** section `rappel` (also sent to late joiners). **Debug:** F3 "Rappel" panel; cheats `give_hooks`, `rope_here`, `ropes_clear`.
+
 ---
 
 ## 7. Coding conventions
@@ -468,6 +478,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
+| 2026-12-07 | Heat tools (side branch, Water Canister) and rappel hooks (section 6.17) |
 | 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |
 | 2026-12-07 | Open pit prototype: sparse pit ice with 3 layers and tool hardness, random finds by layer, ladders, bucket lift, compactor, rumor letters, separate pit save; `IceTerrain` base class; levels mode kept behind a menu switch |
 | 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |

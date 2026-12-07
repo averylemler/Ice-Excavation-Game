@@ -134,11 +134,12 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target.x, config.acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, config.acceleration * delta)
 	var jump_held: bool = input_enabled and Input.is_action_pressed(InputActions.JUMP)
-	_on_ladder = _touching_ladder()
+	var climb_speed: float = _ladder_speed()
+	_on_ladder = climb_speed > 0.0
 	if _on_ladder:
 		# Forward or jump climbs, back climbs down, nothing = hang on.
 		var climb: float = -wish.y if wish.y != 0.0 else (1.0 if jump_held else 0.0)
-		velocity.y = climb * config.ladder_climb_speed
+		velocity.y = climb * climb_speed
 	elif is_on_floor():
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
 			velocity.y = config.jump_velocity
@@ -150,8 +151,9 @@ func _physics_process(delta: float) -> void:
 		_try_climb(dir, jump_held)
 
 
-## True if the player overlaps a ladder's climb zone (open pit ladders).
-func _touching_ladder() -> bool:
+## Climb speed of the ladder or rope zone the player overlaps, 0 if none.
+## A zone may carry its own speed in meta "climb_speed" (rappel ropes).
+func _ladder_speed() -> float:
 	if _ladder_probe == null:
 		var sphere: SphereShape3D = SphereShape3D.new()
 		sphere.radius = 0.35
@@ -161,7 +163,15 @@ func _touching_ladder() -> bool:
 		_ladder_probe.collide_with_areas = true
 		_ladder_probe.collide_with_bodies = false
 	_ladder_probe.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.9)
-	return not get_world_3d().direct_space_state.intersect_shape(_ladder_probe, 1).is_empty()
+	var hits: Array[Dictionary] = get_world_3d().direct_space_state.intersect_shape(_ladder_probe, 4)
+	var best: float = 0.0
+	for hit: Dictionary in hits:
+		var zone: Object = hit["collider"]
+		var speed: float = config.ladder_climb_speed
+		if zone != null and zone.has_meta(&"climb_speed"):
+			speed = zone.get_meta(&"climb_speed")
+		best = maxf(best, speed)
+	return best
 
 
 ## Blocked by a wall while moving: walk up a low step, or climb a ledge while

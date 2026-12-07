@@ -22,6 +22,8 @@ const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config
 @onready var _upgrades: UpgradeService = %UpgradeService
 @onready var _pit: PitService = %PitService
 @onready var _machines: MachineService = %MachineService
+@onready var _rappel: RappelService = %RappelService
+@onready var _rappel_view: RappelView = %RappelView
 @onready var _rumors: RumorService = %RumorService
 @onready var _collection: CollectionService = %CollectionService
 @onready var _coop: CoopService = %CoopService
@@ -43,6 +45,7 @@ const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config
 
 var _finds: Array[Specimen] = []
 var _player: PlayerController = null
+var _rappel_placer: RappelPlacer = null
 var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
 var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
@@ -50,7 +53,8 @@ var _board: FindBoard = FindBoard.new()
 
 
 func _ready() -> void:
-	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors, _collection)
+	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors,
+			_collection, _rappel)
 	_specimen_service.setup(_ice)
 	_rumors.setup(_pit.config, _ice, _specimen_service, _pit)
 	# The find flies to the board first, then the collection records it (so
@@ -68,6 +72,7 @@ func _ready() -> void:
 	_board.bind(_collection)
 	_setup_scanner()
 	_machine_view.bind(_machines, _lift_world())
+	_rappel_view.bind(_rappel)
 	if Net.is_host() and SaveService.has_save():
 		_loading.begin("Loading your pit")
 		for i: int in PitService.LOADING_FRAMES:
@@ -114,6 +119,7 @@ func _build_pit(_seed: int, fresh: bool) -> void:
 	_loading.step("Raising the mounds", 0.15)
 	_terrain.add_mounds(_pit.mounds)
 	_machines.reset_for_new_pit()
+	_rappel.reset_for_new_pit()
 	var soft: Array[AABB] = []
 	for entry: Dictionary in _pit.layout:
 		_loading.step("Burying finds (%d of %d)" % [_finds.size() + 1, _pit.layout.size()],
@@ -214,6 +220,10 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	player.add_child(tether)
 	tether.bind(_machines, player, _spawn_point, _machines.surface_world_y)
 	tether.message.connect(_hud.show_message)
+	_rappel_placer = RappelPlacer.new()
+	_rappel_placer.name = "RappelPlacer"
+	player.add_child(_rappel_placer)
+	_rappel_placer.bind(_rappel, player)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
@@ -233,6 +243,9 @@ func _register_debug() -> void:
 	LevelCommon.register_shared(_overlay, _console, _coop, get_player)
 	PitCheats.register(_console, _pit, _terrain, _ice, _specimen_service, get_player)
 	MachineCheats.register(_console, _machines, _upgrades)
+	_overlay.register_panel("Rappel", _rappel.debug_lines)
+	RappelCheats.register(_console, _rappel, _upgrades, func() -> RappelPlacer:
+		return _rappel_placer if is_instance_valid(_rappel_placer) else null)
 	RumorCheats.register(_console, _rumors)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:

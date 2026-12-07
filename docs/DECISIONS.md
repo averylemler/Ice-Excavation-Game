@@ -61,6 +61,11 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Rejected:** spreading the build over many frames (the save loader and tests rely on the pit being built when `pit_started` returns), and a separate loading scene (the pit is built inside the level, not while the scene loads).
 - **Look:** a block of ice melting into a puddle (Avery asked for it), drawn with shapes in `melting_block.gd`.
 
+## 2026-12-07: More stand-in spheres for big or spiky finds
+- **Decision:** the penguin pair, Triceratops skull and UFO use 64 to 110 hidden spheres (bone, fish, fox use about 40). The "model hugs its shape" test now allows 2 ice cells of difference (at least 2 cm), since the ice grid can't show anything finer; the collision-parts cap in that test is 128.
+- **Why:** horns, the frill, flippers and the saucer's thin rim need many small spheres. Setup still takes about 0.2 to 0.3 s per level load (measured in `test_setup_is_quick`).
+- **Also:** skull and penguins are turned 90 degrees so their long side faces the player; the UFO and skull sit at mid-height in their blocks (`position_in_block.y` 0.5) so they fit without changing block sizes or prices.
+
 ## 2026-12-07: Pit round 2: bigger pit, 7 layers, one tool per layer (Avery asked for more content)
 - **Decision:** 40 x 40 m, 23.5 m deep, 7 layers. Each layer needs the next tool:
 

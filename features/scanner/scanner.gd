@@ -34,6 +34,7 @@ func setup(upgrades: UpgradeService, specimens: SpecimenService) -> void:
 	_upgrades = upgrades
 	_specimens = specimens
 	_material.shader = GLOW_SHADER
+	_material.render_priority = Material.RENDER_PRIORITY_MAX  # after the see-through ice, so it isn't tinted over
 	_material.set_shader_parameter("glow_color", config.glow_color)
 
 

@@ -8,5 +8,5 @@ uniform float strength : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	ALBEDO = glow_color.rgb * (0.25 + 1.2 * rim) * strength;
+	ALBEDO = glow_color.rgb * (0.7 + 2.0 * rim) * strength;
 }

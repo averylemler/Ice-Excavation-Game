@@ -44,19 +44,31 @@ func _shaft(x: float, z: float, to_y: float) -> void:
 		y -= 0.3
 
 
-func test_pit_builds_six_finds_by_layer() -> void:
+func test_pit_builds_finds_by_layer_and_mounds() -> void:
 	var config: PitConfig = GameSession.pit.config
-	check_eq(GameSession.specimen.finds.size(), 6, "six finds")
+	var expected: int = 0
+	for layer: PitLayer in config.layers:
+		expected += layer.find_count
+	expected += GameSession.pit.mounds.size()
+	check_eq(GameSession.specimen.finds.size(), expected, "a find per layer slot and one per mound")
+	check(GameSession.pit.mounds.size() >= 2, "mounds near camp (%d)" % GameSession.pit.mounds.size())
 	for i: int in GameSession.pit.layout.size():
 		var entry: Dictionary = GameSession.pit.layout[i]
 		var layer: int = entry["layer"]
+		var mound: int = entry["mound"]
 		var def: SpecimenDefinition = entry["definition"]
-		check(config.layers[layer].find_pool.has(def), "%s belongs in layer %d" % [def.id, layer + 1])
 		var box: AABB = entry["box"]
+		if mound >= 0:
+			check(config.mound_find_pool.has(def), "%s belongs in a mound" % def.id)
+			check(GameSession.pit.mounds[mound].encloses(box), "%s fully inside its mound" % def.id)
+			continue
+		check(config.layers[layer].find_pool.has(def), "%s belongs in layer %d" % [def.id, layer + 1])
 		var bottom: float = config.layer_top(layer) - config.layers[layer].thickness
 		check(box.position.y >= bottom and box.end.y <= config.layer_top(layer), "%s fully inside its layer" % def.id)
 	check(GameSession.specimen.specimen == null, "nothing focused before digging")
 	check(GameSession.specimen.finds[0].get_exposure() < 0.05, "finds start buried")
+	var top: Vector3 = GameSession.pit.mounds[0].get_center() + Vector3.UP * GameSession.pit.mounds[0].size.y * 0.4
+	check(terrain.sample(top) < 0.0, "a mound is raised ice above the flat surface")
 
 
 func test_same_seed_same_pit_new_seed_new_pit() -> void:
@@ -78,17 +90,17 @@ func test_chip_top_layer_and_sell() -> void:
 		"selling pays for value, not litres ($%d)" % GameSession.economy.get_money())
 
 
-func test_glacier_ice_needs_a_better_tool() -> void:
+func test_second_layer_needs_a_better_tool() -> void:
 	var y2: float = GameSession.pit.config.layer_top(1) - 0.3
 	_shaft(25.0, 25.0, y2 + 0.4)
 	var before: int = GameSession.ice.total_carves
 	_chip(25.0, y2 + 0.05, 25.0, &"toothpick")
 	check_eq(GameSession.ice.total_carves, before + 1, "the swing happened")
-	check_near(GameSession.inventory.get_litres(1), 0.0, 0.0001, "but cut nothing in glacier ice")
-	GameSession.upgrades.host_unlock(&"tool_ice_pick")
-	_chip(25.0, y2 + 0.05, 25.0, &"ice_pick")
-	check(GameSession.inventory.get_litres(1) > 0.1, "the ice pick cuts it")
-	check(GameSession.inventory.get_value(1) > GameSession.inventory.get_litres(1) * 2.0, "glacier ice is worth more")
+	check_near(GameSession.inventory.get_litres(1), 0.0, 0.0001, "but cut nothing in the firn")
+	GameSession.upgrades.host_unlock(&"tool_chisel")
+	_chip(25.0, y2 + 0.05, 25.0, &"chisel")
+	check(GameSession.inventory.get_litres(1) > 0.01, "the chisel cuts it")
+	check(GameSession.inventory.get_value(1) > GameSession.inventory.get_litres(1) * 1.5, "firn is worth more")
 	check_eq(GameSession.rumors.deepest_layer, 1, "reached layer 2")
 	check(GameSession.rumors.delivered.size() >= 2, "welcome letter + layer 2 rumor")
 

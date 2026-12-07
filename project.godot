@@ -130,6 +130,14 @@ place_machine={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":67)]
 }
+scan={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
+tether={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":84)]
+}
 debug_console={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":96)]

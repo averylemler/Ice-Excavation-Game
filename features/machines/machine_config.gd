@@ -29,3 +29,11 @@ extends Resource
 @export var compactor_upgrade: StringName = &"ice_compactor"
 ## Loose ice is pressed to 1/ratio of its space (worth the same).
 @export var compact_ratio: float = 2.5
+
+@export_group("Rescue tether")
+## Shop upgrade that unlocks the tether (data/upgrades/pit/).
+@export var tether_upgrade: StringName = &"rescue_tether"
+## How fast the tether pulls you up (m/s).
+@export var tether_speed: float = 4.0
+## Below the surface by less than this, the tether isn't needed (m).
+@export var tether_min_depth: float = 1.0

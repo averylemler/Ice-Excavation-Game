@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ScannerConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/scanner/scanner_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upgrades = Array[StringName]([&"scanner_1", &"scanner_2", &"scanner_3"])
+ranges = PackedFloat32Array(8, 16, 80)
+glow_seconds = 5.0
+cooldown_seconds = 6.0
+glow_color = Color(0.3, 1, 0.85, 1)

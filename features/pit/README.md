@@ -1,6 +1,7 @@
 # Pit (open pit prototype)
 
-One big 30 x 30 m pit you dig out, with finds buried at random spots by layer.
+One big 40 x 40 m pit, 23.5 m deep in 7 layers, with finds buried at random spots by layer
+and a few raised mounds near camp that each hold a small starter find.
 Camp sits on an island you can dig around and under but not into.
 Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 
@@ -8,6 +9,7 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 |---|---|
 | `pit_config.gd` (+ `data/pit/pit_config.tres`) | Pit size, cell size, chunk size, camp island, posts, the list of layers |
 | `pit_layer.gd` | One layer: thickness, tool tier needed, value per litre, colour, which finds can appear and how many |
+| `pit_mounds.gd` | The raised mounds of ice near camp: where they go (from the seed), their shape, where their find sits |
 | `pit_layout.gd` | Places finds from a seed (same seed = same layout on every PC). Only the seed is saved and synced |
 | `pit_service.gd` | Authority: `request_new_pit` -> `_apply_new_pit` -> `_on_pit_applied`; signal `pit_started(seed, fresh)` |
 | `pit_volume.gd` | The ice as data, stored sparsely: only changed 16-cell chunks keep numbers; dug-out chunks shrink to an "all air" marker |
@@ -15,7 +17,8 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 | `pit_rules.gd` | What can be cut: rock skin at walls and floor, camp posts, layers too hard for the tool (except inside a find's soft zone). Value per layer |
 | `pit_region.gd` | A dense copy of part of the pit (an `IceVolume`), so the normal mesher and loose-piece code work on it |
 | `pit_volume_codec.gd` | Save bytes for the pit volume (zstd) |
-| `pit_terrain.gd` | The node (an `IceTerrain`): carving, dirty chunks, worker-thread meshing, swapping meshes in |
+| `pit_terrain.gd` | The node (an `IceTerrain`): carving, raising mounds, swapping finished meshes in |
+| `pit_mesh_queue.gd` | Which chunks need a new mesh and the worker jobs that build them: chips first, then the rest of a new or loaded pit a few at a time, nearest first |
 | `pit_surface.gd` | One flat sheet for the untouched surface, so 1,000 untouched chunks cost one mesh |
 | `pit_surroundings.gd` | Snow, rock walls, bedrock, the camp deck and posts |
 | `pit_cheats.gd` | `pit_new`, `pit_seed`, `pit_finds`, `pit_goto_find`, `pit_shaft`, `pit_carve_test` |

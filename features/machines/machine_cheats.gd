@@ -4,13 +4,16 @@ class_name MachineCheats
 
 ## Adds this system's commands to the console.
 static func register(console: CheatConsole, machines: MachineService, upgrades: UpgradeService) -> void:
-	console.register(&"give_machines", "Own the bucket lift and the ice compactor",
+	console.register(&"give_machines", "Own the bucket lift, the ice compactor, the rescue tether and every scanner",
 		func(_args: PackedStringArray) -> String:
 			if not Net.is_host():
 				return "host only"
 			upgrades.host_unlock(machines.config.lift_upgrade)
 			upgrades.host_unlock(machines.config.compactor_upgrade)
-			return "lift and compactor unlocked (C places the compactor)")
+			upgrades.host_unlock(machines.config.tether_upgrade)
+			for id: StringName in [&"scanner_1", &"scanner_2", &"scanner_3"]:
+				upgrades.host_unlock(id)
+			return "lift, compactor, tether and scanners unlocked (C compactor, T tether, R scan)")
 	console.register(&"ladders_clear", "Take down every ladder",
 		func(_args: PackedStringArray) -> String:
 			for i: int in range(machines.ladders.size() - 1, -1, -1):

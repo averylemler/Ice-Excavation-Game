@@ -27,6 +27,19 @@ extends Resource
 @export var post_radius: float = 0.3
 @export var post_inset: float = 0.6
 
+@export_group("Mounds")
+## Raised mounds of ice on the surface, each holding one small starter find.
+@export var mound_count: int = 3
+## Distance (min, max) in metres from the camp centre to a mound's centre.
+@export var mound_distance: Vector2 = Vector2(5.0, 10.0)
+## Mound radius across (min, max) and height above the surface (min, max).
+@export var mound_radius: Vector2 = Vector2(1.3, 1.9)
+@export var mound_height: Vector2 = Vector2(0.9, 1.2)
+## Clear space (m) kept between mounds and the camp deck.
+@export var mound_camp_gap: float = 1.5
+## Small finds that can be in a mound (one each).
+@export var mound_find_pool: Array[SpecimenDefinition] = []
+
 @export_group("Finds")
 ## Ice this close (m) to a find can be cut by any tool, so careful work with
 ## small tools still works in hard layers.

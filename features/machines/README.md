@@ -9,10 +9,12 @@ Things you place or unlock in the open pit to get around and move ice. Section 6
 | `ladder.gd` | A ladder node: rails, rungs, a climb zone (layer `ladder`), and a backboard you press E on to take it down |
 | `machine_view.gd` | Crane, rope, bucket and compactor models with their "press E" spots. Read-only, calls `request_*` |
 | `machine_placer.gd` | On the local player: L places a ladder where you look, C places the compactor |
+| `tether.gd` | On the local player: T and the camp winch pulls you straight up to the deck (Rescue Tether upgrade) |
 | `machine_cheats.gd` | `give_machines`, `ladders_clear`, `bucket_send` |
 
 - **Ladder:** reaches from where you stand up past the pit's top edge. Hold W (or Space) to climb, S to go down.
 - **Bucket lift** (shop, $1,500): stand at the bucket in the pit, press E to tip your pack in and send it up. It sells at the top automatically, so you don't have to climb out with a full pack.
+- **Rescue tether** (shop, $2,500): press T anywhere in the pit to be pulled straight up to camp. Rappel hooks come later.
 - **Ice compactor** (shop, $800): press E to squash the loose ice in your pack to free space. Same value, less room. Ice is only squashed once.
 
 **Debug:** F3 "Machines" panel (ladders, bucket phase and load, what's unlocked).

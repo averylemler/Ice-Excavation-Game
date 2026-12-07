@@ -48,6 +48,12 @@ func rebuild_all_now() -> void:
 
 
 ## The carved ice as compressed bytes (save files, late-joining players).
+## Remeshes everything after a big change (new pit, hollowed finds) without
+## stalling if the terrain can: the open pit does it in the background.
+func rebuild_soon() -> void:
+	rebuild_all_now()
+
+
 func to_bytes() -> PackedByteArray:
 	return PackedByteArray()
 

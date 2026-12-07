@@ -21,6 +21,9 @@ const DIG_MENU: StringName = &"dig_menu"
 ## Open pit: L stands a ladder at your feet, C places the ice compactor.
 const PLACE_LADDER: StringName = &"place_ladder"
 const PLACE_MACHINE: StringName = &"place_machine"
+## Open pit: R scans for finds (Find Scanner), T pulls you up on the tether.
+const SCAN: StringName = &"scan"
+const TETHER: StringName = &"tether"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const DEBUG_OVERLAY: StringName = &"debug_overlay"
 const DEBUG_CONSOLE: StringName = &"debug_console"

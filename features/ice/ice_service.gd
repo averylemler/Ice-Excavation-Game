@@ -41,7 +41,7 @@ func hollow_out(specimen: Specimen) -> void:
 
 ## Starts counting carves from zero (a fresh block or pit).
 func reset_counters() -> void:
-	block.rebuild_all_now()
+	block.rebuild_soon()
 	_next_seed = 1
 	total_carves = 0
 

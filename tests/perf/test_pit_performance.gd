@@ -17,6 +17,11 @@ func before_each() -> void:
 	await wait_frames(3)
 	GameSession.pit.host_start_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
+	# A new pit meshes its buried finds in the background; finish that first
+	# so these numbers are about digging, not about the pit being made.
+	var t0: int = Time.get_ticks_msec()
+	terrain.rebuild_all_now()
+	Log.info(&"debug", "background meshing of a new pit, done all at once: %d ms" % (Time.get_ticks_msec() - t0))
 	player = level.find_child("1", true, false) as PlayerController
 	(level.get_node("%CheatConsole") as CheatConsole).execute("unlock_tools")
 	await wait_frames(2)

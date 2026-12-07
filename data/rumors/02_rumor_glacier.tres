@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 id = &"rumor_glacier"
-order = 1
+order = 2
 sender = "A snowbird (note tied to its leg)"
-title = "Something with teeth"
-body = "Trappers swear they saw a long shadow with huge teeth under the blue glacier ice, about three metres down. You'll need at least an Ice Pick to get through that layer."
+title = "Gold under the glacier"
+body = "Pirates on a glacier? The harbour master swears a ship's chest went through the ice when the bay froze over. Somewhere in the glacier ice, about five metres down. Bring an Ice Pick, nothing softer will touch it."
 trigger = 1
-layer = 1
+layer = 2

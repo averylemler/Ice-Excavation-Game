@@ -13,6 +13,8 @@ var layer_shades: PackedFloat32Array = PackedFloat32Array()
 var surface_y: float = 0.0
 ## Pit-space boxes around finds; ice inside them can be cut by any tool.
 var soft_boxes: Array[AABB] = []
+## Raised mounds on the surface (PitMounds), for the frost look of cut ice.
+var mounds: Array[AABB] = []
 
 var _posts: PackedVector2Array = PackedVector2Array()
 var _post_r2: float = 0.0
@@ -36,6 +38,7 @@ func setup(config: PitConfig, grid_points: Vector3i) -> void:
 	_post_r2 = config.post_radius * config.post_radius
 	_last_point = grid_points - Vector3i.ONE
 	soft_boxes.clear()
+	mounds.clear()
 
 
 ## Index of the layer at pit-space height y (0 = top).

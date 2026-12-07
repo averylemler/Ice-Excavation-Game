@@ -12,6 +12,7 @@ const SPAWN_ON_DECK: Vector2 = Vector2(-1.5, 1.5)
 const CRATE_ON_DECK: Vector2 = Vector2(1.0, 2.0)
 const SHOP_ON_DECK: Vector2 = Vector2(1.0, -2.0)
 const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-1.4, -0.3)
+const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config.tres")
 
 @onready var _ice: IceService = %IceService
 @onready var _specimen_service: SpecimenService = %SpecimenService
@@ -39,6 +40,8 @@ const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-1.4, -0.3)
 
 var _finds: Array[Specimen] = []
 var _player: PlayerController = null
+var _scanner: Scanner = Scanner.new()
+var _snowbird: Snowbird = Snowbird.new()
 
 
 func _ready() -> void:
@@ -48,6 +51,7 @@ func _ready() -> void:
 	_pit.pit_started.connect(_build_pit)
 	_terrain.ice_changed.connect(_on_ice_changed)
 	_place_camp()
+	_setup_scanner()
 	_machine_view.bind(_machines, _lift_world())
 	if not (Net.is_host() and SaveService.load_into_session()):
 		_pit.request_new_pit()
@@ -61,7 +65,9 @@ func _ready() -> void:
 		var refused: String = LevelCommon.switch_scene(get_tree(), LevelCommon.LEVELS_SCENE)
 		if refused != "":
 			_hud.show_message(refused))
+	add_child(_snowbird)
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
+		_snowbird.deliver(_sell_crate.global_position + Vector3.UP * 0.55)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled]:
 		menu_signal.connect(_on_menu_toggled)
@@ -88,6 +94,7 @@ func _build_pit(_seed: int, _fresh: bool) -> void:
 		find.queue_free()
 	_finds.clear()
 	_terrain.build()
+	_terrain.add_mounds(_pit.mounds)
 	_machines.reset_for_new_pit()
 	var soft: Array[AABB] = []
 	for entry: Dictionary in _pit.layout:
@@ -153,6 +160,12 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	placer.name = "MachinePlacer"
 	player.add_child(placer)
 	placer.bind(_machines, player)
+	_scanner.player = player
+	var tether: Tether = Tether.new()
+	tether.name = "Tether"
+	player.add_child(tether)
+	tether.bind(_machines, player, _spawn_point, _terrain.to_global(Vector3(0.0, _terrain.surface_y(), 0.0)).y)
+	tether.message.connect(_hud.show_message)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
@@ -165,11 +178,16 @@ func _register_debug() -> void:
 	_overlay.register_panel("Pit", _pit.debug_lines)
 	_overlay.register_panel("Machines", _machines.debug_lines)
 	_overlay.register_panel("Rumors", _rumors.debug_lines)
+	_overlay.register_panel("Scanner", _scanner.debug_lines)
 	var get_player: Callable = func() -> PlayerController: return _player if is_instance_valid(_player) else null
 	LevelCommon.register_shared(_overlay, _console, _coop, get_player)
 	PitCheats.register(_console, _pit, _terrain, _ice, _specimen_service, get_player)
 	MachineCheats.register(_console, _machines, _upgrades)
 	RumorCheats.register(_console, _rumors)
+	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
+		func(_args: PackedStringArray) -> String:
+			_scanner.scan(true)
+			return "scanned: %d finds" % _scanner.last_count)
 	_console.register(&"unstuck", "Move yourself back onto the camp deck",
 		func(_args: PackedStringArray) -> String:
 			unstick_player()
@@ -178,3 +196,14 @@ func _register_debug() -> void:
 		func(_args: PackedStringArray) -> String:
 			var refused: String = LevelCommon.switch_scene(get_tree(), LevelCommon.LEVELS_SCENE)
 			return refused if refused != "" else "loading the levels")
+
+
+func _setup_scanner() -> void:
+	_scanner.name = "Scanner"
+	_scanner.config = SCANNER_CONFIG
+	add_child(_scanner)
+	_scanner.setup(_upgrades, _specimen_service)
+	_scanner.scanned.connect(func(count: int, range_m: float) -> void:
+		_hud.show_message("Scanner: %d find%s within %.0f m" % [count, "" if count == 1 else "s", range_m]
+				if range_m < 60.0 else "Scanner: %d buried find%s in the pit" % [count, "" if count == 1 else "s"]))
+	_scanner.scan_refused.connect(_hud.show_message)

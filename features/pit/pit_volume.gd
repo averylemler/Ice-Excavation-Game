@@ -48,6 +48,7 @@ func snapshot(keys: Array[Vector3i]) -> PitVolume:
 	var copy: PitVolume = PitVolume.new()
 	copy.setup(_config)
 	copy.rules.soft_boxes = rules.soft_boxes.duplicate()
+	copy.rules.mounds = rules.mounds.duplicate()
 	for key: Vector3i in keys:
 		if _chunks.has(key):
 			copy._chunks[key] = _chunks[key].duplicate()
@@ -108,6 +109,7 @@ func extract(lo: Vector3i, hi: Vector3i) -> PitRegion:
 	region.points = hi - lo + Vector3i.ONE
 	region.origin = Vector3(lo) * cell_size
 	region.surface_y = surface_y
+	region.mounds = rules.mounds
 	region.layer_bottoms = rules.layer_bottoms
 	region.layer_shades = rules.layer_shades
 	# Built by appending whole row pieces (native copies), not point by point:
@@ -157,6 +159,39 @@ func carve(op: CarveOp, loose_max_litres: float, loose_margin_cells: int) -> Ice
 ## must be a true distance (changes at most 1 m per metre) so blocks can be skipped.
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
 	return _cut(PitCutShape.for_distance(center, shape_distance), reach, CarveOp.ANY_TIER, 0.0, 0)
+
+
+## Adds ice: everything inside the shape (signed distance, negative = inside)
+## becomes ice. Used for the mounds when a pit is made.
+func add_shape(box: AABB, shape_distance: Callable) -> void:
+	var lo: Vector3i = Vector3i((box.position / cell_size).floor()) - Vector3i.ONE * int(CLAMP_CELLS + 1)
+	var hi: Vector3i = Vector3i((box.end / cell_size).ceil()) + Vector3i.ONE * int(CLAMP_CELLS + 1)
+	lo = lo.clamp(Vector3i.ONE, points - Vector3i.ONE * 2)
+	hi = hi.clamp(Vector3i.ONE, points - Vector3i.ONE * 2)
+	var region: PitRegion = extract(lo, hi)
+	var before: PackedFloat32Array = region.values.duplicate()
+	var dim: Vector3i = region.points
+	# 4x4x4 blocks first (the mound shape is only roughly a distance, so the
+	# margin is doubled): far outside = unchanged, deep inside = solid ice.
+	var margin: float = 2.0 * 3.0 * cell_size * 0.5 * sqrt(3.0)
+	for bz: int in range(lo.z, hi.z + 1, 4):
+		for by: int in range(lo.y, hi.y + 1, 4):
+			for bx: int in range(lo.x, hi.x + 1, 4):
+				var b_hi: Vector3i = Vector3i(bx + 3, by + 3, bz + 3).min(hi)
+				var mid: Vector3 = (Vector3(bx, by, bz) + Vector3(b_hi)) * 0.5 * cell_size
+				var d_mid: float = shape_distance.call(mid)
+				if d_mid - margin >= _limit:
+					continue
+				var solid: bool = d_mid + margin <= -_limit
+				for z: int in range(bz, b_hi.z + 1):
+					for y: int in range(by, b_hi.y + 1):
+						for x: int in range(bx, b_hi.x + 1):
+							var i: int = (x - lo.x) + dim.x * ((y - lo.y) + dim.y * (z - lo.z))
+							if region.values[i] <= -_limit:
+								continue
+							var raw: float = -_limit if solid else shape_distance.call(Vector3(x, y, z) * cell_size)
+							region.values[i] = minf(region.values[i], clampf(raw, -_limit, _limit))
+	_write_back(region, before, lo, CarveOp.ANY_TIER, IceCarveResult.new())
 
 
 ## Every changed chunk's points (empty = all air). Shared, do not modify:

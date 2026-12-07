@@ -2,6 +2,37 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Pit round 2: bigger pit, 7 layers, one tool per layer (Avery asked for more content)
+- **Decision:** 40 x 40 m, 23.5 m deep, 7 layers. Each layer needs the next tool:
+
+  | Layer | Thickness | Tool needed | Value per litre | Finds come from |
+  |---|---|---|---|---|
+  | Fresh Snowpack | 2.5 m | Toothpick | x1 | bone, fish, fox |
+  | Firn | 3 m | Chisel | x2 | fox, fish, leprechaun, bone |
+  | Glacier Ice | 3 m | Ice Pick | x4 | penguins, chest, leprechaun |
+  | Blue Ice | 3.5 m | Steel Pickaxe | x7 | sabre-tooth, skull, chest, penguins |
+  | Ancient Blue Ice | 3.5 m | Power Chisel | x12 | satellite, skull, sabre-tooth |
+  | Black Ice | 4 m | Jackhammer | x20 | longship, mammoth, satellite |
+  | Primordial Ice | 4 m | Thermal Drill | x35 | UFO, mammoth, longship |
+
+  Two finds per layer plus one in each of 3 mounds = 17 finds. The Plasma Cutter is not required anywhere; it is just faster.
+- **Why:** Avery likes the tool progression so far and wants harder ice deeper. One layer per tool step makes each purchase open new ground. Value per litre grows roughly like tool prices so deeper digging pays for the next tool.
+- **Open:** pacing (how long each layer takes and whether the money keeps up) needs a playtest. Only 12 kinds of finds exist, so some repeat across layers.
+
+## 2026-12-07: A new or loaded pit meshes its buried ice in the background
+- **Decision:** `PitMeshQueue` keeps chips first and meshes everything else a few chunks at a time (one per worker thread), nearest the camp first. A new pit with 17 finds opens in about 3 s (hollowing out the finds); the ice around far finds appears over the next seconds.
+- **Why:** waiting for every chunk took 6 to 7 s more with the bigger pit. Buried finds are far below where anyone is digging at first.
+- **Rejected for now:** hollowing finds only when you dig near them. It would cut the 3 s too, but the big finds (UFO 0.6 s) would then cause a hitch while digging.
+
+## 2026-12-07: Mounds with starter finds (Avery)
+- **Decision:** 3 raised mounds 5 to 10 m from camp (0.9 to 1.2 m high), each with a bone or a fish inside. Placed from the pit seed; added as ice when the pit is made, so they are saved like any other dug ice. Mound ice is above the flat surface, so any tool cuts it.
+- **Why:** lets a new player learn careful extraction on something small before digging down.
+
+## 2026-12-07: Find Scanner is local-only; rescue tether moves only you
+- **Decision:** the scanner (R, 3 shop levels: 8 m, 16 m, whole pit) draws a glow over finds for the player who scanned; nothing is sent to other players. The tether (T, $2,500) pulls the local player straight up (through overhangs) and onto the deck.
+- **Why:** neither changes game state, and player movement is already each player's own (synced by the player node).
+- **Later:** rappel hooks (roadmap). The scanner could show finds on a map or ping a direction.
+
 ## 2026-12-07: Open pit prototype runs next to the levels mode (Avery)
 - **Decision:** the open pit is its own scene (`levels/pit_site.tscn`), reached from the Dig menu ("Try the open pit (prototype)") or the console (`pit`). The 12-level mode stays as it is and is reached back with "Back to the single-block levels" or `levels`.
 - **Why:** Avery wants to trial the pit before committing. Keeping both lets them compare, and nothing in the levels mode had to change behaviour. If the pit wins, the levels mode is retired in a later change with its own entry here.

@@ -9,12 +9,23 @@ class_name PitLayout
 
 
 ## Returns one entry per find: {"definition": SpecimenDefinition,
-## "box": AABB (pit-space space reserved for it), "layer": int}.
+## "box": AABB (pit-space space reserved for it), "layer": int,
+## "mound": int (index into PitMounds.place, or -1)}. Mound finds come first.
 static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed
 	var placed: Array[Dictionary] = []
 	var taken: Array[AABB] = [_camp_box(config)]
+	var mounds: Array[AABB] = PitMounds.place(config, seed)
+	var mound_pool: Array[SpecimenDefinition] = config.mound_find_pool.duplicate()
+	for i: int in mounds.size():
+		if mound_pool.is_empty():
+			break
+		var def: SpecimenDefinition = mound_pool[rng.randi_range(0, mound_pool.size() - 1)]
+		var box: AABB = PitMounds.find_box(mounds[i], config.depth(), def.block_size * config.find_box_scale)
+		taken.append(mounds[i])
+		taken.append(box)
+		placed.append({"definition": def, "box": box, "layer": 0, "mound": i})
 	for index: int in config.layers.size():
 		var layer: PitLayer = config.layers[index]
 		var pool: Array[SpecimenDefinition] = layer.find_pool.duplicate()
@@ -26,7 +37,7 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 				Log.warn(&"pit", "No room for %s in %s" % [def.id, layer.display_name])
 				continue
 			taken.append(box)
-			placed.append({"definition": def, "box": box, "layer": index})
+			placed.append({"definition": def, "box": box, "layer": index, "mound": -1})
 	return placed
 
 

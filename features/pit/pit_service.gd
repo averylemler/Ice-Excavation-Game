@@ -17,6 +17,8 @@ signal pit_started(seed: int, fresh: bool)
 var seed: int = 0
 ## Where each find of this pit is buried (PitLayout.place output).
 var layout: Array[Dictionary] = []
+## Raised mounds on the surface (PitMounds.place output), pit space.
+var mounds: Array[AABB] = []
 
 
 ## Asks for a brand new pit (fresh ice, finds in new places). Anyone may call.
@@ -86,5 +88,6 @@ func _on_pit_applied_remote(p_seed: int) -> void:
 func _on_pit_applied(p_seed: int, fresh: bool) -> void:
 	seed = p_seed
 	layout = PitLayout.place(config, seed)
+	mounds = PitMounds.place(config, seed)
 	Log.info(&"pit", "Pit %d: %d finds" % [seed, layout.size()])
 	pit_started.emit(seed, fresh)

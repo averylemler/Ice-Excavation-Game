@@ -103,6 +103,7 @@ res://
 │  ├─ specimens/              ← one SpecimenDefinition per specimen
 │  ├─ pit/                    ← open pit: PitConfig (layers), MachineConfig
 │  ├─ rumors/                 ← one RumorLetter per letter
+│  ├─ scanner/                ← ScannerConfig
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
@@ -116,7 +117,8 @@ res://
 │  ├─ networking/
 │  ├─ pit/                    ← open pit prototype: sparse pit ice, layers, find layout
 │  ├─ machines/               ← ladders, bucket lift, ice compactor
-│  ├─ rumors/                 ← letters that lead to the next layer
+│  ├─ rumors/                 ← letters that lead to the next layer, the snowbird
+│  ├─ scanner/                ← Find Scanner (R): finds glow through the ice
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -218,10 +220,11 @@ Nothing else may be an autoload without updating this table.
 | Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn` | done |
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
 | Random find placement per new game (seeded, by layer) | `features/pit/pit_layout.gd`, started by `pit_service.gd` | done |
+| Raised mounds near camp with small starter finds | `features/pit/pit_mounds.gd` (placement, shape), raised by `PitTerrain.add_mounds` / `PitVolume.add_shape`, numbers in `data/pit/pit_config.tres` (Mounds) | done |
 | Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd` | done |
 | Cutting a chip or a find's hollow out of the pit (block skipping) | `features/pit/pit_cut_shape.gd` | done |
 | What a tool may cut (layer hardness, soft zone around finds, rock skin, camp posts) | `features/pit/pit_rules.gd`, message in `pit_terrain.gd` `blocked_message` | done |
-| Pit meshing on worker threads, flat untouched sheet | `features/pit/pit_terrain.gd`, `pit_surface.gd`; mesher `IceMesher.build_region` / `build_walk_region` | done |
+| Pit meshing on worker threads (chips first, a new or loaded pit in the background nearest first), flat untouched sheet | `features/pit/pit_mesh_queue.gd`, `pit_terrain.gd` (`rebuild_soon`), `pit_surface.gd`; mesher `IceMesher.build_region` / `build_walk_region` | done |
 | Layer colours in the ice | `features/ice/ice.gdshader` (`deep_layer_tint`), `IceVolume.layer_shade` / `PitRegion.layer_shade` | done |
 | Pit walls, bedrock, camp island | `features/pit/pit_surroundings.gd` | done |
 | Ice that can be carved (block or pit) | `features/ice/ice_terrain.gd` (base of `IceBlock` and `PitTerrain`) | done |
@@ -231,7 +234,10 @@ Nothing else may be an autoload without updating this table.
 | Ladders (place with L, climb, take down with E) | `features/machines/machine_service.gd`, `ladder.gd`, `machine_placer.gd`; climbing in `features/player/player_controller.gd` (`_touching_ladder`), layer `ladder` | done |
 | Bucket lift (sells ice sent up from the pit) | `features/machines/machine_service.gd`, `machine_view.gd`, upgrade `data/upgrades/pit/bucket_lift.tres` | done |
 | Ice compactor | `features/machines/machine_service.gd`, `InventoryService.host_compact`, upgrade `data/upgrades/pit/ice_compactor.tres` | done |
-| Rumor letters | `features/rumors/rumor_service.gd`, letters `data/rumors/*.tres` | done |
+| Rumor letters (one per layer, the ancient civilization end goal) | `features/rumors/rumor_service.gd`, letters `data/rumors/*.tres` | done |
+| Snowbird that brings each letter (cosmetic) | `features/rumors/snowbird.gd`, started in `levels/pit_site.gd` | done (placeholder art) |
+| Find Scanner (R): buried finds glow through the ice | `features/scanner/scanner.gd`, `scanner_glow.gdshader`, `data/scanner/scanner_config.tres`, upgrades `data/upgrades/pit/scanner_*.tres` | done |
+| Rescue tether (T): pulled up to camp | `features/machines/tether.gd`, numbers in `data/pit/machine_config.tres`, upgrade `data/upgrades/pit/rescue_tether.tres` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
 | Pit speed checks (chip cost per tool, frames while meshing, memory and save size, walking in a trench) | `tests/perf/test_pit_performance.gd`; correctness `tests/pit/test_pit_volume.gd`, `tests/integration/test_pit_site.gd` | done |
@@ -375,14 +381,15 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.12 Pit (open pit prototype)
 
-**Responsibility:** one big pit (30 x 30 m, 10 m deep, 3 layers) that you dig out, with finds placed at random by layer each new game. Deeper layers need better tools and are worth more. The camp is an island you can't dig.
+**Responsibility:** one big pit (40 x 40 m, 23.5 m deep, 7 layers from Fresh Snowpack to Primordial Ice, each needing a better tool: toothpick, chisel, ice pick, steel pickaxe, power chisel, jackhammer, thermal drill) that you dig out, with finds placed at random by layer each new game and three raised mounds near camp that each hold a small starter find. Deeper layers are worth more. The camp is an island you can't dig.
 
 **How it works:**
 - `PitVolume` is the same kind of signed-distance grid as the block (6 cm cells), but stored **sparsely** in 16-cell chunks. Untouched chunks hold no numbers (they are computed from the flat surface); chunks you dug out completely keep only an "all air" marker. Memory grows with what you dug, not with the pit size (a 108 m³ dig: about 5 MB, save about 380 KB).
 - Each carve copies the small region it touches into a dense `PitRegion` (an `IceVolume`), so the existing loose-piece code and mesher work unchanged, then writes the changed points back.
 - `PitCutShape` checks 4x4x4 blocks of points first: blocks outside the chip are skipped and blocks deep inside are set to air without computing noise.
 - Hardness: every `CarveOp` carries the tool's `tier`. `PitRules.is_protected` refuses points in a layer whose `min_tool_tier` is higher, except inside a **soft zone** around each find (so careful extraction with small tools still works), and always refuses the rock skin and camp posts. The player gets a "too hard, you need X" message.
-- Meshing: dirty chunks are snapshotted and meshed on `WorkerThreadPool`, then swapped in on the main thread within a time budget. Chunks never touched are drawn by one flat sheet (`PitSurface`).
+- Meshing: dirty chunks are snapshotted and meshed on `WorkerThreadPool`, then swapped in on the main thread within a time budget (`PitMeshQueue`). Chunks a chip changed go first; the ice around the finds of a new or loaded pit is meshed a few chunks at a time in the background, nearest the camp first, so a new pit opens in about 3 s. Chunks never touched are drawn by one flat sheet (`PitSurface`).
+- Mounds: `PitMounds` places them from the seed and gives their shape (a squashed ball blended into the flat top); they are added as ice with `PitVolume.add_shape` when the pit is made. Ice above the flat surface can be cut by any tool.
 - Finds: `PitLayout.place(config, seed)` gives the same layout on every PC, so only the seed is saved and synced. `pit_site.gd` hollows each find out when the pit is built.
 
 **Data flow:** `PitService.request_new_pit` → host `_apply_new_pit` picks a seed → every PC `_on_pit_applied` → `pit_started(seed, fresh)` → `pit_site._build_pit`. Chips go through `IceService` exactly like the levels mode.
@@ -395,7 +402,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.13 Machines
 
-**Responsibility:** ladders, the bucket lift and the ice compactor. Host authority for where they are and what they carry.
+**Responsibility:** ladders, the bucket lift, the ice compactor and the rescue tether. Host authority for where the machines are and what they carry. The tether (`tether.gd`, T) only moves the local player, like walking does.
 
 **How it works:** ladders are a list of `{pos, yaw, height}` synced as a whole; the player climbs when touching a ladder's zone (layer `ladder`). The bucket waits at the bottom of the pit under the crane; loading it takes the ice (and its value) from your pack, it rides up for a time that grows with depth, and sells at the top through `EconomyService.host_sell_ice`. The compactor calls `InventoryService.host_compact`, which squeezes only loose (not yet compacted) ice.
 
@@ -403,11 +410,19 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.14 Rumors
 
-**Responsibility:** letters at camp that point to the next layer and to the end goal (an ancient civilization deep in the ice).
+**Responsibility:** letters at camp that point to the next layer and to the end goal (an ancient civilization deep in the ice). A snowbird (`snowbird.gd`, cosmetic) flies in with each one.
 
 **How it works:** each letter is a `RumorLetter` resource with a trigger (pit started, layer reached, all finds freed). The host tracks the deepest layer reached from carves and delivers letters to every PC by RPC. Saved as the delivered ids.
 
 **Files:** see `features/rumors/README.md`. **Signals:** `RumorService.letter_delivered(letter)`. **Debug:** F3 "Rumors" panel; cheat `letter <id>`.
+
+### 6.15 Scanner
+
+**Responsibility:** the Find Scanner. Press R and every buried find within range glows through the ice for a few seconds (range 8 m, 16 m or the whole pit, by upgrade level; 6 s recharge).
+
+**How it works:** draws copies of each find's visible meshes with a glow shader that ignores depth, then fades them out. It changes no game state, so nothing is networked; which levels the team owns comes from `UpgradeService`.
+
+**Files:** see `features/scanner/README.md`. **Signals:** `Scanner.scanned(count, range_m)`, `Scanner.scan_refused(reason)` (the HUD shows both). **Debug:** F3 "Scanner" panel; cheat `scan`.
 
 ---
 
@@ -442,6 +457,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |
 | 2026-12-07 | Open pit prototype: sparse pit ice with 3 layers and tool hardness, random finds by layer, ladders, bucket lift, compactor, rumor letters, separate pit save; `IceTerrain` base class; levels mode kept behind a menu switch |
 | 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |
 | 2026-12-06 | First draft |

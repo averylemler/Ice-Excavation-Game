@@ -18,3 +18,19 @@ static func register(console: CheatConsole, coop: CoopService) -> void:
 		func(_args: PackedStringArray) -> String:
 			coop.request_leave()
 			return "left")
+	console.register(&"steam_host", "Host a co-op game over Steam",
+		func(_args: PackedStringArray) -> String:
+			coop.request_host_steam()
+			return coop.status if Net.steam.is_available() else Net.steam.unavailable_reason)
+	console.register(&"steam_join", "steam_join <lobby id>: join a Steam lobby",
+		func(args: PackedStringArray) -> String:
+			if args.is_empty() or not args[0].is_valid_int():
+				return "usage: steam_join <lobby id>"
+			coop.request_join_steam(args[0].to_int())
+			return coop.status)
+	console.register(&"steam_friends", "List Steam friends hosting this game",
+		func(_args: PackedStringArray) -> String:
+			var lines: PackedStringArray = PackedStringArray()
+			for game: Dictionary in Net.steam.get_friend_games():
+				lines.append("%s  lobby %d" % [str(game["name"]), SteamLobby.as_int(game["lobby_id"])])
+			return "\n".join(lines) if not lines.is_empty() else "no friends hosting")

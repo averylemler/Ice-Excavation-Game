@@ -16,6 +16,10 @@ signal notification_received(text: String)
 
 const HOST_PEER_ID: int = 1
 
+## Steam lobbies (host / invite / join friends). Always present; check
+## steam.is_available() because Steam or the plugin may be missing.
+var steam: SteamLobby = null
+
 var _backend: NetBackend = null
 var _peers: Array[int] = []
 
@@ -26,6 +30,10 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
+	steam = SteamLobby.new()
+	steam.name = "SteamLobby"
+	steam.config = load("res://data/steam_config.tres") as SteamConfig
+	add_child(steam)
 	# Single-player by default: we are the host from the first frame.
 	start_host(OfflineBackend.new())
 
@@ -60,6 +68,7 @@ func leave(reason: String = "left") -> void:
 	Log.info(&"net", "Session ended: %s" % reason)
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
+	steam.leave_lobby()
 	start_host(OfflineBackend.new())
 	session_ended.emit(reason)
 

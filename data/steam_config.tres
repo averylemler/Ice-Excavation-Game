@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SteamConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/networking/steam/steam_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+app_id = 480
+max_players = 4
+lobby_type = 1
+game_tag = "permafrost_dig"

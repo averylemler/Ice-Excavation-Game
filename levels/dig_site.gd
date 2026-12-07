@@ -114,6 +114,7 @@ func _on_menu_toggled(_is_open: bool) -> void:
 func _register_debug() -> void:
 	_overlay.register_panel("Network", Net.debug_lines)
 	_overlay.register_panel("Co-op", _coop.debug_lines)
+	_overlay.register_panel("Steam", Net.steam.debug_lines)
 	_overlay.register_panel("Level", _progression.debug_lines)
 	_overlay.register_panel("Ice", _ice.debug_lines)
 	_overlay.register_panel("Specimen", _specimen_service.debug_lines)

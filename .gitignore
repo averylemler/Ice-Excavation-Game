@@ -9,3 +9,4 @@ export_credentials.cfg
 .DS_Store
 Thumbs.db
 *.tmp
+steam_appid.txt

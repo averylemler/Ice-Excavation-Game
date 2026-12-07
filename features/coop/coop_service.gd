@@ -28,11 +28,43 @@ func _ready() -> void:
 	Net.joined_host.connect(_on_joined_host)
 	Net.join_failed.connect(func() -> void: _set_status("Could not reach the host"))
 	Net.session_ended.connect(_on_session_ended)
+	Net.steam.lobby_hosted.connect(_on_steam_lobby_hosted)
+	Net.steam.lobby_entered.connect(_on_steam_lobby_entered)
+	Net.steam.lobby_failed.connect(_set_status)
+	Net.steam.invite_accepted.connect(request_join_steam)
+	Net.steam.state_changed.connect(func() -> void: state_changed.emit())
 	if Net.is_client():
 		status = "Joined a co-op game"
+	var invite: int = Net.steam.take_pending_invite()
+	if invite != 0:
+		request_join_steam.call_deferred(invite)
 
 
-## Starts hosting a co-op game on this PC (LAN for now, Steam later).
+## Hosts a co-op game over Steam: makes a lobby, then hosts in it. Friends
+## join through Steam's invite or the "Friends playing" list.
+func request_host_steam() -> void:
+	if Net.is_online() or not Net.steam.is_available():
+		return
+	_set_status("Making a Steam lobby...")
+	Net.steam.request_create_lobby()
+
+
+## Joins a friend's Steam lobby. Like request_join, this PC's own dig is put
+## aside and the host's dig loads once connected.
+func request_join_steam(lobby_id: int) -> void:
+	if Net.is_online() or not Net.steam.is_available():
+		Net.notify_peer(Net.local_peer_id(), "Leave this co-op game first")
+		return
+	_set_status("Joining a friend's lobby...")
+	Net.steam.request_join_lobby(lobby_id)
+
+
+## Opens Steam's invite window (while hosting on Steam).
+func request_invite() -> void:
+	Net.steam.open_invite_dialog()
+
+
+## Starts hosting a co-op game on this PC over the local network (LAN).
 func request_host() -> void:
 	if Net.is_online():
 		return
@@ -47,12 +79,7 @@ func request_host() -> void:
 func request_join(address: String) -> void:
 	if Net.is_online() or address.strip_edges() == "":
 		return
-	if Net.join(ENetBackend.new(), address.strip_edges()):
-		_was_client = true
-		_clear_local_players()
-		_set_status("Joining %s..." % address.strip_edges())
-	else:
-		_set_status("Could not start joining %s" % address)
+	_begin_join(ENetBackend.new(), address.strip_edges(), address.strip_edges())
 
 
 ## Leaves the co-op game. Hosts keep playing alone; clients go back to their own dig.
@@ -66,6 +93,7 @@ func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		status,
 		"online %s  host %s  peers %s" % [Net.is_online(), Net.is_host(), str(Net.get_peers())],
+		"backend %s" % Net.get_backend_name(),
 		"last dig sync: %d bytes in %.0f ms" % [last_sync_bytes, last_sync_ms],
 	])
 
@@ -93,6 +121,31 @@ func _rpc_receive_sync(sections: Dictionary) -> void:
 		return
 	Log.info(&"coop", "Loaded host's dig (%d bytes, %.0f ms)" % [last_sync_bytes, last_sync_ms])
 	_set_status("Joined a co-op game")
+
+
+func _begin_join(backend: NetBackend, address: String, label: String) -> void:
+	if Net.join(backend, address):
+		_was_client = true
+		_clear_local_players()
+		_set_status("Joining %s..." % label)
+	else:
+		_set_status("Could not start joining %s" % label)
+
+
+func _on_steam_lobby_hosted(_lobby_id: int) -> void:
+	if Net.is_online():
+		return
+	if Net.start_host(Net.steam.make_backend()):
+		_set_status("Hosting on Steam. Press Invite friends, or friends can join from their Steam friends list.")
+	else:
+		Net.steam.leave_lobby()
+		_set_status("Could not host on Steam")
+
+
+func _on_steam_lobby_entered(owner_steam_id: int) -> void:
+	if Net.is_online():
+		return
+	_begin_join(Net.steam.make_backend(), str(owner_steam_id), "your friend's game")
 
 
 func _on_joined_host() -> void:

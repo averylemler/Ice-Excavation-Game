@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now
+- **Decision:** internet co-op uses Steam lobbies (friends-only, 4 players) and GodotSteam's `SteamMultiplayerPeer`, from the GodotSteam 4.24 GDExtension plugin (free, MIT, installed from the editor's AssetLib). Until Avery has a Steam App ID we use Valve's free test app 480 ("Spacewar"); the ID lives only in `data/steam_config.tres`.
+- **Why:** Steam relays the connection, so nobody opens router ports, and invites go through the Steam overlay and friends list players already know. The plugin version doesn't need a custom Godot editor build.
+- **How it plugs in:** `SteamLobby` (child of `Net`) handles Steam; `SteamBackend` only makes the peer, exactly like the ENet backend; `CoopService` and the late-join sync are unchanged. Our code calls the plugin by name, so the game still runs (Steam shows as unavailable) on a PC without the plugin, and tests use a fake Steam.
+- **Lobby tag:** lobbies are tagged `game=permafrost_dig`, because every game using test app 480 shares one lobby space. Joining an untagged lobby is refused.
+- **Not tested here:** the cloud test machine can't run Steam, so the real-Steam path is checked by Avery with two Steam accounts. The fake-Steam tests cover our side of the flow.
+- **Rejected:** prebuilt GodotSteam editor builds (Avery would have to swap Godot editors); expressobits' separate steam-multiplayer-peer plugin (GodotSteam now ships its own).
+
 ## 2026-12-07: Co-op step 1: LAN with ENet, joining sends the save sections
 - **Decision:** co-op works over the local network first (Godot's ENet, port 24580), from the Dig menu's Co-op tab. A joining player gets the host's whole dig as the same sections a save file has, so there is one format to maintain and every service already knows how to load it.
 - **Why:** lets Avery test co-op now with two windows on one PC, without Steam accounts or an App ID. The Steam backend later only replaces how PCs connect (`NetBackend`); the game code stays the same.

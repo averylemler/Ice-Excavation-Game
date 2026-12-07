@@ -10,7 +10,7 @@ The frozen creature: how uncovered it is, how damaged it is, and the "Freed!" bo
 | `specimen_service.gd` | Authority: condition, freed, bonus payout |
 | `specimen_cheats.gd` | `specimen_reveal <pct>`, `specimen_points on/off` |
 | `placeholder/*.tscn` | Finds still made of spheres/capsules/cylinders |
-| `models/*.tscn` | Real models (bone, fish, fox): the .glb from `assets/specimens/` plus a hidden `ShapeParts` node of spheres that gameplay uses |
+| `models/*.tscn` | Real models (bone, fish, fox, penguins, Triceratops skull, UFO): the .glb from `assets/specimens/` plus a hidden `ShapeParts` node of spheres that gameplay uses |
 
 **Real models:** gameplay never reads the visible mesh. Put simple spheres/capsules/boxes that fill the model under a hidden child named `ShapeParts`; `SpecimenShape.shape_meshes()` then uses only those.
 

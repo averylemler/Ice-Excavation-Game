@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: More stand-in spheres for big or spiky finds
+- **Decision:** the penguin pair, Triceratops skull and UFO use 64 to 110 hidden spheres (bone, fish, fox use about 40). The "model hugs its shape" test now allows 2 ice cells of difference (at least 2 cm), since the ice grid can't show anything finer; the collision-parts cap in that test is 128.
+- **Why:** horns, the frill, flippers and the saucer's thin rim need many small spheres. Setup still takes about 0.2 to 0.3 s per level load (measured in `test_setup_is_quick`).
+- **Also:** skull and penguins are turned 90 degrees so their long side faces the player; the UFO and skull sit at mid-height in their blocks (`position_in_block.y` 0.5) so they fit without changing block sizes or prices.
+
 ## 2026-12-07: Co-op step 1: LAN with ENet, joining sends the save sections
 - **Decision:** co-op works over the local network first (Godot's ENet, port 24580), from the Dig menu's Co-op tab. A joining player gets the host's whole dig as the same sections a save file has, so there is one format to maintain and every service already knows how to load it.
 - **Why:** lets Avery test co-op now with two windows on one PC, without Steam accounts or an App ID. The Steam backend later only replaces how PCs connect (`NetBackend`); the game code stays the same.

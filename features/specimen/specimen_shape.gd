@@ -89,6 +89,15 @@ func normal_at(p: Vector3) -> Vector3:
 		distance(p + Vector3(0, 0, e)) - distance(p - Vector3(0, 0, e))).normalized()
 
 
+## Box (specimen-local) containing every part.
+func bounds() -> AABB:
+	var box: AABB = AABB()
+	for i: int in _meshes.size():
+		var b: AABB = _transforms[i] * _meshes[i].get_aabb()
+		box = b if i == 0 else box.merge(b)
+	return box
+
+
 ## Radius of a sphere around the local origin that contains the whole shape.
 func bounding_radius() -> float:
 	var r: float = 0.0

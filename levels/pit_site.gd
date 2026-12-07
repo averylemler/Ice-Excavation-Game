@@ -12,6 +12,7 @@ const SPAWN_ON_DECK: Vector2 = Vector2(-1.5, 1.5)
 const CRATE_ON_DECK: Vector2 = Vector2(1.0, 2.0)
 const SHOP_ON_DECK: Vector2 = Vector2(1.0, -2.0)
 const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-1.4, -0.3)
+const DIG_HERE_SIGN: PackedScene = preload("res://levels/props/dig_here_sign.tscn")
 const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config.tres")
 
 @onready var _ice: IceService = %IceService
@@ -43,6 +44,7 @@ var _finds: Array[Specimen] = []
 var _player: PlayerController = null
 var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
+var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
 
 
 func _ready() -> void:
@@ -123,6 +125,7 @@ func _build_pit(_seed: int, fresh: bool) -> void:
 	_specimen_service.set_specimens(_finds)
 	_specimen_service.recheck_all(_terrain)
 	_update_bucket_floor()
+	_place_dig_here_sign()
 	_loading.finish_after_meshing(_terrain.pending_rebuilds, 0.7)
 	Log.info(&"pit", "Built pit %d with %d finds in %d ms" % [_pit.seed, _finds.size(), Time.get_ticks_msec() - t0])
 
@@ -141,6 +144,21 @@ func _place_camp() -> void:
 	_sell_crate.position = Vector3(CRATE_ON_DECK.x, deck_y + 0.4, CRATE_ON_DECK.y)
 	_shop_table.position = Vector3(SHOP_ON_DECK.x, deck_y + 0.45, SHOP_ON_DECK.y)
 	_camp_props.position = Vector3(CAMP_PROPS_ON_DECK.x, deck_y, CAMP_PROPS_ON_DECK.y)
+
+
+# A "Dig here" sign at the foot of the mound nearest the camp, facing the
+# camp, so a new player knows where to start (Avery).
+func _place_dig_here_sign() -> void:
+	var index: int = PitMounds.nearest(_pit.mounds, _pit.config.camp_center)
+	_dig_here.visible = index >= 0
+	if index < 0:
+		return
+	if _dig_here.get_parent() == null:
+		_terrain.add_child(_dig_here)
+	var spot: Vector2 = PitMounds.sign_spot(_pit.mounds[index], _pit.config.camp_center)
+	_dig_here.position = Vector3(spot.x, _terrain.surface_y(), spot.y)
+	var away: Vector2 = spot * 2.0 - _pit.config.camp_center
+	_dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
 
 
 func _lift_world() -> Vector3:

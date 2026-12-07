@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Mounds are drift-like height fields, not ellipsoids (Avery: "a little bit round")
+- **Decision:** a mound is a height above the flat surface: a smootherstep profile (soft top, soft foot) inside an outline that wobbles with three sine waves, plus gentle ripples. Wider and a bit taller (2.2 to 3.2 m across, 1.0 to 1.4 m high, 6 to 12 m from camp). The wobble comes from a hash of the mound's box, so the box alone still describes the mound (nothing new to save or send).
+- **Why:** reads as a snow drift instead of a ball; a height field is cheap and easy to keep inside its box and over its find (tests check both).
+- **Cost:** a new pit builds in about 3 s instead of 2 s (bigger mounds); the loading screen covers it.
+
 ## 2026-12-07: Loading screen: a short wait before a new pit, a forced redraw during a loaded one
 - **Decision:** a new pit is announced with `PitService.pit_loading`, and the host builds it 2 frames later (`LOADING_FRAMES`), so the loading screen has drawn before the 2 s build stalls the game. Loading a save stays synchronous (the ice must load right after the pit is built), so the level shows the screen and waits 2 frames before it loads. After the build the screen stays up until the nearest 400 chunks are meshed (about 1.5 s) or 6 s pass; the rest mesh in the background as before. `host_start_pit` (tests, `pit_seed` cheat) builds at once and cancels a waiting new pit.
 - **Why:** the build runs in one frame, and Godot draws Control changes a frame late, so a screen shown in the same frame never appears.

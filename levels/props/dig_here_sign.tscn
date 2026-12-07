@@ -1,0 +1,44 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.55, 0.38, 0.22, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="board"]
+albedo_color = Color(0.86, 0.68, 0.42, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="post"]
+size = Vector3(0.09, 1.5, 0.09)
+
+[sub_resource type="BoxMesh" id="plank"]
+size = Vector3(1.35, 0.42, 0.05)
+
+[sub_resource type="BoxMesh" id="arrow"]
+size = Vector3(0.36, 0.14, 0.05)
+
+[node name="DigHereSign" type="Node3D"]
+
+[node name="Post" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("post")
+surface_material_override/0 = SubResource("wood")
+
+[node name="Board" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.996, 0.087, 0, -0.087, 0.996, 0, 0, 0, 1, 0, 1.3, 0.06)
+mesh = SubResource("plank")
+surface_material_override/0 = SubResource("board")
+
+[node name="Arrow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.707, -0.707, 0, 0.707, 0.707, 0, 0, 0, 1, 0.12, 0.88, 0.06)
+mesh = SubResource("arrow")
+surface_material_override/0 = SubResource("board")
+
+[node name="Text" type="Label3D" parent="."]
+transform = Transform3D(0.996, 0.087, 0, -0.087, 0.996, 0, 0, 0, 1, 0, 1.3, 0.09)
+text = "DIG HERE"
+font_size = 72
+pixel_size = 0.004
+outline_size = 10
+modulate = Color(0.2, 0.12, 0.06, 1)
+outline_modulate = Color(0.95, 0.85, 0.65, 1)

@@ -221,6 +221,7 @@ Nothing else may be an autoload without updating this table.
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
 | Random find placement per new game (seeded, by layer) | `features/pit/pit_layout.gd`, started by `pit_service.gd` | done |
 | Raised mounds near camp with small starter finds | `features/pit/pit_mounds.gd` (placement, shape), raised by `PitTerrain.add_mounds` / `PitVolume.add_shape`, numbers in `data/pit/pit_config.tres` (Mounds) | done |
+| "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site.gd` `_place_dig_here_sign()` | done |
 | Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd` | done |
 | Cutting a chip or a find's hollow out of the pit (block skipping) | `features/pit/pit_cut_shape.gd` | done |
 | What a tool may cut (layer hardness, soft zone around finds, rock skin, camp posts) | `features/pit/pit_rules.gd`, message in `pit_terrain.gd` `blocked_message` | done |
@@ -390,7 +391,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 - `PitCutShape` checks 4x4x4 blocks of points first: blocks outside the chip are skipped and blocks deep inside are set to air without computing noise.
 - Hardness: every `CarveOp` carries the tool's `tier`. `PitRules.is_protected` refuses points in a layer whose `min_tool_tier` is higher, except inside a **soft zone** around each find (so careful extraction with small tools still works), and always refuses the rock skin and camp posts. The player gets a "too hard, you need X" message.
 - Meshing: dirty chunks are snapshotted and meshed on `WorkerThreadPool`, then swapped in on the main thread within a time budget (`PitMeshQueue`). Chunks a chip changed go first; the ice around the finds of a new or loaded pit is meshed a few chunks at a time in the background, nearest the camp first, so a new pit opens in about 3 s. Chunks never touched are drawn by one flat sheet (`PitSurface`).
-- Mounds: `PitMounds` places them from the seed and gives their shape (a squashed ball blended into the flat top); they are added as ice with `PitVolume.add_shape` when the pit is made. Ice above the flat surface can be cut by any tool.
+- Mounds: `PitMounds` places them from the seed and gives their shape (a snow-drift-like height field with a wobbly outline, soft foot and gentle ripples, all from a hash of the mound's box); they are added as ice with `PitVolume.add_shape` when the pit is made. Ice above the flat surface can be cut by any tool.
 - Finds: `PitLayout.place(config, seed)` gives the same layout on every PC, so only the seed is saved and synced. `pit_site.gd` hollows each find out when the pit is built.
 
 **Data flow:** `PitService.request_new_pit` → host `_apply_new_pit` picks a seed → every PC `_on_pit_applied` → `pit_started(seed, fresh)` → `pit_site._build_pit`. Chips go through `IceService` exactly like the levels mode.

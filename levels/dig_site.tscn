@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://levels/dig_site.gd" id="1"]
 [ext_resource type="Resource" path="res://data/progression.tres" id="2"]
@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://levels/props/dig_site_props.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://levels/props/sell_crate_model.tscn" id="25"]
 [ext_resource type="PackedScene" path="res://levels/props/shop_table_model.tscn" id="26"]
+[ext_resource type="Script" path="res://features/coop/coop_service.gd" id="27"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.2, 0.4, 0.72, 1)
@@ -145,6 +146,11 @@ script = ExtResource("9")
 unique_name_in_owner = true
 script = ExtResource("22")
 level_list = ExtResource("2")
+
+[node name="CoopService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
+unique_name_in_owner = true
+script = ExtResource("27")
+players_root = NodePath("../../Players")
 
 [node name="IceBlock" type="Node3D" parent="."]
 unique_name_in_owner = true

@@ -10,6 +10,10 @@ extends CharacterBody3D
 var input_enabled: bool = true
 ## Debug cheat: fly through everything.
 var noclip: bool = false
+## Id of the tool in this player's hands. Set by the owning PC, synced to the
+## others (player.tscn Sync) so friends see which tool you hold.
+var held_tool: StringName = &"":
+	set = _set_held_tool
 
 # Ledge climb in progress (see LedgeClimber): straight up, then forward.
 var _climb_from: Vector3 = Vector3.ZERO
@@ -35,6 +39,13 @@ func _ready() -> void:
 	interactor.set_reach(config.interact_reach)
 	interactor.set_active(mine)
 	tool_user.set_active(mine)
+	tool_user.equipped.connect(func(t: ToolDefinition) -> void:
+		if is_multiplayer_authority():
+			held_tool = t.id)
+	if mine and tool_user.tool != null:
+		held_tool = tool_user.tool.id
+	elif not mine and held_tool != &"":
+		tool_user.equip(held_tool)  # value arrived before _ready
 	collision_layer = PhysicsLayers.PLAYER
 	collision_mask = PhysicsLayers.WORLD | PhysicsLayers.ICE_WALK | PhysicsLayers.SPECIMEN  # coarse ice (B-006)
 	if mine:
@@ -47,6 +58,13 @@ func set_input_enabled(enabled: bool) -> void:
 	interactor.set_active(enabled and is_multiplayer_authority())
 	tool_user.set_active(enabled and is_multiplayer_authority())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if enabled else Input.MOUSE_MODE_VISIBLE
+
+
+func _set_held_tool(id: StringName) -> void:
+	held_tool = id
+	if tool_user != null and not is_multiplayer_authority() and id != &"" \
+			and (tool_user.tool == null or tool_user.tool.id != id):
+		tool_user.equip(id)  # show a friend's tool
 
 
 ## Puts the player at `pos`, standing still (Get unstuck button, cheats).

@@ -1,0 +1,94 @@
+extends RefCounted
+## Steps for tools/lan_test.gd. Prints "RESULT ..." lines that lan_test.sh compares.
+
+var tree: SceneTree = null
+var level: Node3D = null
+
+
+func run(p_tree: SceneTree, role: String) -> void:
+	tree = p_tree
+	SaveService.save_dir = "user://lan_test_%s" % role
+	SaveService.delete_save()
+	level = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
+	tree.root.add_child(level)
+	await _wait(0.5)
+	var coop: CoopService = level.get_node("%CoopService") as CoopService
+	if role == "host":
+		await _run_host(coop)
+	else:
+		await _run_client(coop)
+	tree.quit()
+
+
+func _run_host(coop: CoopService) -> void:
+	GameSession.economy.host_add_money(100, &"cheat")
+	var console: CheatConsole = level.get_node("%CheatConsole") as CheatConsole
+	console.execute("unlock_tools")
+	var big: String = OS.get_environment("LAN_LEVEL")  # e.g. woolly_mammoth: test a big sync
+	if big != "":
+		console.execute("unlock_all_levels")
+		GameSession.progression.request_start_level(GameSession.progression.index_of(StringName(big)))
+		console.execute("specimen_reveal 60")
+		print("STEP host: on ", big, " with ", GameSession.ice.total_carves, " carves")
+	coop.request_host()
+	print("STEP host: ", coop.status)
+	var t0: int = Time.get_ticks_msec()
+	while Net.get_peers().size() < 2 and Time.get_ticks_msec() - t0 < 20000:
+		await tree.process_frame
+	print("STEP host: peers ", Net.get_peers())
+	var me: PlayerController = level.get_node("Players/1") as PlayerController
+	me.teleport_to(Vector3(3.0, 0.05, 4.0))  # the client should see us here
+	me.tool_user.equip(&"chisel")  # ...holding a chisel
+	# The host chips too, while the client is connected.
+	for i: int in 5:
+		_chip(0.2 + i * 0.1, 0.2)
+		await _wait(0.4)
+	await _wait(6.0)
+	print("STEP host: peer packs ", GameSession.inventory.get_snapshot())
+	_result("host")
+	t0 = Time.get_ticks_msec()
+	while Net.get_peers().size() > 1 and Time.get_ticks_msec() - t0 < 30000:
+		await tree.process_frame  # stay up until the client is done
+
+
+func _run_client(coop: CoopService) -> void:
+	await _wait(1.5)  # let the host start
+	coop.request_join("127.0.0.1")
+	var t0: int = Time.get_ticks_msec()
+	while not coop.status.begins_with("Joined") and Time.get_ticks_msec() - t0 < 20000:
+		await tree.process_frame
+	print("STEP client: ", coop.status, " id ", Net.local_peer_id(), " sync ", coop.last_sync_bytes, " bytes")
+	await _wait(1.0)
+	for i: int in 10:
+		_chip(0.6, 0.1 + i * 0.06)
+		await _wait(0.35)
+	await _wait(0.5)
+	print("STEP client: pack ", GameSession.inventory.get_litres(Net.local_peer_id()))
+	GameSession.economy.request_sell()
+	await _wait(3.0)
+	print("STEP client: pack after selling ", GameSession.inventory.get_litres(Net.local_peer_id()))
+	var players: int = level.get_node("Players").get_child_count()
+	var host_player: Node3D = level.get_node_or_null("Players/1") as Node3D
+	var seen: Vector3 = host_player.global_position if host_player != null else Vector3.INF
+	print("STEP client: players visible ", players, ", host player at ", seen.snapped(Vector3.ONE * 0.1))
+	_result("client")
+
+
+## Chips the top of the block at (x, z), like ToolUser does (ice pick).
+func _chip(x: float, z: float) -> void:
+	var block: IceBlock = GameSession.ice.block
+	var top: Vector3 = block.to_global(Vector3(x, block.volume.block_size.y, z))
+	GameSession.ice.request_carve(top, Vector3.DOWN, &"ice_pick")
+
+
+func _result(role: String) -> void:
+	var vol: IceVolume = GameSession.ice.block.volume
+	var host_player: Node3D = level.get_node_or_null("Players/1") as Node3D
+	var at: Vector3 = host_player.global_position.snapped(Vector3.ONE * 0.5) if host_player != null else Vector3.INF
+	var held: String = String((host_player as PlayerController).tool_user.tool.id) if host_player != null else "?"
+	print("RESULT %s host_player=%s holding=%s level=%s ice=%d carves=%d money=%d peers=%d" % [role, at, held, GameSession.progression.current_definition().id,
+		hash(vol.values), GameSession.ice.total_carves, GameSession.economy.get_money(), Net.get_peers().size()])
+
+
+func _wait(seconds: float) -> void:
+	await tree.create_timer(seconds).timeout

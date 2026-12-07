@@ -1,7 +1,8 @@
 class_name DigMenu
 extends CanvasLayer
 ## The Tab menu: this dig's progress and the "Next dig" button, the list of
-## levels (replay finished ones), and the compendium of everything found.
+## levels (replay finished ones), the compendium of everything found, and the
+## Co-op tab (CoopTab).
 ## READ-ONLY: shows service state and calls ProgressionService.request_start_level().
 
 ## Emitted when the menu opens or closes (the level pauses player input).
@@ -14,6 +15,7 @@ var _tabs: TabContainer = TabContainer.new()
 var _this_dig: VBoxContainer = VBoxContainer.new()
 var _levels: VBoxContainer = VBoxContainer.new()
 var _compendium: VBoxContainer = VBoxContainer.new()
+var _coop_tab: CoopTab = CoopTab.new()
 
 
 func _ready() -> void:
@@ -27,6 +29,11 @@ func bind_services() -> void:
 	GameSession.progression.records_changed.connect(_refresh)
 	GameSession.progression.level_started.connect(func(_i: int, _d: SpecimenDefinition) -> void: close())
 	GameSession.specimen.specimen_freed.connect(func(_d: SpecimenDefinition, _c: float, _b: int) -> void: _refresh())
+
+
+## Adds the Co-op tab for this CoopService. Called by the level.
+func bind_coop(coop: CoopService) -> void:
+	_coop_tab.bind(coop)
 
 
 ## Opens the menu.
@@ -199,6 +206,7 @@ func _build() -> void:
 		box.add_theme_constant_override("separation", 10)
 		scroll.add_child(box)
 		_tabs.add_child(scroll)
+	_tabs.add_child(_coop_tab)
 	var root: VBoxContainer = VBoxContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_tabs)

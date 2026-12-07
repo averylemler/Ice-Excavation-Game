@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Co-op step 1: LAN with ENet, joining sends the save sections
+- **Decision:** co-op works over the local network first (Godot's ENet, port 24580), from the Dig menu's Co-op tab. A joining player gets the host's whole dig as the same sections a save file has, so there is one format to maintain and every service already knows how to load it.
+- **Why:** lets Avery test co-op now with two windows on one PC, without Steam accounts or an App ID. The Steam backend later only replaces how PCs connect (`NetBackend`); the game code stays the same.
+- **Measured:** a dug-out mammoth sync is about 100 KB and loads in well under a second on one machine. Tested by `tools/lan_test.sh`.
+- **Rules:** only the host saves. A client's own save is untouched; leaving reloads it.
+- **Next:** Steam lobbies (needs Avery's Steam App ID and the GodotSteam plugin), swing animations for friends, player names.
+
 ## 2026-12-07: Real find models keep hidden sphere stand-ins for gameplay
 - **Decision:** a find with a real model (.glb) shows the model, but its shape (ice hollowing, exposure points, damage, collision) comes only from simple spheres under a hidden `ShapeParts` node. The bone, fish and fox each use 38 to 40 spheres.
 - **Why:** the ice, exposure and damage code needs a fast distance function, and B-006 showed detailed collision makes touching a find slow. Spheres are exact for the distance function and the cheapest collision shape.

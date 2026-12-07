@@ -5,7 +5,7 @@ First-person body: movement, mouse look, "Press E" interaction, spawning. Sectio
 | File | Job |
 |---|---|
 | `player.tscn` | The player scene (body, head, camera, interactor, tool) |
-| `player_controller.gd` (+ `data/player_config.tres`) | Walk, sprint, jump, look, noclip |
+| `player_controller.gd` (+ `data/player_config.tres`) | Walk, sprint, crouch (Ctrl), jump, look, noclip |
 | `interactor.gd` | Finds the Interactable under the crosshair, calls `interact()` on E |
 | `player_spawner.gd` | One player per peer (single-player: just you) |
 | `player_cheats.gd` | `noclip`, `give_tool <id>` |

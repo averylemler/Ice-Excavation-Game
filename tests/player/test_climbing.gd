@@ -21,11 +21,7 @@ func before_each() -> void:
 	terrain = GameSession.ice.block as PitTerrain
 	terrain.rebuild_all_now()
 	player = _find_player(level)
-	var loading: LoadingScreen = level.get_node("%LoadingScreen") as LoadingScreen
-	for i: int in 120:  # input is paused while the loading screen is up
-		if not loading.is_open():
-			break
-		await wait_frames(1)
+	await wait_for_loading_screen(level)
 
 
 func after_each() -> void:

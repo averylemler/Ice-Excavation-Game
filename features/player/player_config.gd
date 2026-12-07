@@ -23,3 +23,14 @@ extends Resource
 @export var climb_check_interval: float = 0.1
 ## Climbing speed on a ladder (open pit), m/s.
 @export var ladder_climb_speed: float = 2.6
+@export_group("Crouch")
+## Standing: body (capsule) height and eye height, m.
+@export var stand_height: float = 1.8
+@export var stand_eye_height: float = 1.6
+## Crouching (hold Ctrl): body height and eye height, m.
+@export var crouch_height: float = 1.0
+@export var crouch_eye_height: float = 0.8
+## Walking speed while crouched, m/s.
+@export var crouch_speed: float = 1.8
+## How fast the eyes move between the two heights, m/s.
+@export var crouch_eye_speed: float = 5.0

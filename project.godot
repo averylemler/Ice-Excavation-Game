@@ -138,6 +138,10 @@ tether={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":84)]
 }
+crouch={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194326)]
+}
 debug_console={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":96)]

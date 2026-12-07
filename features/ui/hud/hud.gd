@@ -8,7 +8,7 @@ const MESSAGE_SECONDS: float = 2.5
 const BANNER_SECONDS: float = 6.0
 const CONDITION_COLOR: Color = Color(1.0, 0.85, 0.7)
 const LOW_CONDITION_COLOR: Color = Color(1.0, 0.25, 0.2)
-const PIT_HELP: String = "WASD move   Mouse look   Left click chip   Wheel / 1-9 tool   E use   L ladder   C compactor   R scan   T tether   Tab pit menu   F3 debug   ~ console"
+const PIT_HELP: String = "WASD move   Mouse look   Left click chip   Wheel / 1-9 tool   E use   L ladder   C compactor   R scan   T tether   Ctrl crouch   Tab pit menu   F3 debug   ~ console"
 
 var _money: Label = Label.new()
 var _pack_bar: ProgressBar = ProgressBar.new()

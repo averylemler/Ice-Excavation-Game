@@ -163,6 +163,7 @@ Nothing else may be an autoload without updating this table.
 | Two-game co-op smoke test | `tools/lan_test.sh`, `tools/lan_test.gd`, `lan_test_steps.gd`; one-game tests in `tests/coop/` | done |
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
+| Crouch (hold Ctrl: lower eyes, shorter body, slow walk, no standing up into a ceiling; synced so friends see it) | `features/player/player_controller.gd` (`crouching`, `_update_crouch`), numbers in `data/player_config.tres` (Crouch), key in `project.godot` | done |
 | Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres`. Tested on a staircase dug into the mammoth block (`tests/player/test_climbing.gd`) | done |
 | Get unstuck (Pit menu button, `unstuck` cheat) | `levels/pit_site.gd` `unstick_player()`, button in `features/ui/menus/pit_menu.gd` | done |
 | Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |

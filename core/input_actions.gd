@@ -9,6 +9,8 @@ const MOVE_LEFT: StringName = &"move_left"
 const MOVE_RIGHT: StringName = &"move_right"
 const JUMP: StringName = &"jump"
 const SPRINT: StringName = &"sprint"
+## Hold Ctrl to crouch (get your eyes close to a find).
+const CROUCH: StringName = &"crouch"
 const INTERACT: StringName = &"interact"
 const USE_TOOL: StringName = &"use_tool"
 ## Mouse wheel: switch to the next / previous owned tool.

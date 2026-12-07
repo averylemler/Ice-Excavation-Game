@@ -25,6 +25,15 @@ static func _sorted(later: bool) -> Array[ToolDefinition]:
 	return list
 
 
+## The cheapest usable tool of at least this tier, or null (pit messages:
+## "you need a Steel Pickaxe").
+static func get_tier(tier: int) -> ToolDefinition:
+	for tool: ToolDefinition in get_all():
+		if tool.tier >= tier:
+			return tool
+	return null
+
+
 ## Returns the tool with this id, or null (and logs) if there is none.
 static func get_tool(id: StringName) -> ToolDefinition:
 	_load()

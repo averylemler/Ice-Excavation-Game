@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"welcome"
+order = 0
+sender = "Professor Halvorsen, Polar Institute"
+title = "Welcome to the pit"
+body = "You made it to the site! The old-timers in town say this glacier has swallowed all sorts of things over the centuries: bones, fish, the odd unlucky fox. Start near the surface; the firn is soft enough for hand tools.\n\nBuy better tools as you go. The deeper ice is much harder."
+trigger = 0
+layer = 0

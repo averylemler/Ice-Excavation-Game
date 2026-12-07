@@ -30,9 +30,11 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 
 
-## Path of the save file.
+## Path of the save file. The open pit has its own file, so trying it never
+## touches the single-block levels' save (and the other way round).
 func save_path() -> String:
-	return save_dir.path_join("slot_%d.save" % SLOT)
+	var prefix: String = "pit" if GameSession.is_pit() else "slot"
+	return save_dir.path_join("%s_%d.save" % [prefix, SLOT])
 
 
 ## True if a save exists.
@@ -93,29 +95,51 @@ func build_save_data() -> Dictionary:
 		"schema_version": SaveMigrations.CURRENT_SCHEMA,
 		"game_version": str(ProjectSettings.get_setting("application/config/version", "dev")),
 		"saved_at": Time.get_datetime_string_from_system(),
-		"sections": {
-			"progression": GameSession.progression.get_snapshot(),
-			"ice": GameSession.ice.get_snapshot(),
-			"specimen": GameSession.specimen.get_snapshot(),
-			"inventory": GameSession.inventory.get_snapshot(),
-			"economy": GameSession.economy.get_snapshot(),
-			"upgrades": GameSession.upgrades.get_snapshot(),
-		},
+		"sections": _build_sections(),
 	}
 
 
-## Hands each section to its service. Returns false if the ice did not fit.
+func _build_sections() -> Dictionary:
+	var sections: Dictionary = {
+		"ice": GameSession.ice.get_snapshot(),
+		"specimen": GameSession.specimen.get_snapshot(),
+		"inventory": GameSession.inventory.get_snapshot(),
+		"economy": GameSession.economy.get_snapshot(),
+		"upgrades": GameSession.upgrades.get_snapshot(),
+	}
+	if GameSession.progression != null:
+		sections["progression"] = GameSession.progression.get_snapshot()
+	if GameSession.is_pit():
+		sections["pit"] = GameSession.pit.get_snapshot()
+		sections["machines"] = GameSession.machines.get_snapshot()
+		sections["rumors"] = GameSession.rumors.get_snapshot()
+	return sections
+
+
+## Hands each section to its service. Returns false if the ice did not fit
+## or the data is from the other kind of level (open pit vs single block).
 func apply_sections(sections: Dictionary) -> bool:
-	# Progression first: it may switch level, which rebuilds the right block
-	# for the saved ice to load into.
-	GameSession.progression.load_snapshot(_section(sections, "progression"))
+	if sections.has("pit") != GameSession.is_pit():
+		Log.error(&"save", "Data is from the %s, but this is the %s" % [
+			"open pit" if sections.has("pit") else "single-block levels",
+			"open pit" if GameSession.is_pit() else "single-block levels"])
+		return false
+	# Progression (or the pit) first: it may switch level, which rebuilds the
+	# right block or pit for the saved ice to load into.
+	if GameSession.progression != null:
+		GameSession.progression.load_snapshot(_section(sections, "progression"))
+	if GameSession.is_pit():
+		GameSession.pit.load_snapshot(_section(sections, "pit"))
 	if not GameSession.ice.load_snapshot(_section(sections, "ice")):
 		return false
+	if GameSession.is_pit():
+		GameSession.machines.load_snapshot(_section(sections, "machines"))
+		GameSession.rumors.load_snapshot(_section(sections, "rumors"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
-	GameSession.specimen.recheck_all(GameSession.ice.block.volume)
+	GameSession.specimen.recheck_all(GameSession.ice.block)
 	return true
 
 

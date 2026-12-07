@@ -1,0 +1,100 @@
+class_name PitCutShape
+extends RefCounted
+## One shape being cut out of the pit (a tool chip or a find's hollow) and the
+## loop that cuts it. Points are visited in small blocks first so the slow
+## per-point distance (noise for chips) runs only where the surface really is:
+## - a block entirely outside the shape is skipped,
+## - a block entirely deep inside a chip is set to air without any noise.
+## Used only by PitVolume. Pure math, no nodes.
+
+## Points per block side for the quick checks.
+const BLOCK: int = 4
+
+## Signed distance (pit space) to the shape: negative = inside.
+var distance: Callable
+var center: Vector3 = Vector3.ZERO
+## For chips: the distance from the centre inside which every point is cut,
+## and beyond which none is. Negative = not a chip (use the 1-Lipschitz rule).
+var inner_radius: float = -1.0
+var outer_radius: float = -1.0
+
+# Keeps a chip's brush alive (a Callable alone does not hold a RefCounted).
+var _brush: CarveBrush = null
+
+
+## A tool chip: a noisy sphere between radius*(1-roughness) and radius*(1+roughness).
+static func for_chip(op: CarveOp) -> PitCutShape:
+	var brush: CarveBrush = CarveBrush.new()
+	brush.setup(op)
+	var shape: PitCutShape = PitCutShape.new()
+	shape._brush = brush
+	shape.distance = brush.distance
+	shape.center = op.center
+	shape.inner_radius = op.radius * (1.0 - op.roughness)
+	shape.outer_radius = brush.max_reach()
+	return shape
+
+
+## Any true distance function (changes at most 1 m per metre), e.g. a find.
+static func for_distance(p_center: Vector3, p_distance: Callable) -> PitCutShape:
+	var shape: PitCutShape = PitCutShape.new()
+	shape.distance = p_distance
+	shape.center = p_center
+	return shape
+
+
+## Cuts the shape out of region points b_lo..b_hi (grid coords; region starts
+## at grid `origin`). Values are clamped to +-limit. Returns the occupancy
+## removed and counts protected points in result.blocked_points.
+func cut(region: PitRegion, origin: Vector3i, b_lo: Vector3i, b_hi: Vector3i, cell_size: float,
+		limit: float, rules: PitRules, tier: int, result: IceCarveResult) -> float:
+	var half_diagonal: float = (BLOCK - 1) * cell_size * 0.5 * sqrt(3.0)
+	var removed: float = 0.0
+	for bz: int in range(b_lo.z, b_hi.z + 1, BLOCK):
+		for by: int in range(b_lo.y, b_hi.y + 1, BLOCK):
+			for bx: int in range(b_lo.x, b_hi.x + 1, BLOCK):
+				var lo: Vector3i = Vector3i(bx, by, bz)
+				var hi: Vector3i = (lo + Vector3i.ONE * (BLOCK - 1)).min(b_hi)
+				var mid: Vector3 = (Vector3(lo) + Vector3(hi)) * 0.5 * cell_size
+				var solid: bool = false
+				if inner_radius < 0.0:
+					if distance.call(mid) - half_diagonal >= limit:
+						continue  # every point too far outside to change
+				else:
+					var from_center: float = mid.distance_to(center)
+					if from_center - half_diagonal - outer_radius >= limit:
+						continue
+					solid = from_center + half_diagonal - inner_radius <= -limit  # all cut to air
+				var free: bool = rules.box_is_free(lo, hi, Vector3(lo) * cell_size, Vector3(hi) * cell_size, tier)
+				removed += _cut_block(region, origin, lo, hi, cell_size, limit, solid,
+						null if free else rules, tier, result)
+	return removed
+
+
+# rules = null: nothing in this block is protected (skip the per-point check).
+func _cut_block(region: PitRegion, origin: Vector3i, lo: Vector3i, hi: Vector3i, cell_size: float,
+		limit: float, solid: bool, rules: PitRules, tier: int, result: IceCarveResult) -> float:
+	var dim: Vector3i = region.points
+	var removed: float = 0.0
+	for z: int in range(lo.z, hi.z + 1):
+		for y: int in range(lo.y, hi.y + 1):
+			for x: int in range(lo.x, hi.x + 1):
+				var idx: int = (x - origin.x) + dim.x * ((y - origin.y) + dim.y * (z - origin.z))
+				var old: float = region.values[idx]
+				if old >= limit:
+					continue
+				var p: Vector3 = Vector3(x, y, z) * cell_size
+				var cut_to: float = limit if solid else -distance.call(p)
+				if cut_to <= old:
+					continue
+				if rules != null and rules.is_protected(Vector3i(x, y, z), p, tier):
+					result.blocked_points += 1
+					continue
+				var new_value: float = minf(cut_to, limit)
+				region.values[idx] = new_value
+				removed += _occupancy(old, cell_size) - _occupancy(new_value, cell_size)
+	return removed
+
+
+static func _occupancy(v: float, cell_size: float) -> float:
+	return clampf(0.5 - v / cell_size, 0.0, 1.0)

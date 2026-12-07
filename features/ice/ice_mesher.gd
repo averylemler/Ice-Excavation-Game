@@ -12,6 +12,8 @@ extends RefCounted
 ##
 ## Vertex colour red channel = "frost": 0 on the original outer faces of the
 ## block, 1 on freshly cut surfaces (the shader makes cuts cloudy/white).
+## Green channel = IceVolume.layer_shade() (0 for the single block; deeper
+## pit layers are tinted bluer by the shader).
 
 ## The 12 edges of a cell, as pairs of corner numbers (corner bit = x | y<<1 | z<<2).
 const EDGES: Array[Vector2i] = [
@@ -37,13 +39,27 @@ static func build_chunk(volume: IceVolume, chunk: Vector3i, chunk_cells: int) ->
 	return _build_cells(volume, chunk * chunk_cells, chunk_cells)
 
 
+## Same as build_chunk, for a chunk starting at grid point c0 of `volume`
+## (used by the pit, which meshes a small copied region around each chunk).
+## The volume must hold points c0 - 1 .. c0 + chunk_cells.
+static func build_region(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> Array:
+	return _build_cells(volume, c0, chunk_cells)
+
+
 ## Collision triangles for the player to walk on, from the same surface at
 ## WALK_STRIDE times coarser resolution (about 4x fewer triangles). Rough,
 ## dense collision made walking next to a find very slow (BUGS B-006).
 ## Neighbouring chunks share the coarse grid, so their edges line up.
 static func build_walk_faces(volume: IceVolume, chunk: Vector3i, chunk_cells: int) -> PackedVector3Array:
+	return build_walk_region(volume, chunk * chunk_cells, chunk_cells)
+
+
+## Same as build_walk_faces, for a chunk starting at grid point c0_points.
+## c0_points must be even so neighbouring chunks share the coarse grid, and
+## the volume must hold points c0_points - 2 .. c0_points + chunk_cells + 2.
+static func build_walk_region(volume: IceVolume, c0_points: Vector3i, chunk_cells: int) -> PackedVector3Array:
 	var coarse_points: Vector3i = (volume.points - Vector3i.ONE) / WALK_STRIDE + Vector3i.ONE
-	var c0: Vector3i = chunk * chunk_cells / WALK_STRIDE
+	var c0: Vector3i = c0_points / WALK_STRIDE
 	var cells: int = maxi(1, chunk_cells / WALK_STRIDE)
 	var k_lo: Vector3i = (c0 - Vector3i.ONE).max(Vector3i.ZERO)
 	var k_hi: Vector3i = (c0 + Vector3i.ONE * (cells + 1)).min(coarse_points - Vector3i.ONE)  # inclusive
@@ -126,7 +142,7 @@ static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> A
 				vert_of_cell[(x - v_lo.x) + dims.x * ((y - v_lo.y) + dims.y * (z - v_lo.z))] = positions.size()
 				positions.append(local)
 				normals.append(grad.normalized() if grad.length_squared() > 0.0 else Vector3.UP)
-				colors.append(Color(frost, 0.0, 0.0, 1.0))
+				colors.append(Color(frost, volume.layer_shade(local), 0.0, 1.0))
 	if positions.is_empty():
 		return []
 

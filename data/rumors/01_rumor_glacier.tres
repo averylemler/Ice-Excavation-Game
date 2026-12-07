@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_glacier"
+order = 1
+sender = "A snowbird (note tied to its leg)"
+title = "Something with teeth"
+body = "Trappers swear they saw a long shadow with huge teeth under the blue glacier ice, about three metres down. You'll need at least an Ice Pick to get through that layer."
+trigger = 1
+layer = 1

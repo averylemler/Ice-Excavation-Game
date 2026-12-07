@@ -2,15 +2,16 @@ class_name IceService
 extends Node
 ## Authority for carving: decides whether a hit is allowed, creates the
 ## deterministic CarveOp, applies it on every PC, and credits the litres to
-## the player's pack. Must NOT do carving math (IceVolume/CarveBrush) or
-## change money.
+## the player's pack. Works with any IceTerrain: the single block of the
+## level mode (IceBlock) or the open pit (PitTerrain).
+## Must NOT do carving math (IceVolume/CarveBrush/PitVolume) or change money.
 
 ## Emitted on EVERY peer after a carve is applied to the local ice.
 ## result.litres = the chip, result.loose_litres = small free pieces collected with it.
 signal carve_applied(op: CarveOp, result: IceCarveResult, by_peer: int)
 
-## The ice block this service controls. Set in the level scene.
-@export var block: IceBlock
+## The ice this service controls (IceBlock or PitTerrain). Set in the level scene.
+@export var block: IceTerrain
 
 var total_carves: int = 0
 
@@ -22,12 +23,24 @@ var _last_swing_msec: Dictionary[int, int] = {}
 ## every PC, so it is called locally everywhere (not networked).
 ## cell_size 0 = the default from the block's IceConfig.
 func build_block(block_size: Vector3, cell_size: float, specimen: Specimen) -> void:
-	block.build(block_size, cell_size)
+	var ice_block: IceBlock = block as IceBlock
+	assert(ice_block != null, "build_block is for the single-block levels")
+	ice_block.build(block_size, cell_size)
+	hollow_out(specimen)
+	reset_counters()
+
+
+## Removes a find's own space from the ice (all PCs, deterministic).
+func hollow_out(specimen: Specimen) -> void:
 	for part: Dictionary in specimen.cavity_parts():
 		var center: Vector3 = part["center"]
 		var reach: float = part["reach"]
 		var distance: Callable = part["distance"]
 		block.subtract_shape(center, reach, distance)
+
+
+## Starts counting carves from zero (a fresh block or pit).
+func reset_counters() -> void:
 	block.rebuild_all_now()
 	_next_seed = 1
 	total_carves = 0
@@ -44,13 +57,13 @@ func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) 
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"volume": block.volume.to_bytes(), "next_seed": _next_seed, "carves": total_carves}
+	return {"volume": block.to_bytes(), "next_seed": _next_seed, "carves": total_carves}
 
 
 ## Restores get_snapshot() data. Returns false if the data does not fit this block.
 func load_snapshot(data: Dictionary) -> bool:
 	var bytes: PackedByteArray = data.get("volume", PackedByteArray())
-	if not block.load_volume_bytes(bytes):
+	if not block.load_bytes(bytes):
 		Log.error(&"ice", "Saved ice does not match this block size; keeping fresh ice")
 		return false
 	_next_seed = data.get("next_seed", 1)
@@ -94,22 +107,27 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	_last_swing_msec[peer_id] = now
 	# Chips smaller than the ice grid can't show, so tiny tools are clamped up
 	# on coarse (big) blocks. See DECISIONS "Tool ladder".
-	var radius: float = maxf(stats[StatIds.BRUSH_RADIUS], block.volume.cell_size * block.config.min_chip_radius_cells)
+	var radius: float = maxf(stats[StatIds.BRUSH_RADIUS], block.min_chip_radius())
 	var local_hit: Vector3 = block.to_local(hit_world)
 	var local_aim: Vector3 = (block.global_basis.inverse() * aim_world).normalized()
 	var center: Vector3 = local_hit + local_aim * radius * tool.bite_depth_ratio
 	var op: CarveOp = CarveOp.create(center, radius, stats[StatIds.ROUGHNESS], _next_seed,
 			stats[StatIds.SPECIMEN_IMPACT], radius * stats[StatIds.DAMAGE_CORE])
+	op.tier = tool.tier
 	_next_seed += 1
-	var litres: float = _broadcast(op, peer_id)
-	if litres > 0.0:
-		GameSession.inventory.host_add_ice(peer_id, litres)
+	var result: IceCarveResult = _broadcast(op, peer_id)
+	if result.total_litres() > 0.0:
+		GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres)
+	else:
+		var why: String = block.blocked_message(op, result)
+		if why != "":
+			Net.notify_peer(peer_id, why)
 
 
-func _broadcast(op: CarveOp, peer_id: int) -> float:
-	var litres: float = _on_carve_applied(op, peer_id)
+func _broadcast(op: CarveOp, peer_id: int) -> IceCarveResult:
+	var result: IceCarveResult = _on_carve_applied(op, peer_id)
 	_on_carve_applied_remote.rpc(op.to_dict(), peer_id)
-	return litres
+	return result
 
 
 ## Host -> other peers.
@@ -119,10 +137,10 @@ func _on_carve_applied_remote(op_data: Dictionary, peer_id: int) -> void:
 
 
 ## Every peer: carve the local copy of the ice and announce it.
-func _on_carve_applied(op: CarveOp, peer_id: int) -> float:
+func _on_carve_applied(op: CarveOp, peer_id: int) -> IceCarveResult:
 	var result: IceCarveResult = block.carve(op)
 	total_carves += 1
 	Log.info(&"carve", "%s by peer %d removed %.2f L + %d loose pieces %.2f L" % [
 		op, peer_id, result.litres, result.loose_pieces, result.loose_litres])
 	carve_applied.emit(op, result, peer_id)
-	return result.total_litres()
+	return result

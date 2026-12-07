@@ -1,0 +1,279 @@
+[gd_scene load_steps=60 format=3]
+
+[ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
+[ext_resource type="Script" path="res://features/ice/ice_service.gd" id="3"]
+[ext_resource type="Script" path="res://features/specimen/specimen_service.gd" id="4"]
+[ext_resource type="Script" path="res://features/inventory/inventory_service.gd" id="5"]
+[ext_resource type="Resource" path="res://data/inventory_config.tres" id="6"]
+[ext_resource type="Script" path="res://features/economy/economy_service.gd" id="7"]
+[ext_resource type="Resource" path="res://data/economy.tres" id="8"]
+[ext_resource type="Script" path="res://features/upgrades/upgrade_service.gd" id="9"]
+[ext_resource type="Resource" path="res://data/ice_config.tres" id="11"]
+[ext_resource type="Material" path="res://features/ice/ice_material.tres" id="12"]
+[ext_resource type="Script" path="res://features/ice/ice_debris.gd" id="13"]
+[ext_resource type="Script" path="res://features/economy/sell_station.gd" id="14"]
+[ext_resource type="Script" path="res://core/interactable.gd" id="15"]
+[ext_resource type="Script" path="res://features/player/player_spawner.gd" id="16"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="17"]
+[ext_resource type="Script" path="res://features/ui/hud/hud.gd" id="18"]
+[ext_resource type="Script" path="res://features/ui/shop/shop_panel.gd" id="19"]
+[ext_resource type="Script" path="res://features/debug/debug_overlay.gd" id="20"]
+[ext_resource type="Script" path="res://features/debug/cheat_console.gd" id="21"]
+[ext_resource type="PackedScene" path="res://levels/props/dig_site_props.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://levels/props/sell_crate_model.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://levels/props/shop_table_model.tscn" id="26"]
+[ext_resource type="Script" path="res://features/coop/coop_service.gd" id="27"]
+[ext_resource type="Script" path="res://features/pit/pit_service.gd" id="30"]
+[ext_resource type="Resource" path="res://data/pit/pit_config.tres" id="31"]
+[ext_resource type="Script" path="res://features/pit/pit_terrain.gd" id="32"]
+[ext_resource type="Script" path="res://features/pit/pit_surroundings.gd" id="33"]
+[ext_resource type="Script" path="res://features/machines/machine_service.gd" id="34"]
+[ext_resource type="Resource" path="res://data/pit/machine_config.tres" id="35"]
+[ext_resource type="Script" path="res://features/machines/machine_view.gd" id="36"]
+[ext_resource type="Script" path="res://features/rumors/rumor_service.gd" id="37"]
+[ext_resource type="Script" path="res://features/ui/menus/pit_menu.gd" id="38"]
+[ext_resource type="Script" path="res://features/ui/hud/pit_hud.gd" id="39"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.2, 0.4, 0.72, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.9, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.75, 0.8, 0.86, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.9, 1)
+sun_angle_max = 12.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.7
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.5
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.78, 0.85, 0.93, 1)
+fog_density = 0.0025
+fog_sky_affect = 0.3
+adjustment_enabled = true
+adjustment_saturation = 1.08
+
+[sub_resource type="FastNoiseLite" id="snow_noise"]
+frequency = 0.02
+
+[sub_resource type="NoiseTexture2D" id="snow_normal"]
+width = 512
+height = 512
+seamless = true
+as_normal_map = true
+bump_strength = 4.0
+noise = SubResource("snow_noise")
+
+[sub_resource type="StandardMaterial3D" id="snow"]
+albedo_color = Color(0.93, 0.95, 0.99, 1)
+roughness = 0.85
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = SubResource("snow_normal")
+uv1_scale = Vector3(24, 24, 24)
+
+[sub_resource type="BoxShape3D" id="crate_shape"]
+size = Vector3(0.9, 0.8, 0.9)
+
+[sub_resource type="BoxShape3D" id="table_shape"]
+size = Vector3(1.4, 0.9, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="rock"]
+albedo_color = Color(0.33, 0.31, 0.3, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.45, 0.3, 0.17, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.55, 0.57, 0.6, 1)
+metallic = 0.8
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="machine"]
+albedo_color = Color(0.9, 0.62, 0.12, 1)
+roughness = 0.5
+
+[node name="PitSite" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
+
+[node name="Props" parent="." instance=ExtResource("24")]
+
+[node name="Drifts" parent="Props"]
+visible = false
+
+[node name="FlagPole0" parent="Props"]
+visible = false
+
+[node name="Flag0" parent="Props"]
+visible = false
+
+[node name="FlagPole1" parent="Props"]
+visible = false
+
+[node name="Flag1" parent="Props"]
+visible = false
+
+[node name="FlagPole2" parent="Props"]
+visible = false
+
+[node name="Flag2" parent="Props"]
+visible = false
+
+[node name="FlagPole3" parent="Props"]
+visible = false
+
+[node name="Flag3" parent="Props"]
+visible = false
+
+[node name="Services" type="Node" parent="."]
+
+[node name="IceService" type="Node" parent="Services" node_paths=PackedStringArray("block")]
+unique_name_in_owner = true
+script = ExtResource("3")
+block = NodePath("../../PitTerrain")
+
+[node name="SpecimenService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("4")
+
+[node name="InventoryService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("5")
+config = ExtResource("6")
+
+[node name="EconomyService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("7")
+config = ExtResource("8")
+
+[node name="UpgradeService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("9")
+extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit")
+
+[node name="PitService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("30")
+config = ExtResource("31")
+
+[node name="MachineService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("34")
+config = ExtResource("35")
+
+[node name="RumorService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("37")
+
+[node name="CoopService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
+unique_name_in_owner = true
+script = ExtResource("27")
+players_root = NodePath("../../Players")
+
+[node name="PitTerrain" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("32")
+config = ExtResource("31")
+ice_config = ExtResource("11")
+material = ExtResource("12")
+
+[node name="IceDebris" type="Node3D" parent="PitTerrain" node_paths=PackedStringArray("ice")]
+script = ExtResource("13")
+ice = NodePath("../../Services/IceService")
+
+[node name="PitSurroundings" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("33")
+config = ExtResource("31")
+snow_material = SubResource("snow")
+rock_material = SubResource("rock")
+wood_material = SubResource("wood")
+
+[node name="MachineView" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("36")
+wood_material = SubResource("wood")
+metal_material = SubResource("metal")
+machine_material = SubResource("machine")
+
+[node name="SellCrate" type="StaticBody3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("14")
+prompt = "Press E to sell your ice"
+
+[node name="Model" parent="SellCrate" instance=ExtResource("25")]
+
+[node name="Shape" type="CollisionShape3D" parent="SellCrate"]
+shape = SubResource("crate_shape")
+
+[node name="ShopTable" type="StaticBody3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("15")
+prompt = "Press E to open the tool shop"
+
+[node name="Model" parent="ShopTable" instance=ExtResource("26")]
+
+[node name="Shape" type="CollisionShape3D" parent="ShopTable"]
+shape = SubResource("table_shape")
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="." node_paths=PackedStringArray("spawn_point")]
+unique_name_in_owner = true
+spawn_path = NodePath("../Players")
+script = ExtResource("16")
+player_scene = ExtResource("17")
+spawn_point = NodePath("../SpawnPoint")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("18")
+
+[node name="PitHud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("39")
+
+[node name="ShopPanel" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("19")
+
+[node name="PitMenu" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("38")
+
+[node name="DebugOverlay" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("20")
+
+[node name="CheatConsole" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("21")

@@ -8,6 +8,7 @@ const MESSAGE_SECONDS: float = 2.5
 const BANNER_SECONDS: float = 6.0
 const CONDITION_COLOR: Color = Color(1.0, 0.85, 0.7)
 const LOW_CONDITION_COLOR: Color = Color(1.0, 0.25, 0.2)
+const PIT_HELP: String = "WASD move   Mouse look   Left click chip   Wheel / 1-9 tool   E use   L ladder   C place compactor   Tab pit menu   F3 debug   ~ console"
 
 var _money: Label = Label.new()
 var _pack_bar: ProgressBar = ProgressBar.new()
@@ -19,6 +20,7 @@ var _message: Label = Label.new()
 var _banner: Label = Label.new()
 var _message_tween: Tween = null
 var _tool_bar: ToolBar = ToolBar.new()
+var _help: Label = Label.new()
 
 
 func _ready() -> void:
@@ -32,14 +34,20 @@ func bind_services() -> void:
 	GameSession.inventory.pack_changed.connect(_on_pack_changed)
 	GameSession.specimen.exposure_changed.connect(_set_exposure)
 	GameSession.specimen.condition_changed.connect(_set_condition)
-	GameSession.progression.level_started.connect(_on_level_started)
+	GameSession.specimen.focus_changed.connect(func(_i: int) -> void: _refresh_find())
+	GameSession.specimen.find_discovered.connect(func(def: SpecimenDefinition) -> void:
+		if GameSession.is_pit():
+			show_message("You hit something frozen in the ice: %s!" % def.display_name))
+	if GameSession.progression != null:
+		GameSession.progression.level_started.connect(_on_level_started)
 	GameSession.specimen.specimen_freed.connect(_on_freed)
 	GameSession.upgrades.stats_changed.connect(_refresh_pack)
 	Net.notification_received.connect(show_message)
 	_set_money(GameSession.economy.get_money())
 	_refresh_pack()
-	_set_exposure(GameSession.specimen.get_exposure_percent())
-	_set_condition(GameSession.specimen.condition)
+	_refresh_find()
+	if GameSession.is_pit():
+		_help.text = PIT_HELP
 
 
 ## Connects to the local player's interaction prompt.
@@ -76,11 +84,22 @@ func _refresh_pack() -> void:
 	_pack_label.text = "Pack  %.0f / %.0f L" % [litres, capacity]
 
 
+func _refresh_find() -> void:
+	_set_exposure(GameSession.specimen.get_exposure_percent())
+	_set_condition(GameSession.specimen.condition)
+
+
 func _set_exposure(percent: float) -> void:
-	_exposure.text = "Uncovered  %.0f %%" % percent
+	var find: Specimen = GameSession.specimen.specimen
+	if find == null:
+		_exposure.text = "No find uncovered yet"
+		return
+	var prefix: String = (find.definition.display_name + "  ") if GameSession.is_pit() else ""
+	_exposure.text = "%sUncovered  %.0f %%" % [prefix, percent]
 
 
 func _set_condition(percent: float) -> void:
+	_condition.visible = GameSession.specimen.specimen != null
 	_condition.text = "Condition  %.0f %%" % percent
 	var low: bool = GameSession.specimen.is_condition_low()
 	_condition.add_theme_color_override("font_color", LOW_CONDITION_COLOR if low else CONDITION_COLOR)
@@ -94,8 +113,10 @@ func _on_level_started(_index: int, definition: SpecimenDefinition) -> void:
 
 
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
-	_banner.text = "%s FREED!\nCondition %.0f %%   Bonus %s\nKeep mining for cash, or press Tab for the next dig" % [
-		definition.display_name, condition, Format.money(bonus)]
+	var after: String = "Keep digging: more finds are buried deeper" if GameSession.is_pit() \
+			else "Keep mining for cash, or press Tab for the next dig"
+	_banner.text = "%s FREED!\nCondition %.0f %%   Bonus %s\n%s" % [
+		definition.display_name, condition, Format.money(bonus), after]
 	_banner.visible = true
 	get_tree().create_timer(BANNER_SECONDS).timeout.connect(func() -> void: _banner.visible = false)
 
@@ -134,7 +155,7 @@ func _build() -> void:
 	_style(_banner, 48, Color(0.6, 0.95, 1.0))
 	_center(_banner, root, Vector2(0, -200))
 	_banner.visible = false
-	var help: Label = Label.new()
+	var help: Label = _help
 	_style(help, 14, Color(1, 1, 1, 0.6))
 	help.text = "WASD move   Mouse look   Left click chip   Wheel / 1-9 switch tool   E use   Tab dig menu   Esc mouse   F3 debug   ~ console"
 	help.position = Vector2(16, 16)

@@ -1,0 +1,114 @@
+class_name PitSurface
+extends Node3D
+## Draws the untouched, flat top of the pit cheaply: one quad per chunk column
+## instead of a full chunk mesh, in a single mesh and two collision shapes
+## (layer ICE for tools, ICE_WALK for walking). As soon as a column's surface
+## chunk gets a real mesh (someone dug near it), its quad is left out.
+## The quads line up exactly with real chunk meshes (surface nets vertices of a
+## flat surface sit at cell centres). Must NOT change ice data.
+
+var _columns: Vector2i = Vector2i.ZERO
+var _surface_row: int = 0
+var _meshed: Dictionary[Vector2i, bool] = {}
+var _surface_y: float = 0.0
+var _cell: float = 0.06
+var _chunk_cells: int = 16
+var _last_point: Vector2i = Vector2i.ZERO
+var _shade: float = 0.0
+var _mesh: MeshInstance3D = MeshInstance3D.new()
+var _tool_body: StaticBody3D = StaticBody3D.new()
+var _tool_shape: CollisionShape3D = CollisionShape3D.new()
+var _walk_body: StaticBody3D = StaticBody3D.new()
+var _walk_shape: CollisionShape3D = CollisionShape3D.new()
+
+
+func _ready() -> void:
+	name = "Surface"
+	add_child(_mesh)
+	_tool_body.collision_layer = PhysicsLayers.ICE
+	_tool_body.collision_mask = 0
+	_tool_body.add_child(_tool_shape)
+	add_child(_tool_body)
+	_walk_body.collision_layer = PhysicsLayers.ICE_WALK
+	_walk_body.collision_mask = 0
+	_walk_body.add_child(_walk_shape)
+	add_child(_walk_body)
+
+
+## Starts with every column flat.
+func setup(volume: PitVolume, material: Material) -> void:
+	_mesh.material_override = material
+	_cell = volume.cell_size
+	_chunk_cells = volume.chunk_cells
+	_surface_y = volume.surface_y
+	_surface_row = floori(_surface_y / _cell) / _chunk_cells
+	_columns = Vector2i(volume.chunk_count.x, volume.chunk_count.z)
+	_last_point = Vector2i(volume.points.x - 1, volume.points.z - 1)
+	_shade = volume.rules.layer_shades[0] if not volume.rules.layer_shades.is_empty() else 0.0
+	_meshed.clear()
+	rebuild()
+
+
+## Notes that this chunk now has a real mesh. Returns true if a flat quad must
+## go (call rebuild()).
+func mark_meshed(chunk: Vector3i) -> bool:
+	var column: Vector2i = Vector2i(chunk.x, chunk.z)
+	if chunk.y != _surface_row or _meshed.has(column):
+		return false
+	_meshed[column] = true
+	return true
+
+
+## Number of columns still drawn as flat quads (debug overlay).
+func flat_count() -> int:
+	return _columns.x * _columns.y - _meshed.size()
+
+
+## Rebuilds the sheet from the columns that are still flat.
+func rebuild() -> void:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var faces: PackedVector3Array = PackedVector3Array()
+	var lo_limit: float = 0.5 * _cell
+	var hi_limit: Vector2 = (Vector2(_last_point) - Vector2.ONE * 0.5) * _cell
+	for cz: int in _columns.y:
+		for cx: int in _columns.x:
+			if _meshed.has(Vector2i(cx, cz)):
+				continue
+			var x0: float = maxf((cx * _chunk_cells - 0.5) * _cell, lo_limit)
+			var z0: float = maxf((cz * _chunk_cells - 0.5) * _cell, lo_limit)
+			var x1: float = minf(((cx + 1) * _chunk_cells - 0.5) * _cell, hi_limit.x)
+			var z1: float = minf(((cz + 1) * _chunk_cells - 0.5) * _cell, hi_limit.y)
+			if x1 <= x0 or z1 <= z0:
+				continue
+			# Clockwise seen from above = front face in Godot.
+			var a: Vector3 = Vector3(x0, _surface_y, z0)
+			var b: Vector3 = Vector3(x1, _surface_y, z0)
+			var c: Vector3 = Vector3(x1, _surface_y, z1)
+			var d: Vector3 = Vector3(x0, _surface_y, z1)
+			faces.append_array(PackedVector3Array([a, b, c, a, c, d]))
+	verts = faces
+	if verts.is_empty():
+		_mesh.mesh = null
+		_tool_shape.shape = null
+		_walk_shape.shape = null
+		return
+	var normals: PackedVector3Array = PackedVector3Array()
+	normals.resize(verts.size())
+	normals.fill(Vector3.UP)
+	var colors: PackedColorArray = PackedColorArray()
+	colors.resize(verts.size())
+	colors.fill(Color(0.0, _shade, 0.0, 1.0))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_mesh.mesh = mesh
+	var tool_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	tool_shape.set_faces(faces)
+	_tool_shape.shape = tool_shape
+	var walk_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	walk_shape.set_faces(faces)
+	_walk_shape.shape = walk_shape

@@ -9,6 +9,8 @@
 // 4. Freshly cut surfaces (vertex colour red = "frost", set by ice_mesher.gd)
 //    are cloudy, white and rough; the original block faces stay glassy.
 // 5. Fresnel rim: edges reflect more sky.
+// 6. Pit layers (vertex colour green, 0 = top layer, 1 = deepest): deeper,
+//    older ice is denser and bluer, so you can see when you reach a new layer.
 // Every number is a uniform, tweakable in features/ice/ice_material.tres.
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back, specular_schlick_ggx;
@@ -23,10 +25,12 @@ uniform float frost_scale = 18.0;
 uniform float bubble_scale = 70.0;
 uniform float bubble_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.15;
+uniform vec3 deep_layer_tint : source_color = vec3(0.45, 0.68, 1.0);
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying float frost;
+varying float layer_shade;
 varying vec3 local_pos;
 varying vec3 world_pos;
 
@@ -73,6 +77,7 @@ float inclusions(vec3 p, vec3 ray) {
 
 void vertex() {
 	frost = COLOR.r;
+	layer_shade = COLOR.g;
 	local_pos = VERTEX;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -95,7 +100,8 @@ void fragment() {
 	// The view through the ice is "emitted" (it is already lit), the surface
 	// itself is dark glass (only shows highlights) or white frost.
 	float cover = f * frost_opacity;
-	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color, cover);
+	vec3 tint = mix(vec3(1.0), deep_layer_tint, layer_shade);
+	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color * tint, cover);
 	EMISSION = mix(through, vec3(0.85, 0.93, 1.0), inc * 0.4) * (1.0 - cover);
 	ALPHA = mix(0.9, 0.97, f);
 	ROUGHNESS = mix(0.03, 0.65, f);

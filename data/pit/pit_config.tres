@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="PitConfig" load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://features/pit/pit_config.gd" id="1"]
+[ext_resource type="Script" path="res://features/pit/pit_layer.gd" id="2"]
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="3"]
+[ext_resource type="Resource" path="res://data/specimens/arctic_fox.tres" id="s_arctic_fox"]
+[ext_resource type="Resource" path="res://data/specimens/bone.tres" id="s_bone"]
+[ext_resource type="Resource" path="res://data/specimens/crashed_satellite.tres" id="s_crashed_satellite"]
+[ext_resource type="Resource" path="res://data/specimens/dinosaur_skull.tres" id="s_dinosaur_skull"]
+[ext_resource type="Resource" path="res://data/specimens/frozen_fish.tres" id="s_frozen_fish"]
+[ext_resource type="Resource" path="res://data/specimens/leprechaun.tres" id="s_leprechaun"]
+[ext_resource type="Resource" path="res://data/specimens/penguin_pair.tres" id="s_penguin_pair"]
+[ext_resource type="Resource" path="res://data/specimens/sabre_tooth_cat.tres" id="s_sabre_tooth_cat"]
+[ext_resource type="Resource" path="res://data/specimens/treasure_chest.tres" id="s_treasure_chest"]
+[ext_resource type="Resource" path="res://data/specimens/ufo.tres" id="s_ufo"]
+[ext_resource type="Resource" path="res://data/specimens/viking_longship.tres" id="s_viking_longship"]
+[ext_resource type="Resource" path="res://data/specimens/woolly_mammoth.tres" id="s_woolly_mammoth"]
+
+[sub_resource type="Resource" id="layer_0"]
+script = ExtResource("2")
+display_name = "Snowpack Firn"
+thickness = 3.0
+min_tool_tier = 1
+value_multiplier = 1.0
+shade = 0.0
+find_count = 2
+find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox")])
+
+[sub_resource type="Resource" id="layer_1"]
+script = ExtResource("2")
+display_name = "Glacier Ice"
+thickness = 3.0
+min_tool_tier = 4
+value_multiplier = 4.0
+shade = 0.45
+find_count = 2
+find_pool = Array[ExtResource("3")]([ExtResource("s_penguin_pair"), ExtResource("s_treasure_chest"), ExtResource("s_sabre_tooth_cat"), ExtResource("s_dinosaur_skull")])
+
+[sub_resource type="Resource" id="layer_2"]
+script = ExtResource("2")
+display_name = "Ancient Blue Ice"
+thickness = 4.0
+min_tool_tier = 6
+value_multiplier = 15.0
+shade = 1.0
+find_count = 2
+find_pool = Array[ExtResource("3")]([ExtResource("s_crashed_satellite"), ExtResource("s_leprechaun"), ExtResource("s_viking_longship"), ExtResource("s_woolly_mammoth"), ExtResource("s_ufo")])
+
+[resource]
+script = ExtResource("1")
+size_xz = Vector2(30, 30)
+layers = Array[ExtResource("2")]([SubResource("layer_0"), SubResource("layer_1"), SubResource("layer_2")])
+cell_size = 0.06
+chunk_cells = 16
+air_cells_above = 3
+camp_center = Vector2(15, 15)
+camp_size = Vector2(6, 6)
+deck_height = 0.3
+post_radius = 0.3
+post_inset = 0.6
+find_soft_margin = 0.35
+find_gap = 0.4
+find_box_scale = 0.8
+placement_tries = 60

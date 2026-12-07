@@ -1,14 +1,10 @@
 class_name LevelCommon
-## Wiring shared by both kinds of level (levels/dig_site.gd and
-## levels/pit_site.gd): the debug panels and cheats every level has, and
-## switching between the single-block levels and the open pit.
+## Debug panels and cheats of the general systems (ice, specimen, pack,
+## economy, upgrades, player, save, co-op), registered by levels/pit_site.gd.
+## (Once shared by the single-block levels too, removed 2026-12-07.)
 ## Must NOT contain gameplay rules.
 
-const LEVELS_SCENE: String = "res://levels/dig_site.tscn"
-const PIT_SCENE: String = "res://levels/pit_site.tscn"
-
-
-## Debug overlay panels and cheats that both levels share.
+## Debug overlay panels and cheats of the general systems.
 static func register_shared(overlay: DebugOverlay, console: CheatConsole, coop: CoopService,
 		get_player: Callable) -> void:
 	overlay.register_panel("Network", Net.debug_lines)
@@ -24,7 +20,6 @@ static func register_shared(overlay: DebugOverlay, console: CheatConsole, coop: 
 	overlay.register_panel("Tool", func() -> PackedStringArray:
 		var player: PlayerController = get_player.call()
 		return player.tool_user.debug_lines() if player != null else PackedStringArray())
-	IceCheats.register(console, GameSession.ice)
 	SpecimenCheats.register(console, GameSession.specimen, GameSession.ice)
 	EconomyCheats.register(console, GameSession.economy)
 	InventoryCheats.register(console, GameSession.inventory)
@@ -33,12 +28,3 @@ static func register_shared(overlay: DebugOverlay, console: CheatConsole, coop: 
 	SaveCheats.register(console)
 	CoopCheats.register(console, coop)
 
-
-## Saves and loads the other kind of level. Refused during co-op (everyone
-## would have to switch together). Returns "" or the reason it was refused.
-static func switch_scene(tree: SceneTree, path: String) -> String:
-	if Net.get_peers().size() > 1 or not Net.is_host():
-		return "Leave the co-op game first (Tab > Co-op)."
-	SaveService.save_now()
-	tree.change_scene_to_file.call_deferred(path)
-	return ""

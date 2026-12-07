@@ -10,7 +10,7 @@ static func register(console: CheatConsole, upgrades: UpgradeService) -> void:
 				return "usage: unlock_upgrade <id>"
 			upgrades.host_unlock(StringName(args[0]))
 			return "owned: %s" % upgrades.is_owned(StringName(args[0])))
-	console.register(&"unlock_tools", "Own every tool in the ladder for free",
+	console.register(&"unlock_tools", "Own every tool (ladder and heat tools) for free",
 		func(_args: PackedStringArray) -> String:
 			for tool: ToolDefinition in ToolCatalog.get_all():
 				var def: UpgradeDefinition = upgrades.get_tool_upgrade(tool.id)

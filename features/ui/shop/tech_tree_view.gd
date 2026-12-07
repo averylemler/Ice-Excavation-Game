@@ -1,6 +1,7 @@
 class_name TechTreeView
 extends ScrollContainer
-## The shop's "Tech tree" tab: one row per upgrade line (tools first), each
+## The shop's "Tech tree" tab: one row per upgrade line (tools first, then
+## heat tools with the Water Canister), each
 ## step a box that shows owned (green), next to buy (with a Buy button), or
 ## locked (grey), plus future tools marked "coming later".
 ## READ-ONLY: reads UpgradeService/ToolCatalog, Buy calls request_buy().
@@ -25,7 +26,7 @@ func refresh() -> void:
 		child.queue_free()
 	var up: UpgradeService = GameSession.upgrades
 	var tools: HBoxContainer = _row("Tools")
-	for tool: ToolDefinition in ToolCatalog.get_all():
+	for tool: ToolDefinition in ToolCatalog.get_ladder():
 		var def: UpgradeDefinition = up.get_tool_upgrade(tool.id)
 		if def == null:
 			_node(tools, tool.display_name, tool.blurb, "Start tool", OWNED, null)
@@ -33,6 +34,13 @@ func refresh() -> void:
 			_upgrade_node(tools, def, tool.blurb)
 	for tool: ToolDefinition in ToolCatalog.get_coming_later():
 		_node(tools, tool.display_name, tool.blurb, "Coming later", LATER, null)
+	var heat: HBoxContainer = _row("Heat tools")
+	for tool: ToolDefinition in ToolCatalog.get_heat_tools():
+		var def: UpgradeDefinition = up.get_tool_upgrade(tool.id)
+		if def != null:
+			_upgrade_node(heat, def, tool.blurb)
+			for extra: UpgradeDefinition in _extras_for(def.id):
+				_upgrade_node(heat, extra, extra.description)
 	for first: UpgradeDefinition in _line_starts():
 		var row: HBoxContainer = _row(first.display_name.trim_suffix(" I"))
 		var step: UpgradeDefinition = first
@@ -47,6 +55,15 @@ func _line_starts() -> Array[UpgradeDefinition]:
 		if def.requires == &"" and def.unlocks_tool == &"":
 			starts.append(def)
 	return starts
+
+
+# Non-tool upgrades that hang off a tool (the Water Canister needs the hair dryer).
+func _extras_for(tool_upgrade_id: StringName) -> Array[UpgradeDefinition]:
+	var list: Array[UpgradeDefinition] = []
+	for def: UpgradeDefinition in GameSession.upgrades.get_all_definitions():
+		if def.requires == tool_upgrade_id and def.unlocks_tool == &"":
+			list.append(def)
+	return list
 
 
 func _next_in_line(id: StringName) -> UpgradeDefinition:

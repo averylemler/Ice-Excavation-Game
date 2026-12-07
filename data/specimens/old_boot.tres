@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/placeholder/old_boot.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_boot"
+display_name = "Old Snow Boot"
+description = "One boot. The other one is probably down there somewhere too."
+category = "Artifact"
+scene = ExtResource("2")
+block_size = Vector3(0.8, 0.8, 0.8)
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 120
+freed_threshold = 0.9
+damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
+sample_point_count = 220
+exposure_probe_distance = 0.032

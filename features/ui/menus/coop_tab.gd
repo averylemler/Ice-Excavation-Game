@@ -41,7 +41,7 @@ func _ready() -> void:
 	add_child(_leave_button)
 
 
-## Follows this CoopService. Called by DigMenu.bind_coop().
+## Follows this CoopService. Called by PitMenu.bind_services().
 func bind(coop: CoopService) -> void:
 	_coop = coop
 	coop.state_changed.connect(refresh)

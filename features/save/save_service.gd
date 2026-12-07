@@ -107,12 +107,14 @@ func _build_sections() -> Dictionary:
 		"economy": GameSession.economy.get_snapshot(),
 		"upgrades": GameSession.upgrades.get_snapshot(),
 	}
-	if GameSession.progression != null:
-		sections["progression"] = GameSession.progression.get_snapshot()
 	if GameSession.is_pit():
 		sections["pit"] = GameSession.pit.get_snapshot()
 		sections["machines"] = GameSession.machines.get_snapshot()
 		sections["rumors"] = GameSession.rumors.get_snapshot()
+	if GameSession.collection != null:
+		sections["collection"] = GameSession.collection.get_snapshot()
+	if GameSession.rappel != null:
+		sections["rappel"] = GameSession.rappel.get_snapshot()
 	return sections
 
 
@@ -124,10 +126,7 @@ func apply_sections(sections: Dictionary) -> bool:
 			"open pit" if sections.has("pit") else "single-block levels",
 			"open pit" if GameSession.is_pit() else "single-block levels"])
 		return false
-	# Progression (or the pit) first: it may switch level, which rebuilds the
-	# right block or pit for the saved ice to load into.
-	if GameSession.progression != null:
-		GameSession.progression.load_snapshot(_section(sections, "progression"))
+	# The pit first: it rebuilds the pit for the saved ice to load into.
 	if GameSession.is_pit():
 		GameSession.pit.load_snapshot(_section(sections, "pit"))
 	if not GameSession.ice.load_snapshot(_section(sections, "ice")):
@@ -135,6 +134,10 @@ func apply_sections(sections: Dictionary) -> bool:
 	if GameSession.is_pit():
 		GameSession.machines.load_snapshot(_section(sections, "machines"))
 		GameSession.rumors.load_snapshot(_section(sections, "rumors"))
+	if GameSession.collection != null:
+		GameSession.collection.load_snapshot(_section(sections, "collection"))
+	if GameSession.rappel != null:
+		GameSession.rappel.load_snapshot(_section(sections, "rappel"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))

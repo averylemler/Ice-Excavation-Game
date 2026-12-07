@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/placeholder/carved_totem.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"carved_totem"
+display_name = "Carved Totem"
+description = "Carved by the people of the deep city. The bird on top looks a lot like a snowbird."
+category = "Ancient"
+scene = ExtResource("2")
+block_size = Vector3(1.8, 2.8, 1.8)
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 120000
+freed_threshold = 0.9
+damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
+sample_point_count = 400
+exposure_probe_distance = 0.032

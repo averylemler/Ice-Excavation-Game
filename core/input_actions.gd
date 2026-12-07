@@ -9,6 +9,8 @@ const MOVE_LEFT: StringName = &"move_left"
 const MOVE_RIGHT: StringName = &"move_right"
 const JUMP: StringName = &"jump"
 const SPRINT: StringName = &"sprint"
+## Hold Ctrl to crouch (get your eyes close to a find).
+const CROUCH: StringName = &"crouch"
 const INTERACT: StringName = &"interact"
 const USE_TOOL: StringName = &"use_tool"
 ## Mouse wheel: switch to the next / previous owned tool.
@@ -24,6 +26,8 @@ const PLACE_MACHINE: StringName = &"place_machine"
 ## Open pit: R scans for finds (Find Scanner), T pulls you up on the tether.
 const SCAN: StringName = &"scan"
 const TETHER: StringName = &"tether"
+## Open pit: H hangs a rappel rope over the edge in front of you (Rappel Hooks).
+const PLACE_ROPE: StringName = &"place_rope"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const DEBUG_OVERLAY: StringName = &"debug_overlay"
 const DEBUG_CONSOLE: StringName = &"debug_console"

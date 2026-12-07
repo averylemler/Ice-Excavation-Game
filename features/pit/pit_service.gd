@@ -4,12 +4,21 @@ extends Node
 ## is buried (PitLayout), so it is the only pit fact that is saved and sent to
 ## joining players; the ice itself is saved by IceService.
 ## A new pit = request_new_pit() -> _apply_new_pit() on the host ->
-## _on_pit_applied() on every PC -> pit_started, and the level builds it.
+## pit_loading on every PC (the level shows its loading screen) -> a couple of
+## frames later _on_pit_applied() on every PC -> pit_started, and the level
+## builds it. host_start_pit() (tests, cheats) skips the wait.
 ## Must NOT build nodes (the level does) or carve ice.
 
 ## Emitted on every PC when a pit with this seed should be built. fresh =
 ## false when it comes from a save or a join (letters etc. are loaded, not new).
 signal pit_started(seed: int, fresh: bool)
+## Emitted on every PC just before a new pit is built, so a loading screen
+## can draw before the build stalls the game for a moment.
+signal pit_loading()
+
+## Frames the host waits between pit_loading and the build (lets the loading
+## screen draw; not a gameplay number).
+const LOADING_FRAMES: int = 2
 
 @export var config: PitConfig
 
@@ -19,6 +28,9 @@ var seed: int = 0
 var layout: Array[Dictionary] = []
 ## Raised mounds on the surface (PitMounds.place output), pit space.
 var mounds: Array[AABB] = []
+## Bumped by every pit start, so a new pit still waiting on LOADING_FRAMES can
+## tell that another pit started meanwhile and give up.
+var _start_run: int = 0
 
 
 ## Asks for a brand new pit (fresh ice, finds in new places). Anyone may call.
@@ -32,6 +44,7 @@ func request_new_pit() -> void:
 ## HOST ONLY: starts a pit with an exact seed (cheat `pit_seed`, tests).
 func host_start_pit(p_seed: int) -> void:
 	assert(Net.is_host())
+	_start_run += 1
 	_on_pit_applied(p_seed, true)
 	_on_pit_applied_remote.rpc(p_seed)
 
@@ -71,11 +84,27 @@ func _rpc_request_new_pit() -> void:
 		_apply_new_pit()
 
 
-## HOST ONLY. Picks a random seed for the new pit.
+## HOST ONLY. Picks a random seed for the new pit, tells everyone it is
+## loading, and starts it a couple of frames later.
 func _apply_new_pit() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
-	host_start_pit(rng.randi_range(1, 2147483646))
+	var new_seed: int = rng.randi_range(1, 2147483646)
+	_start_run += 1
+	var run: int = _start_run
+	pit_loading.emit()
+	_on_pit_loading_remote.rpc()
+	for i: int in LOADING_FRAMES:
+		await get_tree().process_frame
+		if not is_inside_tree() or run != _start_run:
+			return  # the level closed, or another pit started meanwhile
+	host_start_pit(new_seed)
+
+
+## Host -> other peers: a new pit is about to be built.
+@rpc("authority", "call_remote", "reliable")
+func _on_pit_loading_remote() -> void:
+	pit_loading.emit()
 
 
 ## Host -> other peers.

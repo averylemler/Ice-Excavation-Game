@@ -9,7 +9,7 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 |---|---|
 | `pit_config.gd` (+ `data/pit/pit_config.tres`) | Pit size, cell size, chunk size, camp island, posts, the list of layers |
 | `pit_layer.gd` | One layer: thickness, tool tier needed, value per litre, colour, which finds can appear and how many |
-| `pit_mounds.gd` | The raised mounds of ice near camp: where they go (from the seed), their shape, where their find sits |
+| `pit_mounds.gd` | The raised mounds of ice near camp: where they go (from the seed), their shape (drift-like height field), where their find sits, where the "Dig here" sign stands |
 | `pit_layout.gd` | Places finds from a seed (same seed = same layout on every PC). Only the seed is saved and synced |
 | `pit_service.gd` | Authority: `request_new_pit` -> `_apply_new_pit` -> `_on_pit_applied`; signal `pit_started(seed, fresh)` |
 | `pit_volume.gd` | The ice as data, stored sparsely: only changed 16-cell chunks keep numbers; dug-out chunks shrink to an "all air" marker |

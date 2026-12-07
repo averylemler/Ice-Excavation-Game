@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ColdCaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_age"
+title = "Ice Age Menagerie"
+story = "A whole herd of Ice Age giants froze in the same cold snap. The museum wants the set."
+find_ids = Array[StringName]([&"sabre_tooth_cat", &"giant_beaver", &"cave_bear_skull", &"glyptodon", &"woolly_mammoth"])
+reward = 500000

@@ -6,7 +6,7 @@ extends Node
 ## shop upgrade in MachineConfig.tether_upgrade (team-wide).
 ## Moves only the local player (player movement is each player's own, synced
 ## by the player node); changes no game state.
-## Rappel hooks come later in the upgrade tree.
+## For quick trips both ways see features/rappel/ (rappel hooks).
 
 ## Something to tell the player (no tether yet, already near the top...).
 signal message(text: String)

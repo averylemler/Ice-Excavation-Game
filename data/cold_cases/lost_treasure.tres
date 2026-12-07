@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ColdCaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lost_treasure"
+title = "The Lost Treasure"
+story = "Pirates, Vikings and one very cross leprechaun all swore their gold was buried here. Who was telling the truth?"
+find_ids = Array[StringName]([&"walrus_tusk", &"treasure_chest", &"leprechaun", &"viking_longship"])
+reward = 400000

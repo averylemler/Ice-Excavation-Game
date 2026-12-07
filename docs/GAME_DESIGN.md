@@ -44,19 +44,9 @@ Big tools are fast but clumsy. If you hit the specimen itself, you damage it and
 
 That gives every tool a purpose for the whole game, instead of the starter tool becoming useless. *(Open question Q3: confirm we want specimen damage.)*
 
-## 5. Specimens (progression)
+## 5. Finds (progression)
 
-Start small so the first block can be finished in one short session, then scale up.
-
-| Tier | Specimen (proposal) | Approx ice block | Purpose |
-|---|---|---|---|
-| 1 | Arctic fox | 1.5 m cube | Tutorial. Finish in 10 to 15 minutes solo |
-| 2 | Penguin colony / seal | 3 m | Teaches the bulk vs detail phases |
-| 3 | Sabre-tooth cat | 4 m | First "wow" reveal |
-| 4 | Woolly mammoth | 6 x 4 x 4 m | The headline specimen, great with 4 players |
-| 5+ | UFO, ancient ship, etc. | huge | Later content and marketing beats |
-
-Milestone 1 only needs Tier 1.
+Since 2026-12-07 the whole game is one open pit (the single-block levels are gone, Avery). Progression is depth: each layer needs a better tool and holds bigger, rarer finds, from bones and fish near the top to a UFO at the bottom, with rumor letters pointing at an ancient civilization deeper still. Goal: at least 100 kinds of finds over time.
 
 ## 6. Tools and upgrades
 
@@ -69,6 +59,7 @@ Tools are defined as data (see Architecture doc), so designers can tune them wit
 | Pickaxe | Medium | Medium | Medium | First real upgrade |
 | Jackhammer | Large | Fast | Low | Bulk tool |
 | Heat lance / steam drill | Large, melts | Continuous | Low | Late game, no chips, faster pay |
+| Hair Dryer, Heat Gun (built) | Smooth melt | Fast | High (gentle) | Side branch: safe next to finds; water worth 20% of ice, kept only with the Water Canister |
 
 Upgrades are permanent stat boosts: pack capacity, swing speed, hit size, sell price, move speed while carrying.
 
@@ -119,17 +110,17 @@ These are design choices only you should make. Each has a default we will use un
 |---|---|
 | **Laser Cutter** | Slices whole slabs off the block instead of chipping. Shown in the shop's tech tree as "coming later". Needs a new carve shape (a thin plane cut) plus a way to break up the cut-off slab. |
 | **Nano Scalpel** and other futuristic precision tools | Top of the tool ladder: extremely precise, extremely expensive. Also "coming later" in the tech tree. |
-| **Heat tools: Hair Dryer, Heat Lamp, ...** | A second tool line that melts ice instead of chipping it (Avery). Slow and gentle, safe right next to a find, no chips flying. Melting is **faster** than chipping, but water is worth **far less** than ice. Collecting meltwater needs a **Water Canister** upgrade; without it the water is lost. Needs a melt carve (smooth, no noise) and meltwater handling. The Hair Dryer shows in the tech tree as "coming later". The existing Thermal Drill could later move into this line. |
 | **Home base** | A place of your own between digs (Avery). Collections from digs can decorate it; later a **museum** to display your finds. Ties in with uses for water (plants, pets) and the compendium. |
 | **Uses for water** | Later: water plants at your base, give water to pets. Gives meltwater a purpose beyond selling. |
 | **Find looks worse as condition drops** | Cracks, chips or discolouring on the find as condition falls. |
 | **In-game company: Permafrost Recovery Co.** | The player works for this company (Avery's pick). It is not the game's title. Future expansions can be divisions, for example "Permafrost Recovery Co. Space Division" digging meteorites, or digging into rock instead of ice. |
-| **Cold cases** | Some digs hold an item that belongs to a cold case. Collect about 5 items to close a case, as an achievement. Fits the compendium: a "Cases" tab next to it. |
-| **Open pit mode** (trial built; round 2: 40 x 40 m, 7 layers, mounds with starter finds) | One big pit instead of single-block levels (Avery). Fixed endpoint at bedrock; finds random each game but standard by layer (small and common near the top, rare, big and complicated deeper); deeper ice needs better tools; finds keep careful extraction and condition. Camp on an undiggable island. Trial: 30 x 30 m, 3 layers, 6 finds, ladder, bucket lift, compactor. |
+| **Open pit** (the whole game since 2026-12-07; 40 x 40 m, 7 layers, mounds with starter finds, "Dig here" sign, loading screen) | One big pit (Avery). Fixed endpoint at bedrock; finds random each game but standard by layer (small and common near the top, rarer and bigger deeper). The old single-block levels were removed. |
 | **Rumors and the end goal** | Letters at camp (later a snowbird drops them off) point to the next layer. The big end-goal rumor: an **ancient civilization** deep in the ice, bigger than any single find. The trial has the letters; the civilization itself is not built yet. |
-| **Rappel hooks** | Later in the upgrade tree (Avery): hooks or anchor points to rappel down from. (The rescue tether, which pulls you back up, is built: shop, $2,500, key T.) |
 | **Scanner, more levels** | Built: Find Scanner I to III (key R). Ideas for later: a map of what it found, a direction ping, showing how deep a find is. |
 | **More pit machines** | More ways to move ice from deep down and pack it tighter as the pit grows (Avery). |
+| **Title screen** | Avery: just **Play**, **Settings** and **Exit**. |
+| **Character customization** | Maybe, later (Avery). |
+| **Sell stand with an animal buyer** | The sell crate becomes a shop stand where you sell your ice to an animal, such as a bear or a penguin, so the ice feels like it goes to a good cause (Avery). |
 | **Game title** | Undecided. Should say what the game is and leave room for expansions beyond ice (rock, meteorites), so avoid "ice" in the name. Avery likes "Permafrost" and "Deep Freeze" as words, and "Excavation" as a theme. |
 
 ## Change log
@@ -144,3 +135,6 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-07 | Roadmap: home base, decorations from collections, museum |
 | 2026-12-07 | Pit round 2: bigger pit, 7 layers, mounds, scanner and tether built |
 | 2026-12-07 | Open pit trial (Avery's answers), rumors and ancient civilization end goal, rappel hooks and tether |
+| 2026-12-07 | Heat tools built: Hair Dryer, Heat Gun, Water Canister (moved off the roadmap) |
+| 2026-12-07 | Rappel hooks built: H hangs a rope over an edge, ropes climb at 6 m/s (moved off the roadmap) |
+| 2026-12-07 | Cold cases built: 6 cases, "Cases" tab in the Pit menu, a reward when a case closes (moved off the roadmap) |

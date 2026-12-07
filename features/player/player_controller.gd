@@ -14,6 +14,10 @@ var noclip: bool = false
 ## others (player.tscn Sync) so friends see which tool you hold.
 var held_tool: StringName = &"":
 	set = _set_held_tool
+## True while crouched (hold Ctrl). Set by the owning PC, synced to the others
+## (player.tscn Sync) so the body shrinks for everyone.
+var crouching: bool = false:
+	set = _set_crouching
 
 # Ledge climb in progress (see LedgeClimber): straight up, then forward.
 var _climb_from: Vector3 = Vector3.ZERO
@@ -30,10 +34,15 @@ var _on_ladder: bool = false
 @onready var interactor: Interactor = %Interactor
 @onready var tool_user: ToolUser = %ToolUser
 @onready var body_mesh: MeshInstance3D = %Body
+@onready var _collision: CollisionShape3D = $Collision
 
 
 func _ready() -> void:
 	var mine: bool = is_multiplayer_authority()
+	# Own copies: the scene's shape and mesh are shared by every player.
+	_collision.shape = _collision.shape.duplicate()
+	body_mesh.mesh = body_mesh.mesh.duplicate()
+	_apply_body_height()
 	camera.current = mine
 	body_mesh.visible = not mine  # don't see the inside of your own body
 	set_physics_process(mine)
@@ -85,8 +94,8 @@ func is_climbing() -> bool:
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"pos %s  vel %.2f m/s" % [global_position.snapped(Vector3.ONE * 0.01), velocity.length()],
-		"on floor %s  climbing %s  on ladder %s  authority %d  noclip %s" % [is_on_floor(), is_climbing(),
-			_on_ladder, get_multiplayer_authority(), noclip],
+		"on floor %s  climbing %s  on ladder %s  crouching %s  authority %d  noclip %s" % [is_on_floor(),
+			is_climbing(), _on_ladder, crouching, get_multiplayer_authority(), noclip],
 	])
 
 
@@ -108,7 +117,10 @@ func _physics_process(delta: float) -> void:
 	if input_enabled:
 		wish = Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 				InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
+	_update_crouch(delta)
 	var speed: float = config.sprint_speed if input_enabled and Input.is_action_pressed(InputActions.SPRINT) else config.walk_speed
+	if crouching:
+		speed = config.crouch_speed
 	if noclip:
 		var fly: Vector3 = (camera.global_basis * Vector3(wish.x, 0.0, wish.y)) * speed * 2.0
 		global_position += fly * delta
@@ -122,11 +134,12 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target.x, config.acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, config.acceleration * delta)
 	var jump_held: bool = input_enabled and Input.is_action_pressed(InputActions.JUMP)
-	_on_ladder = _touching_ladder()
+	var climb_speed: float = _ladder_speed()
+	_on_ladder = climb_speed > 0.0
 	if _on_ladder:
 		# Forward or jump climbs, back climbs down, nothing = hang on.
 		var climb: float = -wish.y if wish.y != 0.0 else (1.0 if jump_held else 0.0)
-		velocity.y = climb * config.ladder_climb_speed
+		velocity.y = climb * climb_speed
 	elif is_on_floor():
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
 			velocity.y = config.jump_velocity
@@ -138,8 +151,9 @@ func _physics_process(delta: float) -> void:
 		_try_climb(dir, jump_held)
 
 
-## True if the player overlaps a ladder's climb zone (open pit ladders).
-func _touching_ladder() -> bool:
+## Climb speed of the ladder or rope zone the player overlaps, 0 if none.
+## A zone may carry its own speed in meta "climb_speed" (rappel ropes).
+func _ladder_speed() -> float:
 	if _ladder_probe == null:
 		var sphere: SphereShape3D = SphereShape3D.new()
 		sphere.radius = 0.35
@@ -149,7 +163,15 @@ func _touching_ladder() -> bool:
 		_ladder_probe.collide_with_areas = true
 		_ladder_probe.collide_with_bodies = false
 	_ladder_probe.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.9)
-	return not get_world_3d().direct_space_state.intersect_shape(_ladder_probe, 1).is_empty()
+	var hits: Array[Dictionary] = get_world_3d().direct_space_state.intersect_shape(_ladder_probe, 4)
+	var best: float = 0.0
+	for hit: Dictionary in hits:
+		var zone: Object = hit["collider"]
+		var speed: float = config.ladder_climb_speed
+		if zone != null and zone.has_meta(&"climb_speed"):
+			speed = zone.get_meta(&"climb_speed")
+		best = maxf(best, speed)
+	return best
 
 
 ## Blocked by a wall while moving: walk up a low step, or climb a ledge while
@@ -176,3 +198,43 @@ func _step_climb(delta: float) -> void:
 	var fwd: float = clampf((t - 0.55) / 0.45, 0.0, 1.0)  # the path find_climb checked
 	var flat: Vector3 = Vector3(_climb_to.x - _climb_from.x, 0.0, _climb_to.z - _climb_from.z)
 	global_position = _climb_from + Vector3.UP * (_climb_to.y - _climb_from.y) * up + flat * fwd
+
+
+# Owning PC: crouch while Ctrl is held; stand up only where there is room.
+# The eyes glide to their new height.
+func _update_crouch(delta: float) -> void:
+	var want: bool = input_enabled and Input.is_action_pressed(InputActions.CROUCH) and not noclip
+	if want != crouching and (want or _room_to_stand()):
+		crouching = want
+	var eye: float = config.crouch_eye_height if crouching else config.stand_eye_height
+	head.position.y = move_toward(head.position.y, eye, config.crouch_eye_speed * delta)
+
+
+# True if nothing solid is in the way of standing up.
+func _room_to_stand() -> bool:
+	var probe: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = (_collision.shape as CapsuleShape3D).radius * 0.9
+	capsule.height = config.stand_height
+	probe.shape = capsule
+	probe.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (config.stand_height * 0.5 + 0.02))
+	probe.collision_mask = collision_mask
+	probe.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(probe, 1).is_empty()
+
+
+func _set_crouching(value: bool) -> void:
+	crouching = value
+	if is_node_ready():
+		_apply_body_height()
+
+
+# Every PC: the capsule and the body mesh match crouching (feet stay put).
+func _apply_body_height() -> void:
+	var h: float = config.crouch_height if crouching else config.stand_height
+	(_collision.shape as CapsuleShape3D).height = h
+	_collision.position.y = h * 0.5
+	(body_mesh.mesh as CapsuleMesh).height = h
+	body_mesh.position.y = h * 0.5
+	if not is_multiplayer_authority():
+		head.position.y = config.crouch_eye_height if crouching else config.stand_eye_height

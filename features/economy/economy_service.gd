@@ -17,11 +17,10 @@ func _ready() -> void:
 	_wallet.money = config.starting_money
 
 
-## Dollars per litre right now: base price x this block's ice value x upgrades.
+## Dollars per litre right now: base price x upgrades (the pit's layer value
+## is added where the ice is chipped).
 func get_price_per_litre() -> float:
 	var price: float = config.price_per_litre
-	if GameSession.progression != null:
-		price *= GameSession.progression.current_definition().ice_price_multiplier
 	if GameSession.upgrades != null:
 		price = GameSession.upgrades.get_stat(StatIds.SELL_PRICE, price)
 	return price

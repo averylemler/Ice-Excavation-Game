@@ -8,7 +8,7 @@ var coop: CoopService = null
 func before_each() -> void:
 	SaveService.save_dir = "user://test_saves"
 	SaveService.delete_save()
-	level = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
+	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
 	tree.root.add_child(level)
 	await wait_frames(3)
 	coop = level.get_node("%CoopService") as CoopService
@@ -35,8 +35,8 @@ func test_host_and_leave_keeps_your_dig() -> void:
 	check(level.get_node_or_null("Players/1") != null, "your player is still there")
 
 
-func test_dig_menu_has_a_coop_tab() -> void:
-	var menu: DigMenu = level.get_node("%DigMenu") as DigMenu
+func test_pit_menu_has_a_coop_tab() -> void:
+	var menu: PitMenu = level.get_node("%PitMenu") as PitMenu
 	menu.open()
 	var tab: Node = menu.find_child("Co-op", true, false)
 	check(tab is CoopTab, "Co-op tab exists")

@@ -1,0 +1,82 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.550, 0.380, 0.200, 1)
+roughness = 0.85
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.300, 0.300, 0.320, 1)
+roughness = 0.50
+metallic = 0.70
+
+[sub_resource type="BoxMesh" id="m0"]
+size = Vector3(0.5, 0.04, 1.0)
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(0.03, 0.04, 1.1)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(0.03, 0.04, 1.1)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(0.04, 0.12, 0.04)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(0.04, 0.12, 0.04)
+
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(0.04, 0.12, 0.04)
+
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(0.04, 0.12, 0.04)
+
+[sub_resource type="CylinderMesh" id="m7"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.5
+
+[node name="WoodenSled" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Deck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0200, 0.0000)
+mesh = SubResource("m0")
+surface_material_override/0 = SubResource("wood")
+
+[node name="RunnerL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.2300, -0.1200, 0.0000)
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("iron")
+
+[node name="RunnerR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.2300, -0.1200, 0.0000)
+mesh = SubResource("m2")
+surface_material_override/0 = SubResource("iron")
+
+[node name="PostFL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.2300, -0.0500, 0.3500)
+mesh = SubResource("m3")
+surface_material_override/0 = SubResource("wood")
+
+[node name="PostFR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.2300, -0.0500, 0.3500)
+mesh = SubResource("m4")
+surface_material_override/0 = SubResource("wood")
+
+[node name="PostBL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.2300, -0.0500, -0.3500)
+mesh = SubResource("m5")
+surface_material_override/0 = SubResource("wood")
+
+[node name="PostBR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.2300, -0.0500, -0.3500)
+mesh = SubResource("m6")
+surface_material_override/0 = SubResource("wood")
+
+[node name="Bow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.0000, 1.0000, 0.0000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0600, 0.5500)
+mesh = SubResource("m7")
+surface_material_override/0 = SubResource("iron")

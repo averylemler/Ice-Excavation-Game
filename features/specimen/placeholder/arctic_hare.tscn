@@ -1,0 +1,79 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="fur"]
+albedo_color = Color(0.930, 0.930, 0.900, 1)
+roughness = 0.95
+metallic = 0.00
+
+[sub_resource type="StandardMaterial3D" id="eye"]
+albedo_color = Color(0.050, 0.050, 0.050, 1)
+roughness = 0.30
+metallic = 0.00
+
+[sub_resource type="SphereMesh" id="m0"]
+radius = 0.17
+height = 0.3
+
+[sub_resource type="SphereMesh" id="m1"]
+radius = 0.1
+height = 0.19
+
+[sub_resource type="CapsuleMesh" id="m2"]
+radius = 0.03
+height = 0.2
+
+[sub_resource type="CapsuleMesh" id="m3"]
+radius = 0.03
+height = 0.2
+
+[sub_resource type="SphereMesh" id="m4"]
+radius = 0.045
+height = 0.09
+
+[sub_resource type="SphereMesh" id="m5"]
+radius = 0.015
+height = 0.03
+
+[sub_resource type="SphereMesh" id="m6"]
+radius = 0.015
+height = 0.03
+
+[node name="ArcticHare" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0500, 0.0000)
+mesh = SubResource("m0")
+surface_material_override/0 = SubResource("fur")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.1000, 0.1400)
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("fur")
+
+[node name="EarL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9848, 0.1677, -0.0449, -0.1736, 0.9513, -0.2549, 0.0000, 0.2588, 0.9659, -0.0400, 0.2400, 0.1000)
+mesh = SubResource("m2")
+surface_material_override/0 = SubResource("fur")
+
+[node name="EarR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9848, -0.1677, 0.0449, 0.1736, 0.9513, -0.2549, 0.0000, 0.2588, 0.9659, 0.0400, 0.2400, 0.1000)
+mesh = SubResource("m3")
+surface_material_override/0 = SubResource("fur")
+
+[node name="Tail" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, -0.0200, -0.1800)
+mesh = SubResource("m4")
+surface_material_override/0 = SubResource("fur")
+
+[node name="EyeL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -0.0500, 0.1300, 0.2100)
+mesh = SubResource("m5")
+surface_material_override/0 = SubResource("eye")
+
+[node name="EyeR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0500, 0.1300, 0.2100)
+mesh = SubResource("m6")
+surface_material_override/0 = SubResource("eye")

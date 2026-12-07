@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ColdCaseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold_cases/cold_case_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wildlife_census"
+title = "Arctic Wildlife Census"
+story = "The research station lost its animal survey in a blizzard. Find one of each and the census is complete."
+find_ids = Array[StringName]([&"arctic_hare", &"arctic_fox", &"penguin_pair", &"snowy_owl", &"seal_pup"])
+reward = 10000

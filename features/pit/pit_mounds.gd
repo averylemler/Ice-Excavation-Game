@@ -1,13 +1,25 @@
 class_name PitMounds
 ## Raised mounds of ice on top of the pit (Avery: "the pit isn't exactly
 ## flat"). Each mound holds one small, easy find so new players learn careful
-## extraction before digging down. A mound is a squashed ball (an ellipsoid
-## inside its AABB) blended smoothly into the flat surface.
+## extraction before digging down. A mound is a snow-drift-like bump: a
+## height field with a wobbly outline, a soft foot and gentle ripples on top
+## (Avery found plain squashed balls too round). It fits inside its AABB; its
+## wobble comes from a hash of the AABB, so the AABB alone describes it.
 ## Placed from the pit's seed, so every PC gets the same mounds.
 ## Pure math. Must NOT create nodes or change ice.
 
-## How softly (m) a mound blends into the flat ice around it.
+## Margin (m) around a mound's AABB that its ice work may touch.
 const BLEND: float = 0.35
+## The outline wobbles between these fractions of the AABB's half size.
+const OUTLINE_MEAN: float = 0.76
+## Ripples on top, as a fraction of the mound's height.
+const RIPPLE: float = 0.08
+## Step (m) for the slope used to turn height into distance.
+const SLOPE_STEP: float = 0.05
+## Beyond this height difference (m) the slope is skipped, and the distance is
+## scaled by FAR_SCALE (below 1 / sqrt(1 + steepest slope^2), so never too big).
+const FAR: float = 0.3
+const FAR_SCALE: float = 0.4
 ## Separate random stream from the finds (changing mounds keeps find spots).
 const SEED_SALT: int = 0x6d6f756e
 
@@ -49,28 +61,73 @@ static func find_box(mound: AABB, surface_y: float, size: Vector3) -> AABB:
 	return AABB(Vector3(c.x - size.x * 0.5, surface_y + 0.35 - size.y * 0.5, c.z - size.z * 0.5), size)
 
 
-## Signed distance (approximate) to one mound's ellipsoid. Negative = inside.
-static func ellipsoid(p: Vector3, mound: AABB) -> float:
-	var r: Vector3 = mound.size * 0.5
-	var q: Vector3 = p - mound.get_center()
-	var k0: float = (q / r).length()
-	var k1: float = (q / (r * r)).length()
-	return k0 * (k0 - 1.0) / k1 if k1 > 0.0 else -minf(r.x, minf(r.y, r.z))
+## Index of the mound nearest to a pit-space x, z point (-1 if none).
+static func nearest(mounds: Array[AABB], point: Vector2) -> int:
+	var best: int = -1
+	var best_d: float = INF
+	for i: int in mounds.size():
+		var c: Vector3 = mounds[i].get_center()
+		var d: float = Vector2(c.x, c.z).distance_squared_to(point)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
 
 
-## Distance to the untouched ice surface: the flat top with the mounds blended in.
+## Where the "Dig here" sign stands (pit-space x, z): at the foot of the
+## mound, on the side facing `toward` (the camp).
+static func sign_spot(mound: AABB, toward: Vector2) -> Vector2:
+	var c: Vector3 = mound.get_center()
+	var centre: Vector2 = Vector2(c.x, c.z)
+	var dir: Vector2 = (toward - centre).normalized()
+	var reach: float = Vector2(mound.size.x * 0.5 * absf(dir.x), mound.size.z * 0.5 * absf(dir.y)).length()
+	return centre + dir * (reach * OUTLINE_MEAN + 0.5)
+
+
+## Height (m) of a mound above the flat surface at pit-space x, z (0 outside).
+static func height_at(x: float, z: float, mound: AABB) -> float:
+	var half: Vector3 = mound.size * 0.5
+	var c: Vector3 = mound.get_center()
+	var q: Vector2 = Vector2((x - c.x) / half.x, (z - c.z) / half.z)
+	var len: float = q.length()
+	if len >= 1.0:
+		return 0.0
+	var k: Vector3 = _phases(c)
+	var angle: float = atan2(q.y, q.x)
+	var edge: float = OUTLINE_MEAN + 0.12 * sin(2.0 * angle + k.x) + 0.08 * sin(3.0 * angle + k.y) \
+			+ 0.04 * sin(5.0 * angle + k.z)
+	var s: float = len / edge
+	if s >= 1.0:
+		return 0.0
+	var t: float = clampf((s - 0.1) / 0.9, 0.0, 1.0)
+	var profile: float = 1.0 - t * t * t * (t * (t * 6.0 - 15.0) + 10.0)  # smootherstep: soft top and foot
+	var ripple: float = 1.0 + RIPPLE * sin(q.x * 3.1 + k.y) * sin(q.y * 2.7 + k.z)
+	return half.y * profile * ripple / (1.0 + RIPPLE)
+
+
+## Distance to the untouched ice surface: the flat top with the mounds on it.
 static func surface_distance(p: Vector3, surface_y: float, mounds: Array[AABB]) -> float:
-	var d: float = p.y - surface_y
 	for mound: AABB in mounds:
-		d = _smooth_min(d, ellipsoid(p, mound), BLEND)
-	return d
+		if p.x > mound.position.x and p.x < mound.end.x and p.z > mound.position.z and p.z < mound.end.z:
+			return mound_distance(p, surface_y, mound)
+	return p.y - surface_y
 
 
-## Distance to one mound blended into the flat surface (stamped into the ice).
+## Distance (approximate, negative = inside) to one mound on the flat surface.
 static func mound_distance(p: Vector3, surface_y: float, mound: AABB) -> float:
-	return _smooth_min(p.y - surface_y, ellipsoid(p, mound), BLEND)
+	var h: float = height_at(p.x, p.z, mound)
+	if h <= 0.0:
+		return p.y - surface_y
+	var raw: float = p.y - surface_y - h
+	if absf(raw) > FAR:
+		return raw * FAR_SCALE  # far from the surface: a safe underestimate, no slope needed
+	var gx: float = (height_at(p.x + SLOPE_STEP, p.z, mound) - h) / SLOPE_STEP
+	var gz: float = (height_at(p.x, p.z + SLOPE_STEP, mound) - h) / SLOPE_STEP
+	return raw / sqrt(1.0 + gx * gx + gz * gz)
 
 
-static func _smooth_min(a: float, b: float, k: float) -> float:
-	var h: float = clampf(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
-	return lerpf(b, a, h) - k * h * (1.0 - h)
+# Three wobble phases from the mound's position (cheap, same on every PC).
+static func _phases(c: Vector3) -> Vector3:
+	return Vector3(fposmod(sin(c.x * 12.9898 + c.z * 78.233) * 43758.5453, TAU),
+			fposmod(sin(c.x * 39.3468 + c.z * 11.135) * 24634.6345, TAU),
+			fposmod(sin(c.x * 73.156 + c.z * 52.235) * 12345.6789, TAU))

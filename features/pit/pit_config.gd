@@ -16,6 +16,12 @@ extends Resource
 ## Rows of air grid points kept above the surface.
 @export var air_cells_above: int = 3
 
+@export_group("Rim")
+## The pit is an irregular circle inside size_xz (PitOutline): its widest
+## radius (m), and how much three sine waves pull the rim in.
+@export var outline_radius: float = 14.5
+@export var outline_wobble: Vector3 = Vector3(0.05, 0.035, 0.02)
+
 @export_group("Camp island")
 ## Centre of the camp deck (x, z) in pit space.
 @export var camp_center: Vector2 = Vector2(15.0, 15.0)

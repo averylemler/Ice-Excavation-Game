@@ -41,7 +41,7 @@ static func place(config: PitConfig, seed: int) -> Array[AABB]:
 					rng.randf_range(config.mound_radius.x, config.mound_radius.y))
 			var h: float = rng.randf_range(config.mound_height.x, config.mound_height.y)
 			var foot: Rect2 = Rect2(center - r, r * 2.0)
-			if not Rect2(Vector2.ONE * 1.5, config.size_xz - Vector2.ONE * 3.0).encloses(foot) or foot.intersects(camp):
+			if not PitOutline.encloses(config, foot, 1.5) or foot.intersects(camp):
 				continue
 			var box: AABB = AABB(Vector3(foot.position.x, surface - h, foot.position.y), Vector3(foot.size.x, h * 2.0, foot.size.y))
 			var free: bool = true

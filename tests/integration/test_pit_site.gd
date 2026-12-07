@@ -80,7 +80,7 @@ func test_same_seed_same_pit_new_seed_new_pit() -> void:
 
 
 func test_chip_top_layer_and_sell() -> void:
-	_chip(5.0, terrain.surface_y() + 0.01, 5.0, &"toothpick")
+	_chip(10.0, terrain.surface_y() + 0.01, 12.0, &"toothpick")
 	var litres: float = GameSession.inventory.get_litres(1)
 	check(litres > 0.01, "toothpick chips the top layer (%.3f L)" % litres)
 	check_near(GameSession.inventory.get_value(1), litres, 0.0001, "top layer ice worth x1")
@@ -105,14 +105,20 @@ func test_second_layer_needs_a_better_tool() -> void:
 	check(GameSession.rumors.delivered.size() >= 2, "welcome letter + layer 2 rumor")
 
 
-func test_camp_deck_and_walls_cannot_be_dug() -> void:
+func test_camp_deck_and_round_rim_cannot_be_dug() -> void:
 	var post: Vector2 = GameSession.pit.config.post_positions()[0]
 	var p: Vector3 = Vector3(post.x, terrain.surface_y() - 1.0, post.y)
 	GameSession.ice.host_carve_exact(CarveOp.create(p, 0.4, 0.0, 1, 0.0, 0.0))
 	check(terrain.sample(p) < 0.0, "camp post stays")
-	var wall: Vector3 = Vector3(0.0, terrain.surface_y() - 0.5, 10.0)
+	# The rim is round (PitOutline): ice just inside it stays, outside is air.
+	var config: PitConfig = GameSession.pit.config
+	var centre: Vector2 = PitOutline.centre(config)
+	var rim: float = PitOutline.radius_at(config, 0.0)
+	var wall: Vector3 = Vector3(centre.x + rim - 0.03, terrain.surface_y() - 0.5, centre.y)
 	GameSession.ice.host_carve_exact(CarveOp.create(wall, 0.4, 0.0, 2, 0.0, 0.0))
 	check(terrain.sample(wall) < 0.0, "rock wall skin stays")
+	check(terrain.sample(wall + Vector3(0.6, 0.0, 0.0)) > 0.0, "no ice outside the rim")
+	check(terrain.sample(Vector3(1.0, terrain.surface_y() - 1.0, 1.0)) > 0.0, "the square's corners are not ice")
 
 
 func test_ladder_lift_and_compactor() -> void:
@@ -147,7 +153,7 @@ func test_ladder_lift_and_compactor() -> void:
 
 
 func test_save_and_load_pit() -> void:
-	_shaft(6.0, 6.0, terrain.surface_y() - 2.0)
+	_shaft(10.0, 12.0, terrain.surface_y() - 2.0)
 	GameSession.machines.request_place_ladder(Vector3(6.0, -2.0, 6.0), 1.0)
 	var ice_before: PackedByteArray = terrain.to_bytes()
 	var seed: int = GameSession.pit.seed

@@ -4,6 +4,8 @@ extends Node3D
 ## instead of a full chunk mesh, in a single mesh and two collision shapes
 ## (layer ICE for tools, ICE_WALK for walking). As soon as a column's surface
 ## chunk gets a real mesh (someone dug near it), its quad is left out.
+## Columns outside the round rim get no quad; columns on the rim keep theirs
+## (hidden under the snowy ground outside) until their real mesh is in.
 ## The quads line up exactly with real chunk meshes (surface nets vertices of a
 ## flat surface sit at cell centres). Must NOT change ice data.
 
@@ -15,6 +17,8 @@ var _cell: float = 0.06
 var _chunk_cells: int = 16
 var _last_point: Vector2i = Vector2i.ZERO
 var _shade: float = 0.0
+## PitOutline column states: columns outside the rim get no quad.
+var _states: PackedByteArray = PackedByteArray()
 var _mesh: MeshInstance3D = MeshInstance3D.new()
 var _tool_body: StaticBody3D = StaticBody3D.new()
 var _tool_shape: CollisionShape3D = CollisionShape3D.new()
@@ -45,6 +49,7 @@ func setup(volume: PitVolume, material: Material) -> void:
 	_columns = Vector2i(volume.chunk_count.x, volume.chunk_count.z)
 	_last_point = Vector2i(volume.points.x - 1, volume.points.z - 1)
 	_shade = volume.rules.layer_shades[0] if not volume.rules.layer_shades.is_empty() else 0.0
+	_states = volume.column_states()
 	_meshed.clear()
 	rebuild()
 
@@ -72,7 +77,7 @@ func rebuild() -> void:
 	var hi_limit: Vector2 = (Vector2(_last_point) - Vector2.ONE * 0.5) * _cell
 	for cz: int in _columns.y:
 		for cx: int in _columns.x:
-			if _meshed.has(Vector2i(cx, cz)):
+			if _meshed.has(Vector2i(cx, cz)) or _states[cx + _columns.x * cz] == PitOutline.OUTSIDE:
 				continue
 			var x0: float = maxf((cx * _chunk_cells - 0.5) * _cell, lo_limit)
 			var z0: float = maxf((cz * _chunk_cells - 0.5) * _cell, lo_limit)

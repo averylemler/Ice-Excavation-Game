@@ -4,7 +4,7 @@ class_name PitLayout
 ## only the seed is saved and sent over the network.
 ## Each layer picks PitLayer.find_count finds from its own pool (small common
 ## finds near the top, big rare ones deep down) and places each one fully
-## inside its layer, away from the walls, the camp and the other finds.
+## inside its layer and the round rim, away from the walls, the camp and the other finds.
 ## Pure function. Must NOT create nodes or carve.
 
 
@@ -56,6 +56,8 @@ static func _find_spot(config: PitConfig, size: Vector3, bottom: float, top: flo
 	for attempt: int in config.placement_tries:
 		var at: Vector3 = Vector3(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z))
 		var box: AABB = AABB(at, size)
+		if not PitOutline.encloses(config, Rect2(at.x, at.z, size.x, size.z), gap + 0.3):
+			continue  # outside the round rim
 		var free: bool = true
 		for other: AABB in taken:
 			if box.grow(gap).intersects(other):

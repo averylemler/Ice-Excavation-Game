@@ -143,7 +143,11 @@ func test_chip_edge_next_to_fox_is_safe() -> void:
 		if fox.shape.distance(fox.transform.affine_inverse() * Vector3(top.x, surface_y, top.z)) <= 0.0:
 			break
 		surface_y -= 0.005
-	var center: Vector3 = Vector3(top.x, surface_y + 0.05, top.z)
+	# Rise until the centre is 5 cm from the nearest point of the fox (not just
+	# 5 cm above the point below it: the curled fox's back is not flat).
+	var center: Vector3 = Vector3(top.x, surface_y, top.z)
+	while fox.shape.distance(fox.transform.affine_inverse() * center) < 0.05:
+		center.y += 0.002
 	GameSession.ice.host_carve_exact(CarveOp.create(center, 0.09, 0.25, 5, 1.0, 0.09 * 0.3))
 	check_near(specimen.condition, 100.0, 0.001, "edge of the chip cleared ice without hurting the fox")
 

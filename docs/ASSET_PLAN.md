@@ -1,11 +1,11 @@
 # Asset plan: where bought art would help most
 
-Code can make the ice, lighting, snow and effects look good. It can't make a fox look like a real fox: that needs a 3D model made by an artist. This is where buying asset packs (or hiring an artist) would help most, in order. **Nothing has been bought.** Prices are rough ranges from the big stores (Fab, CGTrader, Unity Asset Store, Superhive); check each one before buying.
+Code can make the ice, lighting, snow and effects look good. It can't make a fox look like a real fox: that needs a 3D model made by an artist. This is where buying asset packs (or hiring an artist) would help most, in order. **Bone, fish and fox now use Tripo AI models (see `docs/CREDITS.md`); nothing has been bought.** Prices are rough ranges from the big stores (Fab, CGTrader, Unity Asset Store, Superhive); check each one before buying.
 
 ## Before buying anything: licence check
 - The licence must allow use in **any engine** (we use Godot) and in a **commercial game**. Fab's Standard License is meant to work outside Unreal, but some listings are Unreal-only content; Unity Asset Store items are licensed for use outside Unity too, but read each page.
 - Prefer **glTF (.glb) or FBX** files. Godot imports both. Avoid packs that only ship `.uasset` or `.unitypackage` files with Unity-only shaders.
-- Keep a list of every bought asset, its licence and its link in `docs/CREDITS.md` (create it with the first purchase).
+- Keep a list of every bought asset, its licence and its link in `docs/CREDITS.md` (AI-generated models are listed there too).
 
 ## Priority list
 

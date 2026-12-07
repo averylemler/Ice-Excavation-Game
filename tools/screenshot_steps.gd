@@ -23,7 +23,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _frames(10)
 	await _shot("01_start")
 	# Dig a trench toward the fox from the front face, like a player would.
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var seed: int = 1
 	for y: float in [0.55, 0.65, 0.75, 0.85]:
 		for x: float in [0.45, 0.6, 0.75, 0.9, 1.05]:
@@ -94,7 +94,7 @@ func run_gallery(p_tree: SceneTree, out_dir: String) -> void:
 		prog.request_start_level(i)
 		console.execute("specimen_reveal 95")
 		await _frames(40)
-		var size: Vector3 = GameSession.ice.block.volume.block_size
+		var size: Vector3 = (GameSession.ice.block as IceBlock).volume.block_size
 		player.global_position = Vector3(0.0, 0.0, size.z * 0.5 + maxf(1.6, size.y * 0.9))
 		player.head.rotation.x = -0.25
 		await _frames(5)

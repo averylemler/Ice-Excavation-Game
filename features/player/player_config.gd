@@ -21,3 +21,5 @@ extends Resource
 ## After a failed ledge search, wait this long (s) before searching again.
 ## Searching every physics tick while pressed against ice was slow (BUGS B-006).
 @export var climb_check_interval: float = 0.1
+## Climbing speed on a ladder (open pit), m/s.
+@export var ladder_climb_speed: float = 2.6

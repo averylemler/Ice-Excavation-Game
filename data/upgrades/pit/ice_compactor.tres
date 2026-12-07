@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_compactor"
+display_name = "Ice Compactor"
+description = "A machine you place in the pit (press C). Press E on it to squeeze the fresh ice in your pack to less than half the space. It is worth just as much."
+cost = 800
+requires = &""

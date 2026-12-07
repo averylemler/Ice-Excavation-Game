@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_blue"
+order = 3
+sender = "Professor Halvorsen, Polar Institute"
+title = "Teeth in the blue ice"
+body = "Our sonar shows long shapes with very big teeth in the blue ice, eight metres or so down. Ice age hunters, I'd bet. Blue ice is old and dense: you will need a Steel Pickaxe."
+trigger = 1
+layer = 3

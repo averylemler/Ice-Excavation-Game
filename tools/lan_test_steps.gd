@@ -76,13 +76,13 @@ func _run_client(coop: CoopService) -> void:
 
 ## Chips the top of the block at (x, z), like ToolUser does (ice pick).
 func _chip(x: float, z: float) -> void:
-	var block: IceBlock = GameSession.ice.block
+	var block: IceBlock = GameSession.ice.block as IceBlock
 	var top: Vector3 = block.to_global(Vector3(x, block.volume.block_size.y, z))
 	GameSession.ice.request_carve(top, Vector3.DOWN, &"ice_pick")
 
 
 func _result(role: String) -> void:
-	var vol: IceVolume = GameSession.ice.block.volume
+	var vol: IceVolume = (GameSession.ice.block as IceBlock).volume
 	var host_player: Node3D = level.get_node_or_null("Players/1") as Node3D
 	var at: Vector3 = host_player.global_position.snapped(Vector3.ONE * 0.5) if host_player != null else Vector3.INF
 	var held: String = String((host_player as PlayerController).tool_user.tool.id) if host_player != null else "?"

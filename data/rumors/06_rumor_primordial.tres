@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_primordial"
+order = 6
+sender = "Professor Halvorsen, Polar Institute"
+title = "Below the oldest ice"
+body = "The primordial ice at the bottom is older than any record we have. You'll need a Thermal Drill for it.\\n\\nI haven't told anyone else this, but the survey echoes from under the bedrock are not natural. Straight lines. Right angles. Keep going."
+trigger = 1
+layer = 6

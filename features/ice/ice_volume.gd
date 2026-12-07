@@ -61,6 +61,20 @@ func original_distance(p: Vector3) -> float:
 	return q.max(Vector3.ZERO).length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
 
 
+## How frosty (0 = glassy original face, 1 = freshly cut) the surface is at
+## p with this outward normal: vertex colour red for the shader. Default: by
+## depth below the original block face (IceMesher.FROST_*_CELLS).
+func frost_at(p: Vector3, _normal: Vector3) -> float:
+	var depth_cells: float = -original_distance(p) / cell_size
+	return clampf(inverse_lerp(IceMesher.FROST_START_CELLS, IceMesher.FROST_FULL_CELLS, depth_cells), 0.0, 1.0)
+
+
+## Shade of the ice at p for the shader (vertex colour green, 0..1). The
+## single block is all one kind of ice; the pit overrides this per layer.
+func layer_shade(_p: Vector3) -> float:
+	return 0.0
+
+
 ## Smoothly interpolated value at any local position (air outside the grid).
 func sample(p: Vector3) -> float:
 	var g: Vector3 = (p - origin) / cell_size

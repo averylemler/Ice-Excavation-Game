@@ -8,6 +8,9 @@ static func register(console: CheatConsole, ice: IceService) -> void:
 		func(_args: PackedStringArray) -> String:
 			if not Net.is_host():
 				return "host only"
-			var size: Vector3 = ice.block.volume.block_size
+			var block: IceBlock = ice.block as IceBlock
+			if block == null:
+				return "single-block levels only (pit: use pit_carve_test)"
+			var size: Vector3 = block.volume.block_size
 			ice.host_carve_exact(CarveOp.create(Vector3(size.x * 0.5, size.y, size.z * 0.5), 0.12, 0.35, 12345))
-			return "carved; litres left %.0f" % ice.block.volume.total_litres())
+			return "carved; litres left %.0f" % block.volume.total_litres())

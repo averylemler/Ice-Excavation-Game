@@ -9,6 +9,8 @@ extends CanvasLayer
 signal toggled(is_open: bool)
 ## The player pressed "Get unstuck" (the level moves them back to the start).
 signal unstuck_requested()
+## The player wants to try the open pit (the level switches scene).
+signal pit_mode_requested()
 
 var _panel: PanelContainer = PanelContainer.new()
 var _tabs: TabContainer = TabContainer.new()
@@ -105,6 +107,7 @@ func _fill_this_dig() -> void:
 	else:
 		_label(_this_dig, "Free it to unlock the next dig.", 14)
 	_button(_this_dig, "Get unstuck (back to the start)", _on_unstuck_pressed)
+	_button(_this_dig, "Try the open pit (prototype)  >", func() -> void: pit_mode_requested.emit())
 
 
 func _on_unstuck_pressed() -> void:

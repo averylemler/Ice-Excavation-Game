@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RumorLetter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/rumors/rumor_letter.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rumor_glacier"
+order = 2
+sender = "A snowbird (note tied to its leg)"
+title = "Gold under the glacier"
+body = "Pirates on a glacier? The harbour master swears a ship's chest went through the ice when the bay froze over. Somewhere in the glacier ice, about five metres down. Bring an Ice Pick, nothing softer will touch it."
+trigger = 1
+layer = 2

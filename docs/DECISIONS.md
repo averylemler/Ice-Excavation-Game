@@ -2,6 +2,10 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Cut ice clears up near a find; leftover see-through spots not reproduced
+- **Decision:** the ice shader fades the frost on cut ice where a find (or anything solid) is less than `clear_near_depth` (0.4 m) behind it, so the last bit of ice over a find turns see-through as you chip it away (Avery: "more transparent as it is being chipped away"). Everywhere else cuts stay frosty (B-007).
+- **See-through spots:** a rough trench (big brush, then 500 mixed sideways chips) was checked from inside with a front/back-face render (no visible back faces) and with rays over the trench and rim (no cracks); the ray check is now a test. One known look limit remains: ice behind other ice is not shown through it (the shader can only see the solid things behind, not other ice), so looking through a thin blade of ice shows what lies beyond it. If Avery still sees spots, a screenshot with F3 open will tell which it is.
+
 ## 2026-12-07: A collection of finds across pits, shown on a board at camp (Avery)
 - **Decision:** new system `features/collection/`: `CollectionService` records each kind of find ever freed (times, best condition), saved with the pit and sent to joining players. A freed find is hidden in the ice and a copy of its model flies onto `FindBoard` at camp, with a slot per kind of find ("?" until found).
 - **Why:** Avery wants to see everything they have found. Cold cases (collect about 5 items to close a case) will build on the same records.

@@ -39,6 +39,9 @@ extends Resource
 @export var mound_camp_gap: float = 1.5
 ## Small finds that can be in a mound (one each).
 @export var mound_find_pool: Array[SpecimenDefinition] = []
+## Finds buried in the layers stay this far (m) from a mound's box, so
+## every find you see near a mound is the one inside it (Avery).
+@export var mound_clearance: float = 2.0
 
 @export_group("Finds")
 ## Ice this close (m) to a find can be cut by any tool, so careful work with

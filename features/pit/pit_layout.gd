@@ -23,9 +23,14 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 			break
 		var def: SpecimenDefinition = mound_pool[rng.randi_range(0, mound_pool.size() - 1)]
 		var box: AABB = PitMounds.find_box(mounds[i], config.depth(), def.block_size * config.find_box_scale)
-		taken.append(mounds[i])
 		taken.append(box)
 		placed.append({"definition": def, "box": box, "layer": 0, "mound": i})
+	# Layer finds keep clear of every mound, all the way down (a find just
+	# beside a mound looked like the mound's own find sitting off to one side).
+	for mound: AABB in mounds:
+		var column: AABB = AABB(Vector3(mound.position.x, -1.0, mound.position.z),
+				Vector3(mound.size.x, config.depth() + 2.0, mound.size.z))
+		taken.append(column.grow(config.mound_clearance))
 	for index: int in config.layers.size():
 		var layer: PitLayer = config.layers[index]
 		var pool: Array[SpecimenDefinition] = layer.find_pool.duplicate()

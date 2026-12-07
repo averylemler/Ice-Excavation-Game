@@ -43,7 +43,7 @@ min_tool_tier = 1
 value_multiplier = 1.0
 shade = 0.0
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox"), ExtResource("s_lost_mitten"), ExtResource("s_tin_can"), ExtResource("s_old_boot"), ExtResource("s_giant_pine_cone")])
+find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox")])
 
 [sub_resource type="Resource" id="layer_1"]
 script = ExtResource("2")
@@ -122,6 +122,7 @@ mound_distance = Vector2(6, 12)
 mound_radius = Vector2(2.2, 3.2)
 mound_height = Vector2(1, 1.4)
 mound_camp_gap = 1.5
+mound_clearance = 2.0
 mound_find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_lost_mitten"), ExtResource("s_tin_can"), ExtResource("s_old_boot"), ExtResource("s_giant_pine_cone")])
 find_soft_margin = 0.35
 find_gap = 0.4

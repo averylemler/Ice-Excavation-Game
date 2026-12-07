@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Loading screen: a short wait before a new pit, a forced redraw during a loaded one
+- **Decision:** a new pit is announced with `PitService.pit_loading`, and the host builds it 2 frames later (`LOADING_FRAMES`), so the loading screen has drawn before the 2 s build stalls the game. Loading a save stays synchronous (the ice must load right after the pit is built), so the level shows the screen and waits 2 frames before it loads. After the build the screen stays up until the nearest 400 chunks are meshed (about 1.5 s) or 6 s pass; the rest mesh in the background as before. `host_start_pit` (tests, `pit_seed` cheat) builds at once and cancels a waiting new pit.
+- **Why:** the build runs in one frame, and Godot draws Control changes a frame late, so a screen shown in the same frame never appears.
+- **Rejected:** spreading the build over many frames (the save loader and tests rely on the pit being built when `pit_started` returns), and a separate loading scene (the pit is built inside the level, not while the scene loads).
+- **Look:** a block of ice melting into a puddle (Avery asked for it), drawn with shapes in `melting_block.gd`.
+
 ## 2026-12-07: Pit round 2: bigger pit, 7 layers, one tool per layer (Avery asked for more content)
 - **Decision:** 40 x 40 m, 23.5 m deep, 7 layers. Each layer needs the next tool:
 

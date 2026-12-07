@@ -37,6 +37,7 @@ const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config
 @onready var _menu: PitMenu = %PitMenu
 @onready var _overlay: DebugOverlay = %DebugOverlay
 @onready var _console: CheatConsole = %CheatConsole
+@onready var _loading: LoadingScreen = %LoadingScreen
 
 var _finds: Array[Specimen] = []
 var _player: PlayerController = null
@@ -49,10 +50,15 @@ func _ready() -> void:
 	_specimen_service.setup(_ice)
 	_rumors.setup(_pit.config, _ice, _specimen_service, _pit)
 	_pit.pit_started.connect(_build_pit)
+	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	_place_camp()
 	_setup_scanner()
 	_machine_view.bind(_machines, _lift_world())
+	if Net.is_host() and SaveService.has_save():
+		_loading.begin("Loading your pit")
+		for i: int in PitService.LOADING_FRAMES:
+			await get_tree().process_frame  # let the loading screen draw first
 	if not (Net.is_host() and SaveService.load_into_session()):
 		_pit.request_new_pit()
 	_register_debug()
@@ -69,7 +75,7 @@ func _ready() -> void:
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_sell_crate.global_position + Vector3.UP * 0.55)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
-	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled]:
+	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -87,17 +93,22 @@ func unstick_player() -> void:
 
 ## Builds the ice and buries the finds for a pit. Runs on every PC (the pit
 ## start itself is networked by PitService) and gives the same result everywhere.
-func _build_pit(_seed: int, _fresh: bool) -> void:
+func _build_pit(_seed: int, fresh: bool) -> void:
 	var t0: int = Time.get_ticks_msec()
+	_loading.begin("Building a new pit" if fresh else "Loading your pit")
 	for find: Specimen in _finds:
 		_terrain.remove_child(find)
 		find.queue_free()
 	_finds.clear()
+	_loading.step("Freezing the ice", 0.05)
 	_terrain.build()
+	_loading.step("Raising the mounds", 0.15)
 	_terrain.add_mounds(_pit.mounds)
 	_machines.reset_for_new_pit()
 	var soft: Array[AABB] = []
 	for entry: Dictionary in _pit.layout:
+		_loading.step("Burying finds (%d of %d)" % [_finds.size() + 1, _pit.layout.size()],
+				lerpf(0.25, 0.7, float(_finds.size()) / float(maxi(_pit.layout.size(), 1))))
 		var def: SpecimenDefinition = entry["definition"]
 		var box: AABB = entry["box"]
 		var find: Specimen = def.scene.instantiate() as Specimen
@@ -112,6 +123,7 @@ func _build_pit(_seed: int, _fresh: bool) -> void:
 	_specimen_service.set_specimens(_finds)
 	_specimen_service.recheck_all(_terrain)
 	_update_bucket_floor()
+	_loading.finish_after_meshing(_terrain.pending_rebuilds, 0.7)
 	Log.info(&"pit", "Built pit %d with %d finds in %d ms" % [_pit.seed, _finds.size(), Time.get_ticks_msec() - t0])
 
 
@@ -156,6 +168,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_player = player
 	_hud.bind_player(player)
 	_pit_hud.bind(player, _terrain)
+	_on_menu_toggled(_loading.is_open())  # no walking off while the pit loads
 	var placer: MachinePlacer = MachinePlacer.new()
 	placer.name = "MachinePlacer"
 	player.add_child(placer)
@@ -164,13 +177,13 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	var tether: Tether = Tether.new()
 	tether.name = "Tether"
 	player.add_child(tether)
-	tether.bind(_machines, player, _spawn_point, _terrain.to_global(Vector3(0.0, _terrain.surface_y(), 0.0)).y)
+	tether.bind(_machines, player, _spawn_point, _machines.surface_world_y)
 	tether.message.connect(_hud.show_message)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
-		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open()
+		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open()
 		_player.set_input_enabled(not any_open)
 
 

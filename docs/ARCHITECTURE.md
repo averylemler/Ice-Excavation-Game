@@ -239,6 +239,7 @@ Nothing else may be an autoload without updating this table.
 | Find Scanner (R): buried finds glow through the ice | `features/scanner/scanner.gd`, `scanner_glow.gdshader`, `data/scanner/scanner_config.tres`, upgrades `data/upgrades/pit/scanner_*.tres` | done |
 | Rescue tether (T): pulled up to camp | `features/machines/tether.gd`, numbers in `data/pit/machine_config.tres`, upgrade `data/upgrades/pit/rescue_tether.tres` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
+| Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
 | Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
 | Pit speed checks (chip cost per tool, frames while meshing, memory and save size, walking in a trench) | `tests/perf/test_pit_performance.gd`; correctness `tests/pit/test_pit_volume.gd`, `tests/integration/test_pit_site.gd` | done |
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |

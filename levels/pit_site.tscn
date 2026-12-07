@@ -1,4 +1,4 @@
-[gd_scene load_steps=60 format=3]
+[gd_scene load_steps=61 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
 [ext_resource type="Script" path="res://features/ice/ice_service.gd" id="3"]
@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://features/machines/machine_view.gd" id="36"]
 [ext_resource type="Script" path="res://features/rumors/rumor_service.gd" id="37"]
 [ext_resource type="Script" path="res://features/ui/menus/pit_menu.gd" id="38"]
+[ext_resource type="Script" path="res://features/ui/loading/loading_screen.gd" id="loading_screen"]
 [ext_resource type="Script" path="res://features/ui/hud/pit_hud.gd" id="39"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
@@ -277,3 +278,7 @@ script = ExtResource("20")
 [node name="CheatConsole" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
 script = ExtResource("21")
+
+[node name="LoadingScreen" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("loading_screen")

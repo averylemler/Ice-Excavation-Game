@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"toothpick"
+display_name = "Toothpick"
+blurb = "Tiny and gentle, for crevices next to a find"
+tier = 1
+starts_owned = true
+model = &"toothpick"
+brush_radius = 0.03
+roughness = 0.25
+bite_depth_ratio = 0.35
+swing_cooldown = 0.15
+reach = 1.8
+specimen_impact = 1.0
+damage_core_ratio = 0.3
+hit_pitch = 1.8

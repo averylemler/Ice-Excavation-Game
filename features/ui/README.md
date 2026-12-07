@@ -5,8 +5,10 @@ Read-only screens. They listen to service signals and call `request_*`. Section 
 | File | Job |
 |---|---|
 | `hud/hud.gd` | Money, pack meter, uncovered %, condition (red when low), prompt, messages, Freed! banner |
-| `shop/shop_panel.gd` | Upgrade shop (shop table). Shows the next step of each upgrade line, plus what you own |
-| `menus/dig_menu.gd` | Tab menu: this dig + Next dig, Levels (replay), Compendium |
+| `hud/tool_bar.gd` | Bottom row of owned tools, held one highlighted |
+| `shop/shop_panel.gd` | Upgrade shop (shop table). "Shop" tab: the next step of each upgrade line, plus what you own |
+| `shop/tech_tree_view.gd` | Shop "Tech tree" tab: every line, owned / next (Buy) / locked / coming later |
+| `menus/dig_menu.gd` | Tab menu: this dig + Next dig + Get unstuck, Levels (replay), Compendium |
 
 Money text formatting: `core/format.gd`.
 

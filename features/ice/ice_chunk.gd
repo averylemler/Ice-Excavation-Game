@@ -1,6 +1,8 @@
 class_name IceChunk
 extends StaticBody3D
-## One piece of the ice block's surface: a mesh plus a matching collision shape.
+## One piece of the ice block's surface: a mesh, a matching detailed collision
+## shape (layer ICE, for aiming tools) and a coarser one players walk on
+## (layer ICE_WALK, child body "Walk"; see BUGS B-006).
 ## Built by IceBlock from IceMesher arrays. Must NOT change ice data.
 
 var coord: Vector3i = Vector3i.ZERO
@@ -8,6 +10,8 @@ var coord: Vector3i = Vector3i.ZERO
 var _mesh_instance: MeshInstance3D = MeshInstance3D.new()
 var _shape_node: CollisionShape3D = CollisionShape3D.new()
 var _triangles: int = 0
+var _walk_body: StaticBody3D = StaticBody3D.new()
+var _walk_shape: CollisionShape3D = CollisionShape3D.new()
 
 
 ## Creates child nodes. Call once right after new().
@@ -19,13 +23,28 @@ func setup(p_coord: Vector3i, material: Material) -> void:
 	_mesh_instance.material_override = material
 	add_child(_mesh_instance)
 	add_child(_shape_node)
+	_walk_body.name = "Walk"
+	_walk_body.collision_layer = PhysicsLayers.ICE_WALK
+	_walk_body.collision_mask = 0
+	_walk_body.add_child(_walk_shape)
+	add_child(_walk_body)
 
 
 ## Swaps in a freshly built mesh (empty arrays = no surface in this chunk).
 ## `faces` = IceMesher.collision_faces(arrays); pass it if already computed
-## (worker threads do), otherwise it is computed here.
-func apply_arrays(arrays: Array, faces: PackedVector3Array = PackedVector3Array()) -> void:
+## (worker threads do), otherwise it is computed here. `walk_faces` =
+## IceMesher.build_walk_faces() for this chunk (empty = nothing to walk on).
+func apply_arrays(arrays: Array, faces: PackedVector3Array = PackedVector3Array(),
+		walk_faces: PackedVector3Array = PackedVector3Array()) -> void:
 	_triangles = 0
+	if walk_faces.is_empty():
+		_walk_shape.shape = null
+		_walk_shape.disabled = true
+	else:
+		var walk: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+		walk.set_faces(walk_faces)
+		_walk_shape.shape = walk
+		_walk_shape.disabled = false
 	if arrays.is_empty():
 		_mesh_instance.mesh = null
 		_shape_node.shape = null

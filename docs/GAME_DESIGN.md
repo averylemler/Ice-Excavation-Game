@@ -111,7 +111,21 @@ These are design choices only you should make. Each has a default we will use un
 | Q2 | Co-op money: one shared team wallet, or each player earns their own? | Shared team wallet |
 | Q3 | Should hitting the specimen damage it and lower the reward? | Yes |
 | Q4 | First specimen: Arctic fox OK? | Arctic fox |
-| Q5 | Working title | "Frostbound" (placeholder) |
+| Q5 | Working title | Undecided, see Roadmap "Game title". In-game company: Permafrost Recovery Co. |
+
+## 12. Roadmap (ideas from Avery, not built yet)
+
+| Idea | Notes |
+|---|---|
+| **Laser Cutter** | Slices whole slabs off the block instead of chipping. Shown in the shop's tech tree as "coming later". Needs a new carve shape (a thin plane cut) plus a way to break up the cut-off slab. |
+| **Nano Scalpel** and other futuristic precision tools | Top of the tool ladder: extremely precise, extremely expensive. Also "coming later" in the tech tree. |
+| **Heat tools: Hair Dryer, Heat Lamp, ...** | A second tool line that melts ice instead of chipping it (Avery). Slow and gentle, safe right next to a find, no chips flying. Melting is **faster** than chipping, but water is worth **far less** than ice. Collecting meltwater needs a **Water Canister** upgrade; without it the water is lost. Needs a melt carve (smooth, no noise) and meltwater handling. The Hair Dryer shows in the tech tree as "coming later". The existing Thermal Drill could later move into this line. |
+| **Home base** | A place of your own between digs (Avery). Collections from digs can decorate it; later a **museum** to display your finds. Ties in with uses for water (plants, pets) and the compendium. |
+| **Uses for water** | Later: water plants at your base, give water to pets. Gives meltwater a purpose beyond selling. |
+| **Find looks worse as condition drops** | Cracks, chips or discolouring on the find as condition falls. |
+| **In-game company: Permafrost Recovery Co.** | The player works for this company (Avery's pick). It is not the game's title. Future expansions can be divisions, for example "Permafrost Recovery Co. Space Division" digging meteorites, or digging into rock instead of ice. |
+| **Cold cases** | Some digs hold an item that belongs to a cold case. Collect about 5 items to close a case, as an achievement. Fits the compendium: a "Cases" tab next to it. |
+| **Game title** | Undecided. Should say what the game is and leave room for expansions beyond ice (rock, meteorites), so avoid "ice" in the name. Avery likes "Permafrost" and "Deep Freeze" as words, and "Excavation" as a theme. |
 
 ## Change log
 
@@ -119,3 +133,7 @@ These are design choices only you should make. Each has a default we will use un
 |---|---|
 | 2026-12-06 | First draft |
 | 2026-12-06 | Q1 decided: pack + walk to sell crate |
+| 2026-12-06 | Roadmap section: laser, precision tools, condition looks, Permafrost Recovery Co., cold cases, title notes |
+| 2026-12-06 | Roadmap: heat tools (hair dryer, heaters) that melt ice |
+| 2026-12-06 | Roadmap: melting is faster but water is worth less, Water Canister upgrade, uses for water |
+| 2026-12-07 | Roadmap: home base, decorations from collections, museum |

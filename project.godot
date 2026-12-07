@@ -62,9 +62,49 @@ interact={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]
 }
-precise_tool={
+tool_next={
 "deadzone": 0.2,
-"events": [Object(InputEventMouseButton,"button_index":2)]
+"events": [Object(InputEventMouseButton,"button_index":5), Object(InputEventKey,"physical_keycode":81)]
+}
+tool_prev={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":4)]
+}
+tool_1={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":49)]
+}
+tool_2={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":50)]
+}
+tool_3={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":51)]
+}
+tool_4={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":52)]
+}
+tool_5={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":53)]
+}
+tool_6={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":54)]
+}
+tool_7={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":55)]
+}
+tool_8={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":56)]
+}
+tool_9={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":57)]
 }
 use_tool={
 "deadzone": 0.2,
@@ -94,6 +134,7 @@ debug_console={
 3d_physics/layer_3="specimen"
 3d_physics/layer_4="interactable"
 3d_physics/layer_5="player"
+3d_physics/layer_6="ice_walk"
 
 [physics]
 

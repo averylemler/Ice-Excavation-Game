@@ -12,6 +12,9 @@ extends Resource
 @export var max_chunk_applies_per_frame: int = 8
 ## Stop swapping meshes in once this many milliseconds were spent in a frame.
 @export var max_apply_ms_per_frame: float = 3.0
+## Smallest chip radius, in cells. Tiny tools (toothpick) are raised to this
+## on blocks with big cells, because smaller chips would not show.
+@export var min_chip_radius_cells: float = 0.75
 @export_group("Loose pieces")
 ## Free-floating pieces up to this size are collected into the pack
 ## automatically. Bigger free pieces stay (to be broken up by the player).

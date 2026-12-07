@@ -2,6 +2,28 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Two ice collision shapes: detailed for tools, coarse for walking (BUGS B-006)
+- **Decision:** each ice chunk has its normal collision (layer `ice`) that tool raycasts use, so aiming stays exact next to a find, plus a coarse one (layer `ice_walk`, built from every 2nd grid point) that players collide with.
+- **Why:** walking against the detailed surface cost 3 to 6 ms per move once a find was dug out. The coarse one is about 4x fewer triangles and 2 to 3x cheaper. Players can't feel a few centimetres of difference.
+- **Trade-off:** ice thinner than about 2 grid cells may have gaps in the walk collision, so you might step through a very thin sliver. Fine for now.
+- **Rejected:** switching to Jolt physics (built into Godot). It was faster in open space but much slower against the dug-out ice (30 to 100 ms per step) and let the player pass through it.
+
+## 2026-12-06: 12 levels and 2 to 3 upgrades per level (Avery, playtest 2)
+- **Lineup (Avery picked "about 12 levels, bone first"):** Mammoth Bone, Frozen Arctic Char, Arctic Fox, Penguin Pair, Treasure Chest, Sabre-Tooth Cat, Triceratops Skull (new), Crashed Satellite, Leprechaun, Viking Longship (new), Woolly Mammoth, UFO. Finds get bigger and more detailed as you go, so big tools clear bulk ice and precise tools are needed near the find.
+- **Pacing rule:** each level should pay for 2 to 3 upgrades. Checked by `tests/economy/test_pacing.gd`, a simple player model (mine 60 % of the ice, free the find at 70 % condition, buy the cheapest affordable upgrade). It prints what gets bought on each level. Change a price, bonus or multiplier, then run it.
+- **Ice value per level:** x1 (bone) up to x25 (UFO), x50 for the leprechaun's gold-flecked ice. Bonuses $150 (bone) to $3M (UFO). Prices climb from $35 (spoon) to $2.5M (plasma cutter).
+- **New upgrade lines** so there are enough steps: Steady Hands 1-3 (smaller damaging core per hit), Long Arms 1-2 (+30 cm reach), Servo Gloves (swing speed 4), Ice Baron (sell price 4). 27 upgrades in total.
+- **Saves:** levels are now saved by find id (`current_id`), not by position, so adding levels never moves you. Levels before the furthest find you freed are open, so older saves can play the new bone and fish.
+- **Later:** the laser (slicing off chunks) and other futuristic precision tools go above the plasma cutter; they show in the shop's tech tree as "coming later".
+
+## 2026-12-06: Tool ladder replaces chip-size upgrades (Avery, playtest 2)
+- **Decision:** every player starts with a really tiny **Toothpick**. Bigger tools are bought in the shop, each needing the one before: Spoon $35, Chisel $150, Ice Pick $500, Steel Pickaxe $3k, Power Chisel $15k, Jackhammer $80k, Thermal Drill $400k, Plasma Cutter $2M. You keep every tool you bought and switch with the mouse wheel, Q or number keys 1-9, so the toothpick stays useful for the crevices next to a find. The old right-click "gentle chip" is gone; the toothpick does that job.
+- **How:** tools are `data/tools/*.tres` with a `tier`; each paid tool has a shop upgrade (`data/upgrades/tool_*.tres`) with `unlocks_tool`. `UpgradeService.owns_tool()` is the single answer to "can we use it", and the host refuses carves with tools the team doesn't own. Old Sharpened Pick / Steel Pickaxe / ... size upgrades were removed; save schema 3 gives older saves the tools up to the Ice Pick (they had it for free) and maps old size upgrades to the matching tools.
+- **Numbers:** measured with `tools/bench_tools.gd` (litres per swing digging into a block): toothpick 0.08 L, spoon 0.26 L, chisel 0.6 L, ice pick 1.3 L, steel pickaxe 2.5 L, power chisel 4 L. Spoon is affordable after about 5 minutes of toothpick. Power tools hit the find harder (`specimen_impact` 1.5 to 3), so precise tools matter near the find.
+- **Tiny chips on coarse blocks:** a chip smaller than the ice grid can't show, so chips are at least 0.75 cells (`ice_config.tres` `min_chip_radius_cells`). On the UFO's 10 cm grid the toothpick cuts like a 7.5 cm tool.
+- **Ice value:** base price halved, $1.00 to $0.50 per litre (Avery: "ice is a little bit too valuable"). Level multipliers and find bonuses unchanged for now; the per-level target is 2 to 3 upgrades.
+- **Rejected:** keeping one tool and stacking size upgrades (the toothpick would grow too, and there would be no small tool for detail work).
+
 ## 2026-12-06: Visuals pass (Avery: "better visuals overall")
 - **Ice:** the view through the ice is darkened and tinted by how thick the ice is (Beer-Lambert absorption from the depth buffer), so a find deep inside reads as a dark blue shape and gets clearer as you dig. Small bubbles and hairline cracks are drawn inside with parallax. Fresh cuts stay frosty white.
 - **Scene:** snow ground with a noise normal map, ring of mountains, research camp (tent, glowing heater with warm light), flags, snow drifts, falling snow, signs over the crate and shop. All built from simple shapes so they can be swapped for real models later without code changes.

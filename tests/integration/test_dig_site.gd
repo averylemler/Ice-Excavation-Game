@@ -11,6 +11,10 @@ func before_each() -> void:
 	level = (load("res://levels/dig_site.tscn") as PackedScene).instantiate() as Node3D
 	tree.root.add_child(level)
 	await wait_frames(3)
+	# These tests were written for the fox's 1.5 m block (level 3 since the bone and fish).
+	GameSession.progression.host_unlock_all()
+	GameSession.progression.request_start_level(GameSession.progression.index_of(&"arctic_fox"))
+	await wait_frames(2)
 
 
 func after_each() -> void:
@@ -23,7 +27,7 @@ func after_each() -> void:
 func _chip(x: float, z: float) -> void:
 	var block: IceBlock = GameSession.ice.block
 	var top: Vector3 = block.to_global(Vector3(x, block.volume.block_size.y, z))
-	GameSession.ice.request_carve(top, Vector3.DOWN, &"ice_pick")
+	GameSession.ice.request_carve(top, Vector3.DOWN, &"toothpick")
 
 
 func test_single_player_is_host() -> void:
@@ -46,14 +50,15 @@ func test_ice_has_collision_from_above() -> void:
 func test_chip_fills_pack_then_sell() -> void:
 	_chip(0.4, 0.4)
 	var litres: float = GameSession.inventory.get_litres(1)
-	check(litres > 0.2, "a chip puts ice in the pack (got %.2f L)" % litres)
+	check(litres > 0.02, "a toothpick chip puts ice in the pack (got %.2f L)" % litres)
 	await tree.create_timer(0.35).timeout
 	_chip(0.9, 0.9)
 	check(GameSession.inventory.get_litres(1) > litres, "second chip adds more")
 	GameSession.inventory.host_add_ice(1, 10.0)
 	var before: float = GameSession.inventory.get_litres(1)
 	GameSession.economy.request_sell()
-	check_eq(GameSession.economy.get_money(), floori(before), "sold for $1 per whole litre")
+	var price: float = GameSession.economy.get_price_per_litre()
+	check_eq(GameSession.economy.get_money(), floori(before * price), "sold at $%.2f per litre" % price)
 	check(GameSession.inventory.get_litres(1) < 1.0, "pack emptied")
 
 
@@ -72,17 +77,37 @@ func test_full_pack_blocks_carving() -> void:
 	check_eq(GameSession.ice.total_carves, before, "no carving with a full pack")
 
 
-func test_buy_upgrade_makes_chips_bigger() -> void:
-	var tool: ToolDefinition = ToolCatalog.get_tool(&"ice_pick")
-	var before: float = GameSession.upgrades.get_tool_stats(tool)[StatIds.BRUSH_RADIUS]
-	GameSession.upgrades.request_buy(&"sharpened_pick")
-	check(not GameSession.upgrades.is_owned(&"sharpened_pick"), "can't buy without money")
-	GameSession.economy.host_add_money(400, &"cheat")
-	GameSession.upgrades.request_buy(&"sharpened_pick")
-	check(GameSession.upgrades.is_owned(&"sharpened_pick"), "bought with $400")
-	check_eq(GameSession.economy.get_money(), 0, "cost $400")
-	var after: float = GameSession.upgrades.get_tool_stats(tool)[StatIds.BRUSH_RADIUS]
-	check_near(after, before * 1.4, 0.0001, "chips 40 % bigger")
+func test_buy_spoon_makes_chips_bigger() -> void:
+	var sizes: Array[float] = []
+	GameSession.ice.carve_applied.connect(func(op: CarveOp, _r: IceCarveResult, _p: int) -> void: sizes.append(op.radius))
+	check(not GameSession.upgrades.owns_tool(&"spoon"), "spoon not owned at the start")
+	GameSession.ice.request_carve(GameSession.ice.block.to_global(Vector3(0.3, 1.5, 0.3)), Vector3.DOWN, &"spoon")
+	check(sizes.is_empty(), "host refuses a tool the team doesn't own")
+	var spoon: UpgradeDefinition = GameSession.upgrades.get_tool_upgrade(&"spoon")
+	GameSession.upgrades.request_buy(spoon.id)
+	check(not GameSession.upgrades.owns_tool(&"spoon"), "can't buy without money")
+	GameSession.economy.host_add_money(spoon.cost, &"cheat")
+	GameSession.upgrades.request_buy(spoon.id)
+	check(GameSession.upgrades.owns_tool(&"spoon"), "bought")
+	check_eq(GameSession.economy.get_money(), 0, "cost $%d" % spoon.cost)
+	GameSession.ice.request_carve(GameSession.ice.block.to_global(Vector3(0.3, 1.5, 0.3)), Vector3.DOWN, &"spoon")
+	check_eq(sizes.size(), 1, "spoon carves once owned")
+	if sizes.size() == 1:
+		check(sizes[0] > ToolCatalog.get_tool(&"toothpick").brush_radius, "spoon chips are bigger than toothpick chips")
+
+
+func test_player_switches_to_new_tool_and_back() -> void:
+	var player: PlayerController = level.find_child("1", true, false) as PlayerController
+	check(player != null, "found the local player")
+	if player == null:
+		return
+	check_eq(player.tool_user.tool.id, &"toothpick", "starts with the toothpick")
+	GameSession.economy.host_add_money(1000, &"cheat")
+	GameSession.upgrades.request_buy(&"tool_spoon")
+	check_eq(player.tool_user.tool.id, &"spoon", "holds the spoon right after buying it")
+	player.tool_user.cycle(1)
+	check_eq(player.tool_user.tool.id, &"toothpick", "wheel wraps back to the toothpick")
+	check(not player.tool_user.equip(&"jackhammer"), "can't hold a tool the team doesn't own")
 
 
 func test_free_the_fox() -> void:
@@ -137,14 +162,18 @@ func test_low_condition_warning() -> void:
 
 func test_pack_upgrades_chain() -> void:
 	var base: float = GameSession.inventory.get_capacity()
-	GameSession.economy.host_add_money(5000, &"cheat")
+	var ids: Array[StringName] = [&"bigger_pack_1", &"bigger_pack_2", &"bigger_pack_3"]
+	var total: int = 0
+	for id: StringName in ids:
+		total += GameSession.upgrades.get_definition(id).cost
+	GameSession.economy.host_add_money(total + 100, &"cheat")
 	GameSession.upgrades.request_buy(&"bigger_pack_2")
 	check(not GameSession.upgrades.is_owned(&"bigger_pack_2"), "tier II needs tier I first")
-	for id: StringName in [&"bigger_pack_1", &"bigger_pack_2", &"bigger_pack_3"]:
+	for id: StringName in ids:
 		GameSession.upgrades.request_buy(id)
 		check(GameSession.upgrades.is_owned(id), "bought %s" % id)
 	check_near(GameSession.inventory.get_capacity(), base * 8.0, 0.001, "three tiers = 8x capacity")
-	check_eq(GameSession.economy.get_money(), 5000 - 250 - 750 - 2000, "paid for all three")
+	check_eq(GameSession.economy.get_money(), 100, "paid for all three")
 
 
 func test_save_and_load_restores_everything() -> void:
@@ -175,7 +204,8 @@ func test_old_prototype_save_with_freed_fox_shows_next_dig() -> void:
 	f.close()
 	check(SaveService.load_into_session(), "old save loads")
 	check(GameSession.specimen.freed, "fox still freed")
-	check_eq(GameSession.progression.next_index(), 1, "Next dig (penguins) is available")
+	check_eq(GameSession.progression.current_definition().id, &"arctic_fox", "still on the fox")
+	check_eq(GameSession.progression.next_index(), GameSession.progression.index_of(&"penguin_pair"), "Next dig (penguins) is available")
 
 
 func test_corrupt_save_is_quarantined() -> void:
@@ -186,3 +216,30 @@ func test_corrupt_save_is_quarantined() -> void:
 	check(not SaveService.load_into_session(), "corrupt save not loaded")
 	check(FileAccess.file_exists(SaveService.save_path() + ".bad"), "moved aside as .bad")
 	DirAccess.remove_absolute(SaveService.save_path() + ".bad")
+
+
+func test_tech_tree_shows_past_next_and_future_tools() -> void:
+	var shop: ShopPanel = level.find_child("ShopPanel", true, false) as ShopPanel
+	check(shop != null, "found the shop")
+	if shop == null:
+		return
+	GameSession.economy.host_add_money(1000, &"cheat")
+	shop.open()
+	var texts: PackedStringArray = PackedStringArray()
+	for node: Node in shop.find_children("*", "Label", true, false):
+		if not node.is_queued_for_deletion():
+			texts.append((node as Label).text)
+	var all: String = "\n".join(texts)
+	for expected: String in ["Toothpick", "Start tool", "Spoon", "Plasma Cutter", "Laser Cutter", "Coming later", "Steady Hands"]:
+		check(all.contains(expected), "tech tree shows '%s'" % expected)
+	var bought: bool = false
+	for node: Node in shop.find_children("*", "Button", true, false):
+		var b: Button = node as Button
+		if b.text == "Buy" and not b.disabled and b.get_parent().get_child(0) is Label \
+				and (b.get_parent().get_child(0) as Label).text == "Spoon":
+			b.pressed.emit()
+			bought = true
+			break
+	check(bought, "Buy button on the Spoon box")
+	check(GameSession.upgrades.owns_tool(&"spoon"), "bought the spoon from the tech tree")
+	shop.close()

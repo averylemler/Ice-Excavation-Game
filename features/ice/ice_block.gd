@@ -23,7 +23,7 @@ var _chunks: Dictionary[Vector3i, IceChunk] = {}
 var _chunk_count: Vector3i = Vector3i.ZERO
 var _dirty: Dictionary[Vector3i, bool] = {}
 var _in_flight: Dictionary[Vector3i, int] = {}
-var _results: Dictionary[Vector3i, Array] = {}  # [mesh arrays, collision faces]
+var _results: Dictionary[Vector3i, Array] = {}  # [mesh arrays, collision faces, walk faces]
 var _results_mutex: Mutex = Mutex.new()
 var _litres_cache: float = 0.0
 var _litres_cache_msec: int = -100000
@@ -82,7 +82,8 @@ func rebuild_all_now() -> void:
 	_wait_for_workers()
 	_dirty.clear()
 	for chunk: IceChunk in _chunks.values():
-		chunk.apply_arrays(IceMesher.build_chunk(volume, chunk.coord, config.chunk_cells))
+		chunk.apply_arrays(IceMesher.build_chunk(volume, chunk.coord, config.chunk_cells),
+				PackedVector3Array(), IceMesher.build_walk_faces(volume, chunk.coord, config.chunk_cells))
 
 
 ## Number of chunks waiting for or being rebuilt, for the debug overlay.
@@ -145,8 +146,9 @@ func _dispatch_dirty_chunks() -> void:
 func _build_on_worker(snap: IceVolume, coord: Vector3i) -> void:
 	var arrays: Array = IceMesher.build_chunk(snap, coord, config.chunk_cells)
 	var faces: PackedVector3Array = PackedVector3Array() if arrays.is_empty() else IceMesher.collision_faces(arrays)
+	var walk: PackedVector3Array = IceMesher.build_walk_faces(snap, coord, config.chunk_cells)
 	_results_mutex.lock()
-	_results[coord] = [arrays, faces]
+	_results[coord] = [arrays, faces, walk]
 	_results_mutex.unlock()
 
 
@@ -166,12 +168,13 @@ func _apply_finished_chunks() -> void:
 		WorkerThreadPool.wait_for_task_completion(task)
 		_in_flight.erase(coord)
 		_results_mutex.lock()
-		var built: Array = _results.get(coord, [[], PackedVector3Array()])
+		var built: Array = _results.get(coord, [[], PackedVector3Array(), PackedVector3Array()])
 		_results.erase(coord)
 		_results_mutex.unlock()
 		var arrays: Array = built[0]
 		var faces: PackedVector3Array = built[1]
-		_chunks[coord].apply_arrays(arrays, faces)
+		var walk: PackedVector3Array = built[2]
+		_chunks[coord].apply_arrays(arrays, faces, walk)
 		applied += 1
 		chunk_rebuilt.emit(coord)
 	if applied > 0:

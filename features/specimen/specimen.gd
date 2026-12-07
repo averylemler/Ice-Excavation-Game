@@ -32,6 +32,7 @@ func setup(p_definition: SpecimenDefinition) -> void:
 	_exposed.fill(0)
 	_exposed_count = 0
 	_build_collision()
+	SpecimenSurface.apply(self)  # cosmetic only
 
 
 ## The specimen's space, slightly shrunk, as one entry per primitive part:
@@ -135,6 +136,37 @@ func _build_collision() -> void:
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
 		var col: CollisionShape3D = CollisionShape3D.new()
-		col.shape = mi.mesh.create_convex_shape()
+		col.shape = _simple_shape(mi.mesh)
 		col.transform = SpecimenShape._relative_transform(self, mi)
 		body.add_child(col)
+
+
+## A cheap collision shape for one model part: the matching primitive shape
+## when there is one. Convex hulls of smooth meshes had 200 to 2000 points and
+## made touching a find slow (BUGS B-006). Other meshes get a simplified hull.
+static func _simple_shape(mesh: Mesh) -> Shape3D:
+	if mesh is SphereMesh:
+		var sphere: SphereShape3D = SphereShape3D.new()
+		sphere.radius = (mesh as SphereMesh).radius
+		return sphere
+	if mesh is CapsuleMesh:
+		var capsule: CapsuleShape3D = CapsuleShape3D.new()
+		capsule.radius = (mesh as CapsuleMesh).radius
+		capsule.height = maxf((mesh as CapsuleMesh).height, capsule.radius * 2.0)
+		return capsule
+	if mesh is BoxMesh:
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = (mesh as BoxMesh).size
+		return box
+	if mesh is CylinderMesh:
+		var cyl: CylinderMesh = mesh as CylinderMesh
+		var hull: PackedVector3Array = PackedVector3Array()
+		for i: int in 8:  # an 8-sided prism/cone is plenty for collision
+			var a: float = TAU * i / 8.0
+			var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
+			hull.append(dir * maxf(cyl.top_radius, 0.001) + Vector3.UP * cyl.height * 0.5)
+			hull.append(dir * maxf(cyl.bottom_radius, 0.001) - Vector3.UP * cyl.height * 0.5)
+		var convex: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+		convex.points = hull
+		return convex
+	return mesh.create_convex_shape(true, true)

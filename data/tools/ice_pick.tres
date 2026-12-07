@@ -6,8 +6,11 @@
 script = ExtResource("1")
 id = &"ice_pick"
 display_name = "Ice Pick"
-price = 0
-brush_radius = 0.09
+blurb = "Fist-sized chunks"
+tier = 4
+starts_owned = false
+model = &"ice_pick"
+brush_radius = 0.1
 roughness = 0.25
 bite_depth_ratio = 0.35
 swing_cooldown = 0.3

@@ -11,3 +11,4 @@ max_chunk_applies_per_frame = 8
 max_apply_ms_per_frame = 3.0
 loose_piece_max_litres = 3.0
 loose_search_margin_cells = 3
+min_chip_radius_cells = 0.75

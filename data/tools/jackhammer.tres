@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jackhammer"
+display_name = "Jackhammer"
+blurb = "Bulk breaker"
+tier = 7
+starts_owned = false
+model = &"jackhammer"
+brush_radius = 0.25
+roughness = 0.25
+bite_depth_ratio = 0.35
+swing_cooldown = 0.18
+reach = 2.6
+specimen_impact = 2.0
+damage_core_ratio = 0.3
+hit_pitch = 0.7

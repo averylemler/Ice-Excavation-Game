@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SpecimenLook" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/look/specimen_look.gd" id="1"]
+
+[sub_resource type="FastNoiseLite" id="bump_noise"]
+noise_type = 1
+frequency = 0.04
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="bump"]
+width = 256
+height = 256
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+noise = SubResource("bump_noise")
+
+[sub_resource type="FastNoiseLite" id="mottle_noise"]
+noise_type = 3
+frequency = 0.015
+fractal_octaves = 3
+
+[sub_resource type="Gradient" id="mottle_ramp"]
+colors = PackedColorArray(0.72, 0.72, 0.72, 1, 1, 1, 1, 1)
+
+[sub_resource type="NoiseTexture2D" id="mottle"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("mottle_ramp")
+noise = SubResource("mottle_noise")
+
+[resource]
+script = ExtResource("1")
+normal_texture = SubResource("bump")
+normal_strength = 0.8
+detail_scale = 6.0
+mottle_texture = SubResource("mottle")

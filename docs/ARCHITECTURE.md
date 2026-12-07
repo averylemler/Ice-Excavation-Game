@@ -146,7 +146,8 @@ Nothing else may be an autoload without updating this table.
 |---|---|---|
 | Logging | `autoload/log.gd` | done |
 | Live services for the current dig | `autoload/game_session.gd` | done |
-| Level order, unlocks, Next dig, replay | `features/progression/progression_service.gd`, `data/progression.tres` | done |
+| Level order, unlocks, Next dig, replay | `features/progression/progression_service.gd`, `data/progression.tres` (12 levels, saved by find id) | done |
+| Economy pacing check (2 to 3 upgrades per level) | `tests/economy/test_pacing.gd` | done |
 | Compendium records (best condition, times freed) | `features/progression/progression_service.gd` | done |
 | Dig menu (Tab): this dig, levels, compendium | `features/ui/menus/dig_menu.gd` | done |
 | Money text ("$1,234") | `core/format.gd` | done |
@@ -154,12 +155,17 @@ Nothing else may be an autoload without updating this table.
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
 | Level assembly, wiring, rebuilding for a new find | `levels/dig_site.gd` (`_build_level`), `levels/dig_site.tscn` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
+| Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres`. Tested on a staircase dug into the mammoth block (`tests/player/test_climbing.gd`) | done |
+| Get unstuck (Dig menu button, `unstuck` cheat) | `levels/dig_site.gd` `unstick_player()`, button in `features/ui/menus/dig_menu.gd` | done |
 | Player input actions (keys) | `project.godot` Input Map, names in `core/input_actions.gd` | done |
 | Physics layers | `project.godot` layer names, `core/physics_layers.gd` | done |
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
 | Player spawn / despawn | `features/player/player_spawner.gd` | done |
-| Aiming and swinging a tool, gentle chip (right click) | `features/tools/tool_user.gd`, size rule in `features/ice/ice_service.gd` (`_apply_carve`) | done |
-| First-person tool model + swing animation | `features/tools/tool_view.gd` (pick built from shapes in code) | done (placeholder) |
+| Aiming and swinging a tool, switching tools (wheel, Q, 1-9) | `features/tools/tool_user.gd` | done |
+| Tool ladder (toothpick -> plasma cutter): which tools the team owns | `data/tools/*.tres` (`tier`, `starts_owned`), shop upgrades `data/upgrades/tool_*.tres` (`unlocks_tool`), `UpgradeService.owns_tool()` / `get_owned_tools()` | done |
+| Host refuses unowned tools, smallest chip size on coarse blocks | `features/ice/ice_service.gd` (`_apply_carve`), `min_chip_radius_cells` in `data/ice_config.tres` | done |
+| Tool bar at the bottom of the screen | `features/ui/hud/tool_bar.gd` (made by `hud.gd`) | done |
+| First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
@@ -167,6 +173,9 @@ Nothing else may be an autoload without updating this table.
 | Carve shape (organic chip) | `features/ice/carve_brush.gd`, `carve_op.gd` | done |
 | Turning ice data into a mesh | `features/ice/ice_mesher.gd` | done |
 | Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
+| Coarse ice collision players walk on (layer `ice_walk`) vs detailed collision tools aim at (layer `ice`) | `IceMesher.build_walk_faces()`, `ice_chunk.gd`, player mask in `player_controller.gd`, layers in `core/physics_layers.gd` | done |
+| Specimen collision (primitive shapes per part) | `features/specimen/specimen.gd` `_simple_shape()` | done |
+| Speed tests (walking against dug ice, chipping next to a find) | `tests/perf/test_dig_performance.gd` | done |
 | Ice block node, threaded chunk rebuilds | `features/ice/ice_block.gd`, `data/ice_config.tres` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
@@ -178,7 +187,9 @@ Nothing else may be an autoload without updating this table.
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
 | Low-condition warning | `features/specimen/specimen_service.gd` (`condition_low`), HUD colour in `features/ui/hud/hud.gd` | done |
 | Specimen data (bonus, block size, cell size, ice price, compendium text) | `data/specimens/*.tres` | done |
-| Placeholder models (8 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
+| Find surface detail (bumpy, mottled look on placeholder parts) | `features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres` | done |
+| Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
+| Placeholder models (12 finds) | `features/specimen/placeholder/*.tscn` | done (placeholder) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`build_block`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
@@ -186,11 +197,12 @@ Nothing else may be an autoload without updating this table.
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
 | HUD (money, pack, progress) | `features/ui/hud/hud.gd` | done |
-| Shop screen | `features/ui/shop/shop_panel.gd` | done |
+| Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
+| Shop tech tree tab (every upgrade line, owned / next / locked / coming later) | `features/ui/shop/tech_tree_view.gd`; future tools are `data/tools/*.tres` with `coming_later = true` (`ToolCatalog.get_coming_later()`) | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
-| Dev tools (ice benchmark, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
+| Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 
 ---
 
@@ -206,7 +218,7 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 - The block is a 3D grid of numbers (a "signed distance field", SDF). Each number says how far that point is from the ice surface: negative = inside ice, positive = air.
 - A carve subtracts a **brush** shape from the field: a sphere whose radius is wobbled by seeded noise, so every chip is irregular and organic rather than a cube. Brush size and roughness come from the tool.
 - The grid is split into **chunks** (e.g. 16 x 16 x 16 cells, about 4 cm per cell for Tier 1). Only chunks touched by a carve are rebuilt.
-- Each touched chunk is turned into a smooth mesh with **marching cubes / surface nets**, and gets a matching collision shape.
+- Each touched chunk is turned into a smooth mesh with **marching cubes / surface nets**, and gets a matching collision shape for tools to aim at, plus a coarser one (every 2nd grid point, about 4x fewer triangles) that players walk on (BUGS B-006).
 - Litres removed = sum of how much each cell went from ice to air x cell volume. This is the number the economy uses.
 - Every carve is described by a small, deterministic **CarveOp** (`position, direction, radius, roughness, seed`). Applying the same op on every PC gives the same result, so in multiplayer we only send these tiny ops, not meshes.
 
@@ -242,11 +254,11 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Responsibility:** what the player holds, aiming (raycast), swing timing/cooldown, and turning a hit into `IceService.request_carve()`. Does **not** modify ice itself.
 
-**Files:** `tool_definition.gd` (Resource: id, display name, price, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `data/tools/*.tres`.
+**Files:** `tool_definition.gd` (Resource: id, display name, tier, starts_owned, model, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `tool_models.gd` (placeholder models), `data/tools/*.tres`. Prices live on the matching shop upgrade (`data/upgrades/tool_*.tres`).
 
-**Signals:** `ToolUser.swung(tool: ToolDefinition)`, `ToolUser.equipped(tool: ToolDefinition)`.
+**Signals:** `ToolUser.swung(tool: ToolDefinition, hit: bool)`, `ToolUser.equipped(tool: ToolDefinition)`.
 
-**Debug:** overlay shows current tool, effective stats after upgrades, and the last raycast hit point. Cheat `give_tool <id>`.
+**Debug:** overlay shows current tool, effective stats after upgrades, and the last raycast hit point. Cheats `give_tool <id>` (own it and hold it), `unlock_tools`.
 
 ### 6.4 Inventory (the pack)
 
@@ -276,7 +288,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** `upgrade_definition.gd` (Resource: id, cost, requirement, list of stat modifiers), `upgrade_service.gd` (`request_buy`, which asks EconomyService to spend first), `stat_block.gd` (pure function: base stats + modifiers -> final stats), `data/upgrades/*.tres`.
 
-**Signals:** `upgrade_purchased(upgrade_id: StringName)`, `stats_changed()`.
+**Signals:** `upgrade_purchased(upgrade_id: StringName)`, `stats_changed()`, `tools_changed()`.
 
 **Debug:** overlay lists owned upgrades and final stats; cheat `unlock_upgrade <id>`; `stat_block.gd` is fully unit-tested since it is pure math.
 
@@ -288,7 +300,9 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Networking:** each player's position is synced with a `MultiplayerSynchronizer`; the owning peer is authority over its own movement (normal for co-op), but **not** over money, ice or inventory.
 
-**Debug:** overlay shows position, velocity, on-floor, authority peer id. Cheat `noclip`.
+**Debug:** overlay shows position, velocity, on-floor, climbing, authority peer id. Cheats `noclip`, `unstuck`.
+
+**Climbing:** `LedgeClimber` (pure helper, uses `test_move` only) finds a ledge in front of the player. Steps up to `step_height` are walked up; ledges up to `mantle_height` are climbed while jump is held, so a player can always get out of a pit they dug (BUGS B-005).
 
 ### 6.8 Networking
 
@@ -358,6 +372,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-06 | First draft |
+| 2026-12-06 | Round 2: climbing out of pits, tool ladder (toothpick to plasma cutter), 12 levels, pacing test, save schema 3 |
 | 2026-12-06 | Visuals pass: ice shader v2, dig-site scenery, crate/shop models, lighting |
 | 2026-12-06 | Content: 8 finds, progression + Dig menu + compendium, upgrade ladder, gentle chip |
 | 2026-12-06 | Playtest tune-up #1: loose pieces, chip-core damage, low-condition warning, pack upgrades |

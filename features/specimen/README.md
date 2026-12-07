@@ -14,3 +14,5 @@ The frozen creature: how uncovered it is, how damaged it is, and the "Freed!" bo
 **How exposure works:** ~300 points on the fox's surface. A point is "exposed" when there is air 3 cm out from it. Exposure % = exposed / all. Freed at 90 % (data).
 **Damage:** only the core of a chip (tool stat `damage_core_ratio`, 30 %) hurts the specimen. Warning to everyone at 10 % condition.
 **Debug:** `specimen_points on` draws the points (red buried, green exposed).
+
+**Look:** `look/specimen_surface.gd` gives every placeholder part a bumpy, mottled surface (numbers in `data/specimen_look.tres`). Purely cosmetic. Bought models with their own textures are left alone.

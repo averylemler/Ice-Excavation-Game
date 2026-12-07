@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tool_ice_pick"
+display_name = "Ice Pick"
+description = "New tool: The classic. Fist-sized chunks of ice per swing."
+cost = 600
+requires = &"tool_chisel"
+unlocks_tool = &"ice_pick"

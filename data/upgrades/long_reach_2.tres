@@ -5,15 +5,15 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2")
-stat = &"brush_radius"
-add = 0.0
-multiply = 1.5
+stat = &"reach"
+add = 0.3
+multiply = 1.0
 
 [resource]
 script = ExtResource("1")
-id = &"plasma_cutter"
-display_name = "Plasma Cutter"
-description = "Cuts ice like butter: chips 50% bigger."
-cost = 2000000
-requires = &"thermal_drill"
+id = &"long_reach_2"
+display_name = "Extendable Handles"
+description = "Reach another 30 cm further."
+cost = 50000
+requires = &"long_reach_1"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])

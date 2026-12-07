@@ -1,7 +1,8 @@
 class_name ShopPanel
 extends CanvasLayer
-## The upgrade shop screen, opened from the shop table. Lists upgrades with
-## their cost; Buy calls UpgradeService.request_buy(). READ-ONLY otherwise.
+## The upgrade shop screen, opened from the shop table. "Shop" tab lists the
+## next step of each upgrade line; "Tech tree" tab (TechTreeView) shows every
+## step, past and future. Buy calls UpgradeService.request_buy(). READ-ONLY otherwise.
 
 ## Emitted when the shop opens or closes (the level pauses player input).
 signal toggled(is_open: bool)
@@ -9,6 +10,7 @@ signal toggled(is_open: bool)
 var _panel: PanelContainer = PanelContainer.new()
 var _list: VBoxContainer = VBoxContainer.new()
 var _money: Label = Label.new()
+var _tree: TechTreeView = TechTreeView.new()
 
 
 func _ready() -> void:
@@ -25,8 +27,8 @@ func bind_services() -> void:
 
 ## Opens the shop.
 func open() -> void:
-	_refresh()
 	_panel.visible = true
+	_refresh()
 	toggled.emit(true)
 
 
@@ -50,7 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	if not GameSession.is_active():
 		return
+	if not _panel.visible:
+		return
 	_money.text = "Team money: %s" % Format.money(GameSession.economy.get_money())
+	_tree.refresh()
 	for child: Node in _list.get_children():
 		child.queue_free()
 	var owned_names: PackedStringArray = PackedStringArray()
@@ -82,7 +87,7 @@ func _refresh() -> void:
 
 func _build() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.custom_minimum_size = Vector2(640, 520)
+	_panel.custom_minimum_size = Vector2(900, 600)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -97,12 +102,17 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	box.add_child(title)
 	box.add_child(_money)
+	var tabs: TabContainer = TabContainer.new()
+	tabs.custom_minimum_size = Vector2(0, 430)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 360)
+	scroll.name = "Shop"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
-	box.add_child(scroll)
+	tabs.add_child(scroll)
+	_tree.name = "Tech tree"
+	tabs.add_child(_tree)
+	box.add_child(tabs)
 	var close_btn: Button = Button.new()
 	close_btn.text = "Close (E / Esc)"
 	close_btn.pressed.connect(close)

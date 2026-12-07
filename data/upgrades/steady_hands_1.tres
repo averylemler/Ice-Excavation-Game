@@ -5,15 +5,15 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2")
-stat = &"brush_radius"
-add = 0.0
-multiply = 1.5
+stat = &"damage_core"
+add = 0
+multiply = 0.8
 
 [resource]
 script = ExtResource("1")
-id = &"steel_pickaxe"
-display_name = "Steel Pickaxe Head"
-description = "Heavier head, bigger bites: chips 50% bigger."
-cost = 3000
-requires = &"sharpened_pick"
+id = &"steady_hands_1"
+display_name = "Steady Hands"
+description = "Only the very centre of a hit can damage a find: the damaging core shrinks by 20%."
+cost = 800
+requires = &""
 modifiers = Array[ExtResource("2")]([SubResource("m0")])

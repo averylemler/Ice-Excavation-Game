@@ -9,6 +9,7 @@ static func register_shared(overlay: DebugOverlay, console: CheatConsole, coop: 
 		get_player: Callable) -> void:
 	overlay.register_panel("Network", Net.debug_lines)
 	overlay.register_panel("Co-op", coop.debug_lines)
+	overlay.register_panel("Steam", Net.steam.debug_lines)
 	overlay.register_panel("Ice", GameSession.ice.debug_lines)
 	overlay.register_panel("Specimen", GameSession.specimen.debug_lines)
 	overlay.register_panel("Pack", GameSession.inventory.debug_lines)

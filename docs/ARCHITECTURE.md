@@ -135,7 +135,7 @@ res://
 | Name | File | Responsibility |
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
-| `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline |
+| `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
 | `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
@@ -160,11 +160,14 @@ Nothing else may be an autoload without updating this table.
 | Economy price check (tool prices climb steeply) | `tests/economy/test_pacing.gd` | done |
 | Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
-| Co-op: host / join / leave, sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done (LAN) |
+| Co-op: host / join / leave (LAN and Steam), sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done |
 | Co-op tab in the Pit menu | `features/ui/menus/coop_tab.gd` | done |
 | Which tool a friend is holding (synced) | `PlayerController.held_tool`, synced by `Sync` in `features/player/player.tscn` | done |
 | Two-game co-op smoke test | `tools/lan_test.sh`, `tools/lan_test.gd`, `lan_test_steps.gd`; one-game tests in `tests/coop/` | done |
-| Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` | offline + ENet done, Steam M2 |
+| Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` (`steam_backend.gd` makes GodotSteam's `SteamMultiplayerPeer`) | done |
+| Steam: start Steam, make/join lobbies, invite window, friends who are playing, `+connect_lobby` invites | `features/networking/steam/steam_lobby.gd` (`Net.steam`) | done, tested with a fake Steam; real Steam needs Avery's test |
+| Steam App ID and lobby settings (480 = Valve's test app until we have our own) | `data/steam_config.tres` (`features/networking/steam/steam_config.gd`) | done |
+| Fake Steam for tests | `tests/networking/fake_steam.gd`, `fake_steam_peer.gd`; tests in `tests/coop/test_coop_steam.gd` | done |
 | Player movement and camera | `features/player/player_controller.gd`, `data/player_config.tres` | done |
 | Crouch (hold Ctrl: lower eyes, shorter body, slow walk, no standing up into a ceiling; synced so friends see it) | `features/player/player_controller.gd` (`crouching`, `_update_crouch`), numbers in `data/player_config.tres` (Crouch), key in `project.godot` | done |
 | Walking up steps, climbing out of pits (hold Space at a ledge) | `features/player/ledge_climber.gd`, used by `player_controller.gd`; heights in `data/player_config.tres`. Tested on a staircase dug into the mammoth block (`tests/player/test_climbing.gd`) | done |
@@ -355,7 +358,9 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** start a session (offline, host, join), track peers, and expose `Net.is_host()`. Hides *which* backend is in use.
 
-**Backends:** `offline_backend.gd` (Godot's `OfflineMultiplayerPeer`, used for single-player and Milestone 1), `enet_backend.gd` (LAN/localhost testing), `steam_backend.gd` (GodotSteam + SteamMultiplayerPeer, Milestone 2).
+**Backends:** `offline_backend.gd` (Godot's `OfflineMultiplayerPeer`, used for single-player and Milestone 1), `enet_backend.gd` (LAN/localhost testing), `steam_backend.gd` (GodotSteam + SteamMultiplayerPeer; the "address" is the host's Steam ID).
+
+**Steam lobbies:** `steam/steam_lobby.gd`, a child of `Net` reached as `Net.steam`. It talks to the GodotSteam plugin by name (`Engine.get_singleton("Steam")`), so the project runs without the plugin and Steam simply shows as unavailable. Flow: `CoopService.request_host_steam()` → `Net.steam.request_create_lobby()` → `lobby_hosted` → `CoopService` calls `Net.start_host(Net.steam.make_backend())`. Joining: invite / friends list / `request_join_steam(lobby)` → `lobby_entered(owner)` → `Net.join(steam backend, owner Steam ID)`. `SteamLobby` never starts sessions itself. Settings (App ID) in `data/steam_config.tres`. Debug: F3 "Steam" panel; cheats `steam_host`, `steam_join <lobby>`, `steam_friends`.
 
 **Rules:** only services send RPCs, and every RPC has a comment saying who may call it. Late joiners receive a full snapshot: each service implements `get_snapshot() -> Dictionary` and `load_snapshot(data)`, which are the same functions save/load uses.
 
@@ -487,6 +492,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
 | 2026-12-07 | Heat tools (side branch, Water Canister), rappel hooks (section 6.17), cold cases (section 6.18) |
 | 2026-12-07 | Real models for penguin pair, Triceratops skull and UFO (Tripo AI) |

@@ -45,18 +45,33 @@ Instead of one block per level, dig out one big pit and find things buried in it
 
 Cheats for testing: `add_money 100000`, `unlock_tools`, `give_machines` (lift, compactor, tether, scanners), `scan` (light up every find), `pit_finds` (where the finds are), `pit_goto_find 1`, `pit_shaft 4` (dig straight down), `pit_new`, `letter <id>`. The pit saves to its own file.
 
-## Play co-op (LAN, up to 4 players)
+## Play co-op on the same network (LAN, up to 4 players)
 
 **Two windows on one PC (to try it alone):**
 1. In the Godot editor: **Debug** menu > **Customize Run Instances...** > tick **Enable Multiple Instances**, set the count to **2**, OK.
 2. Press **F5**. Two game windows open.
-3. Window 1: **Tab** > **Co-op** > **Host a co-op game**. If Windows asks about the firewall, allow private networks.
+3. Window 1: **Tab** > **Co-op** > **Host on LAN**. If Windows asks about the firewall, allow private networks.
 4. Window 2: **Tab** > **Co-op** > leave the address as `127.0.0.1` > **Join**.
 5. Both windows now dig the same block. Money, tools and the level are shared; each player has their own pack.
 
 **Two PCs on the same network:** the host's Co-op tab shows its address (like `192.168.1.20`). The friend types that address and presses Join.
 
-Leaving (**Leave co-op game**) takes a joined player back to their own dig; their own save is never changed by co-op. Only the host's game is saved. Console shortcuts: `host`, `join 127.0.0.1`, `leave`. Playing over the internet comes later with Steam.
+Leaving (**Leave co-op game**) takes a joined player back to their own dig; their own save is never changed by co-op. Only the host's game is saved. Console shortcuts: `host`, `join 127.0.0.1`, `leave`. For playing over the internet, see Steam below.
+
+## Play co-op over Steam (internet, friends only)
+
+For now the game uses Valve's free test app (App ID 480, "Spacewar"), so Steam shows you as playing Spacewar. Our real App ID goes in `data/steam_config.tres` later.
+
+**One-time setup on each PC:**
+1. Steam is running and signed in.
+2. In the Godot editor, open the **AssetLib** tab (top middle), search **GodotSteam GDExtension**, press **Download**, then **Install** with every file ticked. It is free.
+3. **Project** > **Reload Current Project**.
+
+**Try it:** press **F5**, then **Tab** > **Co-op**. It should say "Signed in as (your Steam name)". Press **Host on Steam**, then **Invite friends** to open Steam's invite window. If the overlay doesn't show when running from the editor, friends can still join from their Steam friends list.
+
+**With a friend:** Steam allows one account per PC, so the second player needs another PC and their own Steam account, and you two must be Steam friends. They open the game (the project with the plugin, or an exported build), then either press **Join (your name)** in their Co-op tab, or right-click you in the Steam friends list and choose **Join Game**.
+
+Console shortcuts: `steam_host`, `steam_friends`, `steam_join <lobby id>`. The F3 "Steam" panel shows whether Steam is ready and who is in the lobby.
 
 ## Run the tests
 

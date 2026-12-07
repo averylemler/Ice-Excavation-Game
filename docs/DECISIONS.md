@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now
+- **Decision:** internet co-op uses Steam lobbies (friends-only, 4 players) and GodotSteam's `SteamMultiplayerPeer`, from the GodotSteam 4.24 GDExtension plugin (free, MIT, installed from the editor's AssetLib). Until Avery has a Steam App ID we use Valve's free test app 480 ("Spacewar"); the ID lives only in `data/steam_config.tres`.
+- **Why:** Steam relays the connection, so nobody opens router ports, and invites go through the Steam overlay and friends list players already know. The plugin version doesn't need a custom Godot editor build.
+- **How it plugs in:** `SteamLobby` (child of `Net`) handles Steam; `SteamBackend` only makes the peer, exactly like the ENet backend; `CoopService` and the late-join sync are unchanged. Our code calls the plugin by name, so the game still runs (Steam shows as unavailable) on a PC without the plugin, and tests use a fake Steam.
+- **Lobby tag:** lobbies are tagged `game=permafrost_dig`, because every game using test app 480 shares one lobby space. Joining an untagged lobby is refused.
+- **Not tested here:** the cloud test machine can't run Steam, so the real-Steam path is checked by Avery with two Steam accounts. The fake-Steam tests cover our side of the flow.
+- **Rejected:** prebuilt GodotSteam editor builds (Avery would have to swap Godot editors); expressobits' separate steam-multiplayer-peer plugin (GodotSteam now ships its own).
+
 ## 2026-12-07: Cold cases come from the collection and pay a one-time reward
 - **Decision:** 6 cold cases of 4 to 5 finds each (The Lost Expedition, Arctic Wildlife Census, The Lost Treasure, Ice Age Menagerie, Not From Around Here, The Deep City), from $2,500 to $3,000,000. A case closes when every one of its finds has been freed at least once, in any pit; the team gets the reward and a HUD message. The Pit menu (Tab) has a "Cases" tab showing each story, which finds are on the board (missing ones stay "???") and the reward.
 - **Why:** Avery's roadmap: "collect about 5 items to close a case, as an achievement", with a Cases tab. The find board already remembers every find across pits, so cases are worked out from it instead of being saved separately. That can't get out of step with the board, and a case can only pay once: its last missing find is new only once, and loading a save never pays.

@@ -43,7 +43,7 @@ func test_pit_menu_has_a_coop_tab() -> void:
 	var texts: PackedStringArray = PackedStringArray()
 	for b: Node in tab.find_children("*", "Button", true, false):
 		texts.append((b as Button).text)
-	check(texts.has("Host a co-op game") and texts.has("Join"), "host and join buttons (%s)" % ", ".join(texts))
+	check(texts.has("Host on LAN") and texts.has("Join") and texts.has("Host on Steam") and texts.has("Invite friends"), "Steam and LAN buttons (%s)" % ", ".join(texts))
 	menu.close()
 
 

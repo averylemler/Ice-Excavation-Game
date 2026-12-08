@@ -24,7 +24,7 @@ func setup(service: VillageService, economy: EconomyService, upgrades: UpgradeSe
 	stand.rotation.y = atan2(to_camp.x, to_camp.y)
 	stand_view.name = "StandLooks"
 	stand.add_child(stand_view)
-	stand_view.bind(service, economy, upgrades, config.stand_model)
+	stand_view.bind(service, economy, upgrades, config.stand_model, config.stand_model_scale)
 	view.name = "VillageView"
 	add_child(view)
 	var home: Vector3 = stand.position + stand.basis * Vector3(0.0, 0.0, -stand_view.bear_spot())

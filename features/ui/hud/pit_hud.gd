@@ -42,5 +42,5 @@ func _process(delta: float) -> void:
 		var tool: ToolDefinition = ToolCatalog.get_tier(layer.min_tool_tier)
 		where = "Depth %.1f m  -  %s (%s or better)" % [depth, layer.display_name,
 			tool.display_name if tool != null else "?"]
-	_label.text = "%s     Finds freed %d / %d     Letters %d (Tab)" % [where, GameSession.specimen.freed_count(),
+	_label.text = "%s     Finds in this pit %d / %d     Letters %d (Tab)" % [where, GameSession.specimen.freed_count(),
 		GameSession.specimen.finds.size(), GameSession.rumors.delivered.size()]

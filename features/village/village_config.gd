@@ -56,6 +56,8 @@ extends Resource
 ## Scale for the bear model (it is 2.2 m tall; the stand and zipline fit 1.75 m).
 @export var bear_model_scale: float = 0.8
 @export var stand_model: PackedScene
+## Scale for the stand model (x, y, z), so the bear fits behind its counter.
+@export var stand_model_scale: Vector3 = Vector3.ONE
 
 @export_group("Bear")
 ## Walking speed (m/s), zipline speed (m/s), pole climbing speed (m/s).

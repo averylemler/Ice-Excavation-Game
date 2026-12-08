@@ -121,7 +121,7 @@ func _refresh(id: StringName) -> void:
 		var old: Node = slot.get_node("Model")
 		slot.remove_child(old)
 		old.queue_free()
-	_title.text = "FINDS  %d / %d" % [_collection.found_count(), _collection.all_definitions().size()]
+	_title.text = "KINDS OF FIND  %d / %d" % [_collection.found_count(), _collection.all_definitions().size()]
 
 
 func _flying_count(id: StringName) -> int:

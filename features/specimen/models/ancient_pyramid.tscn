@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
 
@@ -24,13 +24,6 @@ height = 4.0
 radial_segments = 4
 rings = 1
 
-[sub_resource type="CylinderMesh" id="obelisk"]
-top_radius = 0.3
-bottom_radius = 1.2
-height = 14.0
-radial_segments = 4
-rings = 1
-
 [node name="AncientPyramid" type="Node3D"]
 script = ExtResource("1")
 
@@ -45,14 +38,4 @@ surface_material_override/0 = SubResource("stone")
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 0, 38.01, 0)
 mesh = SubResource("cap")
 surface_material_override/0 = SubResource("gold")
-
-[node name="Part02" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -12, 7, 36)
-mesh = SubResource("obelisk")
-surface_material_override/0 = SubResource("stone")
-
-[node name="Part03" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 12, 7, 36)
-mesh = SubResource("obelisk")
-surface_material_override/0 = SubResource("stone")
 

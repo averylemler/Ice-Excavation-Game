@@ -8,7 +8,7 @@ var terrain: PitTerrain = null
 ## Boxes float this high above the pit, clear of the ice.
 const SKY: float = 40.0
 ## A pit-space corner far from camp and the mounds, for digging tests.
-const DIG_AT: Vector2 = Vector2(10.0, 12.0)
+const DIG_AT: Vector2 = Vector2(21.0, 23.0)  # inside the rim, beside the camp
 
 
 func before_each() -> void:

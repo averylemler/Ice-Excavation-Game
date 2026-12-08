@@ -105,8 +105,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if captured else Input.MOUSE_MODE_CAPTURED
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-motion.relative.x * config.mouse_sensitivity)
-		head.rotation.x = clampf(head.rotation.x - motion.relative.y * config.mouse_sensitivity, -1.5, 1.5)
+		var look: float = config.mouse_sensitivity * GameSettings.current().sensitivity
+		rotate_y(-motion.relative.x * look)
+		head.rotation.x = clampf(head.rotation.x - motion.relative.y * look, -1.5, 1.5)
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and input_enabled and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

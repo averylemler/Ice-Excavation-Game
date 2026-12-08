@@ -1,0 +1,110 @@
+class_name GameSettings
+extends RefCounted
+## The player's own settings (volume, mouse sensitivity, graphics level),
+## kept in user://settings.cfg on this PC only (never saved with a pit or sent
+## to other players). One shared instance: GameSettings.current().
+## Changing a value saves it and emits `changed`; levels listen and apply the
+## graphics level to their own sun, environment and ice (apply_graphics).
+
+## Emitted after any value changes.
+signal changed()
+
+const CONFIG: SettingsConfig = preload("res://data/settings/settings_config.tres")
+const SECTION: String = "settings"
+
+static var _current: GameSettings = null
+## Where the file lives (tests point it elsewhere).
+static var path: String = "user://settings.cfg"
+
+var volume: float = 0.8
+var sensitivity: float = 1.0
+var quality: int = 1
+
+
+## The shared settings, loaded from disk the first time.
+static func current() -> GameSettings:
+	if _current == null:
+		_current = GameSettings.new()
+		_current.load_file()
+		_current.apply_audio()
+	return _current
+
+
+## Reads the file (missing values keep the defaults).
+func load_file() -> void:
+	volume = CONFIG.default_volume
+	sensitivity = 1.0
+	quality = CONFIG.default_quality
+	var file: ConfigFile = ConfigFile.new()
+	if file.load(path) == OK:
+		var v: float = file.get_value(SECTION, "volume", volume)
+		var sens: float = file.get_value(SECTION, "sensitivity", sensitivity)
+		var q: int = file.get_value(SECTION, "quality", quality)
+		volume = clampf(v, 0.0, 1.0)
+		sensitivity = clampf(sens, CONFIG.sensitivity_range.x, CONFIG.sensitivity_range.y)
+		quality = clampi(q, 0, CONFIG.presets.size() - 1)
+
+
+## Sets master volume (0..1).
+func set_volume(value: float) -> void:
+	volume = clampf(value, 0.0, 1.0)
+	apply_audio()
+	_save()
+
+
+## Sets the mouse sensitivity multiplier.
+func set_sensitivity(value: float) -> void:
+	sensitivity = clampf(value, CONFIG.sensitivity_range.x, CONFIG.sensitivity_range.y)
+	_save()
+
+
+## Sets the graphics level (index into SettingsConfig.presets).
+func set_quality(index: int) -> void:
+	quality = clampi(index, 0, CONFIG.presets.size() - 1)
+	_save()
+
+
+## The current graphics level.
+func preset() -> GraphicsPreset:
+	return CONFIG.presets[quality]
+
+
+## Master bus volume.
+func apply_audio() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	AudioServer.set_bus_mute(0, volume <= 0.0)
+
+
+## Applies the graphics level to a viewport, its environment and sun.
+## The ice shader detail is applied by the ice system (IceTerrain.set_detail).
+func apply_graphics(viewport: Viewport, env: Environment, sun: DirectionalLight3D) -> void:
+	var p: GraphicsPreset = preset()
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if p.render_scale < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = p.render_scale
+	viewport.msaa_3d = p.msaa as Viewport.MSAA
+	if env != null:
+		env.ssao_enabled = p.ssao
+		env.glow_enabled = p.glow
+	if sun != null:
+		sun.shadow_enabled = p.shadows
+		sun.directional_shadow_max_distance = p.shadow_distance
+
+
+## Lines for the debug overlay's Settings panel.
+func debug_lines() -> PackedStringArray:
+	var p: GraphicsPreset = preset()
+	return PackedStringArray([
+		"graphics %s: render %.0f %%, msaa %d, shadows %s, ssao %s, ice detail %d" % [p.display_name,
+			p.render_scale * 100.0, p.msaa, p.shadows, p.ssao, p.ice_detail],
+		"volume %.0f %%, mouse sensitivity %.2fx" % [volume * 100.0, sensitivity],
+		"FPS %d" % Engine.get_frames_per_second(),
+	])
+
+
+func _save() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value(SECTION, "volume", volume)
+	file.set_value(SECTION, "sensitivity", sensitivity)
+	file.set_value(SECTION, "quality", quality)
+	file.save(path)
+	changed.emit()

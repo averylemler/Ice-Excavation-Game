@@ -1,0 +1,55 @@
+class_name SettingsPanel
+extends VBoxContainer
+## Settings controls (volume, mouse sensitivity, graphics level), used by the
+## title screen and the pit menu's Settings tab. Writes to GameSettings only.
+
+var _volume: HSlider = HSlider.new()
+var _sensitivity: HSlider = HSlider.new()
+var _quality: OptionButton = OptionButton.new()
+var _volume_label: Label = Label.new()
+var _sensitivity_label: Label = Label.new()
+
+
+func _ready() -> void:
+	var settings: GameSettings = GameSettings.current()
+	add_theme_constant_override("separation", 10)
+	_row(_volume_label, _volume)
+	_volume.min_value = 0.0
+	_volume.max_value = 1.0
+	_volume.step = 0.05
+	_volume.value = settings.volume
+	_volume.value_changed.connect(func(v: float) -> void:
+		settings.set_volume(v)
+		_update_labels())
+	_row(_sensitivity_label, _sensitivity)
+	_sensitivity.min_value = GameSettings.CONFIG.sensitivity_range.x
+	_sensitivity.max_value = GameSettings.CONFIG.sensitivity_range.y
+	_sensitivity.step = 0.05
+	_sensitivity.value = settings.sensitivity
+	_sensitivity.value_changed.connect(func(v: float) -> void:
+		settings.set_sensitivity(v)
+		_update_labels())
+	var graphics: Label = Label.new()
+	graphics.text = "Graphics"
+	add_child(graphics)
+	for p: GraphicsPreset in GameSettings.CONFIG.presets:
+		_quality.add_item(p.display_name)
+	_quality.selected = settings.quality
+	_quality.item_selected.connect(func(i: int) -> void: settings.set_quality(i))
+	add_child(_quality)
+	var hint: Label = Label.new()
+	hint.text = "Lower graphics if the game lags deep in the pit."
+	hint.modulate = Color(1, 1, 1, 0.6)
+	add_child(hint)
+	_update_labels()
+
+
+func _row(label: Label, slider: HSlider) -> void:
+	add_child(label)
+	slider.custom_minimum_size = Vector2(320, 24)
+	add_child(slider)
+
+
+func _update_labels() -> void:
+	_volume_label.text = "Volume  %d %%" % roundi(_volume.value * 100.0)
+	_sensitivity_label.text = "Mouse sensitivity  %.2fx" % _sensitivity.value

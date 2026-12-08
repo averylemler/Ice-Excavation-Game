@@ -9,11 +9,11 @@ extends Node3D
 
 ## Where things stand on the camp deck, relative to its centre (x, z).
 const SPAWN_ON_DECK: Vector2 = Vector2(1.0, 0.5)
-const CRATE_ON_DECK: Vector2 = Vector2(3.2, 2.8)
 const SHOP_ON_DECK: Vector2 = Vector2(3.2, -2.4)
 const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-2.2, 1.4)
 const DIG_HERE_SIGN: PackedScene = preload("res://levels/props/dig_here_sign.tscn")
 const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config.tres")
+const MUSEUM_CONFIG: MuseumConfig = preload("res://data/museum/museum_config.tres")
 
 @onready var _ice: IceService = %IceService
 @onready var _specimen_service: SpecimenService = %SpecimenService
@@ -26,13 +26,14 @@ const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config
 @onready var _rappel_view: RappelView = %RappelView
 @onready var _rumors: RumorService = %RumorService
 @onready var _collection: CollectionService = %CollectionService
+@onready var _village: VillageService = %VillageService
 @onready var _cold_cases: ColdCaseService = %ColdCaseService
 @onready var _coop: CoopService = %CoopService
 @onready var _terrain: PitTerrain = %PitTerrain
 @onready var _surroundings: PitSurroundings = %PitSurroundings
 @onready var _machine_view: MachineView = %MachineView
 @onready var _camp_props: Node3D = $Props/Camp
-@onready var _sell_crate: Node3D = %SellCrate
+@onready var _bear_stand: Node3D = %BearStand
 @onready var _shop_table: Interactable = %ShopTable
 @onready var _spawn_point: Node3D = %SpawnPoint
 @onready var _spawner: PlayerSpawner = %PlayerSpawner
@@ -51,11 +52,14 @@ var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
 var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
 var _board: FindBoard = FindBoard.new()
+var _village_site: VillageSite = VillageSite.new()
+var _museum: Museum = Museum.new()
 
 
 func _ready() -> void:
 	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors,
 			_collection, _rappel)
+	GameSession.village = _village
 	_specimen_service.setup(_ice)
 	_rumors.setup(_pit.config, _ice, _specimen_service, _pit)
 	# The find flies to the board first, then the collection records it (so
@@ -72,6 +76,11 @@ func _ready() -> void:
 	_board.name = "FindBoard"
 	add_child(_board)
 	_board.bind(_collection)
+	_museum.config = MUSEUM_CONFIG
+	_museum.bind(_board, _specimen_service)  # the owl's museum, built around the board
+	_village_site.name = "Village"
+	add_child(_village_site)
+	_village_site.setup(_village, _economy, _upgrades, _pit, _bear_stand)  # the polar bear's stand and village
 	_setup_scanner()
 	_machine_view.bind(_machines, _lift_world())
 	_rappel_view.bind(_rappel)
@@ -92,7 +101,7 @@ func _ready() -> void:
 	_menu.unstuck_requested.connect(unstick_player)
 	add_child(_snowbird)
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
-		_snowbird.deliver(_sell_crate.global_position + Vector3.UP * 0.55)
+		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled]:
 		menu_signal.connect(_on_menu_toggled)
@@ -149,7 +158,8 @@ func _build_pit(_seed: int, fresh: bool) -> void:
 
 
 # Puts the terrain so the camp centre is the world origin and the ice surface
-# is at y = 0, then the camp, crate, shop and spawn point on the deck.
+# is at y = 0, then the camp, shop and spawn point on the deck (the bear's
+# stand is placed by VillageSite).
 func _place_camp() -> void:
 	var config: PitConfig = _pit.config
 	var offset: Vector3 = Vector3(-config.camp_center.x, -config.depth(), -config.camp_center.y)
@@ -159,7 +169,6 @@ func _place_camp() -> void:
 	_machines.surface_world_y = 0.0
 	var deck_y: float = config.deck_height
 	_spawn_point.position = Vector3(SPAWN_ON_DECK.x, deck_y + 0.1, SPAWN_ON_DECK.y)
-	_sell_crate.position = Vector3(CRATE_ON_DECK.x, deck_y + 0.4, CRATE_ON_DECK.y)
 	_shop_table.position = Vector3(SHOP_ON_DECK.x, deck_y + 0.45, SHOP_ON_DECK.y)
 	_camp_props.position = Vector3(CAMP_PROPS_ON_DECK.x, deck_y, CAMP_PROPS_ON_DECK.y)
 	var board_at: Vector2 = _collection.config.board_on_deck
@@ -247,6 +256,8 @@ func _register_debug() -> void:
 	_overlay.register_panel("Cases", _cold_cases.debug_lines)
 	ColdCaseCheats.register(_console, _cold_cases, _collection)
 	var get_player: Callable = func() -> PlayerController: return _player if is_instance_valid(_player) else null
+	_village_site.register_debug(_overlay, _console, get_player)
+	MuseumCheats.register(_overlay, _console, _museum, get_player)
 	LevelCommon.register_shared(_overlay, _console, _coop, get_player)
 	PitCheats.register(_console, _pit, _terrain, _ice, _specimen_service, get_player)
 	MachineCheats.register(_console, _machines, _upgrades)

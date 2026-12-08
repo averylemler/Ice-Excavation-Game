@@ -6,6 +6,10 @@ extends Node
 
 ## Emitted on every peer whenever money changes.
 signal money_changed(new_total: int, delta: int, reason: StringName)
+## HOST ONLY: emitted after ice is sold (at the bear's stand or by the bucket
+## lift). best_rate = value per litre of the most valuable ice in it (-1 if
+## unknown). The polar bear's village counts these (VillageService).
+signal ice_sold(dollars: int, best_rate: float)
 
 @export var config: EconomyConfig
 
@@ -49,12 +53,14 @@ func host_try_spend(amount: int, reason: StringName) -> bool:
 
 
 ## HOST ONLY. Pays for ice that left the pit some other way than a player's
-## pack being sold at the crate (the bucket lift). Returns dollars paid.
-func host_sell_ice(value_litres: float, reason: StringName) -> int:
+## pack being sold at the bear's stand (the bucket lift). `litres` (if known)
+## tells the bear which layer the ice came from. Returns dollars paid.
+func host_sell_ice(value_litres: float, reason: StringName, litres: float = 0.0) -> int:
 	assert(Net.is_host())
 	var dollars: int = int(WalletState.sell_value(value_litres, get_price_per_litre()).x)
 	if dollars > 0:
 		_change_money(dollars, reason)
+		ice_sold.emit(dollars, value_litres / litres if litres > 0.0 else -1.0)
 	return dollars
 
 
@@ -95,6 +101,7 @@ func _rpc_request_sell() -> void:
 func _apply_sell(peer_id: int) -> void:
 	var litres: float = GameSession.inventory.get_litres(peer_id)
 	var value: float = GameSession.inventory.get_value(peer_id)
+	var best_rate: float = GameSession.inventory.get_best_rate(peer_id)
 	var sale: Vector2 = WalletState.sell_value(value, get_price_per_litre())
 	var dollars: int = int(sale.x)
 	if dollars <= 0:
@@ -104,7 +111,8 @@ func _apply_sell(peer_id: int) -> void:
 	var sold_litres: float = litres * sale.y / value if value > 0.0 else 0.0
 	GameSession.inventory.host_remove_ice(peer_id, sold_litres)
 	_change_money(dollars, &"sell")
-	Net.notify_peer(peer_id, "Sold %.0f L of ice for $%d" % [sold_litres, dollars])
+	ice_sold.emit(dollars, best_rate)
+	Net.notify_peer(peer_id, "The polar bear bought %.0f L of ice for $%d" % [sold_litres, dollars])
 	Log.info(&"economy", "Peer %d sold %.2f L for $%d" % [peer_id, sold_litres, dollars])
 
 

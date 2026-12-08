@@ -99,7 +99,7 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 		return
 	var keeps_water: bool = has_water_canister()
 	if GameSession.inventory.is_full(peer_id) and (not tool.melts or keeps_water):
-		Net.notify_peer(peer_id, "Pack full! Sell your ice at the crate.")
+		Net.notify_peer(peer_id, "Pack full! Sell your ice to the polar bear.")
 		return
 	_last_swing_msec[peer_id] = now
 	# Chips smaller than the ice grid can't show, so tiny tools are clamped up

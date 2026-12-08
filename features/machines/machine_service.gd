@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	if _phase_left > 0.0:
 		return
 	if bucket_phase == Phase.UP:
-		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift")
+		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres)
 		for peer: int in Net.get_peers():
 			Net.notify_peer(peer, "The bucket lift sold %.0f L of ice for $%d" % [bucket_litres, dollars])
 		_set_bucket(0.0, 0.0, Phase.DOWN, trip_seconds())

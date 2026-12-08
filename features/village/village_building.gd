@@ -51,16 +51,20 @@ func set_progress(fraction: float) -> void:
 
 
 ## Puts a little bear family (a parent and a cub) beside the door.
-func add_family(seed_value: int) -> void:
+func add_family(seed_value: int, model: PackedScene = null, model_scale: float = 1.0) -> void:
 	_family = Node3D.new()
 	_family.name = "Family"
 	var r: float = VillageBuildings.footprint(kind)
 	_family.position = Vector3(r * 0.75 * (1.0 if seed_value % 2 == 0 else -1.0), 0.0, r + 0.5)
 	add_child(_family)
 	var parent: PolarBear = PolarBear.new()
+	parent.model = model
+	parent.model_scale = model_scale
 	parent.scale = Vector3.ONE * 0.85
 	_family.add_child(parent)
 	var cub: PolarBear = PolarBear.new()
+	cub.model = model
+	cub.model_scale = model_scale
 	cub.scale = Vector3.ONE * 0.45
 	cub.position = Vector3(0.55, 0.0, 0.25)
 	cub.rotation.y = -0.6

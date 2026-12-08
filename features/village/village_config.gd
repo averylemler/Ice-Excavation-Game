@@ -50,6 +50,13 @@ extends Resource
 ## How far the rope sags in the middle (m).
 @export var rope_sag: float = 0.35
 
+@export_group("Models")
+## Tripo models (origin at the feet, facing +z). Empty = placeholder shapes.
+@export var bear_model: PackedScene
+## Scale for the bear model (it is 2.2 m tall; the stand and zipline fit 1.75 m).
+@export var bear_model_scale: float = 0.8
+@export var stand_model: PackedScene
+
 @export_group("Bear")
 ## Walking speed (m/s), zipline speed (m/s), pole climbing speed (m/s).
 @export var walk_speed: float = 1.6

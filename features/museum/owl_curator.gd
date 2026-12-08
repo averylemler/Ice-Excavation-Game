@@ -12,6 +12,8 @@ const DARK: Color = Color(0.05, 0.05, 0.05)
 const WOOD: Color = Color(0.45, 0.3, 0.18)
 const BRASS: Color = Color(0.8, 0.65, 0.3)
 
+## Set before adding to the tree: a model scene to show instead of shapes.
+var model: PackedScene = null
 ## The text showing right now ("" when quiet).
 var speaking: String = ""
 
@@ -28,8 +30,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_head.rotation.y = sin(_time * 0.4) * 0.6 + (sin(_time * 2.3) * 0.15 if _speak_left > 0.0 else 0.0)
-	_owl.position.y = 1.15 + (absf(sin(_time * 6.0)) * 0.03 if _speak_left > 0.0 else 0.0)
+	_head.rotation.y = sin(_time * 0.4) * (0.6 if _head != _owl else 0.35) + (sin(_time * 2.3) * 0.15 if _speak_left > 0.0 else 0.0)
+	_owl.position.y = (1.15 if model == null else 1.12) + (absf(sin(_time * 6.0)) * 0.03 if _speak_left > 0.0 else 0.0)
 	if _speak_left > 0.0:
 		_speak_left -= delta
 		if _speak_left <= 0.0:
@@ -51,6 +53,12 @@ func _build() -> void:
 	ShapeKit.box(self, Vector3(0.5, 0.06, 0.12), wood, Vector3(0.0, 1.12, 0.0))  # perch bar
 	ShapeKit.cylinder(self, 0.25, 0.3, 0.06, wood, Vector3(0.0, 0.03, 0.0))
 	add_child(_owl)
+	if model != null:  # the whole model turns, it has no separate head
+		_head.free()
+		_head = _owl
+		_owl.add_child(model.instantiate())
+		_build_bubble()
+		return
 	var white: StandardMaterial3D = ShapeKit.mat(WHITE, 0.95)
 	var speckle: StandardMaterial3D = ShapeKit.mat(SPECKLE, 0.95)
 	var dark: StandardMaterial3D = ShapeKit.mat(DARK, 0.3)
@@ -73,6 +81,10 @@ func _build() -> void:
 		ShapeKit.sphere(_head, Vector3(0.05, 0.08, 0.04), white, Vector3(x * 1.7, 0.12, 0.02))  # tufts
 	var beak: MeshInstance3D = ShapeKit.cylinder(_head, 0.0, 0.025, 0.06, dark, Vector3(0.0, -0.04, 0.14))
 	beak.rotation.x = PI
+	_build_bubble()
+
+
+func _build_bubble() -> void:
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.font_size = 30
 	_bubble.pixel_size = 0.0035

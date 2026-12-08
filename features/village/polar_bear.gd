@@ -3,6 +3,8 @@ extends Node3D
 ## The polar bear shopkeeper (placeholder model built from shapes). Stands
 ## upright, faces +z. Knows a few poses (stand, walk, hang from the zipline,
 ## build) and can carry an ice block. Cosmetic only: VillageView moves it.
+## With `model` set (a Tripo model scene) it shows that instead of the
+## shapes, and walks by bobbing and swaying, since the model has no rig.
 ## Must NOT change game state.
 
 enum Pose { STAND, WALK, HANG, BUILD }
@@ -13,6 +15,9 @@ const DARK: Color = Color(0.06, 0.06, 0.07)
 const SCARF: Color = Color(0.78, 0.16, 0.14)
 
 var pose: Pose = Pose.STAND
+## Set before adding to the tree: a model scene to show instead of shapes.
+var model: PackedScene = null
+var model_scale: float = 1.0
 
 var _time: float = 0.0
 var _body: Node3D = Node3D.new()
@@ -46,6 +51,10 @@ func _process(delta: float) -> void:
 		_:
 			bob = sin(_time * 1.6) * 0.012  # breathing
 	_body.position.y = bob
+	if model != null:  # no limbs to swing: sway the whole body instead
+		_body.rotation.z = swing * 0.12
+		_body.rotation.x = -0.15 if pose == Pose.BUILD else 0.0
+		return
 	_leg_l.rotation.x = swing
 	_leg_r.rotation.x = -swing
 	var carry: float = 0.9 if _block.visible and pose != Pose.HANG else 0.0
@@ -70,6 +79,13 @@ func _build() -> void:
 	var shade: StandardMaterial3D = ShapeKit.mat(SHADE, 0.95)
 	var dark: StandardMaterial3D = ShapeKit.mat(DARK, 0.4)
 	add_child(_body)
+	if model != null:
+		var m: Node3D = model.instantiate() as Node3D
+		m.scale = Vector3.ONE * model_scale
+		_body.add_child(m)
+		_block = ShapeKit.box(_body, Vector3(0.45, 0.3, 0.3), _block_mat, Vector3(0.0, 0.85, 0.42))
+		_block.visible = false
+		return
 	for leg: Node3D in [_leg_l, _leg_r]:
 		var x: float = -0.17 if leg == _leg_l else 0.17
 		leg.position = Vector3(x, 0.42, 0.0)

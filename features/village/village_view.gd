@@ -38,6 +38,8 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	_home = home
 	_home_facing = facing
 	bear.name = "PolarBear"
+	bear.model = _config.bear_model
+	bear.model_scale = _config.bear_model_scale
 	add_child(bear)
 	_send_bear_home()
 	place()
@@ -105,7 +107,7 @@ func _on_building_added(index: int, grade: int, loaded: bool) -> void:
 	b.position = _layout.plot(index)
 	b.rotation.y = _layout.plot_facing(index)
 	if _config.family_every > 0 and (index + 1) % _config.family_every == 0:
-		b.add_family(index)
+		b.add_family(index, _config.bear_model, _config.bear_model_scale)
 	_buildings.append(b)
 	if loaded:
 		b.set_progress(1.0)

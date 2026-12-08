@@ -93,6 +93,7 @@ func _build() -> void:
 	ShapeKit.box(self, Vector3(width * 0.6, 0.5, 0.05), ShapeKit.mat(ROOF.darkened(0.3), 0.8),
 			Vector3(mid_x, top + 0.2, front + 0.26))
 	ShapeKit.label(self, "OWL MUSEUM OF THE ICE", 64, Vector3(mid_x, top + 0.2, front + 0.29))
+	owl.model = config.owl_model
 	add_child(owl)
 	owl.position = Vector3(_inside.end.x + config.owl_from_corner.x - m * 0.5, 0.06, _inside.end.z + config.owl_from_corner.y)
 	owl.rotation.y = -0.5  # turned a little toward the middle of the room

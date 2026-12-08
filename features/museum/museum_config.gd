@@ -10,6 +10,8 @@ extends Resource
 @export var head_room: float = 0.6
 ## Where the owl's perch stands, from the board's front right corner (x, z).
 @export var owl_from_corner: Vector2 = Vector2(0.15, 0.9)
+## Tripo model of the owl (origin at its feet, facing +z). Empty = shapes.
+@export var owl_model: PackedScene
 ## What the owl says when it buys a freed find. %s = find name, %s = price.
 @export var buy_lines: PackedStringArray = PackedStringArray()
 ## What the owl says to visitors now and then.

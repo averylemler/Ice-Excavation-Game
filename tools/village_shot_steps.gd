@@ -58,7 +58,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	console.execute("owl_say Welcome to the museum! Every find you free, I buy and put on display.")
 	await _frames(5)
 	var front: Vector3 = museum.visitor_spot()
-	await _look(front + Vector3(0.5, 1.6, 2.5), museum.global_position + Vector3.UP * 1.8, "v05_museum")
+	await _look(front + Vector3(2.6, 0.9, 0.4), museum.owl.global_position + Vector3.UP * 1.0, "v05_museum")
 	await _look(Vector3(0.0, 12.0, 9.0), Vector3(0.0, 0.0, -0.5), "v06_camp_overhead")
 	tree.quit()
 

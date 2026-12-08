@@ -2,6 +2,10 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-08: Shop order: scanner, then the first heat tool; rappel hooks later (Avery)
+- **Decision:** the Hair Dryer needs Find Scanner I first and costs $600 (was open from the start at $500). Rappel Hooks need the Steel Pickaxe and cost $6,000 (were open from the start at $3,000), so they show up when the pit gets deep enough to need them.
+- **Why:** Avery's playtest: grip tape, then the scanner, then a heat tool felt right; the rope kit was offered before it was useful.
+
 ## 2026-12-08: Code cleanup pass (no new features)
 - **Decision:** after pit round 5 and the bear village merged, one pass that changes no gameplay: the "pit or single block?" checks are gone (`GameSession.is_pit()` removed; the pit is the only kind of game since 2026-12-07), dead functions are removed (`SpecimenService.set_specimen`, `SpecimenShape.bounding_radius`, `UpgradeService.get_display_name`, `PitService.layer_name_at`, `PitVolume.is_changed`), and the two scripts over the 300-line rule were split.
 - **Splits:** `PitVolume.extract()` now hands off to `PitRegion.from_volume()` (the dense copy is the region's job) and the mound fill loop moved to `PitCutShape.fill()` (next to `cut()`): `pit_volume.gd` 350 -> 280 lines. `levels/pit_site.gd` 308 -> 284 lines: all panels and cheats in `levels/pit_site_debug.gd` (replaces `level_common.gd`, which only existed for the old levels), the local player's gear in `levels/pit_player_gear.gd`, and the lift's spot worked out in one place (`_lift_spot`).

@@ -115,9 +115,13 @@ func sample_surface(count: int, seed: int, skin: float) -> PackedVector3Array:
 	rng.seed = seed
 	var tris: PackedVector3Array = PackedVector3Array()
 	var areas: PackedFloat32Array = PackedFloat32Array()
+	var sags: PackedFloat32Array = PackedFloat32Array()
 	var total: float = 0.0
 	for i: int in _meshes.size():
 		var faces: PackedVector3Array = _meshes[i].get_faces()
+		# A flat facet of a big round part dips inside the true curved surface
+		# (about 2 % of the radius at 16 segments), so allow that much extra.
+		var sag: float = (_transforms[i] * _meshes[i].get_aabb()).size.length() * 0.02
 		for f: int in range(0, faces.size(), 3):
 			var a: Vector3 = _transforms[i] * faces[f]
 			var b: Vector3 = _transforms[i] * faces[f + 1]
@@ -125,6 +129,7 @@ func sample_surface(count: int, seed: int, skin: float) -> PackedVector3Array:
 			tris.append_array([a, b, c])
 			total += (b - a).cross(c - a).length() * 0.5
 			areas.append(total)
+			sags.append(sag)
 	var out: PackedVector3Array = PackedVector3Array()
 	var attempts: int = 0
 	while out.size() < count and attempts < count * 20 and total > 0.0:
@@ -137,7 +142,7 @@ func sample_surface(count: int, seed: int, skin: float) -> PackedVector3Array:
 			u = 1.0 - u
 			v = 1.0 - v
 		var p: Vector3 = tris[t * 3] + (tris[t * 3 + 1] - tris[t * 3]) * u + (tris[t * 3 + 2] - tris[t * 3]) * v
-		if distance(p) > -skin:  # on the outside, not buried inside another part
+		if distance(p) > -(skin + sags[t]):  # on the outside, not buried inside another part
 			out.append(p)
 	return out
 

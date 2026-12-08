@@ -21,6 +21,8 @@ func test_every_find_is_complete_and_fits_its_box() -> void:
 		check(def.scene != null, "%s: has a model" % def.id)
 		if def.scene == null:
 			continue
+		if def.is_final:
+			continue  # final finds get their own chamber, not a layer box
 		var model: Node3D = FindBoard.display_model(def, 0.0)
 		var bounds: AABB = FindBoard._visual_bounds(model)
 		model.free()
@@ -46,4 +48,8 @@ func test_every_find_can_be_buried() -> void:
 	for def: SpecimenDefinition in CONFIG.mound_find_pool:
 		placed[def.id] = true
 	for def: SpecimenDefinition in _all():
-		check(placed.has(def.id), "%s is in a layer or mound pool" % def.id)
+		if def.is_final:
+			# Giant final finds sit in their own chamber at the bottom, never in a layer.
+			check(not placed.has(def.id), "%s (final find) is not in a layer or mound pool" % def.id)
+		else:
+			check(placed.has(def.id), "%s is in a layer or mound pool" % def.id)

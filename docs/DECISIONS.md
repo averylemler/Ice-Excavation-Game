@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-08: 12 Tripo finds instead of 100, and how they fit the pit (Avery)
+- **Decision:** generate 12 new finds (2 each in the top four layers, 1 each in the bottom three, plus one giant final find, the Sunken Cathedral) instead of the planned 69 + 5. The rest of the 100-find list stays as a plan (`FINDS_PLAN.md` in the project files).
+- **Why:** each Tripo model costs about 115 credits (100 model, 10 texture, 5 PBR), not 1 as estimated, so 74 would have cost about 8,500.
+- **Sizing:** every layer find is scaled so its ice block fits the layer (block height x `find_box_scale` + 2 x `find_gap` < thickness). That shrinks the frost dragon to 4.8 m and the narwhal to 3 m (its tusk points up and forward; Avery kept it). Final finds are flagged `is_final`, kept out of every pool and placed by the pit (its `final_finds` slot); the cathedral is modelled near life-size (60 m tall) for the later, bigger pit.
+- **Stand-ins:** sphere stand-ins are now fitted by covering sampled surface points (greedy set cover), then filling the inside, up to 120 parts (128 for the cathedral), and every new find sets `cell_size` so the "visible model hugs the shape" check uses the ice grid's real tolerance. Thin or open meshes (dragon wings, crab legs) use a thickened surface; solid-looking ones with gaps (helmet) use a filled hull.
+- **Rejected:** convex-hull stand-ins for the dragon and cathedral (ice between wings or towers would count as the find).
+
 ## 2026-12-07: The pit is an irregular circle, made by masking the square grid (Avery)
 - **Decision:** the rim is a circle whose radius wobbles with three sine waves (`outline_radius` 19.4 m, `outline_wobble`), so the pit is 31 to 39 m across inside the same 40 x 40 m grid. Ice only exists inside the rim; outside is snowy ground (a ring mesh) and a rock wall that follows the rim down to bedrock. About one grid point of ice next to the rim can't be cut (rock skin), like the old square walls. Finds and mounds are only placed fully inside the rim. The shape is fixed by the config, not the seed, so saves and joining players always match.
 - **How:** `PitOutline` precomputes the distance to the rim for every grid column once (cached, shared by worker snapshots). Untouched ice reads it (`PitVolume._original`), chunks fully inside the rim keep the old fast path, and the rim's surface chunks are meshed for real when a pit is made, since the flat sheet can't draw a curved edge. Pit build time is unchanged (about 3.5 s headless).

@@ -47,8 +47,9 @@ func _shaft(x: float, z: float, to_y: float) -> void:
 func test_pit_builds_finds_by_layer_and_mounds() -> void:
 	var config: PitConfig = GameSession.pit.config
 	var expected: int = 0
+	var usable: float = PitOutline.area(config) - config.camp_rect().get_area()
 	for layer: PitLayer in config.layers:
-		expected += layer.find_count
+		expected += PitLayout.find_count(layer, usable)
 	expected += GameSession.pit.mounds.size()
 	check_eq(GameSession.specimen.finds.size(), expected, "a find per layer slot and one per mound")
 	check(GameSession.pit.mounds.size() >= 2, "mounds near camp (%d)" % GameSession.pit.mounds.size())

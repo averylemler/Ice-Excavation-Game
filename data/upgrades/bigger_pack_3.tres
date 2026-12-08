@@ -14,6 +14,6 @@ script = ExtResource("1")
 id = &"bigger_pack_3"
 display_name = "Bigger Pack III"
 description = "Double it once more: 8x the starting pack."
-cost = 5000
+cost = 3500
 requires = &"bigger_pack_2"
 modifiers = Array[ExtResource("2")]([SubResource("double_pack")])

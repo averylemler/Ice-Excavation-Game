@@ -7,6 +7,6 @@ script = ExtResource("1")
 id = &"tool_heat_gun"
 display_name = "Heat Gun"
 description = "New heat tool: a much bigger, hotter melt that works down to Ancient Blue Ice."
-cost = 30000
+cost = 12000
 requires = &"tool_hair_dryer"
 unlocks_tool = &"heat_gun"

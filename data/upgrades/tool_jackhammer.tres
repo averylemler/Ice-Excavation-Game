@@ -7,6 +7,6 @@ script = ExtResource("1")
 id = &"tool_jackhammer"
 display_name = "Jackhammer"
 description = "New tool: Bulk breaker for big blocks. Keep it well away from the find."
-cost = 100000
+cost = 45000
 requires = &"tool_power_chisel"
 unlocks_tool = &"jackhammer"

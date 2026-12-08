@@ -2,6 +2,26 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-08: Lag deep in the pit: cheaper ice shader and a Graphics setting
+- **What we measured:** on this cloud machine (no real GPU) the game's own scripts take well under 1 ms a frame, even while chipping at the bottom of a 1.8 m hole, so the CPU is not the cause. Avery's two screenshots at the same 1.7 m depth show 21 FPS looking straight at a dug wall and 100 FPS looking out of the hole: the cost follows how much of the screen is ice, so it is the GPU drawing the ice shader. The ice is see-through, so every ice surface behind the wall you look at is drawn too.
+- **Decision:** (1) the ice shader skips its bubbles-and-cracks pass on frosty cut ice (nearly all of a dug pit), where it could barely be seen. That pass was the most expensive part. (2) A Graphics setting with three levels (data in `data/settings/settings_config.tres`). **High** is today's look. **Medium** renders at 85 % resolution, has no MSAA or SSAO and lighter ice. **Low** renders at 70 % with no shadows or glow and the lightest ice. It defaults to High, so if a PC still lags, pick Medium or Low.
+- **Not done:** we did not make the ice solid (no see-through). That would be much faster, but you could no longer see finds through the ice, which is the heart of the game.
+
+## 2026-12-08: Pit sizes: Small, Standard, Large; co-op is always Large (Avery)
+- **Decision:** a pit's size (`PitSize`: grid size and rim radius) is picked when it is made (title screen or Pit menu) and saved and synced with the seed. Standard is the old pit (about 38 m across). Small is about 29 m and Large about 52 m. Online games always make Large pits. Hosting is disabled until the current pit is Large, so a solo pit is never thrown away by hosting.
+- **How:** `PitConfig.use_size()` switches the shared config before a pit is laid out or built. The camp is always the world origin, so the camp, lift (`lift_from_camp`), spawn and board don't move between sizes. Saves without a size load as Standard.
+- **Playtime:** "Standard takes about 20 to 25 hours to free every find" is a target, not a measurement. Spacing is set from it (about 60 finds plus 3 mounds in Standard) and will be tuned from playtests.
+
+## 2026-12-08: Find spacing by layer instead of a fixed count (Avery)
+- **Decision:** each layer has `find_spacing`, meaning about one find per spacing x spacing m of pit. Fresh Snowpack is 8 m (about 16 finds in a Standard pit), then Firn 9, Glacier 10, Blue 11, Ancient Blue 13, Black 15 and Primordial 18 m (about 3 finds). Finds in one layer keep at least 0.6 x spacing apart, so they spread across the pit. When a layer needs more finds than its pool has kinds, kinds repeat.
+- **Also:** the mitten, tin can, boot and pine cone are back in the top layer's pool. The 2 m mound clearance (B-009) keeps them from looking like a mound's find.
+
+## 2026-12-08: Faster progression (Avery: still on the ice pick after 4 finds)
+- **Decision:** Bigger Pack II now costs $800 (was $900; Avery asked for an $800 pack), Pack III $3,500 (was $5,000) and Pack IV $20,000 (was $30,000). Tools cost about half as much from the Steel Pickaxe up: Steel Pickaxe $2,000, Power Chisel $9,000, Jackhammer $45,000, Thermal Drill $200,000, Plasma Cutter $1.2 M. The Hair Dryer (the first heat tool) is $500 (was $1,500) so it's an early buy, and the Heat Gun is $12,000.
+
+## 2026-12-08: The final find: a slot now, the big pit later
+- **Decision:** `PitConfig.final_finds` holds the 5 giant final finds (being made in another thread). Each pit buries one, picked by its seed, at the bottom of the last layer. Near life-size finds (60 to 120 m) don't fit in today's 23.5 m deep grid, so the deeper pit that widens as it goes down is planned as its own round (GAME_DESIGN roadmap).
+
 ## 2026-12-07: The pit is an irregular circle, made by masking the square grid (Avery)
 - **Decision:** the rim is a circle whose radius wobbles with three sine waves (`outline_radius` 19.4 m, `outline_wobble`), so the pit is 31 to 39 m across inside the same 40 x 40 m grid. Ice only exists inside the rim; outside is snowy ground (a ring mesh) and a rock wall that follows the rim down to bedrock. About one grid point of ice next to the rim can't be cut (rock skin), like the old square walls. Finds and mounds are only placed fully inside the rim. The shape is fixed by the config, not the seed, so saves and joining players always match.
 - **How:** `PitOutline` precomputes the distance to the rim for every grid column once (cached, shared by worker snapshots). Untouched ice reads it (`PitVolume._original`), chunks fully inside the rim keep the old fast path, and the rim's surface chunks are meshed for real when a pit is made, since the flat sheet can't draw a curved edge. Pit build time is unchanged (about 3.5 s headless).
@@ -9,7 +29,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Note:** the dig area is smaller (about 950 m² instead of 1,600 m²). Saves from the square pit still load; ice that was dug in the old corners stays as it was.
 
 ## 2026-12-07: Bigger camp deck (Avery: the board sat on top of the tent)
-- **Decision:** the camp deck is 11 x 11 m (was 6 x 6). Tent and heater on the west half, find board along the north edge, shop table and sell crate on the east half, the bucket lift's crane at the east edge (`lift_position` 26.4, 20).
+- **Decision:** the camp deck is 11 x 11 m (was 6 x 6). Tent and heater on the west half, find board along the north edge, shop table and sell crate on the east half, the bucket lift's crane at the east edge (`lift_from_camp` 6.4, 0; was `lift_position` 26.4, 20).
 - **Why:** the find board (4 m tall, 31 slots) and the tent overlapped on the small deck.
 
 ## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now

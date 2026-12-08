@@ -9,7 +9,7 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 2. Download this repository (green **Code** button > **Download ZIP**, then unzip), or clone it.
 3. Open Godot, click **Import**, pick the `project.godot` file in this folder, then **Import & Edit**.
    The first import takes a minute.
-4. Press **F5** (or the play ▶ button, top right).
+4. Press **F5** (or the play ▶ button, top right). The title screen opens: **Play** (or **Continue your pit**), pick a pit size (Small, Standard, Large), **Settings** (volume, mouse sensitivity, graphics), **Exit**. If the game lags, set Graphics to Medium or Low.
 
 | Key | Does |
 |---|---|
@@ -30,13 +30,13 @@ Cheats for testing: `unlock_all_levels`, `level 7`, `add_money 100000`, `specime
 Instead of one block per level, dig out one big pit and find things buried in it. Your levels save is not touched.
 
 1. Start the game, press **Tab**, and click **Try the open pit (prototype) >** (or type `pit` in the `~` console).
-2. You start on the camp island in the middle. The ice around it is a 40 x 40 m pit, 23.5 m deep, in 7 layers. Each layer needs a better tool (the HUD shows the layer and what you need) and its ice pays more.
-3. Three mounds of ice near camp each hold a small find: a good first dig. Two more finds are hidden in each layer, small ones near the top, big ones at the bottom. A new pit puts them somewhere else.
+2. You start on the camp island in the middle. The ice around it is a round pit (Standard: about 38 m across), 23.5 m deep, in 7 layers. Each layer needs a better tool (the HUD shows the layer and what you need) and its ice pays more.
+3. Three mounds of ice near camp each hold a small find: a good first dig. The top layer has a small find about every 8 m; deeper layers have bigger finds, further apart. A new pit puts them somewhere else.
 4. Letters arrive at camp as you go deeper (a snowbird brings them; read them in **Tab** > **Letters**). They hint at what's below.
 
 | Key | Does |
 |---|---|
-| L | Stand a ladder where you are (it reaches up past the top of the pit). Walk into it and hold W to climb, S to go down. E on its back takes it down |
+| L | Stand a ladder where you are (it reaches up past the top of the pit). Walk into it and hold W to climb (W while looking down, S or Ctrl to go down). E on its back takes it down |
 | C | Place the ice compactor (after buying it): E on it squashes the ice in your pack to free space |
 | E at the bucket | After buying the bucket lift: tip your pack in at the bottom of the pit; it goes up and sells by itself |
 | R | Find Scanner (shop): buried finds near you glow through the ice for a few seconds |
@@ -53,6 +53,8 @@ Cheats for testing: `add_money 100000`, `unlock_tools`, `give_machines` (lift, c
 3. Window 1: **Tab** > **Co-op** > **Host on LAN**. If Windows asks about the firewall, allow private networks.
 4. Window 2: **Tab** > **Co-op** > leave the address as `127.0.0.1` > **Join**.
 5. Both windows now dig the same block. Money, tools and the level are shared; each player has their own pack.
+
+Co-op games use the **Large** pit: hosting is enabled once you are in a Large pit (Pit tab > Start a new pit > Large).
 
 **Two PCs on the same network:** the host's Co-op tab shows its address (like `192.168.1.20`). The friend types that address and presses Join.
 

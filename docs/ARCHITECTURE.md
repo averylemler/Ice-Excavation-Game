@@ -104,6 +104,7 @@ res://
 │  ├─ pit/                    ← open pit: PitConfig (layers), MachineConfig
 │  ├─ rumors/                 ← one RumorLetter per letter
 │  ├─ scanner/                ← ScannerConfig
+│  ├─ settings/               ← SettingsConfig (graphics presets)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
@@ -122,10 +123,11 @@ res://
 │  ├─ collection/             ← every find ever freed, the find board at camp
 │  ├─ rappel/                 ← rappel hooks: ropes hung over edges, climbed fast
 │  ├─ cold_cases/             ← groups of finds that close a case for a reward
+│  ├─ settings/               ← the player's own settings (volume, sensitivity, graphics)
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
-├─ levels/                    ← the level scene that assembles features (pit_site.tscn = the open pit, the whole game)
+├─ levels/                    ← title_screen.tscn (where the game starts) and pit_site.tscn (the open pit, the whole game)
 ├─ assets/                    ← models, textures, audio (no scripts); finds in assets/specimens/<find>/
 └─ tests/                     ← automated tests, mirrors features/ layout
 ```
@@ -220,7 +222,9 @@ Nothing else may be an autoload without updating this table.
 | **Open pit** (section 6.12; the whole game since 2026-12-07) | | |
 | Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn` | done |
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
-| Random find placement per new game (seeded, by layer) | `features/pit/pit_layout.gd`, started by `pit_service.gd` | done |
+| Pit sizes (Small / Standard / Large; co-op always Large): picked on the title screen or in Pit menu > Start a new pit, saved and synced with the seed | sizes `data/pit/pit_config.tres` (`sizes`, `default_size`, `coop_size`), class `features/pit/pit_size.gd`, `PitConfig.use_size()`, `PitService.size` / `request_new_pit(size)`; the camp is always at the world origin (`levels/pit_site.gd` `_place_camp`); hosting blocked outside a Large pit in `features/ui/menus/coop_tab.gd` | done |
+| Random find placement per new game (seeded, by layer): about one find per `find_spacing` x `find_spacing` m per layer (8 m at the top, 18 m at the bottom), spread apart, pools repeat in big pits | `features/pit/pit_layout.gd` (`find_count`, `_picks`, `find_spread`), started by `pit_service.gd`; tests `tests/pit/test_pit_density.gd` | done |
+| Giant final find at the bottom of the pit (one per seed from `final_finds`) | slot only so far: `PitConfig.final_finds`, `PitLayout._place_final` (entry `"final": true`); the models and a big enough pit come later (GAME_DESIGN roadmap) | started |
 | Raised mounds near camp with small starter finds | `features/pit/pit_mounds.gd` (placement, shape), raised by `PitTerrain.add_mounds` / `PitVolume.add_shape`, numbers in `data/pit/pit_config.tres` (Mounds) | done |
 | "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site.gd` `_place_dig_here_sign()` | done |
 | Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd` | done |
@@ -246,6 +250,8 @@ Nothing else may be an autoload without updating this table.
 | Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
 | Cold cases (about 5 finds each; closing one pays a reward once) and the Pit menu's "Cases" tab | `features/cold_cases/cold_case_service.gd` (derived from the collection), cases in `data/cold_cases/*.tres`, cheats `cold_case_cheats.gd`; tab `features/ui/menus/cases_tab.gd`; tests `tests/cold_cases/test_cold_cases.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
+| Title screen (Continue / Play or New pit with a size, Settings, Exit); the game starts here | `levels/title_screen.tscn`, `features/ui/title/title_screen.gd`; the choice is handed to the pit level by `features/pit/pit_launch.gd` (`PitLaunch`); Pit menu "Save and quit to the title screen" in `pit_menu.gd` -> `levels/pit_site.gd` `_quit_to_title` | done |
+| Settings (volume, mouse sensitivity, graphics Low / Medium / High) on this PC only | `features/settings/game_settings.gd` (`GameSettings.current()`, `user://settings.cfg`), `graphics_preset.gd`, `settings_config.gd`, presets in `data/settings/settings_config.tres`; panel `features/settings/settings_panel.gd` (title screen and Pit menu > Settings); applied by `levels/pit_site.gd` `_apply_settings` (viewport scale, MSAA, SSAO, glow, shadows) and `IceTerrain.set_detail` (ice shader `detail`) | done |
 | Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
 | Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
 | Pit speed checks (chip cost per tool, frames while meshing, memory and save size, walking in a trench) | `tests/perf/test_pit_performance.gd`; correctness `tests/pit/test_pit_volume.gd`, `tests/integration/test_pit_site.gd` | done |
@@ -494,6 +500,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Pit round 5: title screen, settings (graphics levels), pit sizes, find spacing by layer, final find slot, cheaper ice shader, ladder descent, find board fix |
 | 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
 | 2026-12-07 | Round pit rim (`PitOutline`), bigger camp deck, mound finds only in mounds |

@@ -10,6 +10,9 @@ extends CharacterBody3D
 var input_enabled: bool = true
 ## Debug cheat: fly through everything.
 var noclip: bool = false
+## Falls are capped at this speed (m/s). The level sets it while the player is
+## in the pit's chamber, so the long drop to its floor is gentle. INF = no cap.
+var fall_speed_limit: float = INF
 ## Id of the tool in this player's hands. Set by the owning PC, synced to the
 ## others (player.tscn Sync) so friends see which tool you hold.
 var held_tool: StringName = &"":
@@ -146,7 +149,7 @@ func _physics_process(delta: float) -> void:
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
 			velocity.y = config.jump_velocity
 	else:
-		velocity.y -= config.gravity * delta
+		velocity.y = maxf(velocity.y - config.gravity * delta, -fall_speed_limit)
 	move_and_slide()
 	_climb_check_wait = maxf(0.0, _climb_check_wait - delta)
 	if dir != Vector3.ZERO and is_on_wall() and _climb_check_wait <= 0.0:

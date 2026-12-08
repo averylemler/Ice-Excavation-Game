@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/atlantis_city.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"atlantis_city"
+display_name = "The Lost City of Atlantis"
+description = "A ring of marble temples and towers around a teal dome. The legends had the ocean wrong: it was the ice."
+category = "Final find"
+scene = ExtResource("2")
+block_size = Vector3(58, 34, 58)
+cell_size = 0.6
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 10000000
+freed_threshold = 0.9
+sample_point_count = 450
+exposure_probe_distance = 0.4
+is_final = true

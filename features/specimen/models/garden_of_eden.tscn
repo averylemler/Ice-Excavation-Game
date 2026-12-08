@@ -1,0 +1,176 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="grass"]
+albedo_color = Color(0.3, 0.6, 0.25, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="water"]
+albedo_color = Color(0.2, 0.45, 0.75, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="bark"]
+albedo_color = Color(0.4, 0.27, 0.15, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="leaf"]
+albedo_color = Color(0.2, 0.55, 0.2, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.8, 0.95, 1, 0.15)
+roughness = 0.05
+metallic_specular = 0.9
+
+[sub_resource type="CylinderMesh" id="ground"]
+top_radius = 24
+bottom_radius = 24
+height = 1
+radial_segments = 48
+rings = 1
+
+[sub_resource type="CylinderMesh" id="pond"]
+top_radius = 5
+bottom_radius = 5
+height = 0.1
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="trunk_big"]
+top_radius = 1.0
+bottom_radius = 1.4
+height = 14
+radial_segments = 12
+rings = 1
+
+[sub_resource type="SphereMesh" id="crown_big"]
+radius = 7.0
+height = 14.0
+radial_segments = 32
+rings = 16
+is_hemisphere = false
+
+[sub_resource type="CylinderMesh" id="trunk"]
+top_radius = 0.5
+bottom_radius = 0.7
+height = 8
+radial_segments = 10
+rings = 1
+
+[sub_resource type="SphereMesh" id="crown"]
+radius = 3.5
+height = 7.0
+radial_segments = 16
+rings = 8
+is_hemisphere = false
+
+[sub_resource type="SphereMesh" id="dome"]
+radius = 24
+height = 48
+radial_segments = 48
+rings = 24
+is_hemisphere = true
+
+[node name="GardenOfEden" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Part00" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 0.5, 0)
+mesh = SubResource("ground")
+surface_material_override/0 = SubResource("grass")
+
+[node name="Part01" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 8, 1.05, 6)
+mesh = SubResource("pond")
+surface_material_override/0 = SubResource("water")
+
+[node name="Part02" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 8, 0)
+mesh = SubResource("trunk_big")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part03" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 16, 0)
+mesh = SubResource("crown_big")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part04" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 12.89, 5, 5.45)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part05" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 12.89, 10, 5.45)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part06" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 3.78, 5, 13.48)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part07" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 3.78, 10, 13.48)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part08" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -8.18, 5, 11.36)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part09" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -8.18, 10, 11.36)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part10" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -13.98, 5, 0.68)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part11" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -13.98, 10, 0.68)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part12" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.25, 5, -10.51)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part13" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, -9.25, 10, -10.51)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part14" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 2.45, 5, -13.78)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part15" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 2.45, 10, -13.78)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part16" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 12.3, 5, -6.68)
+mesh = SubResource("trunk")
+surface_material_override/0 = SubResource("bark")
+
+[node name="Part17" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 12.3, 10, -6.68)
+mesh = SubResource("crown")
+surface_material_override/0 = SubResource("leaf")
+
+[node name="Part18" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, 1.0000, 0, 1, 0)
+mesh = SubResource("dome")
+surface_material_override/0 = SubResource("glass")
+

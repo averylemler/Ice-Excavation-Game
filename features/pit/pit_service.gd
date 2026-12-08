@@ -7,6 +7,9 @@ extends Node
 ## pit_loading on every PC (the level shows its loading screen) -> a couple of
 ## frames later _on_pit_applied() on every PC -> pit_started, and the level
 ## builds it. host_start_pit() (tests, cheats) skips the wait.
+## Also owns whether the giant final find in the chamber under the pit has
+## been claimed: request_claim_final() -> _apply_claim_final() on the host
+## (pays its bonus, records it) -> _on_final_claim_applied() on every PC.
 ## Must NOT build nodes (the level does) or carve ice.
 
 ## Emitted on every PC when a pit with this seed should be built. fresh =
@@ -15,6 +18,9 @@ signal pit_started(seed: int, fresh: bool)
 ## Emitted on every PC just before a new pit is built, so a loading screen
 ## can draw before the build stalls the game for a moment.
 signal pit_loading()
+## Emitted on every PC when the final find is claimed (fresh = just now, not
+## from a save or a join).
+signal final_find_claimed(definition: SpecimenDefinition, fresh: bool)
 
 ## Frames the host waits between pit_loading and the build (lets the loading
 ## screen draw; not a gameplay number).
@@ -30,6 +36,10 @@ var size: int = 1
 var layout: Array[Dictionary] = []
 ## Raised mounds on the surface (PitMounds.place output), pit space.
 var mounds: Array[AABB] = []
+## The giant find standing in the chamber under this pit (PitLayout.final_find).
+var final_find: SpecimenDefinition = null
+## True once someone has walked up to the final find and claimed it.
+var final_claimed: bool = false
 ## Bumped by every pit start, so a new pit still waiting on LOADING_FRAMES can
 ## tell that another pit started meanwhile and give up.
 var _start_run: int = 0
@@ -64,9 +74,17 @@ func size_name() -> String:
 	return config.sizes[size].display_name if size < config.sizes.size() else "?"
 
 
+## Claims the final find (the player walked up to it in the chamber). Anyone may call.
+func request_claim_final() -> void:
+	if Net.is_host():
+		_apply_claim_final()
+	else:
+		_rpc_request_claim_final.rpc_id(Net.HOST_PEER_ID)
+
+
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"seed": seed, "size": size}
+	return {"seed": seed, "size": size, "final_claimed": final_claimed}
 
 
 ## Restores get_snapshot() data: rebuilds the pit if the seed differs.
@@ -75,11 +93,16 @@ func load_snapshot(data: Dictionary) -> void:
 	var saved_size: int = data.get("size", config.default_size)  # older saves: Standard
 	if saved != 0 and (saved != seed or saved_size != size):
 		_on_pit_applied(saved, saved_size, false)
+	var claimed: bool = data.get("final_claimed", false)
+	if claimed:
+		_on_final_claim_applied(false)
 
 
 ## Lines for the debug overlay's pit panel.
 func debug_lines() -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray(["seed %d, %s, %d finds" % [seed, size_name(), layout.size()]])
+	var lines: PackedStringArray = PackedStringArray(["seed %d, %s, %d finds" % [seed, size_name(), layout.size()],
+		"final find: %s (%s)" % [final_find.id if final_find != null else "none",
+			"claimed" if final_claimed else "not claimed"]])
 	for entry: Dictionary in layout:
 		var def: SpecimenDefinition = entry["definition"]
 		var box: AABB = entry["box"]
@@ -93,6 +116,38 @@ func debug_lines() -> PackedStringArray:
 func _rpc_request_new_pit(p_size: int) -> void:
 	if Net.is_host():
 		_apply_new_pit(p_size)
+
+
+## Client -> host.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_claim_final() -> void:
+	if Net.is_host():
+		_apply_claim_final()
+
+
+## HOST ONLY. The only place the final find gets claimed: pays its bonus and
+## records it in the collection, once per pit.
+func _apply_claim_final() -> void:
+	if final_claimed or final_find == null:
+		return
+	GameSession.economy.host_add_money(final_find.base_bonus, &"final_find")
+	if GameSession.collection != null:
+		GameSession.collection.host_collect(final_find.id)
+	_on_final_claim_applied(true)
+	_on_final_claim_applied_remote.rpc()
+
+
+## Host -> other peers.
+@rpc("authority", "call_remote", "reliable")
+func _on_final_claim_applied_remote() -> void:
+	_on_final_claim_applied(true)
+
+
+## Every PC: the final find is claimed.
+func _on_final_claim_applied(fresh: bool) -> void:
+	final_claimed = true
+	if final_find != null:
+		final_find_claimed.emit(final_find, fresh)
 
 
 ## HOST ONLY. Picks a random seed for the new pit, tells everyone it is
@@ -138,5 +193,7 @@ func _on_pit_applied(p_seed: int, p_size: int, fresh: bool) -> void:
 	config.use_size(size)
 	layout = PitLayout.place(config, seed)
 	mounds = PitMounds.place(config, seed)
+	final_find = PitLayout.final_find(config, seed)
+	final_claimed = false
 	Log.info(&"pit", "Pit %d: %d finds" % [seed, layout.size()])
 	pit_started.emit(seed, fresh)

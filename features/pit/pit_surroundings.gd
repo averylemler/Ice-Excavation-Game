@@ -1,9 +1,10 @@
 class_name PitSurroundings
 extends Node3D
 ## The solid things around and in the pit that can't be dug: snowy ground
-## around the round hole, the rock wall along its rim (PitOutline), the
-## bedrock floor, and the camp deck on its posts (the island you can dig
-## around and under). Built from PitConfig in
+## around the round hole, the rock wall along its rim (PitOutline; it leans
+## out as the pit widens going down), and the camp deck on its posts (the
+## island you can dig around and under). Under the ice is the chamber
+## (PitChamber), which builds its own ceiling, wall and floor. Built from PitConfig in
 ## pit space (same transform as PitTerrain). Placeholder shapes, layer WORLD.
 ## Must NOT change ice or game state.
 
@@ -12,8 +13,6 @@ const GROUND_REACH: float = 120.0
 const DECK_THICKNESS: float = 0.25
 ## Points around the rim for the ground and wall meshes.
 const RIM_SEGMENTS: int = 180
-## The bedrock slab reaches this far past the ice grid on every side.
-const BEDROCK_MARGIN: float = 4.0
 ## The ground reaches this far over the ice's edge, and sits this high above
 ## the ice surface, so no crack shows between them.
 const GROUND_OVERLAP: float = 0.03
@@ -30,23 +29,25 @@ func build() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
-	var size: Vector2 = config.size_xz
 	var depth: float = config.depth()
-	var skin: float = config.cell_size * 0.5  # rock face sits just behind the last ice point
-	# Snow ground around the round hole, and the rock wall along the rim.
-	var t: float = WALL_THICKNESS
+	# Snow ground around the round hole, and the rock wall along the rim down
+	# to the chamber's ceiling.
 	_rim_ground(depth + GROUND_LIFT)
-	_rim_wall(-t, depth + GROUND_LIFT)
-	var m: float = BEDROCK_MARGIN
-	_box("Bedrock", Vector3(-m, -t + skin, -m), Vector3(size.x + 2.0 * m, t, size.y + 2.0 * m), rock_material)
+	_rim_wall(ceiling_y(config), depth + GROUND_LIFT)
 	# Camp deck and its posts.
 	var deck: Rect2 = config.camp_rect()
 	_box("CampDeck", Vector3(deck.position.x, depth + config.deck_height - DECK_THICKNESS, deck.position.y),
 		Vector3(deck.size.x, DECK_THICKNESS, deck.size.y), wood_material)
 	var i: int = 0
 	for post: Vector2 in config.post_positions():
-		_post("Post%d" % i, Vector3(post.x, 0.0, post.y), depth + config.deck_height - DECK_THICKNESS)
+		var base: float = ceiling_y(config)
+		_post("Post%d" % i, Vector3(post.x, base, post.y), depth + config.deck_height - DECK_THICKNESS - base)
 		i += 1
+
+
+## Pit-space height of the chamber's rock ceiling: just under the ice's underside.
+static func ceiling_y(pit: PitConfig) -> float:
+	return pit.floor_y() - pit.cell_size * 0.5
 
 
 # A flat ring of snow from just inside the rim out to GROUND_REACH.
@@ -64,19 +65,22 @@ func _rim_ground(y: float) -> void:
 	_faces_body("Ground", faces, snow_material)
 
 
-# The rock wall: the rim pushed straight down to below the bedrock, facing in.
+# The rock wall: the rim pushed down to the chamber's ceiling, leaning out as
+# the pit widens (PitConfig.rim_scale), facing in.
 func _rim_wall(bottom: float, top: float) -> void:
 	var c: Vector2 = PitOutline.centre(config)
 	var faces: PackedVector3Array = PackedVector3Array()
+	var s_top: float = config.rim_scale(top)
+	var s_bottom: float = config.rim_scale(bottom)
 	for i: int in RIM_SEGMENTS:
 		var a0: float = TAU * i / RIM_SEGMENTS
 		var a1: float = TAU * (i + 1) / RIM_SEGMENTS
 		var r0: float = PitOutline.radius_at(config, a0)
 		var r1: float = PitOutline.radius_at(config, a1)
-		var b0: Vector3 = _rim_point(c, a0, r0, bottom)
-		var b1: Vector3 = _rim_point(c, a1, r1, bottom)
-		var t0: Vector3 = _rim_point(c, a0, r0, top)
-		var t1: Vector3 = _rim_point(c, a1, r1, top)
+		var b0: Vector3 = _rim_point(c, a0, r0 * s_bottom, bottom)
+		var b1: Vector3 = _rim_point(c, a1, r1 * s_bottom, bottom)
+		var t0: Vector3 = _rim_point(c, a0, r0 * s_top, top)
+		var t1: Vector3 = _rim_point(c, a1, r1 * s_top, top)
 		faces.append_array(PackedVector3Array([t0, t1, b1, t0, b1, b0]))  # clockwise from inside
 	_faces_body("RimWall", faces, rock_material)
 

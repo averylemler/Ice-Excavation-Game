@@ -5,14 +5,20 @@ class_name PitLayout
 ## Each layer gets about one find per find_spacing x find_spacing m of pit
 ## (PitLayer; small common finds near the top, big rare ones deep down, wider
 ## spacing deeper), and places each one fully
-## inside its layer and the round rim, away from the walls, the camp and the other finds.
+## inside its layer and the round rim (wider deeper down), away from the walls,
+## the camp and the other finds. The giant final find is not in the ice: it
+## stands in the chamber under the pit (final_find(), PitChamber).
 ## Pure function. Must NOT create nodes or carve.
+
+## Mixed into the seed for picking the final find, so it doesn't change the
+## other finds' random numbers.
+const FINAL_SALT: int = 0x51CE
 
 
 ## Returns one entry per find: {"definition": SpecimenDefinition,
 ## "box": AABB (pit-space space reserved for it), "layer": int,
-## "mound": int (index into PitMounds.place, or -1), "final": true for the giant
-## final find}. Mound finds come first, then the final find, then the layers.
+## "mound": int (index into PitMounds.place, or -1)}. Mound finds come first,
+## then the layers.
 static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed
@@ -33,7 +39,6 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 		var column: AABB = AABB(Vector3(mound.position.x, -1.0, mound.position.z),
 				Vector3(mound.size.x, config.depth() + 2.0, mound.size.z))
 		taken.append(column.grow(config.mound_clearance))
-	_place_final(config, placed, taken, rng)
 	var usable: float = PitOutline.area(config) - config.camp_rect().get_area()
 	for index: int in config.layers.size():
 		var layer: PitLayer = config.layers[index]
@@ -52,6 +57,16 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 			mine.append(box)
 			placed.append({"definition": def, "box": box, "layer": index, "mound": -1})
 	return placed
+
+
+## The giant final find standing in this pit's chamber (picked by the seed),
+## or null if the config has none.
+static func final_find(config: PitConfig, seed: int) -> SpecimenDefinition:
+	if config.final_finds.is_empty():
+		return null
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed ^ FINAL_SALT
+	return config.final_finds[rng.randi_range(0, config.final_finds.size() - 1)]
 
 
 ## How many finds a layer gets in a pit with `usable` m2 of ice around camp.
@@ -76,22 +91,6 @@ static func _picks(layer: PitLayer, count: int, rng: RandomNumberGenerator) -> A
 	return out
 
 
-# One giant final find (picked by the seed) at the bottom of the last layer.
-static func _place_final(config: PitConfig, placed: Array[Dictionary], taken: Array[AABB],
-		rng: RandomNumberGenerator) -> void:
-	if config.final_finds.is_empty() or config.layers.is_empty():
-		return
-	var def: SpecimenDefinition = config.final_finds[rng.randi_range(0, config.final_finds.size() - 1)]
-	var last: int = config.layers.size() - 1
-	var bottom: float = config.layer_top(last) - config.layers[last].thickness
-	var box: AABB = _find_spot(config, def.block_size * config.find_box_scale, bottom, config.layer_top(last), taken, rng)
-	if box.size == Vector3.ZERO:
-		Log.warn(&"pit", "No room for the final find %s" % def.id)
-		return
-	taken.append(box)
-	placed.append({"definition": def, "box": box, "layer": last, "mound": -1, "final": true})
-
-
 static func _find_spot(config: PitConfig, size: Vector3, bottom: float, top: float,
 		taken: Array[AABB], rng: RandomNumberGenerator, near: Array[AABB] = [], spread: float = 0.0) -> AABB:
 	var gap: float = config.find_gap
@@ -102,8 +101,9 @@ static func _find_spot(config: PitConfig, size: Vector3, bottom: float, top: flo
 	for attempt: int in config.placement_tries:
 		var at: Vector3 = Vector3(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z))
 		var box: AABB = AABB(at, size)
-		if not PitOutline.encloses(config, Rect2(at.x, at.z, size.x, size.z), gap + 0.3):
-			continue  # outside the round rim
+		if not PitOutline.encloses(config, Rect2(at.x, at.z, size.x, size.z), gap + 0.3,
+				config.rim_scale(at.y + size.y)):
+			continue  # outside the round rim (narrowest at the box's top)
 		var free: bool = true
 		var centre: Vector2 = Vector2(at.x + size.x * 0.5, at.z + size.z * 0.5)
 		for other: AABB in near:  # same layer: spread out across the pit

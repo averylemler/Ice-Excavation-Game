@@ -57,3 +57,21 @@ func test_v2_level_position_becomes_find_id() -> void:
 	var prog: Dictionary = sections["progression"]
 	check_eq(prog.get("current_id"), "penguin_pair", "still on the penguins")
 	check(not prog.has("current"), "old position removed")
+
+
+func test_v3_pit_is_replaced_but_progress_kept() -> void:
+	# The deep pit (schema 4): the old shallow pit's ice can't fit, everything else stays.
+	var v3: Dictionary = {"schema_version": 3, "sections": {
+		"pit": {"seed": 1234, "size": 1}, "ice": {"volume": PackedByteArray([1, 2])},
+		"specimen": {"finds": []}, "machines": {"ladders": []}, "rappel": {"ropes": []},
+		"economy": {"money": 900}, "upgrades": {"owned": PackedStringArray(["scanner_1"])},
+		"collection": {"records": {"old_boot": {}}}}}
+	var sections: Dictionary = SaveMigrations.migrate(v3)["sections"]
+	for key: String in ["ice", "specimen", "machines", "rappel"]:
+		check(not sections.has(key), "%s dropped" % key)
+	var pit: Dictionary = sections["pit"]
+	var new_seed: int = pit.get("seed", 0)
+	check(new_seed != 1234 and new_seed > 0, "a new pit seed")
+	check_eq(pit.get("size"), 1, "same pit size")
+	check_eq((sections["economy"] as Dictionary).get("money"), 900, "money kept")
+	check(sections.has("collection") and sections.has("upgrades"), "collection and upgrades kept")

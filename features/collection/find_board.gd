@@ -202,8 +202,12 @@ static func _centre_offset(model: Node3D) -> Vector3:
 	return _visual_bounds(model).get_center()
 
 
-# Box around the visible meshes (hidden gameplay stand-ins skipped), in the
-# model's parent space (with the model's own scale and rotation).
+## Box around a model's visible meshes (hidden gameplay stand-ins skipped), in
+## the model's parent space (with the model's own scale and rotation).
+static func visual_bounds(model: Node3D) -> AABB:
+	return _visual_bounds(model)
+
+
 static func _visual_bounds(model: Node3D) -> AABB:
 	var box: AABB = AABB()
 	var first: bool = true

@@ -31,6 +31,10 @@ uniform float bubble_scale = 70.0;
 uniform float bubble_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.15;
 uniform vec3 deep_layer_tint : source_color = vec3(0.45, 0.68, 1.0);
+// Graphics quality (GraphicsSettings): 2 = full, 1 = one inclusion step and
+// no fine frost noise, 0 = also no blur through the ice. Frosty cut ice skips
+// the inclusions at every level (they barely show through frost).
+uniform int detail : hint_range(0, 2) = 2;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
@@ -68,9 +72,9 @@ float scene_depth(vec2 uv, mat4 inv_proj) {
 }
 
 // Bubbles + cracks seen through the surface at a few depths.
-float inclusions(vec3 p, vec3 ray) {
+float inclusions(vec3 p, vec3 ray, int steps) {
 	float sum = 0.0;
-	for (int i = 1; i <= 3; i++) {
+	for (int i = 1; i <= steps; i++) {
 		vec3 q = p + ray * (0.06 * float(i));
 		float b = noise3(q * bubble_scale);
 		sum += smoothstep(0.9, 0.95, b) * bubble_amount;
@@ -88,20 +92,33 @@ void vertex() {
 }
 
 void fragment() {
-	float n = noise3(local_pos * frost_scale) * 0.6 + noise3(local_pos * frost_scale * 3.1) * 0.4;
+	float n = detail >= 2 ? noise3(local_pos * frost_scale) * 0.6 + noise3(local_pos * frost_scale * 3.1) * 0.4
+			: noise3(local_pos * frost_scale);
 	float f = clamp(frost * (0.75 + 0.5 * n), 0.0, 1.0);
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 
 	vec2 offset = NORMAL.xy * refraction_strength * (0.4 + 0.6 * n);
 	vec2 uv = SCREEN_UV - offset;
-	float thickness = max(scene_depth(uv, INV_PROJECTION_MATRIX) - (-VERTEX.z), 0.0);
+	float behind_depth = scene_depth(uv, INV_PROJECTION_MATRIX) - (-VERTEX.z);
+	if (behind_depth < 0.0) {
+		// The bent ray landed on something IN FRONT of the ice (a find sticking
+		// out of the wall, the tool): look straight through instead. Without
+		// this the ice went clear and dark in sharp patches (BUGS B-012).
+		uv = SCREEN_UV;
+		behind_depth = scene_depth(uv, INV_PROJECTION_MATRIX) - (-VERTEX.z);
+	}
+	float thickness = max(behind_depth, 0.0);
 	f *= smoothstep(clear_near_depth * 0.2, clear_near_depth, thickness);
-	vec3 behind = textureLod(screen_tex, uv, blur_lod + f * 3.0).rgb;
+	vec3 behind = textureLod(screen_tex, uv, detail >= 1 ? blur_lod + f * 3.0 : 0.0).rgb;
 	vec3 transmit = exp(-absorption * thickness);
 	vec3 through = behind * transmit + deep_color * (1.0 - transmit) * 0.6;
 
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
-	float inc = inclusions(world_pos, normalize(world_pos - cam)) * (1.0 - f);
+	// Most of a dug pit is frosty, where the inclusions can't be seen: skip them.
+	float inc = 0.0;
+	if (f < 0.9) {
+		inc = inclusions(world_pos, normalize(world_pos - cam), detail >= 2 ? 3 : 1) * (1.0 - f);
+	}
 
 	// The view through the ice is "emitted" (it is already lit), the surface
 	// itself is dark glass (only shows highlights) or white frost.

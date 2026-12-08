@@ -10,6 +10,14 @@ extends Node3D
 signal chunk_rebuilt(chunk_coord: Vector3i)
 
 
+## Sets the ice shader's detail level (GraphicsPreset.ice_detail: 2 full,
+## 1 lighter, 0 lightest) on this terrain's material.
+func set_detail(level: int) -> void:
+	var mat: ShaderMaterial = get(&"material") as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter(&"detail", level)
+
+
 ## Applies a carve to the data and schedules the touched chunks for rebuild.
 func carve(_op: CarveOp) -> IceCarveResult:
 	push_error("IceTerrain.carve not implemented")

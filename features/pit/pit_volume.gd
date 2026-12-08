@@ -7,7 +7,8 @@ extends RefCounted
 ## grows with the surface you dug, not with the size of the pit.
 ## Carving respects what can't be cut (PitRules: rock skin, camp posts,
 ## layers too hard for the tool).
-## Ice only fills the inside of the rim (PitOutline); outside it is air.
+## Ice only fills the inside of the rim (PitOutline), which widens as it goes
+## down; outside it is air, and so are the floor_gap_cells rows under the ice.
 ## Grid point (0,0,0) is at pit-space (0,0,0). Deterministic on every PC.
 ## Must NOT know about meshes, nodes, players, money or the network.
 
@@ -39,8 +40,7 @@ func setup(config: PitConfig) -> void:
 			ceili(surface_y / cell_size) + 1 + config.air_cells_above,
 			ceili(config.size_xz.y / cell_size) + 1)
 	chunk_count = Vector3i((Vector3(points) / chunk_cells).ceil())
-	rules.setup(config, points)
-	rules.outline = PitOutline.grid(config, points, cell_size, _limit)
+	rules.setup(config, points, _limit)
 	_chunks.clear()
 
 
@@ -51,7 +51,6 @@ func snapshot(keys: Array[Vector3i]) -> PitVolume:
 	copy.setup(_config)
 	copy.rules.soft_boxes = rules.soft_boxes.duplicate()
 	copy.rules.mounds = rules.mounds.duplicate()
-	copy.rules.outline = rules.outline
 	for key: Vector3i in keys:
 		if _chunks.has(key):
 			copy._chunks[key] = _chunks[key].duplicate()
@@ -61,19 +60,29 @@ func snapshot(keys: Array[Vector3i]) -> PitVolume:
 ## Surface-row chunks the rim crosses: meshed for real when a pit is made,
 ## because the flat sheet (PitSurface) can't draw the rim's edge.
 func rim_chunks() -> Array[Vector3i]:
-	var states: PackedByteArray = PitOutline.column_states(_config, points, cell_size, _limit, chunk_cells)
 	var row: int = floori(surface_y / cell_size) / chunk_cells
 	var out: Array[Vector3i] = []
 	for cz: int in chunk_count.z:
 		for cx: int in chunk_count.x:
-			if states[cx + chunk_count.x * cz] == PitOutline.EDGE:
+			if chunk_state(Vector3i(cx, row, cz)) == PitOutline.EDGE:
 				out.append(Vector3i(cx, row, cz))
 	return out
 
 
-## INSIDE / EDGE / OUTSIDE for each chunk column (cx + chunk_count.x * cz).
-func column_states() -> PackedByteArray:
-	return PitOutline.column_states(_config, points, cell_size, _limit, chunk_cells)
+## PitOutline.INSIDE / EDGE / OUTSIDE for one chunk.
+func chunk_state(key: Vector3i) -> int:
+	return chunk_states()[key.x + chunk_count.x * (key.y + chunk_count.y * key.z)]
+
+
+## INSIDE / EDGE / OUTSIDE for every chunk (cx + count.x * (cy + count.y * cz)).
+## Shared, read-only.
+func chunk_states() -> PackedByteArray:
+	return PitOutline.chunk_states(_config, points, cell_size, _limit, chunk_cells)
+
+
+## Grid row of the ice's underside (the floor gap is below it).
+func floor_row() -> int:
+	return _config.floor_gap_cells
 
 
 ## Every changed chunk.
@@ -170,9 +179,10 @@ func memory_mb() -> float:
 	return full * chunk_cells * chunk_cells * chunk_cells * 4.0 / 1048576.0
 
 
-# The untouched value at a grid point: flat ice up to the surface, inside the rim.
+# The untouched value at a grid point: ice from the floor gap up to the
+# surface, inside the rim.
 func _original(x: int, y: int, z: int) -> float:
-	return maxf(clampf(y * cell_size - surface_y, -_limit, _limit), rules.outline[x + points.x * z])
+	return rules.original(x, y, z)
 
 
 # Cuts `shape` (reaching `reach` from its centre) out of the stored points.
@@ -257,18 +267,19 @@ func _materialize(key: Vector3i) -> PackedFloat32Array:
 		data.fill(_limit)  # was all air
 	else:
 		var o: Vector3i = key * c
-		var inside: bool = column_states()[key.x + chunk_count.x * key.z] == PitOutline.INSIDE
+		var state: int = chunk_state(key)
 		for ly: int in c:
-			var flat: float = clampf((o.y + ly) * cell_size - surface_y, -_limit, _limit)
+			var y: int = mini(o.y + ly, points.y - 1)
+			var flat: float = rules.row_base[y]
 			for lz: int in c:
 				var row: int = c * (ly + c * lz)
-				if inside:
+				if state != PitOutline.EDGE:
 					for lx: int in c:
-						data[row + lx] = flat
+						data[row + lx] = flat if state == PitOutline.INSIDE else _limit
 					continue
 				var z: int = mini(o.z + lz, points.z - 1)
 				for lx: int in c:
-					data[row + lx] = maxf(flat, rules.outline[mini(o.x + lx, points.x - 1) + points.x * z])
+					data[row + lx] = maxf(flat, rules.outline_at(mini(o.x + lx, points.x - 1), y, z))
 	return data
 
 

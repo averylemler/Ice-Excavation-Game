@@ -127,7 +127,9 @@ func apply_sections(sections: Dictionary) -> bool:
 		return false
 	# The pit first: it rebuilds the pit for the saved ice to load into.
 	GameSession.pit.load_snapshot(_section(sections, "pit"))
-	if not GameSession.ice.load_snapshot(_section(sections, "ice")):
+	# No ice section = a fresh pit (an older save whose pit was replaced, see
+	# SaveMigrations._migrate_3_to_4).
+	if sections.has("ice") and not GameSession.ice.load_snapshot(_section(sections, "ice")):
 		return false
 	GameSession.machines.load_snapshot(_section(sections, "machines"))
 	GameSession.rumors.load_snapshot(_section(sections, "rumors"))

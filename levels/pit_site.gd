@@ -54,6 +54,7 @@ var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
 var _board: FindBoard = FindBoard.new()
 var _village_site: VillageSite = VillageSite.new()
 var _museum: Museum = Museum.new()
+var _chamber_site: PitSiteChamber = PitSiteChamber.new()
 
 
 func _ready() -> void:
@@ -72,6 +73,8 @@ func _ready() -> void:
 	_pit.pit_started.connect(_build_pit)
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
+	add_child(_chamber_site)
+	_chamber_site.setup(self, _pit, _terrain, _surroundings.rock_material, _hud.show_message, unstick_player)
 	_place_camp()
 	_board.name = "FindBoard"
 	add_child(_board)
@@ -250,6 +253,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_pit_hud.bind(player, _terrain)
 	_on_menu_toggled(_loading.is_open())  # no walking off while the pit loads
 	_scanner.player = player
+	_chamber_site.set_player(player)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
@@ -261,6 +265,7 @@ func _on_menu_toggled(_is_open: bool) -> void:
 
 func _register_debug() -> void:
 	PitSiteDebug.register(_overlay, _console, _coop, _terrain, _cold_cases, _village_site, _museum, _scanner,
+			_chamber_site.chamber,
 			func() -> PlayerController: return _player if is_instance_valid(_player) else null,
 			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",

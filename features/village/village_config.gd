@@ -8,8 +8,8 @@ extends Resource
 ## the town grows with how much ice the team digs (Avery).
 @export var first_building_litres: float = 400.0
 ## Each next building needs this many times the litres of the one before
-## (bigger tools dig much faster later on). With 400 L and 1.18 the whole
-## town takes about 98,000 L: most of a full Standard dig (Avery).
+## (bigger tools dig much faster later on). With 400 L and 1.2 the whole
+## town takes about 130,000 L: most of a full Standard dig (Avery).
 @export var building_growth: float = 1.3
 ## Every building of the town, in the order the bear builds them. The town is
 ## finished after the last one. Homes: igloo, big_igloo, ice_house. Special

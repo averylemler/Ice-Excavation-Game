@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PitConfig" load_steps=57 format=3]
+[gd_resource type="Resource" script_class="PitConfig" load_steps=62 format=3]
 
 [ext_resource type="Script" path="res://features/pit/pit_config.gd" id="1"]
 [ext_resource type="Script" path="res://features/pit/pit_size.gd" id="size_script"]
@@ -46,11 +46,16 @@
 [ext_resource type="Resource" path="res://data/specimens/narwhal.tres" id="s_narwhal"]
 [ext_resource type="Resource" path="res://data/specimens/ice_king.tres" id="s_ice_king"]
 [ext_resource type="Resource" path="res://data/specimens/frost_dragon.tres" id="s_frost_dragon"]
+[ext_resource type="Resource" path="res://data/specimens/sunken_cathedral.tres" id="f_sunken_cathedral"]
+[ext_resource type="Resource" path="res://data/specimens/atlantis_city.tres" id="f_atlantis_city"]
+[ext_resource type="Resource" path="res://data/specimens/ocean_liner.tres" id="f_ocean_liner"]
+[ext_resource type="Resource" path="res://data/specimens/ancient_pyramid.tres" id="f_ancient_pyramid"]
+[ext_resource type="Resource" path="res://data/specimens/garden_of_eden.tres" id="f_garden_of_eden"]
 
 [sub_resource type="Resource" id="layer_0"]
 script = ExtResource("2")
 display_name = "Fresh Snowpack"
-thickness = 2.5
+thickness = 3.03
 min_tool_tier = 1
 value_multiplier = 1.0
 shade = 0.0
@@ -61,7 +66,7 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_froze
 [sub_resource type="Resource" id="layer_1"]
 script = ExtResource("2")
 display_name = "Firn"
-thickness = 3.0
+thickness = 4.0
 min_tool_tier = 3
 value_multiplier = 2.0
 shade = 0.15
@@ -72,7 +77,7 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_arctic_fox"), ExtResource("s
 [sub_resource type="Resource" id="layer_2"]
 script = ExtResource("2")
 display_name = "Glacier Ice"
-thickness = 3.0
+thickness = 5.0
 min_tool_tier = 4
 value_multiplier = 4.0
 shade = 0.3
@@ -83,7 +88,7 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_penguin_pair"), ExtResource(
 [sub_resource type="Resource" id="layer_3"]
 script = ExtResource("2")
 display_name = "Blue Ice"
-thickness = 3.5
+thickness = 6.0
 min_tool_tier = 5
 value_multiplier = 7.0
 shade = 0.45
@@ -94,7 +99,7 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_sabre_tooth_cat"), ExtResour
 [sub_resource type="Resource" id="layer_4"]
 script = ExtResource("2")
 display_name = "Ancient Blue Ice"
-thickness = 3.5
+thickness = 7.0
 min_tool_tier = 6
 value_multiplier = 12.0
 shade = 0.65
@@ -105,7 +110,7 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_crashed_satellite"), ExtReso
 [sub_resource type="Resource" id="layer_5"]
 script = ExtResource("2")
 display_name = "Black Ice"
-thickness = 4.0
+thickness = 8.0
 min_tool_tier = 7
 value_multiplier = 20.0
 shade = 0.85
@@ -116,7 +121,7 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_viking_longship"), ExtResour
 [sub_resource type="Resource" id="layer_6"]
 script = ExtResource("2")
 display_name = "Primordial Ice"
-thickness = 4.0
+thickness = 9.0
 min_tool_tier = 8
 value_multiplier = 35.0
 shade = 1.0
@@ -127,34 +132,36 @@ find_pool = Array[ExtResource("3")]([ExtResource("s_ufo"), ExtResource("s_woolly
 [sub_resource type="Resource" id="size_small"]
 script = ExtResource("size_script")
 display_name = "Small"
-blurb = "About 30 m across. A shorter dig."
-size_xz = Vector2(30, 30)
+blurb = "About 30 m across at the top. A shorter dig."
+size_xz = Vector2(46, 46)
 outline_radius = 14.5
 
 [sub_resource type="Resource" id="size_standard"]
 script = ExtResource("size_script")
 display_name = "Standard"
-blurb = "About 38 m across. Freeing every find takes roughly 20 to 25 hours alone."
-size_xz = Vector2(40, 40)
+blurb = "About 38 m across at the top, 42 m deep, widening as it goes down."
+size_xz = Vector2(62, 62)
 outline_radius = 19.4
 
 [sub_resource type="Resource" id="size_large"]
 script = ExtResource("size_script")
 display_name = "Large"
-blurb = "About 52 m across. Made for co-op (every co-op game uses it)."
-size_xz = Vector2(54, 54)
+blurb = "About 52 m across at the top. Made for co-op (every co-op game uses it)."
+size_xz = Vector2(82, 82)
 outline_radius = 26.4
 
 [resource]
 script = ExtResource("1")
-size_xz = Vector2(40, 40)
+size_xz = Vector2(62, 62)
 layers = Array[ExtResource("2")]([SubResource("layer_0"), SubResource("layer_1"), SubResource("layer_2"), SubResource("layer_3"), SubResource("layer_4"), SubResource("layer_5"), SubResource("layer_6")])
 cell_size = 0.06
 chunk_cells = 16
 air_cells_above = 24
 outline_radius = 19.4
 outline_wobble = Vector3(0.05, 0.035, 0.02)
-camp_center = Vector2(20, 20)
+outline_widen = 0.5
+floor_gap_cells = 2
+camp_center = Vector2(31, 31)
 sizes = Array[ExtResource("size_script")]([SubResource("size_small"), SubResource("size_standard"), SubResource("size_large")])
 default_size = 1
 coop_size = 2
@@ -174,3 +181,4 @@ find_gap = 0.4
 find_box_scale = 0.8
 placement_tries = 300
 find_spread = 0.6
+final_finds = Array[ExtResource("3")]([ExtResource("f_sunken_cathedral"), ExtResource("f_atlantis_city"), ExtResource("f_ocean_liner"), ExtResource("f_ancient_pyramid"), ExtResource("f_garden_of_eden")])

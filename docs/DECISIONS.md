@@ -2,6 +2,10 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-08: Shop order: scanner, then the first heat tool; rappel hooks later (Avery)
+- **Decision:** the Hair Dryer needs Find Scanner I first and costs $600 (was open from the start at $500). Rappel Hooks need the Steel Pickaxe and cost $6,000 (were open from the start at $3,000), so they show up when the pit gets deep enough to need them.
+- **Why:** Avery's playtest: grip tape, then the scanner, then a heat tool felt right; the rope kit was offered before it was useful.
+
 ## 2026-12-08: Lag deep in the pit: cheaper ice shader and a Graphics setting
 - **What we measured:** on this cloud machine (no real GPU) the game's own scripts take well under 1 ms a frame, even while chipping at the bottom of a 1.8 m hole, so the CPU is not the cause. Avery's two screenshots at the same 1.7 m depth show 21 FPS looking straight at a dug wall and 100 FPS looking out of the hole: the cost follows how much of the screen is ice, so it is the GPU drawing the ice shader. The ice is see-through, so every ice surface behind the wall you look at is drawn too.
 - **Decision:** (1) the ice shader skips its bubbles-and-cracks pass on frosty cut ice (nearly all of a dug pit), where it could barely be seen. That pass was the most expensive part. (2) A Graphics setting with three levels (data in `data/settings/settings_config.tres`). **High** is today's look. **Medium** renders at 85 % resolution, has no MSAA or SSAO and lighter ice. **Low** renders at 70 % with no shadows or glow and the lightest ice. It defaults to High, so if a PC still lags, pick Medium or Low.

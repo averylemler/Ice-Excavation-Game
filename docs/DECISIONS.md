@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-08: Polar bear village and owl museum (Avery)
+- **Decision:** the sell crate became a polar bear's stand. Ice sold counts toward the next building in Bearville, an igloo village on the snow past the pit rim (building n costs $60 x 1.42^n, 35 buildings, about $5 million in all). A building is made of the deepest layer's ice sold since the last one, each layer with its own colour. The bear rides a zipline from a pole on the deck to the village and back.
+- **Why the zipline:** the bear has to cross the pit, and the ice under any walking path may be dug away or covered by a mound. A rope 4 m up is never in the way, and digging can't break it.
+- **Why the village is past the rim:** the deck has no room left, and the snow outside the pit is never dug. Its rows are worked out from the pit's rim every time a pit is built, so it follows pit size presets.
+- **How the bear knows the layer:** the pack keeps the best value per litre of any chip in it (`InventoryService.get_best_rate`), and the layer is the deepest one worth at most that. So a pack with even one chip of blue ice sells as blue ice to the bear (the money is still worked out from the whole pack's value). Tracking litres per layer in the pack was more exact but meant changing the carve result, the pack, the bucket and the save.
+- **Museum:** the owl's museum is a building put up around the existing find board, as a child of the board. Finds are still paid when freed (the bonus), and the owl announces it, so no new state and no "carry it to the museum" step. A sell-to-the-owl step can come later if Avery wants finds to be carried back.
+- **Alternatives:** bear walks over the ice (breaks when the pit is dug); village on a deck extension (eats dig area, mounds poke through it).
+
 ## 2026-12-07: The pit is an irregular circle, made by masking the square grid (Avery)
 - **Decision:** the rim is a circle whose radius wobbles with three sine waves (`outline_radius` 19.4 m, `outline_wobble`), so the pit is 31 to 39 m across inside the same 40 x 40 m grid. Ice only exists inside the rim; outside is snowy ground (a ring mesh) and a rock wall that follows the rim down to bedrock. About one grid point of ice next to the rim can't be cut (rock skin), like the old square walls. Finds and mounds are only placed fully inside the rim. The shape is fixed by the config, not the seed, so saves and joining players always match.
 - **How:** `PitOutline` precomputes the distance to the rim for every grid column once (cached, shared by worker snapshots). Untouched ice reads it (`PitVolume._original`), chunks fully inside the rim keep the old fast path, and the rim's surface chunks are meshed for real when a pit is made, since the flat sheet can't draw a curved edge. Pit build time is unchanged (about 3.5 s headless).

@@ -77,6 +77,5 @@ func test_layer_finds_keep_clear_of_mounds() -> void:
 				var mound_foot: Rect2 = Rect2(mound.position.x, mound.position.z, mound.size.x, mound.size.z)
 				check(not foot.intersects(mound_foot.grow(CONFIG.mound_clearance - 0.01)),
 						"seed %d: %s keeps clear of the mounds" % [seed, (entry["definition"] as SpecimenDefinition).id])
-	for def: SpecimenDefinition in CONFIG.mound_find_pool:
-		if def.id in [&"lost_mitten", &"tin_can", &"old_boot", &"giant_pine_cone"]:
-			check(not CONFIG.layers[0].find_pool.has(def), "%s is only found in mounds" % def.id)
+	# (The mound kinds are in the top layer's pool again since 2026-12-08: the
+	# clearance above keeps a layer copy from looking like a mound's find.)

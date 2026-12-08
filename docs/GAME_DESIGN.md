@@ -118,7 +118,9 @@ These are design choices only you should make. Each has a default we will use un
 | **Rumors and the end goal** | Letters at camp (later a snowbird drops them off) point to the next layer. The big end-goal rumor: an **ancient civilization** deep in the ice, bigger than any single find. The trial has the letters; the civilization itself is not built yet. |
 | **Scanner, more levels** | Built: Find Scanner I to III (key R). Ideas for later: a map of what it found, a direction ping, showing how deep a find is. |
 | **More pit machines** | More ways to move ice from deep down and pack it tighter as the pit grows (Avery). |
-| **Title screen** | Avery: just **Play**, **Settings** and **Exit**. |
+| **Final finds (the end goal)** | One giant, near life-size find at the very bottom of every pit, picked at random per map from 5: a **sunken cathedral**, an **Atlantis-style city**, a **giant ocean liner**, an **ancient pyramid** and the **Garden of Eden in a glass dome** (Avery). The slot is built (`PitConfig.final_finds`); the models are being made. |
+| **Very deep pit that widens as it goes down** | At least 3 clearly harder layers (there are 7 now), and much deeper than 23.5 m, widening lower down so the bigger finds and the giant final find fit (Avery). Needs a bigger, deeper grid and probably coarser ice far down to keep memory and speed in check. Its own round. |
+| **More finds (toward 100)** | Angler fish and other sea creatures; original stand-ins for the characters Avery mentioned, since those belong to other games and shows, such as a frozen ice king in a crown of icicles and a blocky pixel miner with blocky pixel animals and tools. Planned in the "Plan and generate 100 finds" thread. |
 | **Character customization** | Maybe, later (Avery). |
 | **Sell stand with an animal buyer** | The sell crate becomes a shop stand where you sell your ice to an animal, such as a bear or a penguin, so the ice feels like it goes to a good cause (Avery). |
 | **Game title** | Undecided. Should say what the game is and leave room for expansions beyond ice (rock, meteorites), so avoid "ice" in the name. Avery likes "Permafrost" and "Deep Freeze" as words, and "Excavation" as a theme. |
@@ -137,4 +139,5 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-07 | Open pit trial (Avery's answers), rumors and ancient civilization end goal, rappel hooks and tether |
 | 2026-12-07 | Heat tools built: Hair Dryer, Heat Gun, Water Canister (moved off the roadmap) |
 | 2026-12-07 | Rappel hooks built: H hangs a rope over an edge, ropes climb at 6 m/s (moved off the roadmap) |
+| 2026-12-08 | Title screen and settings built (moved off the roadmap); pit sizes; find spacing by layer; faster upgrade prices; roadmap: final finds, very deep widening pit, more finds |
 | 2026-12-07 | Cold cases built: 6 cases, "Cases" tab in the Pit menu, a reward when a case closes (moved off the roadmap) |

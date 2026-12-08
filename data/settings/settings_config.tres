@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="SettingsConfig" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://features/settings/settings_config.gd" id="1"]
+[ext_resource type="Script" path="res://features/settings/graphics_preset.gd" id="2"]
+
+[sub_resource type="Resource" id="low"]
+script = ExtResource("2")
+display_name = "Low"
+render_scale = 0.7
+msaa = 0
+shadows = false
+shadow_distance = 40.0
+ssao = false
+glow = false
+ice_detail = 0
+
+[sub_resource type="Resource" id="medium"]
+script = ExtResource("2")
+display_name = "Medium"
+render_scale = 0.85
+msaa = 0
+shadows = true
+shadow_distance = 40.0
+ssao = false
+glow = true
+ice_detail = 1
+
+[sub_resource type="Resource" id="high"]
+script = ExtResource("2")
+display_name = "High"
+render_scale = 1.0
+msaa = 1
+shadows = true
+shadow_distance = 60.0
+ssao = true
+glow = true
+ice_detail = 2
+
+[resource]
+script = ExtResource("1")
+presets = Array[ExtResource("2")]([SubResource("low"), SubResource("medium"), SubResource("high")])
+default_quality = 2
+default_volume = 0.8
+sensitivity_range = Vector2(0.25, 3)

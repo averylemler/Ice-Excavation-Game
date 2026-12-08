@@ -7,6 +7,6 @@ script = ExtResource("1")
 id = &"tool_steel_pickaxe"
 display_name = "Steel Pickaxe"
 description = "New tool: Heavy two-handed swings. Big bites, but careful near the find."
-cost = 3500
+cost = 2000
 requires = &"tool_ice_pick"
 unlocks_tool = &"steel_pickaxe"

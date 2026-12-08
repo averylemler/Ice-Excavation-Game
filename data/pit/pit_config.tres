@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="PitConfig" load_steps=53 format=3]
+[gd_resource type="Resource" script_class="PitConfig" load_steps=57 format=3]
 
 [ext_resource type="Script" path="res://features/pit/pit_config.gd" id="1"]
+[ext_resource type="Script" path="res://features/pit/pit_size.gd" id="size_script"]
 [ext_resource type="Script" path="res://features/pit/pit_layer.gd" id="2"]
 [ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="3"]
 [ext_resource type="Resource" path="res://data/specimens/arctic_fox.tres" id="s_arctic_fox"]
@@ -54,7 +55,8 @@ min_tool_tier = 1
 value_multiplier = 1.0
 shade = 0.0
 find_count = 2
-find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox"), ExtResource("s_pufferfish"), ExtResource("s_pocket_watch")])
+find_spacing = 8.0
+find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s_frozen_fish"), ExtResource("s_arctic_fox"), ExtResource("s_lost_mitten"), ExtResource("s_tin_can"), ExtResource("s_old_boot"), ExtResource("s_giant_pine_cone"), ExtResource("s_arctic_hare"), ExtResource("s_pufferfish"), ExtResource("s_pocket_watch")])
 
 [sub_resource type="Resource" id="layer_1"]
 script = ExtResource("2")
@@ -64,6 +66,7 @@ min_tool_tier = 3
 value_multiplier = 2.0
 shade = 0.15
 find_count = 2
+find_spacing = 9.0
 find_pool = Array[ExtResource("3")]([ExtResource("s_arctic_fox"), ExtResource("s_frozen_fish"), ExtResource("s_leprechaun"), ExtResource("s_bone"), ExtResource("s_arctic_hare"), ExtResource("s_explorers_lantern"), ExtResource("s_walrus_tusk"), ExtResource("s_wooden_sled"), ExtResource("s_king_crab"), ExtResource("s_viking_helmet")])
 
 [sub_resource type="Resource" id="layer_2"]
@@ -74,6 +77,7 @@ min_tool_tier = 4
 value_multiplier = 4.0
 shade = 0.3
 find_count = 2
+find_spacing = 10.0
 find_pool = Array[ExtResource("3")]([ExtResource("s_penguin_pair"), ExtResource("s_treasure_chest"), ExtResource("s_leprechaun"), ExtResource("s_snowy_owl"), ExtResource("s_seal_pup"), ExtResource("s_brass_telescope"), ExtResource("s_angler_fish"), ExtResource("s_pixel_miner")])
 
 [sub_resource type="Resource" id="layer_3"]
@@ -84,6 +88,7 @@ min_tool_tier = 5
 value_multiplier = 7.0
 shade = 0.45
 find_count = 2
+find_spacing = 11.0
 find_pool = Array[ExtResource("3")]([ExtResource("s_sabre_tooth_cat"), ExtResource("s_dinosaur_skull"), ExtResource("s_treasure_chest"), ExtResource("s_penguin_pair"), ExtResource("s_giant_beaver"), ExtResource("s_cave_bear_skull"), ExtResource("s_sea_turtle"), ExtResource("s_polar_bear_cub")])
 
 [sub_resource type="Resource" id="layer_4"]
@@ -94,6 +99,7 @@ min_tool_tier = 6
 value_multiplier = 12.0
 shade = 0.65
 find_count = 2
+find_spacing = 13.0
 find_pool = Array[ExtResource("3")]([ExtResource("s_crashed_satellite"), ExtResource("s_dinosaur_skull"), ExtResource("s_sabre_tooth_cat"), ExtResource("s_glyptodon"), ExtResource("s_carved_totem"), ExtResource("s_narwhal")])
 
 [sub_resource type="Resource" id="layer_5"]
@@ -104,6 +110,7 @@ min_tool_tier = 7
 value_multiplier = 20.0
 shade = 0.85
 find_count = 2
+find_spacing = 15.0
 find_pool = Array[ExtResource("3")]([ExtResource("s_viking_longship"), ExtResource("s_woolly_mammoth"), ExtResource("s_crashed_satellite"), ExtResource("s_iron_meteorite"), ExtResource("s_stone_door"), ExtResource("s_ice_king")])
 
 [sub_resource type="Resource" id="layer_6"]
@@ -114,7 +121,29 @@ min_tool_tier = 8
 value_multiplier = 35.0
 shade = 1.0
 find_count = 2
+find_spacing = 18.0
 find_pool = Array[ExtResource("3")]([ExtResource("s_ufo"), ExtResource("s_woolly_mammoth"), ExtResource("s_viking_longship"), ExtResource("s_golden_idol"), ExtResource("s_sea_serpent"), ExtResource("s_frost_dragon")])
+
+[sub_resource type="Resource" id="size_small"]
+script = ExtResource("size_script")
+display_name = "Small"
+blurb = "About 30 m across. A shorter dig."
+size_xz = Vector2(30, 30)
+outline_radius = 14.5
+
+[sub_resource type="Resource" id="size_standard"]
+script = ExtResource("size_script")
+display_name = "Standard"
+blurb = "About 38 m across. Freeing every find takes roughly 20 to 25 hours alone."
+size_xz = Vector2(40, 40)
+outline_radius = 19.4
+
+[sub_resource type="Resource" id="size_large"]
+script = ExtResource("size_script")
+display_name = "Large"
+blurb = "About 52 m across. Made for co-op (every co-op game uses it)."
+size_xz = Vector2(54, 54)
+outline_radius = 26.4
 
 [resource]
 script = ExtResource("1")
@@ -126,6 +155,9 @@ air_cells_above = 24
 outline_radius = 19.4
 outline_wobble = Vector3(0.05, 0.035, 0.02)
 camp_center = Vector2(20, 20)
+sizes = Array[ExtResource("size_script")]([SubResource("size_small"), SubResource("size_standard"), SubResource("size_large")])
+default_size = 1
+coop_size = 2
 camp_size = Vector2(11, 11)
 deck_height = 0.3
 post_radius = 0.3
@@ -140,4 +172,5 @@ mound_find_pool = Array[ExtResource("3")]([ExtResource("s_bone"), ExtResource("s
 find_soft_margin = 0.35
 find_gap = 0.4
 find_box_scale = 0.8
-placement_tries = 150
+placement_tries = 300
+find_spread = 0.6

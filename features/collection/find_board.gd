@@ -8,6 +8,18 @@ extends Node3D
 const BOARD_COLOR: Color = Color(0.45, 0.31, 0.19)
 const SLOT_COLOR: Color = Color(0.2, 0.14, 0.09)
 
+## Front face of the slot tiles (the board's front face is at z = 0).
+const TILE_FRONT: float = 0.01
+## Slot centres stand this far in front of the board.
+const SLOT_OUT: float = 0.2
+## Size of a shown model, as a share of the slot.
+const MODEL_FIT: float = 0.6
+## Each slot's shelf: top this far below the slot centre (share of the slot),
+## sticking out this far from the board, this thick (metres).
+const SHELF_DROP: float = 0.36
+const SHELF_DEPTH: float = 0.3
+const SHELF_THICK: float = 0.03
+
 var _collection: CollectionService = null
 var _config: CollectionConfig = null
 var _slots: Dictionary[StringName, Node3D] = {}
@@ -46,7 +58,7 @@ func fly_in(find: Specimen) -> void:
 	flyer.global_transform = find.global_transform
 	var start: Vector3 = flyer.global_position
 	var top: Vector3 = start + Vector3.UP * _config.rise_height
-	var end_scale: float = _fit_scale(flyer, _config.slot_size * 0.8)
+	var end_scale: float = _fit_scale(flyer, _config.slot_size * MODEL_FIT)
 	var tween: Tween = flyer.create_tween()
 	tween.tween_property(flyer, "global_position", top, _config.rise_seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -97,10 +109,14 @@ func _refresh(id: StringName) -> void:
 		for d: SpecimenDefinition in _collection.all_definitions():
 			if d.id == id:
 				def = d
-		var model: Node3D = display_model(def, _config.slot_size * 0.8)
+		var s: float = _config.slot_size
+		var model: Node3D = display_model(def, s * MODEL_FIT)
 		model.name = "Model"
 		slot.add_child(model)
-		model.position = -_centre_offset(model)
+		# Stands on its slot's shelf, not floating in front of the tile.
+		var bounds: AABB = _visual_bounds(model)
+		model.position = Vector3(-bounds.get_center().x, -s * SHELF_DROP - bounds.position.y + SHELF_THICK * 0.5,
+				SHELF_DEPTH * 0.5 - SLOT_OUT - bounds.get_center().z)
 	elif not show and slot.has_node("Model"):
 		var old: Node = slot.get_node("Model")
 		slot.remove_child(old)
@@ -132,15 +148,19 @@ func _build() -> void:
 		slot.name = String(defs[i].id)
 		var col: int = i % cols
 		var row: int = i / cols
-		slot.position = Vector3((col - (cols - 1) * 0.5) * s, _config.board_bottom + height - 0.45 - row * s, 0.2)
+		slot.position = Vector3((col - (cols - 1) * 0.5) * s, _config.board_bottom + height - 0.45 - row * s, SLOT_OUT)
 		add_child(slot)
-		_box(Vector3(s * 0.9, s * 0.9, 0.02), slot.position + Vector3(0.0, 0.0, -0.21), SLOT_COLOR)
+		# The tile stands 1 cm proud of the board: flush faces z-fought and
+		# tore into jagged patches (BUGS B-011).
+		_box(Vector3(s * 0.9, s * 0.9, 0.02), Vector3(slot.position.x, slot.position.y, TILE_FRONT - 0.01), SLOT_COLOR)
+		_box(Vector3(s * 0.9, SHELF_THICK, SHELF_DEPTH),
+				Vector3(slot.position.x, slot.position.y - s * SHELF_DROP, TILE_FRONT + SHELF_DEPTH * 0.5), BOARD_COLOR)
 		var unknown: Label3D = Label3D.new()
 		unknown.name = "Unknown"
 		unknown.text = "?"
 		unknown.font_size = 96
 		unknown.pixel_size = 0.003
-		unknown.position = Vector3(0.0, 0.0, -0.18)
+		unknown.position = Vector3(0.0, 0.0, TILE_FRONT + 0.005 - SLOT_OUT)
 		unknown.modulate = Color(1, 1, 1, 0.5)
 		slot.add_child(unknown)
 		var label: Label3D = Label3D.new()
@@ -151,8 +171,8 @@ func _build() -> void:
 		label.outline_size = 6
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.width = s * 0.9 / label.pixel_size
-		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		label.position = Vector3(0.0, -s * 0.43, -0.17)
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		label.position = Vector3(0.0, s * 0.43, TILE_FRONT + 0.005 - SLOT_OUT)  # name above the model
 		slot.add_child(label)
 		_slots[defs[i].id] = slot
 
@@ -167,6 +187,7 @@ func _box(size: Vector3, at: Vector3, color: Color) -> void:
 	mesh.material = mat
 	mi.mesh = mesh
 	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # flat panels: no self-shadow acne
 	add_child(mi)
 
 

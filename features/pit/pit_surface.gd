@@ -42,6 +42,7 @@ func _ready() -> void:
 ## Starts with every column flat.
 func setup(volume: PitVolume, material: Material) -> void:
 	_mesh.material_override = material
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # see IceChunk.setup
 	_cell = volume.cell_size
 	_chunk_cells = volume.chunk_cells
 	_surface_y = volume.surface_y

@@ -22,6 +22,14 @@ extends Resource
 @export var outline_radius: float = 14.5
 @export var outline_wobble: Vector3 = Vector3(0.05, 0.035, 0.02)
 
+@export_group("Sizes")
+## Sizes a new pit can have (Small, Standard, Large). use_size() copies one
+## into size_xz / outline_radius / camp_center above.
+@export var sizes: Array[PitSize] = []
+## Size of a new solo pit, and of every co-op pit (Avery: co-op is always Large).
+@export var default_size: int = 1
+@export var coop_size: int = 2
+
 @export_group("Camp island")
 ## Centre of the camp deck (x, z) in pit space.
 @export var camp_center: Vector2 = Vector2(15.0, 15.0)
@@ -61,6 +69,27 @@ extends Resource
 @export var find_box_scale: float = 0.8
 ## Tries per find to find a free spot before giving up on it.
 @export var placement_tries: int = 60
+## Finds of one layer keep at least this share of their layer's find_spacing
+## apart (across), so they spread out instead of bunching up.
+@export var find_spread: float = 0.6
+## Giant final finds: each pit buries one at the bottom, picked by its seed.
+@export var final_finds: Array[SpecimenDefinition] = []
+
+## Index into sizes of the pit being dug (set by use_size, not saved here).
+var size_index: int = 1
+
+
+## Switches the shared config to sizes[index]: grid size, rim radius and camp
+## centre (the camp is always in the middle). PitService calls this for every
+## pit start, before anything is placed or built.
+func use_size(index: int) -> void:
+	if sizes.is_empty():
+		return
+	size_index = clampi(index, 0, sizes.size() - 1)
+	var size: PitSize = sizes[size_index]
+	size_xz = size.size_xz
+	outline_radius = size.outline_radius
+	camp_center = size_xz * 0.5
 
 
 ## Total depth of all layers in metres.

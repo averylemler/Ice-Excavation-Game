@@ -23,6 +23,8 @@ extends Resource
 @export var climb_check_interval: float = 0.1
 ## Climbing speed on a ladder (open pit), m/s.
 @export var ladder_climb_speed: float = 2.6
+## On a ladder or rope, W climbs down while you look down more than this (radians).
+@export var ladder_look_down: float = 0.35
 @export_group("Crouch")
 ## Standing: body (capsule) height and eye height, m.
 @export var stand_height: float = 1.8

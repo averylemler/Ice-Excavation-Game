@@ -14,7 +14,13 @@ extends Resource
 @export var value_multiplier: float = 1.0
 ## Shader tint, 0 = clear top ice .. 1 = deepest blue.
 @export_range(0.0, 1.0) var shade: float = 0.0
-## How many finds are buried in this layer in each new pit.
+## How many finds are buried in this layer in each new pit, when
+## find_spacing is 0.
 @export var find_count: int = 2
-## The finds this layer can hold; each new pit picks find_count of them at random.
+## About one find per find_spacing x find_spacing metres of pit area (Avery:
+## "one item every 8 m" near the top, sparser deeper), so bigger pits get more.
+## 0 = use find_count.
+@export var find_spacing: float = 0.0
+## The finds this layer can hold. Each new pit picks from it at random; a kind
+## can appear more than once when the layer needs more finds than the pool has.
 @export var find_pool: Array[SpecimenDefinition] = []

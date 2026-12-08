@@ -1,6 +1,6 @@
 class_name PitService
 extends Node
-## Owns which pit is being dug: its seed. The seed decides where every find
+## Owns which pit is being dug: its seed and size (Small/Standard/Large). The seed decides where every find
 ## is buried (PitLayout), so it is the only pit fact that is saved and sent to
 ## joining players; the ice itself is saved by IceService.
 ## A new pit = request_new_pit() -> _apply_new_pit() on the host ->
@@ -24,6 +24,8 @@ const LOADING_FRAMES: int = 2
 
 ## Seed of the pit being dug (0 = none yet).
 var seed: int = 0
+## Size of the pit being dug (index into config.sizes), saved and synced with the seed.
+var size: int = 1
 ## Where each find of this pit is buried (PitLayout.place output).
 var layout: Array[Dictionary] = []
 ## Raised mounds on the surface (PitMounds.place output), pit space.
@@ -33,20 +35,33 @@ var mounds: Array[AABB] = []
 var _start_run: int = 0
 
 
+func _ready() -> void:
+	size = config.default_size
+	config.use_size(size)
+
+
 ## Asks for a brand new pit (fresh ice, finds in new places). Anyone may call.
-func request_new_pit() -> void:
+## p_size: index into config.sizes, -1 = same size as now. A co-op game is
+## always config.coop_size.
+func request_new_pit(p_size: int = -1) -> void:
 	if Net.is_host():
-		_apply_new_pit()
+		_apply_new_pit(p_size)
 	else:
-		_rpc_request_new_pit.rpc_id(Net.HOST_PEER_ID)
+		_rpc_request_new_pit.rpc_id(Net.HOST_PEER_ID, p_size)
 
 
 ## HOST ONLY: starts a pit with an exact seed (cheat `pit_seed`, tests).
-func host_start_pit(p_seed: int) -> void:
+func host_start_pit(p_seed: int, p_size: int = -1) -> void:
 	assert(Net.is_host())
+	var new_size: int = _allowed_size(p_size)
 	_start_run += 1
-	_on_pit_applied(p_seed, true)
-	_on_pit_applied_remote.rpc(p_seed)
+	_on_pit_applied(p_seed, new_size, true)
+	_on_pit_applied_remote.rpc(p_seed, new_size)
+
+
+## Name of the pit's size ("Standard").
+func size_name() -> String:
+	return config.sizes[size].display_name if size < config.sizes.size() else "?"
 
 
 ## Name of the layer at a pit-space height.
@@ -56,19 +71,20 @@ func layer_name_at(y: float) -> String:
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"seed": seed}
+	return {"seed": seed, "size": size}
 
 
 ## Restores get_snapshot() data: rebuilds the pit if the seed differs.
 func load_snapshot(data: Dictionary) -> void:
 	var saved: int = data.get("seed", 0)
-	if saved != 0 and saved != seed:
-		_on_pit_applied(saved, false)
+	var saved_size: int = data.get("size", config.default_size)  # older saves: Standard
+	if saved != 0 and (saved != seed or saved_size != size):
+		_on_pit_applied(saved, saved_size, false)
 
 
 ## Lines for the debug overlay's pit panel.
 func debug_lines() -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray(["seed %d, %d finds" % [seed, layout.size()]])
+	var lines: PackedStringArray = PackedStringArray(["seed %d, %s, %d finds" % [seed, size_name(), layout.size()]])
 	for entry: Dictionary in layout:
 		var def: SpecimenDefinition = entry["definition"]
 		var box: AABB = entry["box"]
@@ -79,14 +95,14 @@ func debug_lines() -> PackedStringArray:
 
 ## Client -> host.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_new_pit() -> void:
+func _rpc_request_new_pit(p_size: int) -> void:
 	if Net.is_host():
-		_apply_new_pit()
+		_apply_new_pit(p_size)
 
 
 ## HOST ONLY. Picks a random seed for the new pit, tells everyone it is
 ## loading, and starts it a couple of frames later.
-func _apply_new_pit() -> void:
+func _apply_new_pit(p_size: int) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 	var new_seed: int = rng.randi_range(1, 2147483646)
@@ -98,7 +114,7 @@ func _apply_new_pit() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree() or run != _start_run:
 			return  # the level closed, or another pit started meanwhile
-	host_start_pit(new_seed)
+	host_start_pit(new_seed, p_size)
 
 
 ## Host -> other peers: a new pit is about to be built.
@@ -109,13 +125,22 @@ func _on_pit_loading_remote() -> void:
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_pit_applied_remote(p_seed: int) -> void:
-	_on_pit_applied(p_seed, true)
+func _on_pit_applied_remote(p_seed: int, p_size: int) -> void:
+	_on_pit_applied(p_seed, p_size, true)
 
 
-## Every PC: remember the seed, work out the layout and announce it.
-func _on_pit_applied(p_seed: int, fresh: bool) -> void:
+# -1 = keep the current size; online games always use the co-op size.
+func _allowed_size(p_size: int) -> int:
+	if Net.is_online():
+		return config.coop_size
+	return size if p_size < 0 else p_size
+
+
+## Every PC: remember the seed and size, work out the layout and announce it.
+func _on_pit_applied(p_seed: int, p_size: int, fresh: bool) -> void:
 	seed = p_seed
+	size = clampi(p_size, 0, maxi(config.sizes.size() - 1, 0))
+	config.use_size(size)
 	layout = PitLayout.place(config, seed)
 	mounds = PitMounds.place(config, seed)
 	Log.info(&"pit", "Pit %d: %d finds" % [seed, layout.size()])

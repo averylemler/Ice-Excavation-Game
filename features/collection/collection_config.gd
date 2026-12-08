@@ -10,7 +10,7 @@ extends Resource
 @export var board_on_deck: Vector2 = Vector2(-1.5, -4.6)
 @export var board_facing_degrees: float = 0.0
 ## Slots per row on the board, and the size of one slot (m).
-@export var columns: int = 4
+@export var columns: int = 8
 @export var slot_size: float = 0.5
 ## Height of the board's bottom edge above the deck (m).
 @export var board_bottom: float = 0.5

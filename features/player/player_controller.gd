@@ -105,8 +105,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if captured else Input.MOUSE_MODE_CAPTURED
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-motion.relative.x * config.mouse_sensitivity)
-		head.rotation.x = clampf(head.rotation.x - motion.relative.y * config.mouse_sensitivity, -1.5, 1.5)
+		var look: float = config.mouse_sensitivity * GameSettings.current().sensitivity
+		rotate_y(-motion.relative.x * look)
+		head.rotation.x = clampf(head.rotation.x - motion.relative.y * look, -1.5, 1.5)
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and input_enabled and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -129,16 +130,17 @@ func _physics_process(delta: float) -> void:
 	if _climb_left > 0.0:
 		_step_climb(delta)
 		return
+	var jump_held: bool = input_enabled and Input.is_action_pressed(InputActions.JUMP)
+	var climb_speed: float = _ladder_speed()
+	_on_ladder = climb_speed > 0.0
+	var climb: float = _ladder_climb(wish, jump_held) if _on_ladder else 0.0
+	if _on_ladder and climb < 0.0 and not is_on_floor():
+		wish.y = 0.0  # going down: don't drift off the ladder (BUGS B-012)
 	var dir: Vector3 = (global_basis * Vector3(wish.x, 0.0, wish.y)).normalized()
 	var target: Vector3 = dir * speed
 	velocity.x = move_toward(velocity.x, target.x, config.acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, config.acceleration * delta)
-	var jump_held: bool = input_enabled and Input.is_action_pressed(InputActions.JUMP)
-	var climb_speed: float = _ladder_speed()
-	_on_ladder = climb_speed > 0.0
 	if _on_ladder:
-		# Forward or jump climbs, back climbs down, nothing = hang on.
-		var climb: float = -wish.y if wish.y != 0.0 else (1.0 if jump_held else 0.0)
 		velocity.y = climb * climb_speed
 	elif is_on_floor():
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
@@ -149,6 +151,18 @@ func _physics_process(delta: float) -> void:
 	_climb_check_wait = maxf(0.0, _climb_check_wait - delta)
 	if dir != Vector3.ZERO and is_on_wall() and _climb_check_wait <= 0.0:
 		_try_climb(dir, jump_held)
+
+
+## -1 down, 1 up, 0 hang on, while on a ladder or rope. W climbs toward where
+## you look (looking down = down), S or Ctrl always climbs down, Space up.
+func _ladder_climb(wish: Vector2, jump_held: bool) -> float:
+	if input_enabled and Input.is_action_pressed(InputActions.CROUCH):
+		return -1.0
+	if wish.y > 0.0:
+		return -1.0
+	if wish.y < 0.0:
+		return -1.0 if head.rotation.x < -config.ladder_look_down else 1.0
+	return 1.0 if jump_held else 0.0
 
 
 ## Climb speed of the ladder or rope zone the player overlaps, 0 if none.

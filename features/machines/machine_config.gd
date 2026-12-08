@@ -16,8 +16,9 @@ extends Resource
 @export_group("Bucket lift")
 ## Shop upgrade that unlocks the lift (data/upgrades/pit/).
 @export var lift_upgrade: StringName = &"bucket_lift"
-## Where the lift's arm hangs the bucket, (x, z) in pit space.
-@export var lift_position: Vector2 = Vector2(26.4, 20.0)
+## Where the lift's arm hangs the bucket, (x, z) from the camp centre (the
+## same spot in every pit size).
+@export var lift_from_camp: Vector2 = Vector2(6.4, 0.0)
 ## Litres one trip can carry.
 @export var bucket_capacity: float = 150.0
 ## Seconds for one trip up (and the same back down), plus this per metre of depth.

@@ -1,14 +1,16 @@
 class_name PitMenu
 extends CanvasLayer
 ## The Tab menu in the open pit: the layers and what is buried in each (names
-## show once uncovered), letters received, cold cases, and the Co-op tab. Buttons: get
-## unstuck, start a new pit.
+## show once uncovered), letters received, cold cases, the Co-op and Settings tabs. Buttons: get
+## unstuck, start a new pit, quit to the title screen.
 ## READ-ONLY: shows service state, calls request_* or emits signals the level handles.
 
 ## Emitted when the menu opens or closes (the level pauses player input).
 signal toggled(is_open: bool)
 ## "Get unstuck" pressed (the level moves the player back to camp).
 signal unstuck_requested()
+## "Save and quit to the title screen" pressed (the level saves and leaves).
+signal quit_to_title_requested()
 
 var _panel: PanelContainer = PanelContainer.new()
 var _tabs: TabContainer = TabContainer.new()
@@ -16,6 +18,7 @@ var _pit_tab: VBoxContainer = VBoxContainer.new()
 var _letters_tab: VBoxContainer = VBoxContainer.new()
 var _coop_tab: CoopTab = CoopTab.new()
 var _cases_tab: CasesTab = CasesTab.new()
+var _settings_tab: SettingsPanel = SettingsPanel.new()
 var _confirm_new_pit: bool = false
 
 
@@ -80,7 +83,7 @@ func _fill_pit() -> void:
 	_clear(_pit_tab)
 	var pit: PitService = GameSession.pit
 	var specs: SpecimenService = GameSession.specimen
-	_label(_pit_tab, "The open pit (prototype)", 24)
+	_label(_pit_tab, "The open pit (%s)" % GameSession.pit.size_name(), 24)
 	_label(_pit_tab, "Freed %d of %d finds. Deeper layers need better tools and pay more." % [
 		specs.freed_count(), specs.finds.size()], 16)
 	for index: int in pit.config.layers.size():
@@ -103,17 +106,26 @@ func _fill_pit() -> void:
 	_button(_pit_tab, "Get unstuck (back to camp)", func() -> void:
 		unstuck_requested.emit()
 		close())
-	_button(_pit_tab, "Click again to throw away this pit and start a new one" if _confirm_new_pit
-			else "Start a new pit (new ice, finds in new places)", _on_new_pit_pressed)
+	if not _confirm_new_pit:
+		_button(_pit_tab, "Start a new pit (new ice, finds in new places)", _on_new_pit_pressed)
+	else:
+		_label(_pit_tab, "This pit will be thrown away. Pick the new pit's size:", 16)
+		var config: PitConfig = GameSession.pit.config
+		for i: int in config.sizes.size():
+			if Net.is_online() and i != config.coop_size:
+				continue  # co-op games are always Large (Avery)
+			_button(_pit_tab, "%s: %s" % [config.sizes[i].display_name, config.sizes[i].blurb], _start_pit.bind(i))
+	_button(_pit_tab, "Save and quit to the title screen", func() -> void: quit_to_title_requested.emit())
 
 
 func _on_new_pit_pressed() -> void:
-	if not _confirm_new_pit:
-		_confirm_new_pit = true
-		_refresh()
-		return
+	_confirm_new_pit = true
+	_refresh()
+
+
+func _start_pit(size: int) -> void:
 	_confirm_new_pit = false
-	GameSession.pit.request_new_pit()
+	GameSession.pit.request_new_pit(size)
 
 
 func _fill_letters() -> void:
@@ -173,6 +185,8 @@ func _build() -> void:
 		_tabs.add_child(scroll)
 	_tabs.add_child(_cases_tab)
 	_tabs.add_child(_coop_tab)
+	_settings_tab.name = "Settings"
+	_tabs.add_child(_settings_tab)
 	var root: VBoxContainer = VBoxContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_tabs)

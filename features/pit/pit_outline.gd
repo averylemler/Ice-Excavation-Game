@@ -44,6 +44,16 @@ static func encloses(config: PitConfig, rect: Rect2, margin: float) -> bool:
 	return true
 
 
+## Area (m2) inside the rim.
+static func area(config: PitConfig) -> float:
+	var sum: float = 0.0
+	var steps: int = 360
+	for i: int in steps:
+		var r: float = radius_at(config, TAU * i / steps)
+		sum += 0.5 * r * r * TAU / steps
+	return sum
+
+
 ## Centre of the pit (pit space x, z).
 static func centre(config: PitConfig) -> Vector2:
 	return config.size_xz * 0.5
@@ -80,7 +90,7 @@ static func column_states(config: PitConfig, points: Vector3i, cell: float, limi
 
 
 static func _entry(config: PitConfig, points: Vector3i, cell: float, limit: float) -> Dictionary:
-	var key: String = "%d|%s|%f|%f" % [config.get_instance_id(), points, cell, limit]
+	var key: String = "%d|%s|%f|%f|%f" % [config.get_instance_id(), points, cell, limit, config.outline_radius]
 	if _cache.has(key):
 		return _cache[key]
 	var g: PackedFloat32Array = PackedFloat32Array()

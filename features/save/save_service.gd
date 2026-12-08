@@ -37,6 +37,12 @@ func save_path() -> String:
 	return save_dir.path_join("%s_%d.save" % [prefix, SLOT])
 
 
+## True if a saved open pit exists (works before the pit level is loaded,
+## e.g. on the title screen).
+func has_pit_save() -> bool:
+	return FileAccess.file_exists(save_dir.path_join("pit_%d.save" % SLOT))
+
+
 ## True if a save exists.
 func has_save() -> bool:
 	return FileAccess.file_exists(save_path())

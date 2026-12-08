@@ -21,6 +21,10 @@ func setup(p_coord: Vector3i, material: Material) -> void:
 	collision_layer = PhysicsLayers.ICE
 	collision_mask = 0
 	_mesh_instance.material_override = material
+	# Ice lets light through: no hard black shadows from every jagged chip
+	# (they looked like dark holes, BUGS B-013), and no shadow pass for the
+	# pit's 300,000+ ice triangles (a big part of the lag deep in the pit).
+	_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh_instance)
 	add_child(_shape_node)
 	_walk_body.name = "Walk"

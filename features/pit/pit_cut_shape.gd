@@ -96,5 +96,33 @@ func _cut_block(region: PitRegion, origin: Vector3i, lo: Vector3i, hi: Vector3i,
 	return removed
 
 
+## Adds ice to `region` (whose first point is grid point `lo`): every point
+## inside the shape (signed distance, negative = inside) becomes ice, for the
+## mounds when a pit is made. Points are clamped to +-limit.
+static func fill(region: PitRegion, lo: Vector3i, hi: Vector3i, cell_size: float, limit: float,
+		shape_distance: Callable) -> void:
+	var dim: Vector3i = region.points
+	# 4x4x4 blocks first (the mound shape is only roughly a distance, so the
+	# margin is doubled): far outside = unchanged, deep inside = solid ice.
+	var margin: float = 2.0 * 3.0 * cell_size * 0.5 * sqrt(3.0)
+	for bz: int in range(lo.z, hi.z + 1, 4):
+		for by: int in range(lo.y, hi.y + 1, 4):
+			for bx: int in range(lo.x, hi.x + 1, 4):
+				var b_hi: Vector3i = Vector3i(bx + 3, by + 3, bz + 3).min(hi)
+				var mid: Vector3 = (Vector3(bx, by, bz) + Vector3(b_hi)) * 0.5 * cell_size
+				var d_mid: float = shape_distance.call(mid)
+				if d_mid - margin >= limit:
+					continue
+				var solid: bool = d_mid + margin <= -limit
+				for z: int in range(bz, b_hi.z + 1):
+					for y: int in range(by, b_hi.y + 1):
+						for x: int in range(bx, b_hi.x + 1):
+							var i: int = (x - lo.x) + dim.x * ((y - lo.y) + dim.y * (z - lo.z))
+							if region.values[i] <= -limit:
+								continue
+							var raw: float = -limit if solid else shape_distance.call(Vector3(x, y, z) * cell_size)
+							region.values[i] = minf(region.values[i], clampf(raw, -limit, limit))
+
+
 static func _occupancy(v: float, cell_size: float) -> float:
 	return clampf(0.5 - v / cell_size, 0.0, 1.0)

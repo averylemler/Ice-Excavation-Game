@@ -62,8 +62,3 @@ func end() -> void:
 func is_active() -> bool:
 	return ice != null
 
-
-## True while the open pit's services are registered (always, in a game;
-## false only in unit tests that build services by hand).
-func is_pit() -> bool:
-	return pit != null

@@ -69,8 +69,8 @@ func frost_at(p: Vector3, _normal: Vector3) -> float:
 	return clampf(inverse_lerp(IceMesher.FROST_START_CELLS, IceMesher.FROST_FULL_CELLS, depth_cells), 0.0, 1.0)
 
 
-## Shade of the ice at p for the shader (vertex colour green, 0..1). The
-## single block is all one kind of ice; the pit overrides this per layer.
+## Shade of the ice at p for the shader (vertex colour green, 0..1). A plain
+## volume is all one kind of ice; PitRegion overrides this per layer.
 func layer_shade(_p: Vector3) -> float:
 	return 0.0
 

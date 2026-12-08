@@ -1,8 +1,7 @@
 class_name SpecimenService
 extends Node
 ## Owns each find's condition (damage) and whether it has been freed, and
-## pays the "Freed!" bonus. The single-block levels have one find; the open
-## pit has several. Exposure is recalculated on every PC from the ice, but
+## pays the "Freed!" bonus for every find in the pit. Exposure is recalculated on every PC from the ice, but
 ## only the host decides damage and "freed".
 ## The HUD shows the "focused" find: the one most recently uncovered or hit.
 ## `specimen`, `condition` and `freed` always describe that find.
@@ -48,11 +47,6 @@ var _terrain: IceTerrain = null
 func setup(ice: IceService) -> void:
 	ice.carve_applied.connect(_on_ice_carve_applied)
 	_terrain = ice.block
-
-
-## One find with full condition (single-block levels). See set_specimens().
-func set_specimen(p_specimen: Specimen) -> void:
-	set_specimens([p_specimen])
 
 
 ## Replaces all finds; each starts at full condition, buried. Called on EVERY
@@ -111,8 +105,8 @@ func recheck_all(terrain: IceTerrain) -> void:
 	exposure_changed.emit(get_exposure_percent())
 
 
-## Save / late-join data. "condition"/"freed" are the first find's, kept for
-## the single-block levels' older save readers; "finds" has every find.
+## Save / late-join data. "finds" has every find; "condition"/"freed" repeat
+## the first find's (kept so the save format stays the same).
 func get_snapshot() -> Dictionary:
 	var list: Array = []
 	for i: int in finds.size():

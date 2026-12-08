@@ -48,7 +48,7 @@ func _ready() -> void:
 
 ## True if Continue is offered (a saved pit exists).
 func can_continue() -> bool:
-	return SaveService.has_pit_save()
+	return SaveService.has_save()
 
 
 ## Starts the pit level: size -1 continues the saved pit.

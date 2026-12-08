@@ -1,8 +1,8 @@
 class_name InventoryService
 extends Node
 ## The pack: how many litres of chipped ice each player is carrying, and what
-## that ice is worth ("value litres": deeper pit ice counts for more; in the
-## single-block levels value = litres). Host-owned. Ice goes in when a carve lands (IceService) and comes out when
+## that ice is worth ("value litres": deeper pit ice counts for more).
+## Host-owned. Ice goes in when a carve lands (IceService) and comes out when
 ## sold (EconomyService). Must NOT change money or ice.
 
 signal pack_changed(peer_id: int, litres: float, capacity: float)

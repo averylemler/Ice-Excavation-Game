@@ -18,7 +18,7 @@ var impact: float = 1.0
 ## rest of the chip clears ice safely. Used ONLY for specimen damage.
 var damage_radius: float = 0.03
 ## Tier of the tool that made the chip. Pit layers that need a higher tier are
-## not cut. ANY_TIER (the default) cuts everything (single-block levels, cheats).
+## not cut. ANY_TIER (the default) cuts everything (hollowing out finds, cheats).
 var tier: int = ANY_TIER
 ## True when a heat tool made it: a smooth melt (steam, no chips). Cosmetic only.
 var melt: bool = false

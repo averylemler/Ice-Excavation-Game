@@ -10,7 +10,7 @@ extends IceTerrain
 signal ice_changed(area: AABB)
 
 @export var config: PitConfig
-## Loose-piece and mesh-swap limits are shared with the single block.
+## Loose-piece and mesh-swap limits (shared ice settings).
 @export var ice_config: IceConfig
 @export var material: Material
 

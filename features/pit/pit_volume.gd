@@ -76,11 +76,6 @@ func column_states() -> PackedByteArray:
 	return PitOutline.column_states(_config, points, cell_size, _limit, chunk_cells)
 
 
-## True if this chunk was ever changed (it is meshed for real, not as flat surface).
-func is_changed(chunk: Vector3i) -> bool:
-	return _chunks.has(chunk)
-
-
 ## Every changed chunk.
 func changed_chunks() -> Array[Vector3i]:
 	return _chunks.keys()
@@ -121,57 +116,12 @@ func sample(p: Vector3) -> float:
 
 ## Dense copy of grid points lo..hi (inclusive, clamped to the grid).
 func extract(lo: Vector3i, hi: Vector3i) -> PitRegion:
-	lo = lo.clamp(Vector3i.ZERO, points - Vector3i.ONE)
-	hi = hi.clamp(Vector3i.ZERO, points - Vector3i.ONE)
-	var region: PitRegion = PitRegion.new()
-	region.cell_size = cell_size
-	region.padding_cells = 0
-	region.block_size = Vector3(points - Vector3i.ONE) * cell_size
-	region.points = hi - lo + Vector3i.ONE
-	region.origin = Vector3(lo) * cell_size
-	region.surface_y = surface_y
-	region.mounds = rules.mounds
-	region.layer_bottoms = rules.layer_bottoms
-	region.layer_shades = rules.layer_shades
-	# Built by appending whole row pieces (native copies), not point by point:
-	# meshing extracts thousands of points per chunk on worker threads.
-	region.values = PackedFloat32Array()
-	var c: int = chunk_cells
-	var air_row: PackedFloat32Array = PackedFloat32Array()
-	air_row.resize(c)
-	air_row.fill(_limit)
-	var flat_row: PackedFloat32Array = PackedFloat32Array()
-	flat_row.resize(c)
-	var states: PackedByteArray = column_states()
-	for z: int in range(lo.z, hi.z + 1):
-		var cz: int = z / c
-		var lz: int = z - cz * c
-		for y: int in range(lo.y, hi.y + 1):
-			var cy: int = y / c
-			var row: int = c * ((y - cy * c) + c * lz)
-			var flat: float = clampf(y * cell_size - surface_y, -_limit, _limit)
-			flat_row.fill(flat)
-			var x: int = lo.x
-			while x <= hi.x:
-				var cx: int = x / c
-				var seg_end: int = mini(hi.x, cx * c + c - 1)
-				var from: int = x - cx * c
-				var to: int = seg_end - cx * c + 1
-				var key: Vector3i = Vector3i(cx, cy, cz)
-				if not _chunks.has(key):
-					if states[cx + chunk_count.x * cz] == PitOutline.INSIDE:
-						region.values.append_array(flat_row.slice(from, to))
-					else:
-						for gx: int in range(x, seg_end + 1):
-							region.values.append(maxf(flat, rules.outline[gx + points.x * z]))
-				else:
-					var data: PackedFloat32Array = _chunks[key]
-					if data.is_empty():
-						region.values.append_array(air_row.slice(from, to))
-					else:
-						region.values.append_array(data.slice(row + from, row + to))
-				x = seg_end + 1
-	return region
+	return PitRegion.from_volume(self, lo, hi)
+
+
+## Values are clamped to +-this (metres): air or solid ice beyond it.
+func clamp_limit() -> float:
+	return _limit
 
 
 ## Carves one chip (tool tier in op.tier). Small loose pieces it breaks free
@@ -197,27 +147,7 @@ func add_shape(box: AABB, shape_distance: Callable) -> void:
 	hi = hi.clamp(Vector3i.ONE, points - Vector3i.ONE * 2)
 	var region: PitRegion = extract(lo, hi)
 	var before: PackedFloat32Array = region.values.duplicate()
-	var dim: Vector3i = region.points
-	# 4x4x4 blocks first (the mound shape is only roughly a distance, so the
-	# margin is doubled): far outside = unchanged, deep inside = solid ice.
-	var margin: float = 2.0 * 3.0 * cell_size * 0.5 * sqrt(3.0)
-	for bz: int in range(lo.z, hi.z + 1, 4):
-		for by: int in range(lo.y, hi.y + 1, 4):
-			for bx: int in range(lo.x, hi.x + 1, 4):
-				var b_hi: Vector3i = Vector3i(bx + 3, by + 3, bz + 3).min(hi)
-				var mid: Vector3 = (Vector3(bx, by, bz) + Vector3(b_hi)) * 0.5 * cell_size
-				var d_mid: float = shape_distance.call(mid)
-				if d_mid - margin >= _limit:
-					continue
-				var solid: bool = d_mid + margin <= -_limit
-				for z: int in range(bz, b_hi.z + 1):
-					for y: int in range(by, b_hi.y + 1):
-						for x: int in range(bx, b_hi.x + 1):
-							var i: int = (x - lo.x) + dim.x * ((y - lo.y) + dim.y * (z - lo.z))
-							if region.values[i] <= -_limit:
-								continue
-							var raw: float = -_limit if solid else shape_distance.call(Vector3(x, y, z) * cell_size)
-							region.values[i] = minf(region.values[i], clampf(raw, -_limit, _limit))
+	PitCutShape.fill(region, lo, hi, cell_size, _limit, shape_distance)
 	_write_back(region, before, lo, CarveOp.ANY_TIER, IceCarveResult.new())
 
 

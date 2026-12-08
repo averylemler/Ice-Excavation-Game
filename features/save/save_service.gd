@@ -30,20 +30,14 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 
 
-## Path of the save file. The open pit has its own file, so trying it never
-## touches the single-block levels' save (and the other way round).
+## Path of the save file ("pit_1.save"; the removed single-block levels used
+## "slot_1.save", which is never read or touched).
 func save_path() -> String:
-	var prefix: String = "pit" if GameSession.is_pit() else "slot"
-	return save_dir.path_join("%s_%d.save" % [prefix, SLOT])
+	return save_dir.path_join("pit_%d.save" % SLOT)
 
 
-## True if a saved open pit exists (works before the pit level is loaded,
-## e.g. on the title screen).
-func has_pit_save() -> bool:
-	return FileAccess.file_exists(save_dir.path_join("pit_%d.save" % SLOT))
-
-
-## True if a save exists.
+## True if a saved pit exists (works before the pit level is loaded, e.g. on
+## the title screen).
 func has_save() -> bool:
 	return FileAccess.file_exists(save_path())
 
@@ -112,11 +106,10 @@ func _build_sections() -> Dictionary:
 		"inventory": GameSession.inventory.get_snapshot(),
 		"economy": GameSession.economy.get_snapshot(),
 		"upgrades": GameSession.upgrades.get_snapshot(),
+		"pit": GameSession.pit.get_snapshot(),
+		"machines": GameSession.machines.get_snapshot(),
+		"rumors": GameSession.rumors.get_snapshot(),
 	}
-	if GameSession.is_pit():
-		sections["pit"] = GameSession.pit.get_snapshot()
-		sections["machines"] = GameSession.machines.get_snapshot()
-		sections["rumors"] = GameSession.rumors.get_snapshot()
 	if GameSession.collection != null:
 		sections["collection"] = GameSession.collection.get_snapshot()
 	if GameSession.rappel != null:
@@ -127,21 +120,17 @@ func _build_sections() -> Dictionary:
 
 
 ## Hands each section to its service. Returns false if the ice did not fit
-## or the data is from the other kind of level (open pit vs single block).
+## or the data has no pit (not an open pit save).
 func apply_sections(sections: Dictionary) -> bool:
-	if sections.has("pit") != GameSession.is_pit():
-		Log.error(&"save", "Data is from the %s, but this is the %s" % [
-			"open pit" if sections.has("pit") else "single-block levels",
-			"open pit" if GameSession.is_pit() else "single-block levels"])
+	if not sections.has("pit"):
+		Log.error(&"save", "Data is not from an open pit")
 		return false
 	# The pit first: it rebuilds the pit for the saved ice to load into.
-	if GameSession.is_pit():
-		GameSession.pit.load_snapshot(_section(sections, "pit"))
+	GameSession.pit.load_snapshot(_section(sections, "pit"))
 	if not GameSession.ice.load_snapshot(_section(sections, "ice")):
 		return false
-	if GameSession.is_pit():
-		GameSession.machines.load_snapshot(_section(sections, "machines"))
-		GameSession.rumors.load_snapshot(_section(sections, "rumors"))
+	GameSession.machines.load_snapshot(_section(sections, "machines"))
+	GameSession.rumors.load_snapshot(_section(sections, "rumors"))
 	if GameSession.collection != null:
 		GameSession.collection.load_snapshot(_section(sections, "collection"))
 	if GameSession.rappel != null:

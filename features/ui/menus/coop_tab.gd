@@ -53,7 +53,7 @@ func refresh() -> void:
 	_steam_state.text = ("Signed in as %s." % Net.steam.get_my_name()) if steam_ok \
 		else "Steam is not available: %s." % Net.steam.unavailable_reason
 	# Co-op games are always the Large pit (Avery): host from a Large pit.
-	var pit: PitService = GameSession.pit if GameSession.is_pit() else null
+	var pit: PitService = GameSession.pit  # null before a game starts
 	var wrong_size: bool = pit != null and pit.size != pit.config.coop_size
 	if wrong_size and not online:
 		_status.text += "\nCo-op games use a %s pit. To host, start one first: Pit tab > Start a new pit > %s." % [

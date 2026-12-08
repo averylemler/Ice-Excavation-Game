@@ -10,7 +10,7 @@ var litres: float = 0.0
 var loose_litres: float = 0.0
 var loose_pieces: int = 0
 ## Litres weighted by how valuable the ice was (deeper pit layers are worth
-## more). Equal to total_litres() in the single-block levels. This is what
+## more). Equal to total_litres() for a plain IceVolume. This is what
 ## the pack's "value" grows by and what selling pays for.
 var value_litres: float = 0.0
 ## Grid points the chip touched but could not cut (ice too hard for the tool,

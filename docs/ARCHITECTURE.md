@@ -223,18 +223,19 @@ Nothing else may be an autoload without updating this table.
 | Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
 | Shop tech tree tab (every upgrade line, owned / next / locked / coming later) | `features/ui/shop/tech_tree_view.gd`; future tools are `data/tools/*.tres` with `coming_later = true` (`ToolCatalog.get_coming_later()`) | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
-| Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd` | done |
+| Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd`; every panel and cheat of the pit level registered by `levels/pit_site_debug.gd` (`PitSiteDebug`, was `level_common.gd`) | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
+| Unit tests for the pack, rumor letters and Find Scanner (no level needed) | `tests/inventory/test_inventory.gd`, `tests/rumors/test_rumors.gd`, `tests/scanner/test_scanner.gd` | done |
 | **Open pit** (section 6.12; the whole game since 2026-12-07) | | |
-| Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn` | done |
+| Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn`; debug panels and cheats `levels/pit_site_debug.gd`; the local player's gear (machine placer, tether, rappel placer) `levels/pit_player_gear.gd` | done |
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
 | Pit sizes (Small / Standard / Large; co-op always Large): picked on the title screen or in Pit menu > Start a new pit, saved and synced with the seed | sizes `data/pit/pit_config.tres` (`sizes`, `default_size`, `coop_size`), class `features/pit/pit_size.gd`, `PitConfig.use_size()`, `PitService.size` / `request_new_pit(size)`; the camp is always at the world origin (`levels/pit_site.gd` `_place_camp`); hosting blocked outside a Large pit in `features/ui/menus/coop_tab.gd` | done |
 | Random find placement per new game (seeded, by layer): about one find per `find_spacing` x `find_spacing` m per layer (8 m at the top, 18 m at the bottom), spread apart, pools repeat in big pits | `features/pit/pit_layout.gd` (`find_count`, `_picks`, `find_spread`), started by `pit_service.gd`; tests `tests/pit/test_pit_density.gd` | done |
 | Giant final find at the bottom of the pit (one per seed from `final_finds`) | slot only so far: `PitConfig.final_finds`, `PitLayout._place_final` (entry `"final": true`); the models and a big enough pit come later (GAME_DESIGN roadmap) | started |
 | Raised mounds near camp with small starter finds | `features/pit/pit_mounds.gd` (placement, shape), raised by `PitTerrain.add_mounds` / `PitVolume.add_shape`, numbers in `data/pit/pit_config.tres` (Mounds) | done |
 | "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site.gd` `_place_dig_here_sign()` | done |
-| Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd` | done |
-| Cutting a chip or a find's hollow out of the pit (block skipping) | `features/pit/pit_cut_shape.gd` | done |
+| Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd`; dense copies for carving and meshing `PitVolume.extract()` -> `features/pit/pit_region.gd` (`PitRegion.from_volume`) | done |
+| Cutting a chip or a find's hollow out of the pit (block skipping); filling in a mound's shape | `features/pit/pit_cut_shape.gd` (`cut`, `fill`) | done |
 | What a tool may cut (layer hardness, soft zone around finds, rock skin along the rim, camp posts) | `features/pit/pit_rules.gd`, message in `pit_terrain.gd` `blocked_message` | done |
 | Pit meshing on worker threads (chips first, a new or loaded pit in the background nearest first), flat untouched sheet | `features/pit/pit_mesh_queue.gd`, `pit_terrain.gd` (`rebuild_soon`), `pit_surface.gd`; mesher `IceMesher.build_region` / `build_walk_region` | done |
 | Layer colours in the ice | `features/ice/ice.gdshader` (`deep_layer_tint`), `IceVolume.layer_shade` / `PitRegion.layer_shade` | done |
@@ -271,7 +272,7 @@ Nothing else may be an autoload without updating this table.
 | Title screen (Continue / Play or New pit with a size, Settings, Exit); the game starts here | `levels/title_screen.tscn`, `features/ui/title/title_screen.gd`; the choice is handed to the pit level by `features/pit/pit_launch.gd` (`PitLaunch`); Pit menu "Save and quit to the title screen" in `pit_menu.gd` -> `levels/pit_site.gd` `_quit_to_title` | done |
 | Settings (volume, mouse sensitivity, graphics Low / Medium / High) on this PC only | `features/settings/game_settings.gd` (`GameSettings.current()`, `user://settings.cfg`), `graphics_preset.gd`, `settings_config.gd`, presets in `data/settings/settings_config.tres`; panel `features/settings/settings_panel.gd` (title screen and Pit menu > Settings); applied by `levels/pit_site.gd` `_apply_settings` (viewport scale, MSAA, SSAO, glow, shadows) and `IceTerrain.set_detail` (ice shader `detail`) | done |
 | Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
-| Pit save file (`pit_1.save`, separate from the levels save) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
+| Pit save file (`pit_1.save`; the only save file since the single-block levels were removed) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
 | Pit speed checks (chip cost per tool, frames while meshing, memory and save size, walking in a trench) | `tests/perf/test_pit_performance.gd`; correctness `tests/pit/test_pit_volume.gd`, `tests/integration/test_pit_site.gd` | done |
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 
@@ -532,6 +533,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Cleanup pass: single-block leftovers and dead code removed, `pit_volume.gd` and `pit_site.gd` split (`PitRegion.from_volume`, `PitCutShape.fill`, `pit_site_debug.gd`, `pit_player_gear.gd`), new pack / rumor / scanner tests |
 | 2026-12-08 | Pit round 5: title screen, settings (graphics levels), pit sizes, find spacing by layer, final find slot, cheaper ice shader, ladder descent, find board fix |
 | 2026-12-08 | Polar bear's ice stand replaces the sell crate; Bearville, the igloo village it builds in each layer's ice colour (section 6.19); the owl curator's museum around the find board (section 6.20) |
 | 2026-12-08 | Tripo camp art: tent, shop table, mountains; bear stand, polar bear and owl models for the village |

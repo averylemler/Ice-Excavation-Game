@@ -30,7 +30,7 @@ func bind(player: PlayerController, terrain: PitTerrain) -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
-	if _wait > 0.0 or not is_instance_valid(_player) or _terrain == null or not GameSession.is_pit():
+	if _wait > 0.0 or not is_instance_valid(_player) or _terrain == null or GameSession.pit == null:
 		return
 	_wait = REFRESH_SECONDS
 	var config: PitConfig = GameSession.pit.config

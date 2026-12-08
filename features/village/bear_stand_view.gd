@@ -26,12 +26,15 @@ var _size: Vector3 = COUNTER
 
 ## Builds the stand and follows the village, the money price and upgrades.
 ## `model` (optional) is the Tripo stand, shown instead of the shapes.
-func bind(village: VillageService, economy: EconomyService, upgrades: UpgradeService, model: PackedScene = null) -> void:
+func bind(village: VillageService, economy: EconomyService, upgrades: UpgradeService, model: PackedScene = null,
+		model_scale: Vector3 = Vector3.ONE) -> void:
 	_village = village
 	_economy = economy
-	_size = MODEL_SIZE if model != null else COUNTER
+	_size = MODEL_SIZE * model_scale if model != null else COUNTER
 	if model != null:
-		add_child(model.instantiate())
+		var looks: Node3D = model.instantiate() as Node3D
+		looks.scale = model_scale
+		add_child(looks)
 	else:
 		_build_shapes()
 	_build_signs(model != null)
@@ -44,7 +47,7 @@ func bind(village: VillageService, economy: EconomyService, upgrades: UpgradeSer
 
 ## How far behind the stand's centre the bear stands (m, along -z).
 func bear_spot() -> float:
-	return _size.z * 0.5 + 0.4
+	return _size.z * 0.5 - 0.1 if _size != COUNTER else _size.z * 0.5 + 0.4
 
 
 ## Shows or hides the "Gone building, back soon!" card.
@@ -89,7 +92,7 @@ func _build_shapes() -> void:
 func _build_signs(has_model: bool) -> void:
 	var wood: StandardMaterial3D = ShapeKit.mat(WOOD, 0.85)
 	var back: float = -_size.z * 0.5 + (0.05 if not has_model else -0.15)
-	var sign_y: float = 2.7 if not has_model else 2.45
+	var sign_y: float = 2.7 if not has_model else _size.y + 0.6
 	for x: float in [-_size.x * 0.5 + 0.05, _size.x * 0.5 - 0.05]:
 		ShapeKit.box(self, Vector3(0.08, sign_y, 0.08), wood, Vector3(x, sign_y * 0.5, back))
 	ShapeKit.box(self, Vector3(_size.x + 0.2, 0.42, 0.06), wood, Vector3(0.0, sign_y, back))
@@ -110,7 +113,7 @@ func _build_signs(has_model: bool) -> void:
 		ShapeKit.box(self, Vector3(0.38, 0.28, 0.28), _blocks_mat, at)
 	_away = Node3D.new()
 	add_child(_away)
-	var card_at: Vector3 = Vector3(0.0, 1.3, -0.2) if not has_model else Vector3(0.0, 1.25, _size.z * 0.5 + 0.06)
+	var card_at: Vector3 = Vector3(0.0, 1.3, -0.2) if not has_model else Vector3(0.0, _size.y * 0.62, _size.z * 0.5 + 0.06)
 	ShapeKit.box(_away, Vector3(0.9, 0.4, 0.03), ShapeKit.mat(Color(0.95, 0.9, 0.75), 0.9), card_at)
 	var card: Label3D = ShapeKit.label(_away, "Gone building!\nBack soon", 28, card_at + Vector3(0.0, 0.0, 0.02))
 	card.modulate = Color(0.25, 0.15, 0.1)

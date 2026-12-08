@@ -28,10 +28,12 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	_camera.fov = 60.0
 	for ui: Node in level.find_children("*", "CanvasLayer", true, false):
 		(ui as CanvasLayer).visible = false
+	var stand: Vector3 = site.stand_view.global_position
+	var front_dir: Vector3 = site.stand_view.global_basis.z
+	await _look(stand + front_dir * 4.5 + Vector3.UP * 1.7, stand + Vector3(0.0, 1.3, 0.0), "v00_stand")
+	await _look(stand + front_dir.rotated(Vector3.UP, 1.2) * 4.5 + Vector3.UP * 1.7, stand + Vector3(0.0, 1.3, 0.0), "v00_stand_side")
 	console.execute("village_sell 300 3")
 	await _frames(5)
-	var stand: Vector3 = site.stand_view.global_position
-	await _look(stand + Vector3(-2.2, 1.7, -2.6), stand + Vector3(0.0, 1.2, 0.0), "v00_stand")
 	# The bear on the zipline, half way over.
 	for i: int in 600:
 		if site.view.bear.global_position.y > 1.5 and site.view.bear.global_position.length() > layout.rim_distance() * 0.55:

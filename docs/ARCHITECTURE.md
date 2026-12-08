@@ -105,6 +105,8 @@ res://
 │  ├─ rumors/                 ← one RumorLetter per letter
 │  ├─ scanner/                ← ScannerConfig
 │  ├─ settings/               ← SettingsConfig (graphics presets)
+│  ├─ village/                ← VillageConfig (building pace, ice colours)
+│  ├─ museum/                 ← MuseumConfig
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
@@ -124,6 +126,8 @@ res://
 │  ├─ rappel/                 ← rappel hooks: ropes hung over edges, climbed fast
 │  ├─ cold_cases/             ← groups of finds that close a case for a reward
 │  ├─ settings/               ← the player's own settings (volume, sensitivity, graphics)
+│  ├─ village/                ← the polar bear's ice stand and the igloo village it builds
+│  ├─ museum/                 ← the owl curator's museum around the find board
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -138,7 +142,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -197,7 +201,7 @@ Nothing else may be an autoload without updating this table.
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
 | Ice material / shader (absorption tint, bubbles, cracks, frost on cuts) | `features/ice/ice.gdshader`, tunables in `ice_material.tres` | done (second pass) |
 | Scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` (used by the pit) | done (placeholder art) |
-| Sell crate and tool shop looks + signs | `levels/props/sell_crate_model.tscn`, `shop_table_model.tscn` | done (placeholder art) |
+| Tool shop looks + sign | `levels/props/shop_table_model.tscn` | done (placeholder art) |
 | Sky, sun, fog | `levels/pit_site.tscn` (Environment, Sun) | done |
 | Specimen shape (distance function; real models use only the hidden `ShapeParts` node) | `features/specimen/specimen_shape.gd` (`shape_meshes`) | done |
 | Specimen exposure % and damage (chip core only) | `features/specimen/specimen.gd` (`penetration`), `specimen_service.gd` | done |
@@ -211,7 +215,7 @@ Nothing else may be an autoload without updating this table.
 | Camp and background art (Tripo AI): expedition tent, tool shop table, mountain range; models for the bear's stand, polar bear trader and owl curator | `levels/props/dig_site_props.tscn` (tent, 9 placed mountain ranges), `levels/props/shop_table_model.tscn`, `levels/props/bear_stand_model.tscn`, `polar_bear_model.tscn`, `owl_curator_model.tscn` (origin at the feet, facing +Z, metres); meshes `assets/camp/`, `assets/village/`; licences `docs/CREDITS.md` | done (village uses them from its own PR) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`hollow_out`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
-| Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
+| Selling ice, wallet | `features/economy/economy_service.gd` (`_apply_sell`, signal `ice_sold`), `wallet_state.gd`, `sell_station.gd` (on the `BearStand` node in the level) | done |
 | Prices | `data/economy.tres` (base), layer value in `data/pit/pit_config.tres`, `sell_price` upgrades; combined in `EconomyService` | done |
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
@@ -251,6 +255,18 @@ Nothing else may be an autoload without updating this table.
 | Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`; each find stands on its slot's shelf), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
 | Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
 | Cold cases (about 5 finds each; closing one pays a reward once) and the Pit menu's "Cases" tab | `features/cold_cases/cold_case_service.gd` (derived from the collection), cases in `data/cold_cases/*.tres`, cheats `cold_case_cheats.gd`; tab `features/ui/menus/cases_tab.gd`; tests `tests/cold_cases/test_cold_cases.gd` | done |
+| **Polar bear and Bearville** (section 6.19) | | |
+| Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
+| Which layer's ice a pack holds (best value per litre in the pack) | `InventoryService.get_best_rate()` (`features/inventory/inventory_service.gd`), mapped to a layer by `VillageService.grade_for_rate()` | done |
+| Village progress: dollars of ice sold toward the next building, building order, what each is made of; save section `village` | `features/village/village_service.gd`, numbers and ice colours `data/village/village_config.tres` | done |
+| Where the village is (rows past the rim, street, zipline ends, the bear's path) | `features/village/village_layout.gd` | done |
+| Building shapes made of ice blocks (igloo, big igloo, ice house, tower, great hall) | `features/village/village_buildings.gd`, shown by `village_building.gd` | done (placeholder art) |
+| The bear's trip to build (stand, zipline, plot, back) and the bear model; bear families | `features/village/bear_trip.gd`, `polar_bear.gd`, `village_view.gd` | done (placeholder art) |
+| Village wiring, F3 "Village" panel, cheats | `features/village/village_site.gd`, `village_cheats.gd`; tests `tests/village/test_village.gd`; screenshots `tools/village_shots.gd` | done |
+| **Owl museum** (section 6.20) | | |
+| Museum building around the find board, owl curator who announces each find it buys | `features/museum/museum.gd`, `owl_curator.gd`, text and sizes `data/museum/museum_config.tres`, made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
+| F3 "Museum" panel, `museum_visit`, `owl_say` | `features/museum/museum_cheats.gd` | done |
+| Placeholder shapes helper (boxes, spheres, sticks, labels) | `core/shape_kit.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Title screen (Continue / Play or New pit with a size, Settings, Exit); the game starts here | `levels/title_screen.tscn`, `features/ui/title/title_screen.gd`; the choice is handed to the pit level by `features/pit/pit_launch.gd` (`PitLaunch`); Pit menu "Save and quit to the title screen" in `pit_menu.gd` -> `levels/pit_site.gd` `_quit_to_title` | done |
 | Settings (volume, mouse sensitivity, graphics Low / Medium / High) on this PC only | `features/settings/game_settings.gd` (`GameSettings.current()`, `user://settings.cfg`), `graphics_preset.gd`, `settings_config.gd`, presets in `data/settings/settings_config.tres`; panel `features/settings/settings_panel.gd` (title screen and Pit menu > Settings); applied by `levels/pit_site.gd` `_apply_settings` (viewport scale, MSAA, SSAO, glow, shadows) and `IceTerrain.set_detail` (ice shader `detail`) | done |
@@ -469,6 +485,20 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Files:** see `features/cold_cases/README.md`. **Debug:** F3 "Cases" panel; cheats `case_close <id>`, `cases`.
 
+### 6.19 Village (polar bear)
+
+**Responsibility:** the polar bear who buys the team's ice at its stand on the camp deck, and the igloo village (Bearville) past the pit rim that grows as ice is sold. Deeper ice pays more (the layer's value) and has its own colour, and each building is made of the deepest ice sold since the last one. Host authority for the buildings and the progress; the bear's trips are cosmetic, played on every PC from `building_added`. Does **not** change money (EconomyService pays) or packs.
+
+**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` -> `ice_sold(dollars, best_rate)` (also from `host_sell_ice`, the bucket lift) -> `VillageService._apply_sale()` -> enough sold? `_apply_build(layer)` -> `_on_building_applied()` on every PC -> `building_added` -> `VillageView` queues a `BearTrip`. Building n needs `first_building_dollars x building_growth^n` dollars (about 5 million in all for 35 buildings, the same scale as the whole tool ladder).
+
+**Files:** see `features/village/README.md`. **Save:** section `village` (also sent to late joiners); not reset by a new pit. **Debug:** F3 "Village" panel; cheats `village_sell`, `village_build`, `village_finish`, `village_clear`, `village_visit`.
+
+### 6.20 Museum (owl curator)
+
+**Responsibility:** the owl's museum, a building around the find board on the north side of the deck, and the owl who announces each find it buys (the money is the find's bonus, paid by `SpecimenService`). Read-only view.
+
+**Files:** see `features/museum/README.md`. **Debug:** F3 "Museum" panel; cheats `museum_visit`, `owl_say`.
+
 ---
 
 ## 7. Coding conventions
@@ -503,6 +533,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-08 | Pit round 5: title screen, settings (graphics levels), pit sizes, find spacing by layer, final find slot, cheaper ice shader, ladder descent, find board fix |
+| 2026-12-08 | Polar bear's ice stand replaces the sell crate; Bearville, the igloo village it builds in each layer's ice colour (section 6.19); the owl curator's museum around the find board (section 6.20) |
 | 2026-12-08 | Tripo camp art: tent, shop table, mountains; bear stand, polar bear and owl models for the village |
 | 2026-12-08 | 12 new Tripo finds across all 7 layers and the first giant final find (Sunken Cathedral, `is_final`) |
 | 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |

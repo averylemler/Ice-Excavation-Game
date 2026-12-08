@@ -11,3 +11,10 @@ static func money(amount: int) -> String:
 			out += ","
 		out += digits[i]
 	return ("-$" if amount < 0 else "$") + out
+
+
+## Dollars with cents when under $100 ("$0.50", "$17.50"), else money().
+static func money_cents(amount: float) -> String:
+	if absf(amount) >= 100.0:
+		return money(roundi(amount))
+	return "$%.2f" % amount

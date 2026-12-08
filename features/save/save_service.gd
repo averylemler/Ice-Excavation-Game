@@ -121,6 +121,8 @@ func _build_sections() -> Dictionary:
 		sections["collection"] = GameSession.collection.get_snapshot()
 	if GameSession.rappel != null:
 		sections["rappel"] = GameSession.rappel.get_snapshot()
+	if GameSession.village != null:
+		sections["village"] = GameSession.village.get_snapshot()
 	return sections
 
 
@@ -144,6 +146,8 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.collection.load_snapshot(_section(sections, "collection"))
 	if GameSession.rappel != null:
 		GameSession.rappel.load_snapshot(_section(sections, "rappel"))
+	if GameSession.village != null:
+		GameSession.village.load_snapshot(_section(sections, "village"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))

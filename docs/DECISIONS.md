@@ -21,6 +21,13 @@ One entry per technical or design decision: what, why, alternatives considered. 
 
 ## 2026-12-08: The final find: a slot now, the big pit later
 - **Decision:** `PitConfig.final_finds` holds the 5 giant final finds (being made in another thread). Each pit buries one, picked by its seed, at the bottom of the last layer. Near life-size finds (60 to 120 m) don't fit in today's 23.5 m deep grid, so the deeper pit that widens as it goes down is planned as its own round (GAME_DESIGN roadmap).
+## 2026-12-08: Polar bear village and owl museum (Avery)
+- **Decision:** the sell crate became a polar bear's stand. Ice sold counts toward the next building in Bearville, an igloo village on the snow past the pit rim (building n costs $60 x 1.42^n, 35 buildings, about $5 million in all). A building is made of the deepest layer's ice sold since the last one, each layer with its own colour. The bear rides a zipline from a pole on the deck to the village and back.
+- **Why the zipline:** the bear has to cross the pit, and the ice under any walking path may be dug away or covered by a mound. A rope 4 m up is never in the way, and digging can't break it.
+- **Why the village is past the rim:** the deck has no room left, and the snow outside the pit is never dug. Its rows are worked out from the pit's rim every time a pit is built, so it follows pit size presets.
+- **How the bear knows the layer:** the pack keeps the best value per litre of any chip in it (`InventoryService.get_best_rate`), and the layer is the deepest one worth at most that. So a pack with even one chip of blue ice sells as blue ice to the bear (the money is still worked out from the whole pack's value). Tracking litres per layer in the pack was more exact but meant changing the carve result, the pack, the bucket and the save.
+- **Museum:** the owl's museum is a building put up around the existing find board, as a child of the board. Finds are still paid when freed (the bonus), and the owl announces it, so no new state and no "carry it to the museum" step. A sell-to-the-owl step can come later if Avery wants finds to be carried back.
+- **Alternatives:** bear walks over the ice (breaks when the pit is dug); village on a deck extension (eats dig area, mounds poke through it).
 ## 2026-12-08: 12 Tripo finds instead of 100, and how they fit the pit (Avery)
 - **Decision:** generate 12 new finds (2 each in the top four layers, 1 each in the bottom three, plus one giant final find, the Sunken Cathedral) instead of the planned 69 + 5. The rest of the 100-find list stays as a plan (`FINDS_PLAN.md` in the project files).
 - **Why:** each Tripo model costs about 115 credits (100 model, 10 texture, 5 PBR), not 1 as estimated, so 74 would have cost about 8,500.

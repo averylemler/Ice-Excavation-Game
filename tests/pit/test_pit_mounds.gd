@@ -56,3 +56,27 @@ func test_sign_stands_at_the_mound_nearest_camp() -> void:
 	check(spot.distance_to(CONFIG.camp_center) < Vector2(c.x, c.z).distance_to(CONFIG.camp_center), "sign on the camp side")
 	check_eq(PitMounds.height_at(spot.x, spot.y, mounds[index]), 0.0, "sign stands on flat ice, not on the mound")
 	check(not CONFIG.camp_rect().has_point(spot), "sign is off the camp deck")
+
+
+func test_layer_finds_keep_clear_of_mounds() -> void:
+	# Avery saw a pine cone and a mitten just beside mounds: layer finds near a
+	# mound looked like the mound's own find off to one side.
+	for seed: int in [1, 42, 4242, 99999, 123456]:
+		var layout: Array[Dictionary] = PitLayout.place(CONFIG, seed)
+		var mounds: Array[AABB] = PitMounds.place(CONFIG, seed)
+		for entry: Dictionary in layout:
+			var box: AABB = entry["box"]
+			var index: int = entry["mound"]
+			if index >= 0:
+				var c: Vector3 = mounds[index].get_center()
+				check(Vector2(box.get_center().x, box.get_center().z).distance_to(Vector2(c.x, c.z)) < 0.01,
+						"seed %d: mound find is in the middle of its mound" % seed)
+				continue
+			var foot: Rect2 = Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+			for mound: AABB in mounds:
+				var mound_foot: Rect2 = Rect2(mound.position.x, mound.position.z, mound.size.x, mound.size.z)
+				check(not foot.intersects(mound_foot.grow(CONFIG.mound_clearance - 0.01)),
+						"seed %d: %s keeps clear of the mounds" % [seed, (entry["definition"] as SpecimenDefinition).id])
+	for def: SpecimenDefinition in CONFIG.mound_find_pool:
+		if def.id in [&"lost_mitten", &"tin_can", &"old_boot", &"giant_pine_cone"]:
+			check(not CONFIG.layers[0].find_pool.has(def), "%s is only found in mounds" % def.id)

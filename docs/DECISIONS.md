@@ -2,6 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-07: The pit is an irregular circle, made by masking the square grid (Avery)
+- **Decision:** the rim is a circle whose radius wobbles with three sine waves (`outline_radius` 19.4 m, `outline_wobble`), so the pit is 31 to 39 m across inside the same 40 x 40 m grid. Ice only exists inside the rim; outside is snowy ground (a ring mesh) and a rock wall that follows the rim down to bedrock. About one grid point of ice next to the rim can't be cut (rock skin), like the old square walls. Finds and mounds are only placed fully inside the rim. The shape is fixed by the config, not the seed, so saves and joining players always match.
+- **How:** `PitOutline` precomputes the distance to the rim for every grid column once (cached, shared by worker snapshots). Untouched ice reads it (`PitVolume._original`), chunks fully inside the rim keep the old fast path, and the rim's surface chunks are meshed for real when a pit is made, since the flat sheet can't draw a curved edge. Pit build time is unchanged (about 3.5 s headless).
+- **Alternatives:** a new round volume or polar grid (rewrites the carving, meshing and save code); a seed-random rim (the surroundings and the grid would rebuild with every pit, and old saves would no longer match).
+- **Note:** the dig area is smaller (about 950 m² instead of 1,600 m²). Saves from the square pit still load; ice that was dug in the old corners stays as it was.
+
+## 2026-12-07: Bigger camp deck (Avery: the board sat on top of the tent)
+- **Decision:** the camp deck is 11 x 11 m (was 6 x 6). Tent and heater on the west half, find board along the north edge, shop table and sell crate on the east half, the bucket lift's crane at the east edge (`lift_position` 26.4, 20).
+- **Why:** the find board (4 m tall, 31 slots) and the tent overlapped on the small deck.
+
 ## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now
 - **Decision:** internet co-op uses Steam lobbies (friends-only, 4 players) and GodotSteam's `SteamMultiplayerPeer`, from the GodotSteam 4.24 GDExtension plugin (free, MIT, installed from the editor's AssetLib). Until Avery has a Steam App ID we use Valve's free test app 480 ("Spacewar"); the ID lives only in `data/steam_config.tres`.
 - **Why:** Steam relays the connection, so nobody opens router ports, and invites go through the Steam overlay and friends list players already know. The plugin version doesn't need a custom Godot editor build.

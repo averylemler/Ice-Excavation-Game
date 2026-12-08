@@ -206,9 +206,12 @@ func _mark_dirty(result: IceCarveResult) -> void:
 	ice_changed.emit(result.area)
 
 
-# Every changed chunk and the chunks around it (they share its surface).
+# Every changed chunk and the chunks around it (they share its surface),
+# plus the surface chunks along the round rim (the flat sheet can't draw it).
 func _changed_and_neighbours() -> Dictionary[Vector3i, bool]:
 	var out: Dictionary[Vector3i, bool] = {}
+	for key: Vector3i in volume.rim_chunks():
+		out[key] = true
 	for key: Vector3i in volume.changed_chunks():
 		for dz: int in range(-1, 2):
 			for dy: int in range(-1, 2):

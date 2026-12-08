@@ -225,10 +225,11 @@ Nothing else may be an autoload without updating this table.
 | "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site.gd` `_place_dig_here_sign()` | done |
 | Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd` | done |
 | Cutting a chip or a find's hollow out of the pit (block skipping) | `features/pit/pit_cut_shape.gd` | done |
-| What a tool may cut (layer hardness, soft zone around finds, rock skin, camp posts) | `features/pit/pit_rules.gd`, message in `pit_terrain.gd` `blocked_message` | done |
+| What a tool may cut (layer hardness, soft zone around finds, rock skin along the rim, camp posts) | `features/pit/pit_rules.gd`, message in `pit_terrain.gd` `blocked_message` | done |
 | Pit meshing on worker threads (chips first, a new or loaded pit in the background nearest first), flat untouched sheet | `features/pit/pit_mesh_queue.gd`, `pit_terrain.gd` (`rebuild_soon`), `pit_surface.gd`; mesher `IceMesher.build_region` / `build_walk_region` | done |
 | Layer colours in the ice | `features/ice/ice.gdshader` (`deep_layer_tint`), `IceVolume.layer_shade` / `PitRegion.layer_shade` | done |
-| Pit walls, bedrock, camp island | `features/pit/pit_surroundings.gd` | done |
+| Round, irregular pit rim (Avery): ice only inside it, rock skin along it | `features/pit/pit_outline.gd` (`outline_radius`, `outline_wobble` in `data/pit/pit_config.tres`), used by `pit_volume.gd` (`_original`, `rim_chunks`), `pit_rules.gd`, `pit_surface.gd`, `pit_layout.gd`, `pit_mounds.gd` | done |
+| Pit walls, bedrock, camp island (snowy ground and rock wall follow the round rim) | `features/pit/pit_surroundings.gd` | done |
 | Ice that can be carved | `features/ice/ice_terrain.gd` (base of `PitTerrain`) | done |
 | Tool tier sent with every chip | `features/ice/carve_op.gd` (`tier`), set in `ice_service.gd` | done |
 | Deeper ice is worth more (value-weighted pack) | `IceCarveResult.value_litres`, `InventoryService.host_add_ice` / `get_value`, `EconomyService` sell | done |
@@ -392,7 +393,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.12 Pit (open pit prototype)
 
-**Responsibility:** one big pit (40 x 40 m, 23.5 m deep, 7 layers from Fresh Snowpack to Primordial Ice, each needing a better tool: toothpick, chisel, ice pick, steel pickaxe, power chisel, jackhammer, thermal drill) that you dig out, with finds placed at random by layer each new game and three raised mounds near camp that each hold a small starter find. Deeper layers are worth more. The camp is an island you can't dig.
+**Responsibility:** one big round pit (an irregular circle 31 to 39 m across, 23.5 m deep, 7 layers from Fresh Snowpack to Primordial Ice, each needing a better tool: toothpick, chisel, ice pick, steel pickaxe, power chisel, jackhammer, thermal drill) that you dig out, with finds placed at random by layer each new game and three raised mounds near camp that each hold a small starter find. Deeper layers are worth more. The camp is an island you can't dig.
 
 **How it works:**
 - `PitVolume` is the same kind of signed-distance grid as the block (6 cm cells), but stored **sparsely** in 16-cell chunks. Untouched chunks hold no numbers (they are computed from the flat surface); chunks you dug out completely keep only an "all air" marker. Memory grows with what you dug, not with the pit size (a 108 m³ dig: about 5 MB, save about 380 KB).
@@ -400,6 +401,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 - `PitCutShape` checks 4x4x4 blocks of points first: blocks outside the chip are skipped and blocks deep inside are set to air without computing noise.
 - Hardness: every `CarveOp` carries the tool's `tier`. `PitRules.is_protected` refuses points in a layer whose `min_tool_tier` is higher, except inside a **soft zone** around each find (so careful extraction with small tools still works), and always refuses the rock skin and camp posts. The player gets a "too hard, you need X" message.
 - Meshing: dirty chunks are snapshotted and meshed on `WorkerThreadPool`, then swapped in on the main thread within a time budget (`PitMeshQueue`). Chunks a chip changed go first; the ice around the finds of a new or loaded pit is meshed a few chunks at a time in the background, nearest the camp first, so a new pit opens in about 3 s. Chunks never touched are drawn by one flat sheet (`PitSurface`).
+- Rim: `PitOutline` gives the pit's irregular round edge (a radius with three sine waves, fixed by the config, not the seed). Untouched ice only exists inside it (`PitVolume._original` takes the larger of "above the surface" and "outside the rim", from a cached per-column grid). The rim's surface chunks are meshed for real when a pit is made (`rim_chunks`); the flat sheet skips columns fully outside. About one grid point of ice next to the rim is rock skin (`PitRules`), with the rock wall mesh right behind it.
 - Mounds: `PitMounds` places them from the seed and gives their shape (a snow-drift-like height field with a wobbly outline, soft foot and gentle ripples, all from a hash of the mound's box); they are added as ice with `PitVolume.add_shape` when the pit is made. Ice above the flat surface can be cut by any tool.
 - Finds: `PitLayout.place(config, seed)` gives the same layout on every PC, so only the seed is saved and synced. `pit_site.gd` hollows each find out when the pit is built.
 
@@ -494,6 +496,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 |---|---|
 | 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
+| 2026-12-07 | Round pit rim (`PitOutline`), bigger camp deck, mound finds only in mounds |
 | 2026-12-07 | Heat tools (side branch, Water Canister), rappel hooks (section 6.17), cold cases (section 6.18) |
 | 2026-12-07 | Real models for penguin pair, Triceratops skull and UFO (Tripo AI) |
 | 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |

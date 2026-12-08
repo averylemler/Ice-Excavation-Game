@@ -4,7 +4,7 @@ class_name PitLayout
 ## only the seed is saved and sent over the network.
 ## Each layer picks PitLayer.find_count finds from its own pool (small common
 ## finds near the top, big rare ones deep down) and places each one fully
-## inside its layer, away from the walls, the camp and the other finds.
+## inside its layer and the round rim, away from the walls, the camp and the other finds.
 ## Pure function. Must NOT create nodes or carve.
 
 
@@ -23,9 +23,14 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 			break
 		var def: SpecimenDefinition = mound_pool[rng.randi_range(0, mound_pool.size() - 1)]
 		var box: AABB = PitMounds.find_box(mounds[i], config.depth(), def.block_size * config.find_box_scale)
-		taken.append(mounds[i])
 		taken.append(box)
 		placed.append({"definition": def, "box": box, "layer": 0, "mound": i})
+	# Layer finds keep clear of every mound, all the way down (a find just
+	# beside a mound looked like the mound's own find sitting off to one side).
+	for mound: AABB in mounds:
+		var column: AABB = AABB(Vector3(mound.position.x, -1.0, mound.position.z),
+				Vector3(mound.size.x, config.depth() + 2.0, mound.size.z))
+		taken.append(column.grow(config.mound_clearance))
 	for index: int in config.layers.size():
 		var layer: PitLayer = config.layers[index]
 		var pool: Array[SpecimenDefinition] = layer.find_pool.duplicate()
@@ -51,6 +56,8 @@ static func _find_spot(config: PitConfig, size: Vector3, bottom: float, top: flo
 	for attempt: int in config.placement_tries:
 		var at: Vector3 = Vector3(rng.randf_range(lo.x, hi.x), rng.randf_range(lo.y, hi.y), rng.randf_range(lo.z, hi.z))
 		var box: AABB = AABB(at, size)
+		if not PitOutline.encloses(config, Rect2(at.x, at.z, size.x, size.z), gap + 0.3):
+			continue  # outside the round rim
 		var free: bool = true
 		for other: AABB in taken:
 			if box.grow(gap).intersects(other):

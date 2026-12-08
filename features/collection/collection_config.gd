@@ -7,7 +7,7 @@ extends Resource
 @export_dir var definitions_folder: String = "res://data/specimens"
 ## Where the board stands on the camp deck (x, z from the deck's centre) and
 ## which way it faces (degrees around Y; 0 = facing +Z).
-@export var board_on_deck: Vector2 = Vector2(-2.2, -2.75)
+@export var board_on_deck: Vector2 = Vector2(-1.5, -4.6)
 @export var board_facing_degrees: float = 0.0
 ## Slots per row on the board, and the size of one slot (m).
 @export var columns: int = 4

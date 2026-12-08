@@ -16,11 +16,17 @@ extends Resource
 ## Rows of air grid points kept above the surface.
 @export var air_cells_above: int = 3
 
+@export_group("Rim")
+## The pit is an irregular circle inside size_xz (PitOutline): its widest
+## radius (m), and how much three sine waves pull the rim in.
+@export var outline_radius: float = 14.5
+@export var outline_wobble: Vector3 = Vector3(0.05, 0.035, 0.02)
+
 @export_group("Camp island")
 ## Centre of the camp deck (x, z) in pit space.
 @export var camp_center: Vector2 = Vector2(15.0, 15.0)
 ## Deck size (x, z) in metres. Nobody can dig the deck; ice under it can be dug.
-@export var camp_size: Vector2 = Vector2(6.0, 6.0)
+@export var camp_size: Vector2 = Vector2(11.0, 11.0)
 ## How high the deck sits above the ice surface.
 @export var deck_height: float = 0.3
 ## Posts holding up the deck, one under each corner, reaching down to bedrock.
@@ -39,6 +45,9 @@ extends Resource
 @export var mound_camp_gap: float = 1.5
 ## Small finds that can be in a mound (one each).
 @export var mound_find_pool: Array[SpecimenDefinition] = []
+## Finds buried in the layers stay this far (m) from a mound's box, so
+## every find you see near a mound is the one inside it (Avery).
+@export var mound_clearance: float = 2.0
 
 @export_group("Finds")
 ## Ice this close (m) to a find can be cut by any tool, so careful work with

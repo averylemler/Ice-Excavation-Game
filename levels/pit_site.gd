@@ -8,10 +8,10 @@ extends Node3D
 ## Must NOT contain gameplay rules; those live in the services.
 
 ## Where things stand on the camp deck, relative to its centre (x, z).
-const SPAWN_ON_DECK: Vector2 = Vector2(-1.5, 1.5)
-const CRATE_ON_DECK: Vector2 = Vector2(1.0, 2.0)
-const SHOP_ON_DECK: Vector2 = Vector2(1.0, -2.0)
-const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-1.4, -0.3)
+const SPAWN_ON_DECK: Vector2 = Vector2(1.0, 0.5)
+const CRATE_ON_DECK: Vector2 = Vector2(3.2, 2.8)
+const SHOP_ON_DECK: Vector2 = Vector2(3.2, -2.4)
+const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-2.2, 1.4)
 const DIG_HERE_SIGN: PackedScene = preload("res://levels/props/dig_here_sign.tscn")
 const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config.tres")
 

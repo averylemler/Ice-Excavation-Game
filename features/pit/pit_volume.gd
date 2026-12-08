@@ -7,6 +7,7 @@ extends RefCounted
 ## grows with the surface you dug, not with the size of the pit.
 ## Carving respects what can't be cut (PitRules: rock skin, camp posts,
 ## layers too hard for the tool).
+## Ice only fills the inside of the rim (PitOutline); outside it is air.
 ## Grid point (0,0,0) is at pit-space (0,0,0). Deterministic on every PC.
 ## Must NOT know about meshes, nodes, players, money or the network.
 
@@ -39,6 +40,7 @@ func setup(config: PitConfig) -> void:
 			ceili(config.size_xz.y / cell_size) + 1)
 	chunk_count = Vector3i((Vector3(points) / chunk_cells).ceil())
 	rules.setup(config, points)
+	rules.outline = PitOutline.grid(config, points, cell_size, _limit)
 	_chunks.clear()
 
 
@@ -49,10 +51,29 @@ func snapshot(keys: Array[Vector3i]) -> PitVolume:
 	copy.setup(_config)
 	copy.rules.soft_boxes = rules.soft_boxes.duplicate()
 	copy.rules.mounds = rules.mounds.duplicate()
+	copy.rules.outline = rules.outline
 	for key: Vector3i in keys:
 		if _chunks.has(key):
 			copy._chunks[key] = _chunks[key].duplicate()
 	return copy
+
+
+## Surface-row chunks the rim crosses: meshed for real when a pit is made,
+## because the flat sheet (PitSurface) can't draw the rim's edge.
+func rim_chunks() -> Array[Vector3i]:
+	var states: PackedByteArray = PitOutline.column_states(_config, points, cell_size, _limit, chunk_cells)
+	var row: int = floori(surface_y / cell_size) / chunk_cells
+	var out: Array[Vector3i] = []
+	for cz: int in chunk_count.z:
+		for cx: int in chunk_count.x:
+			if states[cx + chunk_count.x * cz] == PitOutline.EDGE:
+				out.append(Vector3i(cx, row, cz))
+	return out
+
+
+## INSIDE / EDGE / OUTSIDE for each chunk column (cx + chunk_count.x * cz).
+func column_states() -> PackedByteArray:
+	return PitOutline.column_states(_config, points, cell_size, _limit, chunk_cells)
 
 
 ## True if this chunk was ever changed (it is meshed for real, not as flat surface).
@@ -79,7 +100,7 @@ func get_point(x: int, y: int, z: int) -> float:
 	var key: Vector3i = Vector3i(x / chunk_cells, y / chunk_cells, z / chunk_cells)
 	var data: PackedFloat32Array = _chunks.get(key, PackedFloat32Array())
 	if not _chunks.has(key):
-		return _original(y)
+		return _original(x, y, z)
 	if data.is_empty():
 		return _limit
 	var l: Vector3i = Vector3i(x, y, z) - key * chunk_cells
@@ -121,13 +142,15 @@ func extract(lo: Vector3i, hi: Vector3i) -> PitRegion:
 	air_row.fill(_limit)
 	var flat_row: PackedFloat32Array = PackedFloat32Array()
 	flat_row.resize(c)
+	var states: PackedByteArray = column_states()
 	for z: int in range(lo.z, hi.z + 1):
 		var cz: int = z / c
 		var lz: int = z - cz * c
 		for y: int in range(lo.y, hi.y + 1):
 			var cy: int = y / c
 			var row: int = c * ((y - cy * c) + c * lz)
-			flat_row.fill(_original(y))
+			var flat: float = clampf(y * cell_size - surface_y, -_limit, _limit)
+			flat_row.fill(flat)
 			var x: int = lo.x
 			while x <= hi.x:
 				var cx: int = x / c
@@ -136,7 +159,11 @@ func extract(lo: Vector3i, hi: Vector3i) -> PitRegion:
 				var to: int = seg_end - cx * c + 1
 				var key: Vector3i = Vector3i(cx, cy, cz)
 				if not _chunks.has(key):
-					region.values.append_array(flat_row.slice(from, to))
+					if states[cx + chunk_count.x * cz] == PitOutline.INSIDE:
+						region.values.append_array(flat_row.slice(from, to))
+					else:
+						for gx: int in range(x, seg_end + 1):
+							region.values.append(maxf(flat, rules.outline[gx + points.x * z]))
 				else:
 					var data: PackedFloat32Array = _chunks[key]
 					if data.is_empty():
@@ -213,9 +240,9 @@ func memory_mb() -> float:
 	return full * chunk_cells * chunk_cells * chunk_cells * 4.0 / 1048576.0
 
 
-# The untouched value at grid height y: flat ice up to the surface.
-func _original(y: int) -> float:
-	return clampf(y * cell_size - surface_y, -_limit, _limit)
+# The untouched value at a grid point: flat ice up to the surface, inside the rim.
+func _original(x: int, y: int, z: int) -> float:
+	return maxf(clampf(y * cell_size - surface_y, -_limit, _limit), rules.outline[x + points.x * z])
 
 
 # Cuts `shape` (reaching `reach` from its centre) out of the stored points.
@@ -299,12 +326,19 @@ func _materialize(key: Vector3i) -> PackedFloat32Array:
 	if _chunks.has(key):
 		data.fill(_limit)  # was all air
 	else:
+		var o: Vector3i = key * c
+		var inside: bool = column_states()[key.x + chunk_count.x * key.z] == PitOutline.INSIDE
 		for ly: int in c:
-			var v: float = _original(key.y * c + ly)
+			var flat: float = clampf((o.y + ly) * cell_size - surface_y, -_limit, _limit)
 			for lz: int in c:
 				var row: int = c * (ly + c * lz)
+				if inside:
+					for lx: int in c:
+						data[row + lx] = flat
+					continue
+				var z: int = mini(o.z + lz, points.z - 1)
 				for lx: int in c:
-					data[row + lx] = v
+					data[row + lx] = maxf(flat, rules.outline[mini(o.x + lx, points.x - 1) + points.x * z])
 	return data
 
 

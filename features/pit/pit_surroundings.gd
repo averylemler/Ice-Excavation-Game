@@ -1,14 +1,23 @@
 class_name PitSurroundings
 extends Node3D
 ## The solid things around and in the pit that can't be dug: snowy ground
-## around the hole, rock walls, the bedrock floor, and the camp deck on its
-## posts (the island you can dig around and under). Built from PitConfig in
+## around the round hole, the rock wall along its rim (PitOutline), the
+## bedrock floor, and the camp deck on its posts (the island you can dig
+## around and under). Built from PitConfig in
 ## pit space (same transform as PitTerrain). Placeholder shapes, layer WORLD.
 ## Must NOT change ice or game state.
 
 const WALL_THICKNESS: float = 2.0
 const GROUND_REACH: float = 120.0
 const DECK_THICKNESS: float = 0.25
+## Points around the rim for the ground and wall meshes.
+const RIM_SEGMENTS: int = 180
+## The bedrock slab reaches this far past the ice grid on every side.
+const BEDROCK_MARGIN: float = 4.0
+## The ground reaches this far over the ice's edge, and sits this high above
+## the ice surface, so no crack shows between them.
+const GROUND_OVERLAP: float = 0.03
+const GROUND_LIFT: float = 0.01
 
 @export var config: PitConfig
 @export var snow_material: Material
@@ -24,19 +33,12 @@ func build() -> void:
 	var size: Vector2 = config.size_xz
 	var depth: float = config.depth()
 	var skin: float = config.cell_size * 0.5  # rock face sits just behind the last ice point
-	# Snow ground around the hole (top at the ice surface).
-	var g: float = GROUND_REACH
-	_box("GroundNorth", Vector3(-g, depth - 1.0, -g), Vector3(size.x + 2.0 * g, 1.0, g), snow_material)
-	_box("GroundSouth", Vector3(-g, depth - 1.0, size.y), Vector3(size.x + 2.0 * g, 1.0, g), snow_material)
-	_box("GroundWest", Vector3(-g, depth - 1.0, 0.0), Vector3(g, 1.0, size.y), snow_material)
-	_box("GroundEast", Vector3(size.x, depth - 1.0, 0.0), Vector3(g, 1.0, size.y), snow_material)
-	# Rock walls and bedrock.
+	# Snow ground around the round hole, and the rock wall along the rim.
 	var t: float = WALL_THICKNESS
-	_box("WallNorth", Vector3(-t, -t, -t + skin), Vector3(size.x + 2.0 * t, depth + t - 1.0, t), rock_material)
-	_box("WallSouth", Vector3(-t, -t, size.y - skin), Vector3(size.x + 2.0 * t, depth + t - 1.0, t), rock_material)
-	_box("WallWest", Vector3(-t + skin, -t, 0.0), Vector3(t, depth + t - 1.0, size.y), rock_material)
-	_box("WallEast", Vector3(size.x - skin, -t, 0.0), Vector3(t, depth + t - 1.0, size.y), rock_material)
-	_box("Bedrock", Vector3(0.0, -t + skin, 0.0), Vector3(size.x, t, size.y), rock_material)
+	_rim_ground(depth + GROUND_LIFT)
+	_rim_wall(-t, depth + GROUND_LIFT)
+	var m: float = BEDROCK_MARGIN
+	_box("Bedrock", Vector3(-m, -t + skin, -m), Vector3(size.x + 2.0 * m, t, size.y + 2.0 * m), rock_material)
 	# Camp deck and its posts.
 	var deck: Rect2 = config.camp_rect()
 	_box("CampDeck", Vector3(deck.position.x, depth + config.deck_height - DECK_THICKNESS, deck.position.y),
@@ -45,6 +47,65 @@ func build() -> void:
 	for post: Vector2 in config.post_positions():
 		_post("Post%d" % i, Vector3(post.x, 0.0, post.y), depth + config.deck_height - DECK_THICKNESS)
 		i += 1
+
+
+# A flat ring of snow from just inside the rim out to GROUND_REACH.
+func _rim_ground(y: float) -> void:
+	var c: Vector2 = PitOutline.centre(config)
+	var faces: PackedVector3Array = PackedVector3Array()
+	for i: int in RIM_SEGMENTS:
+		var a0: float = TAU * i / RIM_SEGMENTS
+		var a1: float = TAU * (i + 1) / RIM_SEGMENTS
+		var i0: Vector3 = _rim_point(c, a0, PitOutline.radius_at(config, a0) - GROUND_OVERLAP, y)
+		var i1: Vector3 = _rim_point(c, a1, PitOutline.radius_at(config, a1) - GROUND_OVERLAP, y)
+		var o0: Vector3 = _rim_point(c, a0, GROUND_REACH, y)
+		var o1: Vector3 = _rim_point(c, a1, GROUND_REACH, y)
+		faces.append_array(PackedVector3Array([i0, o0, o1, i0, o1, i1]))  # clockwise from above
+	_faces_body("Ground", faces, snow_material)
+
+
+# The rock wall: the rim pushed straight down to below the bedrock, facing in.
+func _rim_wall(bottom: float, top: float) -> void:
+	var c: Vector2 = PitOutline.centre(config)
+	var faces: PackedVector3Array = PackedVector3Array()
+	for i: int in RIM_SEGMENTS:
+		var a0: float = TAU * i / RIM_SEGMENTS
+		var a1: float = TAU * (i + 1) / RIM_SEGMENTS
+		var r0: float = PitOutline.radius_at(config, a0)
+		var r1: float = PitOutline.radius_at(config, a1)
+		var b0: Vector3 = _rim_point(c, a0, r0, bottom)
+		var b1: Vector3 = _rim_point(c, a1, r1, bottom)
+		var t0: Vector3 = _rim_point(c, a0, r0, top)
+		var t1: Vector3 = _rim_point(c, a1, r1, top)
+		faces.append_array(PackedVector3Array([t0, t1, b1, t0, b1, b0]))  # clockwise from inside
+	_faces_body("RimWall", faces, rock_material)
+
+
+func _rim_point(c: Vector2, angle: float, radius: float, y: float) -> Vector3:
+	return Vector3(c.x + cos(angle) * radius, y, c.y + sin(angle) * radius)
+
+
+func _faces_body(node_name: String, faces: PackedVector3Array, material: Material) -> void:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in faces:
+		st.set_uv(Vector2(v.x, v.z) * 0.25 + Vector2(0.0, v.y * 0.25))
+		st.add_vertex(v)
+	st.generate_normals()
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = st.commit()
+	view.material_override = material
+	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var col: CollisionShape3D = CollisionShape3D.new()
+	col.shape = shape
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = PhysicsLayers.WORLD
+	body.collision_mask = 0
+	body.add_child(view)
+	body.add_child(col)
+	add_child(body)
 
 
 func _box(node_name: String, corner: Vector3, box_size: Vector3, material: Material) -> void:

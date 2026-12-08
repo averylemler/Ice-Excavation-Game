@@ -68,7 +68,7 @@ func _refresh() -> void:
 		_progress.text = "Bearville is finished!"
 	else:
 		var kind: String = String(_village.kind_of(_village.buildings.size())).replace("_", " ")
-		_progress.text = "Next %s: %s / %s" % [kind, Format.money(roundi(_village.toward)), Format.money(roundi(_village.needed()))]
+		_progress.text = "Next %s: %d / %d L of ice" % [kind, roundi(_village.toward), roundi(_village.needed())]
 	_blocks_mat.albedo_color = _village.grade_color(maxi(_village.best_grade, 0))
 
 

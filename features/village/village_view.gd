@@ -1,6 +1,6 @@
 class_name VillageView
 extends Node3D
-## Shows the igloo village from VillageService: one VillageBuilding per
+## Shows Bearville from VillageService: one VillageBuilding per
 ## building in its ice colour, the zipline from the camp deck, the village
 ## sign, and the polar bear, who rides over to build each new building
 ## (BearTrip). Buildings from a save or a join appear finished at once.
@@ -106,7 +106,7 @@ func _on_building_added(index: int, grade: int, loaded: bool) -> void:
 	b.setup(_service.kind_of(index), grade, _service.grade_color(grade), glow)
 	b.position = _layout.plot(index)
 	b.rotation.y = _layout.plot_facing(index)
-	if _config.family_every > 0 and (index + 1) % _config.family_every == 0:
+	if _config.family_every > 0 and _is_family_home(index):
 		b.add_family(index, _config.bear_model, _config.bear_model_scale)
 	_buildings.append(b)
 	if loaded:
@@ -116,6 +116,17 @@ func _on_building_added(index: int, grade: int, loaded: bool) -> void:
 	_pending.append(index)
 	if _trip == null:
 		_next_trip()
+
+
+# Every Nth home gets a bear family.
+func _is_family_home(index: int) -> bool:
+	if not _service.kind_of(index) in VillageBuildings.HOMES:
+		return false
+	var homes: int = 0
+	for i: int in index + 1:
+		if _service.kind_of(i) in VillageBuildings.HOMES:
+			homes += 1
+	return homes % _config.family_every == 0
 
 
 func _next_trip() -> void:

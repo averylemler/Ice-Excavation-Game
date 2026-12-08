@@ -1,7 +1,9 @@
 class_name VillageService
 extends Node
-## The polar bear's igloo village. Every dollar of ice sold to the bear (at
-## its stand, or through the bucket lift) counts toward the next building;
+## The polar bear's town, Bearville. Every litre of ice sold to the bear (at
+## its stand, or through the bucket lift) counts toward the next building in
+## VillageConfig.plan (homes and a few special buildings: fire pit, town
+## square, ice tower, lodge, great hall);
 ## when enough is sold the bear builds it, out of the deepest ice it bought
 ## since the last one (deeper layers have their own colour, Avery).
 ## EconomyService.ice_sold (host) -> _apply_sale() -> _apply_build() ->
@@ -9,7 +11,7 @@ extends Node
 ## the bear's trip). Saved as section "village", kept across pits.
 ## Must NOT change money, packs or ice.
 
-## Emitted on every PC when the dollars toward the next building change.
+## Emitted on every PC when the litres toward the next building change.
 signal progress_changed(toward: float, needed: float)
 ## Emitted on every PC for each new building. loaded = from a save or a join
 ## (shown at once, no bear trip).
@@ -25,7 +27,7 @@ signal reset()
 var buildings: PackedInt32Array = PackedInt32Array()
 ## Deepest layer of ice the bear ever bought (-1 = none yet).
 var best_grade: int = -1
-## Dollars sold toward the next building.
+## Litres of ice sold toward the next building.
 var toward: float = 0.0
 
 var _layer_values: PackedFloat32Array = PackedFloat32Array()
@@ -44,30 +46,30 @@ func setup(economy: EconomyService, pit_config: PitConfig) -> void:
 	for layer: PitLayer in pit_config.layers:
 		_layer_values.append(layer.value_multiplier)
 		_layer_names.append(layer.display_name)
-	economy.ice_sold.connect(func(dollars: int, best_rate: float) -> void:
+	economy.ice_sold.connect(func(_dollars: int, litres: float, best_rate: float) -> void:
 		if Net.is_host():
-			_apply_sale(dollars, grade_for_rate(best_rate)))
+			_apply_sale(litres, grade_for_rate(best_rate)))
 
 
-## Dollars needed for the building after the ones already built.
+## Litres needed for the building after the ones already built.
 func needed() -> float:
-	return config.first_building_dollars * pow(config.building_growth, buildings.size())
+	return config.first_building_litres * pow(config.building_growth, buildings.size())
+
+
+## Number of buildings in the finished town.
+func max_buildings() -> int:
+	return config.plan.size()
 
 
 ## True once every plot is built.
 func is_complete() -> bool:
-	return buildings.size() >= config.max_buildings
+	return buildings.size() >= max_buildings()
 
 
-## Building id ("igloo", "tower", ...) of building number `index`.
+## Building id ("igloo", "lodge", ...) of building number `index`.
 func kind_of(index: int) -> StringName:
 	var plan: Array[StringName] = config.plan
-	if plan.is_empty():
-		return &"igloo"
-	if index < plan.size():
-		return plan[index]
-	var from: int = clampi(config.repeat_from, 0, plan.size() - 1)
-	return plan[from + (index - plan.size()) % (plan.size() - from)]
+	return plan[index] if index >= 0 and index < plan.size() else &"igloo"
 
 
 ## The pit layer whose ice is worth `rate` dollars-value per litre (the
@@ -105,10 +107,10 @@ func grade_color(grade: int) -> Color:
 	return colors[clampi(grade, 0, colors.size() - 1)]
 
 
-## HOST ONLY (cheats, tests): counts a sale of `dollars` of `grade` ice.
-func host_add_sale(dollars: float, grade: int) -> void:
+## HOST ONLY (cheats, tests): counts a sale of `litres` of `grade` ice.
+func host_add_sale(litres: float, grade: int) -> void:
 	assert(Net.is_host())
-	_apply_sale(dollars, grade)
+	_apply_sale(litres, grade)
 
 
 ## HOST ONLY (cheats): forgets the whole village.
@@ -144,7 +146,7 @@ func load_snapshot(data: Dictionary) -> void:
 ## Lines for the debug overlay's village panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray([
-		"buildings %d / %d  next $%.0f / $%.0f" % [buildings.size(), config.max_buildings, toward, needed()],
+		"buildings %d / %d  next %.0f / %.0f L" % [buildings.size(), max_buildings(), toward, needed()],
 		"best ice: %s (layer %d), since last building: layer %d" % [grade_name(best_grade), best_grade, _grade_toward]])
 	for i: int in range(maxi(0, buildings.size() - 4), buildings.size()):
 		lines.append("  #%d %s of %s" % [i, kind_of(i), grade_name(buildings[i])])
@@ -152,11 +154,11 @@ func debug_lines() -> PackedStringArray:
 
 
 ## HOST ONLY. The only place sales are counted toward buildings.
-func _apply_sale(dollars: float, grade: int) -> void:
-	if dollars <= 0.0 or is_complete():
+func _apply_sale(litres: float, grade: int) -> void:
+	if litres <= 0.0 or is_complete():
 		return
 	_grade_toward = maxi(_grade_toward, grade)
-	var total: float = toward + dollars
+	var total: float = toward + litres
 	while not is_complete() and total >= needed():
 		total -= needed()
 		_apply_build(_grade_toward if _grade_toward >= 0 else maxi(best_grade, 0))

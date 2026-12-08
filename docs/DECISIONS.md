@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-08: Bearville is a small town that grows with the ice dug (Avery)
+- **Decision:** the village is a planned town of 23 buildings (`plan` in `data/village/village_config.tres`): fire pit first, then homes, the paved town square (5th), an ice tower (10th), the lodge (15th), and the great hall last. Homes stand in two rings around the square, special buildings at fixed spots (`special_spots`), with a street toward the camp where the bear arrives.
+- **Pace:** counted in litres of ice sold, not dollars (Avery: proportional to how much ice you dig out). Building n needs 400 L x 1.3^n: about 7 packs for the fire pit, 3,600 L for 5 buildings, 17,000 L for 10, 300,000 L for 20, about 520,000 L for the whole town. Litres per swing grow about 50x from the toothpick to the jackhammer, so later buildings need far more ice. These numbers are a first guess and need a playtest; they are all in the config.
+- **Was:** dollars, $60 x 1.42^n for 35 buildings in rows, which gave 5 buildings after a few surface finds.
+- **Old saves:** existing buildings keep their ice colours and are re-laid out as the first buildings of the new plan.
+
 ## 2026-12-08: Shop order: scanner, then the first heat tool; rappel hooks later (Avery)
 - **Decision:** the Hair Dryer needs Find Scanner I first and costs $600 (was open from the start at $500). Rappel Hooks need the Steel Pickaxe and cost $6,000 (were open from the start at $3,000), so they show up when the pit gets deep enough to need them.
 - **Why:** Avery's playtest: grip tape, then the scanner, then a heat tool felt right; the rope kit was offered before it was useful.

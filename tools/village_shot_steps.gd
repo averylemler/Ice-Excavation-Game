@@ -32,36 +32,26 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var front_dir: Vector3 = site.stand_view.global_basis.z
 	await _look(stand + front_dir * 4.5 + Vector3.UP * 1.7, stand + Vector3(0.0, 1.3, 0.0), "v00_stand")
 	await _look(stand + front_dir.rotated(Vector3.UP, 1.2) * 4.5 + Vector3.UP * 1.7, stand + Vector3(0.0, 1.3, 0.0), "v00_stand_side")
-	console.execute("village_sell 300 3")
-	await _frames(5)
-	# The bear on the zipline, half way over.
-	for i: int in 600:
-		if site.view.bear.global_position.y > 1.5 and site.view.bear.global_position.length() > layout.rim_distance() * 0.55:
-			break
-		await _frames(1)
-	var bear: Vector3 = site.view.bear.global_position
-	await _look(bear + Vector3(-3.0, 0.5, 4.0), bear + Vector3.UP * 1.0, "v01_zipline")
-	console.execute("village_finish")
 	console.execute("village_clear")
-	for grade: int in 7:  # every ice colour, top to bottom
-		console.execute("village_build 2 %d" % grade)
-	for i: int in 6:
-		console.execute("village_build 1 6")
+	for i: int in GameSession.village.max_buildings():  # every ice colour, top to bottom
+		console.execute("village_build 1 %d" % mini(6, i * 7 / GameSession.village.max_buildings()))
 	console.execute("village_finish")
 	await _frames(5)
 	var centre: Vector3 = layout.centre()
 	var dir: Vector3 = centre.normalized()
-	await _look(Vector3.UP * 6.0 - dir * 2.0, centre, "v02_village_from_camp")
-	await _look(centre + dir * 22.0 + Vector3.UP * 14.0 + dir.cross(Vector3.UP) * 6.0, centre - dir * 3.0, "v03_village_wide")
-	var p: Vector3 = layout.plot(1)
-	await _look(p + Vector3(0.0, 3.0, 0.0) - dir * 6.0 + dir.cross(Vector3.UP) * 3.0, p + Vector3.UP * 0.8, "v04_buildings_close")
+	var side: Vector3 = dir.cross(Vector3.UP)
+	await _look(Vector3.UP * 7.0 - dir * 2.0, centre, "v02_town_from_camp")
+	await _look(centre + dir * 26.0 + Vector3.UP * 20.0 + side * 8.0, centre, "v03_town_wide")
+	await _look(centre - dir * 7.0 + Vector3.UP * 3.5 + side * 2.0, centre + Vector3.UP * 0.5, "v04_square_and_fire")
+	var lodge: Vector3 = layout.plot(GameSession.village.config.plan.find(&"lodge"))
+	await _look(centre + Vector3.UP * 2.5 - side * 1.5, lodge + Vector3.UP * 1.5, "v05_lodge_and_tower")
 	var museum: Museum = level.get_node("FindBoard/Museum") as Museum
 	console.execute("collect_all")
 	console.execute("owl_say Welcome to the museum! Every find you free, I buy and put on display.")
 	await _frames(5)
 	var front: Vector3 = museum.visitor_spot()
-	await _look(front + Vector3(2.6, 0.9, 0.4), museum.owl.global_position + Vector3.UP * 1.0, "v05_museum")
-	await _look(Vector3(0.0, 12.0, 9.0), Vector3(0.0, 0.0, -0.5), "v06_camp_overhead")
+	await _look(front + Vector3(2.6, 0.9, 0.4), museum.owl.global_position + Vector3.UP * 1.0, "v06_museum")
+	await _look(Vector3(0.0, 12.0, 9.0), Vector3(0.0, 0.0, -0.5), "v07_camp_overhead")
 	tree.quit()
 
 

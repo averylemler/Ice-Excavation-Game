@@ -1,20 +1,21 @@
 class_name VillageConfig
 extends Resource
-## Tunable numbers for the polar bear's ice stand and igloo village.
+## Tunable numbers for the polar bear's ice stand and Bearville, its town.
 ## Edit data/village/village_config.tres. Read-only at runtime.
 
 @export_group("Building pace")
-## Dollars of ice the bear must buy before it builds its first building.
-@export var first_building_dollars: float = 60.0
-## Each next building needs this many times the dollars of the one before.
-@export var building_growth: float = 1.42
-## The order buildings go up in. Ids: igloo, big_igloo, ice_house, tower,
-## great_hall. After the last entry the list repeats from repeat_from.
+## Litres of ice the bear must buy before it builds the first building, so
+## the town grows with how much ice the team digs (Avery).
+@export var first_building_litres: float = 400.0
+## Each next building needs this many times the litres of the one before
+## (bigger tools dig much faster later on).
+@export var building_growth: float = 1.3
+## Every building of the town, in the order the bear builds them. The town is
+## finished after the last one. Homes: igloo, big_igloo, ice_house. Special
+## buildings (each once, at its own spot): fire_pit, town_square, ice_tower,
+## lodge, great_hall.
 @export var plan: Array[StringName] = []
-@export var repeat_from: int = 0
-## The village stops growing after this many buildings (rows are full).
-@export var max_buildings: int = 35
-## A bear family moves in next to every Nth building (1 = every building).
+## A bear family moves in next to every Nth home (1 = every home).
 @export var family_every: int = 3
 
 @export_group("Ice colours")
@@ -25,18 +26,22 @@ extends Resource
 @export var glow_from_layer: int = 5
 @export var glow_energy: float = 0.6
 
-@export_group("Where the village is")
-## Direction from the camp to the village, degrees (0 = +x, 90 = +z).
+@export_group("Where the town is")
+## Direction from the camp to the town, degrees (0 = +x, 90 = +z).
 @export var direction_degrees: float = 45.0
-## Distance (m) past the pit rim to the first row of buildings.
-@export var first_row_past_rim: float = 4.0
-## Distance (m) between rows, and between plots in a row.
-@export var row_spacing: float = 5.0
-@export var plot_spacing: float = 4.5
-## Plots in the first row; each next row gets one more.
-@export var first_row_plots: int = 4
-## Width (m) of the empty street down the middle the bear walks along.
-@export var street_width: float = 2.0
+## Distance (m) past the pit rim to the middle of the town square.
+@export var centre_past_rim: float = 15.0
+## Radius (m) of the paved town square around the fire pit.
+@export var square_radius: float = 4.0
+## Rings of homes around the square: radius (m) and how many spots each has.
+## Spots near the street (toward the camp) and near a special building stay empty.
+@export var ring_radii: PackedFloat32Array = PackedFloat32Array([8.5, 14.0])
+@export var ring_spots: PackedInt32Array = PackedInt32Array([10, 16])
+## Half the width (degrees) of the street gap toward the camp.
+@export var street_half_angle: float = 22.0
+## Where each special building stands: x = radius from the square's middle
+## (m), y = angle in degrees (0 = toward the camp, 180 = the far side).
+@export var special_spots: Dictionary[StringName, Vector2] = {}
 
 @export_group("Zipline and stand")
 ## Stand position on the camp deck (x, z) relative to the camp centre.

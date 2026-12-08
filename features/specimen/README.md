@@ -12,7 +12,7 @@ The frozen creature: how uncovered it is, how damaged it is, and the "Freed!" bo
 | `placeholder/*.tscn` | Finds still made of spheres/capsules/cylinders |
 | `models/*.tscn` | Real models (Tripo AI; list in `docs/CREDITS.md`): the .glb from `assets/specimens/` plus a hidden `ShapeParts` node of spheres that gameplay uses |
 
-**Final finds:** `is_final = true` on the definition (e.g. the Sunken Cathedral). They are never in a layer pool; the pit places one per map at the bottom.
+**Final finds:** `is_final = true` on the definition (e.g. the Sunken Cathedral). They are never in a layer pool; each pit picks one by its seed (`PitLayout.final_find`) and stands it in the chamber under the pit (`PitChamber`). Only the Sunken Cathedral has a real model; Atlantis, the ocean liner, the pyramid and the Garden of Eden are placeholder shapes made of primitives.
 
 **Real models:** gameplay never reads the visible mesh. Put simple spheres/capsules/boxes that fill the model under a hidden child named `ShapeParts`; `SpecimenShape.shape_meshes()` then uses only those.
 

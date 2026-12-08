@@ -13,26 +13,26 @@ func _pit() -> PitVolume:
 func test_untouched_pit_stores_nothing() -> void:
 	var v: PitVolume = _pit()
 	check_eq(v.changed_chunks().size(), 0, "no chunk stored before digging")
-	check(v.sample(Vector3(10.0, v.surface_y - 1.0, 12.0)) < 0.0, "ice below the surface")
-	check(v.sample(Vector3(10.0, v.surface_y + 0.1, 12.0)) > 0.0, "air above it")
+	check(v.sample(Vector3(21.0, v.surface_y - 1.0, 23.0)) < 0.0, "ice below the surface")
+	check(v.sample(Vector3(21.0, v.surface_y + 0.1, 23.0)) > 0.0, "air above it")
 
 
 func test_carve_top_layer_with_toothpick() -> void:
 	var v: PitVolume = _pit()
-	var op: CarveOp = CarveOp.create(Vector3(10.0, v.surface_y, 12.0), 0.2, 0.0, 1)
+	var op: CarveOp = CarveOp.create(Vector3(21.0, v.surface_y, 23.0), 0.2, 0.0, 1)
 	op.tier = 1
 	var result: IceCarveResult = v.carve(op, 3.0, 3)
 	var half_sphere: float = 2.0 / 3.0 * PI * 0.2 * 0.2 * 0.2 * 1000.0
 	check_near(result.total_litres(), half_sphere, half_sphere * 0.12, "half a sphere of top ice")
 	check_near(result.value_litres, result.total_litres(), 0.01, "top layer is worth x1")
 	check(v.changed_chunks().size() >= 1, "touched chunks stored")
-	check(v.sample(Vector3(10.0, v.surface_y - 0.1, 12.0)) > 0.0, "hole is air")
+	check(v.sample(Vector3(21.0, v.surface_y - 0.1, 23.0)) > 0.0, "hole is air")
 
 
 func test_hard_layer_needs_better_tool() -> void:
 	var v: PitVolume = _pit()
 	var y: float = CONFIG.layer_top(1) - 1.0  # inside layer 2
-	var weak: CarveOp = CarveOp.create(Vector3(11.0, y, 11.0), 0.2, 0.0, 2)
+	var weak: CarveOp = CarveOp.create(Vector3(22.0, y, 22.0), 0.2, 0.0, 2)
 	weak.tier = 1
 	var r1: IceCarveResult = v.carve(weak, 3.0, 3)
 	check_near(r1.total_litres(), 0.0, 0.001, "toothpick bounces off glacier ice")
@@ -47,17 +47,17 @@ func test_hard_layer_needs_better_tool() -> void:
 func test_soft_zone_near_find_lets_any_tool_cut() -> void:
 	var v: PitVolume = _pit()
 	var y: float = CONFIG.layer_top(2) - 1.0
-	v.rules.soft_boxes = [AABB(Vector3(9.5, y - 0.5, 9.5), Vector3.ONE)]
-	var op: CarveOp = CarveOp.create(Vector3(10.0, y, 10.0), 0.1, 0.0, 3)
+	v.rules.soft_boxes = [AABB(Vector3(20.5, y - 0.5, 20.5), Vector3.ONE)]
+	var op: CarveOp = CarveOp.create(Vector3(21.0, y, 21.0), 0.1, 0.0, 3)
 	op.tier = 1
 	check(v.carve(op, 3.0, 3).total_litres() > 0.1, "toothpick works right next to a find")
 
 
 func test_walls_floor_and_posts_never_cut() -> void:
 	var v: PitVolume = _pit()
-	# The rim is round (PitOutline): dig at the rim at angle 0.
+	# The rim is round (PitOutline) and wider down low: dig at the rim at angle 0.
 	var c: Vector2 = PitOutline.centre(CONFIG)
-	var at: Vector3 = Vector3(c.x + PitOutline.radius_at(CONFIG, 0.0) - 0.03, 5.0, c.y)
+	var at: Vector3 = Vector3(c.x + PitOutline.radius_at(CONFIG, 0.0) * CONFIG.rim_scale(5.0) - 0.03, 5.0, c.y)
 	var wall: IceCarveResult = v.subtract_shape(at, 0.3,
 		func(p: Vector3) -> float: return p.distance_to(at) - 0.25)
 	check(wall.blocked_points > 0, "wall skin protected")
@@ -71,7 +71,7 @@ func test_walls_floor_and_posts_never_cut() -> void:
 func test_dug_out_chunk_shrinks_to_marker() -> void:
 	var v: PitVolume = _pit()
 	var c: float = v.chunk_cells * v.cell_size
-	var key: Vector3i = Vector3i(11, 7, 11)
+	var key: Vector3i = Vector3i(22, 7, 22)
 	var center: Vector3 = (Vector3(key) + Vector3.ONE * 0.5) * c
 	v.subtract_shape(center, c * 1.2, func(p: Vector3) -> float:
 		return maxf(maxf(absf(p.x - center.x), absf(p.y - center.y)), absf(p.z - center.z)) - c)
@@ -83,7 +83,7 @@ func test_save_round_trip_and_determinism() -> void:
 	var a: PitVolume = _pit()
 	var b: PitVolume = _pit()
 	for i: int in 20:
-		var op: CarveOp = CarveOp.create(Vector3(11.0 + i * 0.1, a.surface_y - i * 0.05, 12.0), 0.15, 0.3, 50 + i)
+		var op: CarveOp = CarveOp.create(Vector3(22.0 + i * 0.1, a.surface_y - i * 0.05, 12.0), 0.15, 0.3, 50 + i)
 		op.tier = 1
 		a.carve(op, 3.0, 3)
 		b.carve(CarveOp.from_dict(op.to_dict()), 3.0, 3)
@@ -102,7 +102,7 @@ func test_toothpick_scraping_leaves_no_holes() -> void:
 	var v: PitVolume = _pit()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 3
-	var centre: Vector3 = Vector3(11.52, v.surface_y, 11.52)  # on a chunk corner, to test seams
+	var centre: Vector3 = Vector3(23.04, v.surface_y, 23.04)  # on a chunk corner, to test seams
 	for i: int in 250:
 		var at: Vector3 = centre + Vector3(rng.randf_range(-0.4, 0.4), 0.0, rng.randf_range(-0.4, 0.4))
 		at.y = v.surface_y - rng.randf_range(0.0, 0.25)

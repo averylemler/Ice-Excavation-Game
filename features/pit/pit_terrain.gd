@@ -1,8 +1,9 @@
 class_name PitTerrain
 extends IceTerrain
 ## The open pit in the world: owns the PitVolume (data), one IceChunk node per
-## chunk that was ever dug near (meshed on worker threads), and the PitSurface
-## sheet that draws all untouched flat ice cheaply. Its local space is pit
+## chunk that was ever dug near (meshed on worker threads), and the two
+## PitSurface sheets that draw all untouched flat ice cheaply (the top, and
+## the underside seen from the chamber). Its local space is pit
 ## space; finds (Specimen nodes) are its children.
 ## Must NOT decide who may carve (IceService) or know about money.
 
@@ -23,12 +24,17 @@ var last_carve_ms: float = 0.0
 var last_frame_apply_ms: float = 0.0
 
 var _surface: PitSurface = PitSurface.new()
+var _underside: PitSurface = PitSurface.new()
+var _top_dirty: bool = false
+var _bottom_dirty: bool = false
 var _chunks: Dictionary[Vector3i, IceChunk] = {}
 var _queue: PitMeshQueue = PitMeshQueue.new()
 
 
 func _ready() -> void:
 	add_child(_surface)
+	_underside.make_bottom()
+	add_child(_underside)
 
 
 ## Makes a fresh, untouched pit. Finds are hollowed out afterwards by the level.
@@ -42,6 +48,7 @@ func build() -> void:
 	volume = PitVolume.new()
 	volume.setup(config)
 	_surface.setup(volume, material)
+	_underside.setup(volume, material)
 
 
 ## Raises the mounds of ice on the surface (PitMounds), when a pit is made.
@@ -70,7 +77,7 @@ func layer_index_at(y: float) -> int:
 
 
 ## Highest ice point below `top` in the column at pit-space (x, z), or -1 if
-## the column is dug to bedrock. Same answer on every PC (reads the data).
+## the column is dug through to the chamber. Same answer on every PC (reads the data).
 func floor_height(x: float, z: float, top: float) -> float:
 	var h: float = volume.cell_size
 	var y: float = minf(top, volume.surface_y)
@@ -114,8 +121,6 @@ func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
 		return ""
 	var index: int = layer_index_at(op.center.y)
 	var layer: PitLayer = config.layers[index]
-	if op.center.y < volume.cell_size * 2.0:
-		return "That's bedrock. You've reached the bottom of the dig."
 	if layer.min_tool_tier <= op.tier:
 		return "That's rock or a camp post: it can't be dug."
 	var tool: ToolDefinition = ToolCatalog.get_tier(layer.min_tool_tier)
@@ -135,7 +140,7 @@ func rebuild_all_now() -> void:
 	for coord: Vector3i in _queue.wait_all():
 		sheet_changed = _apply_result(coord) or sheet_changed
 	if sheet_changed:
-		_surface.rebuild()
+		_rebuild_sheets()
 	ice_changed.emit(AABB(Vector3.ZERO, Vector3(volume.points) * volume.cell_size))
 
 
@@ -177,8 +182,8 @@ func debug_lines() -> PackedStringArray:
 		tris += chunk.triangle_count()
 	return PackedStringArray([
 		"pit grid %s pts, cell %.3f m, chunks %s" % [volume.points, volume.cell_size, volume.chunk_count],
-		"changed chunks %d (%.1f MB), meshed %d, flat sheet %d" % [volume.changed_chunks().size(),
-			volume.memory_mb(), _chunks.size(), _surface.flat_count()],
+		"changed chunks %d (%.1f MB), meshed %d, flat sheets %d + %d" % [volume.changed_chunks().size(),
+			volume.memory_mb(), _chunks.size(), _surface.flat_count(), _underside.flat_count()],
 		"last carve %.2f ms, last mesh swap %.2f ms, pending %d, triangles %d" % [
 			last_carve_ms, last_frame_apply_ms, pending_rebuilds(), tris],
 	])
@@ -233,7 +238,7 @@ func _apply_finished_chunks(max_count: int, max_ms: float) -> void:
 		if (Time.get_ticks_usec() - t0) / 1000.0 > max_ms:
 			break  # (the rest stay finished and are taken next frame)
 	if sheet_changed:
-		_surface.rebuild()
+		_rebuild_sheets()
 	if applied > 0:
 		last_frame_apply_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -254,4 +259,16 @@ func _apply_result(coord: Vector3i) -> bool:
 	if chunk != null:
 		chunk.apply_arrays(arrays, faces, walk)
 	chunk_rebuilt.emit(coord)
-	return _surface.mark_meshed(coord)
+	_top_dirty = _surface.mark_meshed(coord) or _top_dirty
+	_bottom_dirty = _underside.mark_meshed(coord) or _bottom_dirty
+	return _top_dirty or _bottom_dirty
+
+
+# Rebuilds the sheets that lost a quad.
+func _rebuild_sheets() -> void:
+	if _top_dirty:
+		_surface.rebuild()
+	if _bottom_dirty:
+		_underside.rebuild()
+	_top_dirty = false
+	_bottom_dirty = false

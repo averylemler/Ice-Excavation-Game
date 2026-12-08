@@ -17,8 +17,8 @@ func test_toothpick_patch_has_no_holes() -> void:
 	for i: int in 250:
 		GameSession.inventory.host_remove_ice(1, 99999.0)
 		GameSession.ice._last_swing_msec.clear()
-		var x: float = 11.0 + rng.randf_range(-0.35, 0.35)
-		var z: float = 11.0 + rng.randf_range(-0.35, 0.35)
+		var x: float = 22.52 + rng.randf_range(-0.35, 0.35)
+		var z: float = 22.52 + rng.randf_range(-0.35, 0.35)
 		var y: float = terrain.floor_height(x, z, sy) + 0.01
 		GameSession.ice.request_carve(terrain.to_global(Vector3(x, y, z)), Vector3.DOWN, &"toothpick")
 	terrain.rebuild_all_now()
@@ -29,10 +29,10 @@ func test_toothpick_patch_has_no_holes() -> void:
 	var rays: int = 0
 	# Start off the 6 cm grid: a ray exactly along a grid line can slip between
 	# two triangles that share an edge (physics precision, not a hole).
-	var x: float = 10.3013
-	while x < 11.7:
-		var z: float = 10.3007
-		while z < 11.7:
+	var x: float = 21.8213
+	while x < 23.22:
+		var z: float = 21.8207
+		while z < 23.22:
 			for dir: Vector3 in dirs:
 				var from: Vector3 = terrain.to_global(Vector3(x, sy + 1.0, z))
 				var hit: Dictionary = space.intersect_ray(
@@ -65,17 +65,17 @@ func test_rough_trench_walls_have_no_cracks() -> void:
 	for x: int in 16:
 		for y: int in 10:
 			for z: int in 6:
-				GameSession.ice.host_carve_exact(CarveOp.create(Vector3(10.0 + x * 0.1, sy - y * 0.1, 10.0 + z * 0.1), 0.15, 0.3, seed, 0.0, 0.0))
+				GameSession.ice.host_carve_exact(CarveOp.create(Vector3(21.52 + x * 0.1, sy - y * 0.1, 21.52 + z * 0.1), 0.15, 0.3, seed, 0.0, 0.0))
 				seed += 1
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 11
 	for i: int in 500:
 		var side: int = rng.randi_range(0, 2)
-		var at: Vector3 = Vector3(rng.randf_range(10.0, 11.5), sy - rng.randf_range(0.1, 0.9), 9.85 + rng.randf_range(-0.1, 0.05))
+		var at: Vector3 = Vector3(rng.randf_range(21.52, 23.02), sy - rng.randf_range(0.1, 0.9), 21.37 + rng.randf_range(-0.1, 0.05))
 		if side == 1:
-			at.z = 10.65 + rng.randf_range(-0.05, 0.1)
+			at.z = 22.17 + rng.randf_range(-0.05, 0.1)
 		elif side == 2:
-			at = Vector3(rng.randf_range(10.0, 11.5), sy - 1.0 + rng.randf_range(-0.1, 0.05), rng.randf_range(10.0, 10.5))
+			at = Vector3(rng.randf_range(21.52, 23.02), sy - 1.0 + rng.randf_range(-0.1, 0.05), rng.randf_range(21.52, 22.02))
 		var radius: float = [0.04, 0.06, 0.09, 0.13][rng.randi_range(0, 3)]
 		GameSession.ice.host_carve_exact(CarveOp.create(at, radius, rng.randf_range(0.1, 0.4), seed, 0.0, 0.0))
 		seed += 1
@@ -86,10 +86,10 @@ func test_rough_trench_walls_have_no_cracks() -> void:
 			Vector3(0.2, -0.5, 1.0).normalized(), Vector3(-1.0, -0.4, 0.1).normalized()]
 	var rays: int = 0
 	var misses: int = 0
-	var x: float = 9.6013
-	while x < 11.9:
-		var z: float = 9.6007
-		while z < 11.0:
+	var x: float = 21.1213
+	while x < 23.42:
+		var z: float = 21.1207
+		while z < 22.52:
 			for dir: Vector3 in dirs:
 				var from: Vector3 = terrain.to_global(Vector3(x, sy + 0.8, z))
 				var hit: Dictionary = space.intersect_ray(

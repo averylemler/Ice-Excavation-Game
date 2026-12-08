@@ -62,19 +62,32 @@ func test_sizes_scale_the_pit_and_its_finds() -> void:
 		var name: String = config.sizes[i].display_name
 		check_eq(config.size_index, i, "%s: size picked" % name)
 		check(config.camp_center == config.size_xz * 0.5, "%s: camp in the middle" % name)
-		check(PitOutline.radius_range(config).y * 2.0 < config.size_xz.x, "%s: rim inside the grid" % name)
+		check(PitOutline.radius_range(config).y * config.rim_scale(0.0) * 2.0 + 1.0 < config.size_xz.x,
+				"%s: the widened bottom rim stays inside the grid" % name)
 		totals.append(PitLayout.place(config, 7).size())
 	Log.info(&"debug", "finds per size: %s" % [totals])
 	check(totals[0] < totals[1] and totals[1] < totals[2], "bigger pits hold more finds %s" % [totals])
 
 
-func test_final_find_goes_to_the_bottom() -> void:
-	var config: PitConfig = CONFIG.duplicate() as PitConfig
-	config.final_finds = [load("res://data/specimens/woolly_mammoth.tres") as SpecimenDefinition]
-	var layout: Array[Dictionary] = PitLayout.place(config, 4242)
-	var finals: Array[Dictionary] = []
-	finals.assign(layout.filter(func(e: Dictionary) -> bool: return e.get("final", false)))
-	check_eq(finals.size(), 1, "one final find")
-	if finals.size() == 1:
-		var layer: int = finals[0]["layer"]
-		check_eq(layer, config.layers.size() - 1, "in the bottom layer")
+func test_final_find_stands_in_the_chamber() -> void:
+	# Giant final finds are not buried in the ice: one per pit, picked by the
+	# seed, stands in the chamber under the pit (PitChamber).
+	check(CONFIG.final_finds.size() == 5, "five final finds to pick from")
+	var seen: Dictionary[StringName, bool] = {}
+	for seed: int in range(1, 60):
+		var def: SpecimenDefinition = PitLayout.final_find(CONFIG, seed)
+		check(def != null and def.is_final, "seed %d: a final find" % seed)
+		if def != null:
+			seen[def.id] = true
+	check(PitLayout.final_find(CONFIG, 77) == PitLayout.final_find(CONFIG, 77), "same seed, same final find")
+	check(seen.size() == 5, "every final find comes up (%d of 5)" % seen.size())
+	for entry: Dictionary in PitLayout.place(CONFIG, 4242):
+		check(not (entry["definition"] as SpecimenDefinition).is_final, "no final find in the ice")
+
+
+func test_surface_and_floor_sit_between_grid_rows() -> void:
+	# A flat surface exactly on a grid row meshes with holes (seen while
+	# making the pit deeper): keep both flat faces mid-cell.
+	for value: float in [CONFIG.depth(), CONFIG.floor_y()]:
+		var rows: float = value / CONFIG.cell_size
+		check(absf(rows - roundf(rows)) > 0.2, "%.2f m is between grid rows (%.2f)" % [value, rows])

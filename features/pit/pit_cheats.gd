@@ -7,7 +7,8 @@ const SHAFT_CHIP: float = 0.45
 
 ## Adds this system's commands to the console. get_player: Callable() -> PlayerController.
 static func register(console: CheatConsole, pit: PitService, terrain: PitTerrain, ice: IceService,
-		specimens: SpecimenService, get_player: Callable) -> void:
+		specimens: SpecimenService, chamber: PitChamber, get_player: Callable) -> void:
+	_register_chamber(console, pit, terrain, chamber, get_player)
 	console.register(&"pit_new", "Start a brand new pit (random finds)",
 		func(_args: PackedStringArray) -> String:
 			pit.request_new_pit()
@@ -56,3 +57,29 @@ static func register(console: CheatConsole, pit: PitService, terrain: PitTerrain
 			var op: CarveOp = CarveOp.create(Vector3(c.x, terrain.surface_y(), c.y), 0.25, 0.35, 12345)
 			ice.host_carve_exact(op)
 			return "carved; %s" % " | ".join(terrain.debug_lines()))
+
+
+# Cheats for the chamber under the pit and its final find.
+static func _register_chamber(console: CheatConsole, pit: PitService, terrain: PitTerrain, chamber: PitChamber,
+		get_player: Callable) -> void:
+	console.register(&"pit_chamber", "Teleport down into the chamber beside the final find",
+		func(_args: PackedStringArray) -> String:
+			var player: PlayerController = get_player.call()
+			if player == null:
+				return "no player"
+			player.teleport_to(terrain.to_global(chamber.floor_spot()))
+			return "in the chamber with %s" % (pit.final_find.display_name if pit.final_find != null else "nothing")
+	)
+	console.register(&"pit_bottom", "Teleport (noclip) into the last ice just above the chamber, to dig through",
+		func(_args: PackedStringArray) -> String:
+			var player: PlayerController = get_player.call()
+			if player == null:
+				return "no player"
+			var spot: Vector2 = pit.config.camp_center + Vector2(pit.config.camp_size.x * 0.5 + 3.0, 0.0)
+			player.noclip = true
+			player.teleport_to(terrain.to_global(Vector3(spot.x, pit.config.floor_y() + 0.5, spot.y)))
+			return "noclip on (type noclip to turn it off); dig down to break through")
+	console.register(&"pit_claim", "Claim this pit's final find without going down",
+		func(_args: PackedStringArray) -> String:
+			pit.request_claim_final()
+			return "claim requested")

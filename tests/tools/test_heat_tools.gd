@@ -49,16 +49,16 @@ func test_heat_tools_are_a_side_branch() -> void:
 
 
 func test_melt_water_drains_without_a_canister() -> void:
-	_melt(10.0, 12.0, &"hair_dryer")
+	_melt(21.0, 23.0, &"hair_dryer")
 	check_eq(GameSession.ice.total_carves, 0, "can't use the hair dryer before buying it")
 	GameSession.upgrades.host_unlock(&"tool_hair_dryer")
-	var probe: Vector3 = Vector3(10.0, terrain.surface_y() - 0.03, 12.0)
-	_melt(10.0, 12.0, &"hair_dryer")
+	var probe: Vector3 = Vector3(21.0, terrain.surface_y() - 0.03, 23.0)
+	_melt(21.0, 23.0, &"hair_dryer")
 	check_eq(GameSession.ice.total_carves, 1, "the hair dryer melted")
 	check(terrain.sample(probe) > 0.0, "the ice under it is gone")
 	check_near(GameSession.inventory.get_litres(1), 0.0, 0.0001, "the water drained away")
 	GameSession.inventory.host_add_ice(1, GameSession.inventory.get_capacity(), 0.0)
-	_melt(12.0, 10.0, &"hair_dryer")
+	_melt(23.0, 21.0, &"hair_dryer")
 	check_eq(GameSession.ice.total_carves, 2, "a full pack doesn't stop melting when water drains")
 
 
@@ -66,7 +66,7 @@ func test_canister_keeps_cheap_water() -> void:
 	GameSession.upgrades.host_unlock(&"tool_hair_dryer")
 	GameSession.upgrades.host_unlock(&"water_canister")
 	check(GameSession.ice.has_water_canister(), "canister owned")
-	_melt(10.0, 12.0, &"hair_dryer")
+	_melt(21.0, 23.0, &"hair_dryer")
 	var litres: float = GameSession.inventory.get_litres(1)
 	check(litres > 0.01, "water goes in the pack (%.3f L)" % litres)
 	var ratio: float = ToolCatalog.get_tool(&"hair_dryer").water_value_ratio

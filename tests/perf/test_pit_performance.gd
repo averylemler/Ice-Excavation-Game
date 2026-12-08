@@ -109,10 +109,10 @@ func test_walking_in_a_dug_pit_is_fast() -> void:
 	# A trench open to the sky (1.2 m wide, 2 m deep) so the player fits in it.
 	for i: int in 12:
 		for depth: float in [1.5, 1.0, 0.5, 0.0]:
-			GameSession.ice.host_carve_exact(CarveOp.create(Vector3(11.0 + i * 0.3, terrain.surface_y() - depth, 11.0), 0.6, 0.3, seed))
+			GameSession.ice.host_carve_exact(CarveOp.create(Vector3(22.0 + i * 0.3, terrain.surface_y() - depth, 22.0), 0.6, 0.3, seed))
 			seed += 1
 	terrain.rebuild_all_now()
-	player.teleport_to(terrain.to_global(Vector3(11.0, terrain.surface_y() - 1.9, 11.0)))
+	player.teleport_to(terrain.to_global(Vector3(22.0, terrain.surface_y() - 1.9, 22.0)))
 	player.rotation = Vector3(0.0, PI * 0.5, 0.0)
 	# Time the player's own physics step: the engine's physics monitor also
 	# counts whatever the test runner does in that frame, so it is too noisy.

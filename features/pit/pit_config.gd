@@ -6,8 +6,8 @@ extends Resource
 
 ## Width (x) and length (z) of the diggable area in metres.
 @export var size_xz: Vector2 = Vector2(30.0, 30.0)
-## Layers from the surface down. Their thicknesses add up to the pit depth;
-## solid bedrock lies below the last one (the bottom of the dig).
+## Layers from the surface down. Their thicknesses add up to the pit depth.
+## Below the last one is the chamber cave (PitChamber) holding the final find.
 @export var layers: Array[PitLayer] = []
 ## Ice grid cell size in metres. Smaller = finer chips but more memory.
 @export var cell_size: float = 0.06
@@ -21,6 +21,25 @@ extends Resource
 ## radius (m), and how much three sine waves pull the rim in.
 @export var outline_radius: float = 14.5
 @export var outline_wobble: Vector3 = Vector3(0.05, 0.035, 0.02)
+## The pit widens as it goes down (Avery: room for bigger finds deeper): at
+## the bottom the rim is this much wider (0.5 = 50 % wider than at the top).
+@export var outline_widen: float = 0.5
+## Grid rows of air left under the ice inside the rim (plus half a cell, so the
+## ice's underside sits mid-cell). Dig through the last ice and you drop into the chamber.
+@export var floor_gap_cells: int = 2
+
+@export_group("Chamber")
+## The cave under the pit (PitChamber): the final find stands on its floor at
+## its block_size times final_find_scale ("near life-size").
+@export var final_find_scale: float = 0.8
+## Room (m) between the final find and the chamber's wall, and above its top.
+@export var chamber_margin: float = 6.0
+@export var chamber_headroom: float = 8.0
+## Falling into the chamber is slowed to this speed (m/s), so the drop is safe
+## and you get a look at the find on the way down.
+@export var chamber_fall_speed: float = 8.0
+## Brightness of the chamber's lamps (no shadows, cheap).
+@export var chamber_light_energy: float = 2.0
 
 @export_group("Sizes")
 ## Sizes a new pit can have (Small, Standard, Large). use_size() copies one
@@ -90,6 +109,19 @@ func use_size(index: int) -> void:
 	size_xz = size.size_xz
 	outline_radius = size.outline_radius
 	camp_center = size_xz * 0.5
+
+
+## Pit-space height of the ice's underside (the chamber's ceiling).
+func floor_y() -> float:
+	return (floor_gap_cells + 0.5) * cell_size
+
+
+## Rim scale at pit-space height y: 1 at the surface, 1 + outline_widen at the bottom.
+func rim_scale(y: float) -> float:
+	var total: float = depth()
+	if total <= 0.0:
+		return 1.0
+	return 1.0 + outline_widen * clampf((total - y) / total, 0.0, 1.0)
 
 
 ## Total depth of all layers in metres.

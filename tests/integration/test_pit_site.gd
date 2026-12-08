@@ -81,7 +81,7 @@ func test_same_seed_same_pit_new_seed_new_pit() -> void:
 
 
 func test_chip_top_layer_and_sell() -> void:
-	_chip(10.0, terrain.surface_y() + 0.01, 12.0, &"toothpick")
+	_chip(21.0, terrain.surface_y() + 0.01, 23.0, &"toothpick")
 	var litres: float = GameSession.inventory.get_litres(1)
 	check(litres > 0.01, "toothpick chips the top layer (%.3f L)" % litres)
 	check_near(GameSession.inventory.get_value(1), litres, 0.0001, "top layer ice worth x1")
@@ -111,11 +111,13 @@ func test_camp_deck_and_round_rim_cannot_be_dug() -> void:
 	var p: Vector3 = Vector3(post.x, terrain.surface_y() - 1.0, post.y)
 	GameSession.ice.host_carve_exact(CarveOp.create(p, 0.4, 0.0, 1, 0.0, 0.0))
 	check(terrain.sample(p) < 0.0, "camp post stays")
-	# The rim is round (PitOutline): ice just inside it stays, outside is air.
+	# The rim is round (PitOutline) and widens going down: ice just inside it
+	# stays, outside is air.
 	var config: PitConfig = GameSession.pit.config
 	var centre: Vector2 = PitOutline.centre(config)
-	var rim: float = PitOutline.radius_at(config, 0.0)
-	var wall: Vector3 = Vector3(centre.x + rim - 0.03, terrain.surface_y() - 0.5, centre.y)
+	var y: float = terrain.surface_y() - 0.5
+	var rim: float = PitOutline.radius_at(config, 0.0) * config.rim_scale(y)
+	var wall: Vector3 = Vector3(centre.x + rim - 0.03, y, centre.y)
 	GameSession.ice.host_carve_exact(CarveOp.create(wall, 0.4, 0.0, 2, 0.0, 0.0))
 	check(terrain.sample(wall) < 0.0, "rock wall skin stays")
 	check(terrain.sample(wall + Vector3(0.6, 0.0, 0.0)) > 0.0, "no ice outside the rim")
@@ -166,3 +168,36 @@ func test_save_and_load_pit() -> void:
 	check(terrain.to_bytes() == ice_before, "dug ice identical after load")
 	check_eq(GameSession.machines.ladders.size(), 1, "ladder restored")
 	check(GameSession.rumors.delivered.size() >= 1, "letters restored")
+
+
+func test_dig_through_the_floor_into_the_chamber_and_claim_the_final_find() -> void:
+	# The deep pit: the last ice can be dug through into the chamber below,
+	# where the giant final find stands; claiming it pays once.
+	var config: PitConfig = GameSession.pit.config
+	var final_def: SpecimenDefinition = GameSession.pit.final_find
+	check(final_def != null and final_def.is_final, "this pit has a final find")
+	var chamber: PitChamber = level.get_node("Chamber") as PitChamber
+	check(chamber != null, "the level built the chamber")
+	var spot: Vector2 = config.camp_center + Vector2(9.0, 3.0)
+	var at: Vector3 = Vector3(spot.x, config.floor_y() + 0.2, spot.y)
+	check(terrain.sample(at) < 0.0, "ice right above the chamber")
+	check(terrain.sample(Vector3(spot.x, config.floor_y() - 0.1, spot.y)) > 0.0, "air under the ice")
+	GameSession.ice.host_carve_exact(CarveOp.create(at, 0.5, 0.0, 77, 0.0, 0.0))
+	check(terrain.sample(at) > 0.0, "dug through the floor")
+	check(chamber.contains(Vector3(spot.x, config.floor_y() - 2.0, spot.y)), "below the hole is the chamber")
+	check(not chamber.contains(Vector3(spot.x, config.floor_y() + 1.0, spot.y)), "the ice is not")
+	# The chamber is only drawn from down in the last layer.
+	chamber.update_view(Vector3(spot.x, terrain.surface_y(), spot.y))
+	check(not chamber.visible, "hidden from the top")
+	chamber.update_view(Vector3(spot.x, config.floor_y() - 2.0, spot.y))
+	check(chamber.visible, "shown from inside")
+	var money: int = GameSession.economy.get_money()
+	GameSession.pit.request_claim_final()
+	check_eq(GameSession.economy.get_money(), money + final_def.base_bonus, "claiming pays the bonus")
+	check(GameSession.pit.final_claimed, "claimed")
+	check(GameSession.collection.has_found(final_def.id), "in the collection")
+	GameSession.pit.request_claim_final()
+	check_eq(GameSession.economy.get_money(), money + final_def.base_bonus, "only once")
+	var saved: Dictionary = GameSession.pit.get_snapshot()
+	var saved_claim: bool = saved.get("final_claimed", false)
+	check(saved_claim, "saved as claimed")

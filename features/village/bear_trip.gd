@@ -3,7 +3,7 @@ extends RefCounted
 ## One building trip of the polar bear, played the same way on every PC:
 ## leave the stand with an ice block -> climb the deck pole -> ride the
 ## zipline over the pit -> climb down -> walk to the plot -> build (blocks
-## appear one by one) -> walk back -> ride back -> back behind the counter.
+## appear one by one, up to what has been paid for so far) -> walk back -> ride back -> back behind the counter.
 ## Cosmetic only. Must NOT change game state.
 
 ## How far below the rope the bear's feet hang (m, at scale 1).
@@ -31,9 +31,10 @@ func cancel() -> void:
 		_tween.kill()  # stop moving the bear; the view puts it back home
 
 
-## Plays the whole trip to build `building` at plot `index`. Returns true if
-## it played to the end (false if cancelled).
-func run(index: int, building: VillageBuilding, color: Color, home: Vector3, home_facing: float) -> bool:
+## Plays the whole trip to raise `building` at plot `index` from where it is
+## to `target.call()` (read on arrival, so sales made while the bear travels
+## are built too). Returns true if it played to the end (false if cancelled).
+func run(index: int, building: VillageBuilding, target: Callable, color: Color, home: Vector3, home_facing: float) -> bool:
 	_bear.carry(color)
 	if not await _wait(_config.leave_delay):
 		return false
@@ -49,10 +50,14 @@ func run(index: int, building: VillageBuilding, color: Color, home: Vector3, hom
 	_bear.face(_layout.plot(index) - _bear.global_position)
 	_bear.pose = PolarBear.Pose.BUILD
 	_bear.carry(color, false)
-	var steps: int = 30
+	var start: float = building.progress
+	var paid: float = target.call()
+	var goal: float = maxf(paid, start)
+	var steps: int = clampi(building.blocks_at(goal) - building.blocks_shown(), 1, 30)
+	var seconds: float = _config.build_seconds * clampf(goal - start, 0.25, 1.0)
 	for i: int in range(1, steps + 1):
-		building.set_progress(float(i) / steps)
-		if not await _wait(_config.build_seconds / steps):
+		building.set_progress(lerpf(start, goal, float(i) / steps))
+		if not await _wait(seconds / steps):
 			return false
 	path.reverse()
 	if not await _walk(path):

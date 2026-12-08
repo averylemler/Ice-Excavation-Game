@@ -1,12 +1,17 @@
 class_name VillageBuildings
-## The shapes of the village buildings, as lists of ice blocks. Each block is
+## The shapes of Bearville's buildings, as lists of ice blocks. Each block is
 ## a Transform3D for a 1 m cube (scaled to the block's size), in the
 ## building's own space: y up, the door facing +z (the street). Blocks are
 ## listed bottom to top, so showing the first N looks like building it up.
 ## Pure math. Must NOT create nodes.
 
-## Building ids, in the order the shop of shapes knows them.
-const KINDS: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house", &"tower", &"great_hall"]
+## Building ids. Homes: igloo, big_igloo, ice_house. Special buildings:
+## fire_pit, town_square, ice_tower, lodge, great_hall (tower: an older,
+## smaller tower kept for old saves).
+const KINDS: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house", &"fire_pit", &"town_square",
+		&"ice_tower", &"lodge", &"great_hall", &"tower"]
+## Homes (a bear family may move in next to one).
+const HOMES: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house"]
 const BLOCK: Vector3 = Vector3(0.42, 0.28, 0.26)
 
 
@@ -18,14 +23,24 @@ static func blocks(kind: StringName) -> Array[Transform3D]:
 			_dome(out, Vector3.ZERO, 1.75, true)
 			_tunnel(out, 1.75, 0.8)
 		&"ice_house":
-			_house(out)
+			_house(out, Vector2(1.3, 1.1), 6, [Vector2(0.7, -0.35)])
+		&"lodge":
+			_house(out, Vector2(2.5, 1.4), 8, [Vector2(-1.6, -0.5), Vector2(1.6, -0.5)])
 		&"tower":
 			_tower(out, Vector3.ZERO, 0.95, 11)
+		&"ice_tower":
+			_tower(out, Vector3.ZERO, 1.25, 16)
+			_spire(out, 16.0 * BLOCK.y + 0.3, 1.0)
+		&"fire_pit":
+			_fire_ring(out)
+		&"town_square":
+			_square(out)
 		&"great_hall":
-			_dome(out, Vector3.ZERO, 1.6, true)
-			_tunnel(out, 1.6, 0.7)
-			_tower(out, Vector3(-1.75, 0.0, -0.4), 0.45, 9)
-			_tower(out, Vector3(1.75, 0.0, -0.4), 0.45, 9)
+			_dome(out, Vector3.ZERO, 2.0, true)
+			_tunnel(out, 2.0, 0.8)
+			for x: float in [-2.3, 2.3]:
+				_tower(out, Vector3(x, 0.0, -0.3), 0.55, 12)
+				_spire(out, 12.0 * BLOCK.y + 0.3, 0.45, Vector3(x, 0.0, -0.3))
 		_:
 			_dome(out, Vector3.ZERO, 1.25, true)
 			_tunnel(out, 1.25, 0.55)
@@ -39,7 +54,11 @@ static func footprint(kind: StringName) -> float:
 		&"big_igloo": return 1.8
 		&"ice_house": return 1.6
 		&"tower": return 1.0
-		&"great_hall": return 2.1
+		&"ice_tower": return 1.35
+		&"lodge": return 2.6
+		&"fire_pit": return 0.9
+		&"town_square": return 4.0
+		&"great_hall": return 2.9
 	return 1.3
 
 
@@ -49,7 +68,11 @@ static func height(kind: StringName) -> float:
 		&"big_igloo": return 1.8
 		&"ice_house": return 2.6
 		&"tower": return 3.4
-		&"great_hall": return 2.8
+		&"ice_tower": return 6.0
+		&"lodge": return 3.4
+		&"fire_pit": return 0.6
+		&"town_square": return 0.1
+		&"great_hall": return 4.2
 	return 1.3
 
 
@@ -85,10 +108,9 @@ static func _tunnel(out: Array[Transform3D], radius: float, length: float) -> vo
 			out.append(Transform3D(basis, p))
 
 
-# A square ice house: brick walls with a door, a pitched slab roof, a chimney.
-static func _house(out: Array[Transform3D]) -> void:
-	var half: Vector2 = Vector2(1.3, 1.1)
-	var courses: int = 6
+# A square ice house (half size in x, z): brick walls with a door, a pitched
+# slab roof, chimneys at the given (x, z).
+static func _house(out: Array[Transform3D], half: Vector2, courses: int, chimneys: Array[Vector2]) -> void:
 	for c: int in courses:
 		var y: float = (float(c) + 0.5) * BLOCK.y
 		var shift: float = 0.5 * BLOCK.x * (c % 2)
@@ -114,11 +136,14 @@ static func _house(out: Array[Transform3D]) -> void:
 		var sgn: float = 1.0 if s == 0 else -1.0
 		for r: int in 4:
 			var u: float = (float(r) + 0.5) / 4.0
-			var p: Vector3 = Vector3(0.0, top + (1.0 - u) * 0.9, sgn * u * (half.y + 0.15))
-			var basis: Basis = Basis(Vector3.RIGHT, sgn * 0.68).scaled_local(Vector3(half.x * 2.0 + 0.3, 0.12, 0.42))
+			var rise: float = half.y * 0.82
+			var p: Vector3 = Vector3(0.0, top + (1.0 - u) * rise, sgn * u * (half.y + 0.15))
+			var slab: float = sqrt(rise * rise + half.y * half.y) / 4.0 + 0.06
+			var basis: Basis = Basis(Vector3.RIGHT, sgn * atan2(rise, half.y)).scaled_local(Vector3(half.x * 2.0 + 0.3, 0.12, slab))
 			out.append(Transform3D(basis, p))
-	for k: int in 4:  # chimney
-		out.append(Transform3D(Basis().scaled(Vector3(0.3, 0.26, 0.3)), Vector3(0.7, top + 0.5 + k * 0.26, -0.35)))
+	for at: Vector2 in chimneys:
+		for k: int in 4:
+			out.append(Transform3D(Basis().scaled(Vector3(0.3, 0.26, 0.3)), Vector3(at.x, top + half.y * 0.45 + k * 0.26, at.y)))
 
 
 # A round tower of brick rings with gaps for windows and battlements on top.
@@ -138,3 +163,52 @@ static func _tower(out: Array[Transform3D], centre: Vector3, radius: float, cour
 			var basis: Basis = Basis.looking_at(-outward, Vector3.UP).scaled_local(
 					Vector3(TAU * radius / count * 1.02, BLOCK.y, BLOCK.z))
 			out.append(Transform3D(basis, centre + outward * radius + Vector3.UP * y))
+
+
+# A pointed roof of shrinking rings on top of a tower.
+static func _spire(out: Array[Transform3D], base_y: float, radius: float, centre: Vector3 = Vector3.ZERO) -> void:
+	var rings: int = 6
+	for i: int in rings:
+		var r: float = radius * (1.0 - float(i) / rings)
+		var count: int = maxi(4, roundi(TAU * r / BLOCK.x))
+		for j: int in count:
+			var theta: float = float(j) / count * TAU
+			var outward: Vector3 = Vector3(sin(theta), 0.0, cos(theta))
+			var basis: Basis = Basis.looking_at(-outward, Vector3.UP).scaled_local(
+					Vector3(TAU * r / count * 1.05, BLOCK.y, BLOCK.z))
+			out.append(Transform3D(basis, centre + outward * r + Vector3.UP * (base_y + i * BLOCK.y)))
+	out.append(Transform3D(Basis().scaled(Vector3(0.18, 0.5, 0.18)), centre + Vector3.UP * (base_y + rings * BLOCK.y + 0.2)))
+
+
+# Two courses of blocks in a ring around the fire (the logs and flame are
+# added by VillageBuilding).
+static func _fire_ring(out: Array[Transform3D]) -> void:
+	for c: int in 2:
+		for j: int in 10:
+			var theta: float = (float(j) + 0.5 * c) / 10.0 * TAU
+			var outward: Vector3 = Vector3(sin(theta), 0.0, cos(theta))
+			var basis: Basis = Basis.looking_at(-outward, Vector3.UP).scaled_local(Vector3(0.42, 0.2, 0.26))
+			out.append(Transform3D(basis, outward * 0.75 + Vector3.UP * (0.1 + c * 0.2)))
+
+
+# Flat ice tiles paving a round square (leaving the fire pit's middle), and
+# four benches facing the fire.
+static func _square(out: Array[Transform3D]) -> void:
+	var r: float = footprint(&"town_square")
+	var step: float = 0.95
+	var n: int = ceili(r / step)
+	for ix: int in range(-n, n + 1):
+		for iz: int in range(-n, n + 1):
+			var p: Vector3 = Vector3(ix * step, 0.03, iz * step)
+			var d: float = Vector2(p.x, p.z).length()
+			if d > r or d < 1.15:
+				continue
+			out.append(Transform3D(Basis().scaled(Vector3(0.9, 0.06, 0.9)), p))
+	for degrees: float in [60.0, 120.0, -60.0, -120.0]:
+		var dir: Vector3 = Vector3(sin(deg_to_rad(degrees)), 0.0, cos(deg_to_rad(degrees)))
+		var basis: Basis = Basis.looking_at(-dir, Vector3.UP)
+		for k: int in 3:  # two legs and a seat
+			var side: Vector3 = basis.x * (k - 1) * 0.55
+			var leg: bool = k != 1
+			out.append(Transform3D(basis.scaled_local(Vector3(0.3, 0.4, 0.4)), dir * 2.8 + side + Vector3.UP * 0.26) if leg
+					else Transform3D(basis.scaled_local(Vector3(1.5, 0.14, 0.5)), dir * 2.8 + Vector3.UP * 0.52))

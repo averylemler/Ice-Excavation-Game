@@ -4,12 +4,12 @@ class_name VillageCheats
 
 ## Adds this system's commands to the console.
 static func register(console: CheatConsole, service: VillageService, view: VillageView, get_player: Callable) -> void:
-	console.register(&"village_sell", "village_sell <dollars> [layer 0-6]: count a sale to the bear (may build)",
+	console.register(&"village_sell", "village_sell <litres> [layer 0-6]: count litres of ice sold to the bear (may build)",
 		func(args: PackedStringArray) -> String:
 			if not Net.is_host() or args.is_empty():
 				return "host only; usage village_sell 500 3"
 			service.host_add_sale(args[0].to_float(), args[1].to_int() if args.size() > 1 else 0)
-			return "%d buildings, next $%.0f / $%.0f" % [service.buildings.size(), service.toward, service.needed()])
+			return "%d buildings, next %.0f / %.0f L" % [service.buildings.size(), service.toward, service.needed()])
 	console.register(&"village_build", "village_build [count] [layer 0-6]: the bear builds right away",
 		func(args: PackedStringArray) -> String:
 			if not Net.is_host():

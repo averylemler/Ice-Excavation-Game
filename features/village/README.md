@@ -1,23 +1,23 @@
 # Village
 
-The polar bear who buys your ice, and the igloo village it builds with it (Avery's idea). Section 6.19.
+The polar bear who buys your ice, and Bearville, the small town it builds with it (Avery's idea). Section 6.19.
 
-The sell crate is gone: you sell at the **polar bear's stand** on the camp deck (press E). The bear pays more per litre for deeper, harder ice (the layer's `value_multiplier` in `data/pit/pit_config.tres`; the stand's price board lists every layer reached so far). Every dollar of ice sold, at the stand or by the bucket lift, counts toward the next building. When enough is sold, the bear leaves a "Gone building" card, rides a zipline over the pit to **Bearville** past the rim, builds the next igloo block by block, and rides back. Each layer's ice has its own colour (white snowpack down to glowing violet primordial ice), and a building is made of the deepest ice sold since the last one, so you can see the village change as you dig deeper. A bear family moves in next to every 3rd building.
+The sell crate is gone: you sell at the **polar bear's stand** on the camp deck (press E). The bear pays more per litre for deeper, harder ice (the layer's `value_multiplier` in `data/pit/pit_config.tres`; the stand's price board lists every layer reached so far). Every litre of ice sold, at the stand or by the bucket lift, counts toward the next building, so the town grows with how much ice you dig. Each building goes up in 4 stages: once a stage is paid for (every few sales), the bear leaves a "Gone building" card, rides a zipline over the pit to **Bearville** past the rim, builds that stage block by block, and rides back. The town: a fire pit and a paved town square in the middle, homes (igloos, big igloos, ice houses) in two rings around it, an ice tower, a lodge, and a great hall that finishes it. Each layer's ice has its own colour (white snowpack down to glowing violet primordial ice), and a building is made of the deepest ice sold for it, so you can see the village change as you dig deeper. A bear family moves in next to every 3rd home.
 
 | File | Job |
 |---|---|
-| `village_service.gd` | Host-owned state: buildings (the ice layer each is made of), dollars toward the next one, deepest ice ever bought. Counts `EconomyService.ice_sold`; saved as section `village`, sent to joining players; kept across pits |
+| `village_service.gd` | Host-owned state: buildings (the ice layer each is made of), litres of ice toward the next one, deepest ice ever bought. Counts `EconomyService.ice_sold`; saved as section `village`, sent to joining players; kept across pits |
 | `village_config.gd` (+ `data/village/village_config.tres`) | Building pace (first cost, growth), build order, ice colours per layer, where the village and zipline are, bear speeds |
-| `village_layout.gd` | Math: plots in rows past the rim (read from the pit's config, so it follows the pit size), the street, the zipline ends, the bear's path |
+| `village_layout.gd` | Math: the town square past the rim (read from the pit's config, so it follows the pit size), special building spots, rings of homes, the street, the zipline ends, the bear's path |
 | `village_buildings.gd` | Shapes of the buildings (igloo, big igloo, ice house, tower, great hall) as lists of ice blocks, bottom to top |
 | `village_building.gd` | One building: blocks in a MultiMesh in its ice colour, a solid shape, maybe a bear family |
-| `village_view.gd` | Shows the village, the zipline and sign; queues the bear's trips |
-| `bear_trip.gd` | One trip: stand -> zipline -> plot -> build -> back |
+| `village_view.gd` | Shows the village (the next building partly built), the zipline and sign; sends the bear whenever a whole stage is paid for but not built |
+| `bear_trip.gd` | One trip: stand -> zipline -> plot -> build up to what's paid for -> back |
 | `polar_bear.gd` | The bear's placeholder model and poses (also used for the families) |
 | `bear_stand_view.gd` | The stand's looks: counter, awning, price board, progress line, "Gone building" card |
 | `village_site.gd` | Puts it all in the level and registers the debug panel and cheats |
-| `village_cheats.gd` | `village_sell <dollars> [layer]`, `village_build [count] [layer]`, `village_finish`, `village_clear`, `village_visit` |
+| `village_cheats.gd` | `village_sell <litres> [layer]`, `village_build [count] [layer]`, `village_finish`, `village_clear`, `village_visit` |
 
-**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` pays and emits `ice_sold(dollars, best_rate)` (`best_rate` = value per litre of the best chip in the pack, from `InventoryService.get_best_rate`) -> `VillageService._apply_sale()` -> enough sold? `_apply_build(layer)` -> `_on_building_applied()` on every PC -> `building_added` -> `VillageView` plays the trip.
+**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` pays and emits `ice_sold(dollars, litres, best_rate)` (`best_rate` = value per litre of the best chip in the pack, from `InventoryService.get_best_rate`) -> `VillageService._apply_sale()` -> enough sold? `_apply_build(layer)` -> `_on_building_applied()` on every PC -> `building_added` -> `VillageView` plays the trip.
 
 **Debug:** F3 "Village" panel (buildings, next cost, best ice, where the bear is). Screenshots: `tools/village_shots.gd`. Tests: `tests/village/test_village.gd`.

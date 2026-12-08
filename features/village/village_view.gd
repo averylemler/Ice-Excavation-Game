@@ -1,9 +1,10 @@
 class_name VillageView
 extends Node3D
-## Shows the igloo village from VillageService: one VillageBuilding per
+## Shows Bearville from VillageService: one VillageBuilding per
 ## building in its ice colour, the zipline from the camp deck, the village
-## sign, and the polar bear, who rides over to build each new building
-## (BearTrip). Buildings from a save or a join appear finished at once.
+## sign, and the polar bear, who rides over to build each stage of the next
+## building once it is paid for (BearTrip), so it rises every few sales. Buildings from
+## a save or a join appear at once.
 ## READ-ONLY view: listens to VillageService; changes no game state.
 
 ## Emitted when the bear leaves its stand to build, and when it is back.
@@ -21,7 +22,6 @@ var _config: VillageConfig = null
 var _pit_config: PitConfig = null
 var _layout: VillageLayout = null
 var _buildings: Array[VillageBuilding] = []
-var _pending: Array[int] = []
 var _trip: BearTrip = null
 var _zipline: Node3D = null
 var _sign: Node3D = null
@@ -44,6 +44,7 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	_send_bear_home()
 	place()
 	service.building_added.connect(_on_building_added)
+	service.progress_changed.connect(_on_progress_changed)
 	service.reset.connect(_clear)
 
 
@@ -64,15 +65,14 @@ func place() -> void:
 		finish_all()  # paths changed; don't let the bear walk the old ones
 
 
-## Builds every waiting building at once and sends the bear home (cheat,
-## pit size change).
+## Builds everything paid for at once and sends the bear home (cheat, pit
+## size change).
 func finish_all() -> void:
 	if _trip != null:
 		_trip.cancel()
 		_trip = null
-	for b: VillageBuilding in _buildings:
-		b.set_progress(1.0)
-	_pending.clear()
+	for i: int in _buildings.size():
+		_buildings[i].set_progress(maxf(_buildings[i].progress, _target(i)))
 	_send_bear_home()
 	bear_returned.emit()
 
@@ -94,40 +94,95 @@ func is_bear_away() -> bool:
 
 ## Lines for the debug overlay (added to the village panel).
 func debug_lines() -> PackedStringArray:
-	return PackedStringArray(["bear %s, %d building(s) waiting, bear at %s" % [
-		"away" if _trip != null else "at the stand", _pending.size(), bear.global_position.snapped(Vector3.ONE * 0.1)]])
+	return PackedStringArray(["bear %s, next job building %d, bear at %s" % [
+		"away" if _trip != null else "at the stand", _next_job(), bear.global_position.snapped(Vector3.ONE * 0.1)]])
 
 
 func _on_building_added(index: int, grade: int, loaded: bool) -> void:
-	var b: VillageBuilding = VillageBuilding.new()
-	b.name = "Building%d" % index
-	add_child(b)
-	var glow: float = _config.glow_energy if grade >= _config.glow_from_layer else 0.0
-	b.setup(_service.kind_of(index), grade, _service.grade_color(grade), glow)
-	b.position = _layout.plot(index)
-	b.rotation.y = _layout.plot_facing(index)
-	if _config.family_every > 0 and (index + 1) % _config.family_every == 0:
-		b.add_family(index, _config.bear_model, _config.bear_model_scale)
-	_buildings.append(b)
+	var b: VillageBuilding = _building(index)
+	b.set_ice(grade, _service.grade_color(grade), _glow(grade))
 	if loaded:
 		b.set_progress(1.0)
-		return
-	b.set_progress(0.0)
-	_pending.append(index)
-	if _trip == null:
+	elif _trip == null:
 		_next_trip()
 
 
+# A sale paid for more of the next building: once a whole stage is paid,
+# the bear goes to build it.
+func _on_progress_changed(_toward: float, _needed: float, loaded: bool) -> void:
+	var index: int = _service.buildings.size()
+	if _service.is_complete() or _target(index) <= 0.0:
+		return
+	var b: VillageBuilding = _building(index)
+	var grade: int = maxi(_service.next_grade, 0)
+	b.set_ice(grade, _service.grade_color(grade), _glow(grade))
+	if loaded:
+		b.set_progress(_target(index))
+	elif _trip == null:
+		_next_trip()
+
+
+# The building at `index`, made (with nothing built yet) if it isn't shown.
+func _building(index: int) -> VillageBuilding:
+	while _buildings.size() <= index:
+		var i: int = _buildings.size()
+		var b: VillageBuilding = VillageBuilding.new()
+		b.name = "Building%d" % i
+		add_child(b)
+		b.setup(_service.kind_of(i), 0, _service.grade_color(0), 0.0)
+		b.position = _layout.plot(i)
+		b.rotation.y = _layout.plot_facing(i)
+		if _config.family_every > 0 and _is_family_home(i):
+			b.add_family(i, _config.bear_model, _config.bear_model_scale)
+		b.set_progress(0.0)
+		_buildings.append(b)
+	return _buildings[index]
+
+
+func _glow(grade: int) -> float:
+	return _config.glow_energy if grade >= _config.glow_from_layer else 0.0
+
+
+# How much of building `index` the bear should have built (0..1): whole
+# stages paid for (VillageConfig.build_stages).
+func _target(index: int) -> float:
+	if index < _service.buildings.size():
+		return 1.0
+	if index > _service.buildings.size():
+		return 0.0
+	var stages: int = maxi(_config.build_stages, 1)
+	return floorf(_service.next_fraction() * stages) / stages
+
+
+# The first building with blocks paid for but not built yet, or -1.
+func _next_job() -> int:
+	for i: int in _buildings.size():
+		var b: VillageBuilding = _buildings[i]
+		if b.blocks_at(_target(i)) > b.blocks_shown():
+			return i
+	return -1
+
+
+# Every Nth home gets a bear family.
+func _is_family_home(index: int) -> bool:
+	if not _service.kind_of(index) in VillageBuildings.HOMES:
+		return false
+	var homes: int = 0
+	for i: int in index + 1:
+		if _service.kind_of(i) in VillageBuildings.HOMES:
+			homes += 1
+	return homes % _config.family_every == 0
+
+
 func _next_trip() -> void:
-	while not _pending.is_empty():
-		var index: int = _pending.pop_front()
-		if index >= _buildings.size():
-			continue
+	while _next_job() >= 0:
+		var index: int = _next_job()
 		var building: VillageBuilding = _buildings[index]
 		_trip = BearTrip.new(bear, _layout, _config)
 		var trip: BearTrip = _trip
 		bear_left.emit()
-		var finished: bool = await trip.run(index, building, _service.grade_color(building.grade), _home, _home_facing)
+		var finished: bool = await trip.run(index, building, _target.bind(index),
+				_service.grade_color(building.grade), _home, _home_facing)
 		if not finished or trip != _trip:
 			return  # cancelled: finish_all() or _clear() already tidied up
 		_trip = null
@@ -139,7 +194,6 @@ func _clear() -> void:
 	if _trip != null:
 		_trip.cancel()
 		_trip = null
-	_pending.clear()
 	for b: VillageBuilding in _buildings:
 		b.queue_free()
 	_buildings.clear()

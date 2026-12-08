@@ -46,7 +46,7 @@ func test_selling_ice_builds_in_the_deepest_colour() -> void:
 	GameSession.economy.request_sell()
 	check(inv.get_litres(peer) < 0.01, "pack sold")
 	check_eq(inv.get_best_rate(peer), -1.0, "empty pack forgets its best ice")
-	check(village.toward > 0.0 or village.buildings.size() > 0, "the sale counts toward the village")
+	check_near(village.toward, 60.0, 0.01, "the 60 L sold count toward the town")
 	if village.buildings.is_empty():
 		village.host_add_sale(village.needed() - village.toward, 0)
 	check_eq(village.buildings.size(), 1, "first building once enough is sold")
@@ -70,7 +70,8 @@ func test_bear_rides_over_and_builds() -> void:
 	check_eq(view.building_nodes().size(), 1, "building placed")
 	var b: VillageBuilding = view.building_nodes()[0]
 	check(view.is_bear_away(), "the bear left the stand")
-	check(b.block_count() > 50, "an igloo has lots of blocks")
+	check_eq(b.kind, &"fire_pit", "the town starts with its fire pit")
+	check(b.block_count() >= 20, "the fire pit has a ring of blocks")
 	var plot: Vector3 = view.layout().plot(0)
 	var rim: float = view.layout().rim_distance()
 	check(Vector2(plot.x, plot.z).length() > rim + 2.0, "the village is past the pit rim")
@@ -81,7 +82,7 @@ func test_bear_rides_over_and_builds() -> void:
 	config.zip_speed = 60.0
 	config.walk_speed = 40.0
 	config.climb_speed = 40.0
-	for i: int in 400:
+	for i: int in 1500:
 		if not view.is_bear_away():
 			break
 		await wait_frames(1)
@@ -116,10 +117,18 @@ func test_village_is_saved() -> void:
 
 func test_plots_never_overlap() -> void:
 	var layout: VillageLayout = site.view.layout()
-	for i: int in village.config.max_buildings:
+	var n: int = village.max_buildings()
+	check(layout.home_spot_count() >= n - village.config.special_spots.size(), "a spot for every home")
+	for i: int in n:
+		var pi: Vector3 = layout.plot(i)
+		check(Vector2(pi.x, pi.z).length() > layout.rim_distance() + 2.0, "building %d is past the rim" % i)
 		for j: int in i:
-			var gap: float = layout.plot(i).distance_to(layout.plot(j))
-			check(gap > 3.5, "plots %d and %d are %.1f m apart" % [i, j, gap])
+			var both: float = VillageBuildings.footprint(village.kind_of(i)) + VillageBuildings.footprint(village.kind_of(j))
+			if village.kind_of(i) == &"town_square" or village.kind_of(j) == &"town_square":
+				both = 0.0  # the square is flat paving under the fire pit
+			var gap: float = pi.distance_to(layout.plot(j))
+			check(gap > both + 0.3 or gap < 0.01 and both == 0.0,
+					"%s %d and %s %d are %.1f m apart" % [village.kind_of(i), i, village.kind_of(j), j, gap])
 
 
 func test_museum_around_the_board() -> void:
@@ -130,3 +139,56 @@ func test_museum_around_the_board() -> void:
 	GameSession.specimen.specimen_freed.emit(find, 90.0, 123)
 	check(museum.owl.speaking.contains(find.display_name), "the owl announces the find")
 	check(museum.owl.speaking.contains("$123"), "and what it paid")
+
+
+func test_town_plan_and_pace() -> void:
+	var config: VillageConfig = village.config
+	for kind: StringName in [&"fire_pit", &"town_square", &"ice_tower", &"lodge", &"great_hall"]:
+		check(kind in config.plan, "the town has a %s" % kind)
+		check_eq(config.plan.count(kind), 1, "only one %s" % kind)
+	check_eq(village.kind_of(0), &"fire_pit", "first the fire pit")
+	check_eq(village.kind_of(village.max_buildings() - 1), &"great_hall", "the great hall finishes the town")
+	var total: float = 0.0
+	for i: int in village.max_buildings():
+		total += config.first_building_litres * pow(config.building_growth, i)
+	check(total > 70000.0 and total < 150000.0, "the whole town takes most of a full dig (%.0f L)" % total)
+	check(config.first_building_litres >= 300.0, "no building after the first pack or two")
+	for i: int in village.max_buildings():
+		var kind: StringName = village.kind_of(i)
+		check(not VillageBuildings.blocks(kind).is_empty(), "%s has blocks" % kind)
+		var path: PackedVector3Array = site.view.layout().path_to_plot(i)
+		check(path.size() >= 3, "the bear has a path to building %d" % i)
+
+
+func test_buildings_rise_in_stages() -> void:
+	var view: VillageView = site.view
+	village.host_add_sale(village.needed() * 0.5, 2)
+	check_eq(village.buildings.size(), 0, "half paid: not finished")
+	check_near(village.next_fraction(), 0.5, 0.001, "half of the next building paid for")
+	check_eq(village.next_grade, 2, "its ice so far")
+	check_eq(view.building_nodes().size(), 1, "the next building is on the plot")
+	check(view.is_bear_away(), "the bear goes to add to it")
+	console.execute("village_finish")
+	var b: VillageBuilding = view.building_nodes()[0]
+	check_eq(b.blocks_shown(), b.blocks_at(0.5), "half of its blocks are up")
+	check(b.blocks_shown() > 0 and b.blocks_shown() < b.block_count(), "partly built")
+	check(not (b.get_node("Body") as StaticBody3D).collision_layer, "no wall to bump into yet")
+	SaveService.save_now()
+	console.execute("village_clear")
+	check(SaveService.load_into_session(), "save loads")
+	check(not view.is_bear_away(), "a loaded partial building needs no trip")
+	check_eq(view.building_nodes().size(), 1, "the partly built building is back")
+	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].blocks_at(0.5), "as far as it got")
+	village.host_add_sale(village.needed() * 0.75, 4)
+	check_eq(village.buildings.size(), 1, "finished once enough is sold")
+	check_eq(village.buildings[0], 4, "in the deepest ice sold for it")
+	check_near(village.next_fraction(), 0.25 * village.config.first_building_litres / village.needed(), 0.001,
+			"the rest counts toward the next building")
+	console.execute("village_finish")
+	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].block_count(), "first building finished")
+	check_eq(view.building_nodes().size(), 1, "less than a stage paid: the next one isn't started")
+	village.host_add_sale(village.needed() * 0.02, 0)
+	check(not view.is_bear_away(), "the bear waits for a whole stage")
+	village.host_add_sale(village.needed() * 0.1, 0)
+	check(view.is_bear_away(), "a few sales later it goes to build")
+	check_eq(view.building_nodes().size(), 2, "and starts the next building")

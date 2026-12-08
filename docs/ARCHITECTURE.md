@@ -126,7 +126,7 @@ res://
 │  ├─ rappel/                 ← rappel hooks: ropes hung over edges, climbed fast
 │  ├─ cold_cases/             ← groups of finds that close a case for a reward
 │  ├─ settings/               ← the player's own settings (volume, sensitivity, graphics)
-│  ├─ village/                ← the polar bear's ice stand and the igloo village it builds
+│  ├─ village/                ← the polar bear's ice stand and Bearville, the small town it builds
 │  ├─ museum/                 ← the owl curator's museum around the find board
 │  ├─ save/
 │  ├─ ui/
@@ -259,10 +259,10 @@ Nothing else may be an autoload without updating this table.
 | **Polar bear and Bearville** (section 6.19) | | |
 | Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
 | Which layer's ice a pack holds (best value per litre in the pack) | `InventoryService.get_best_rate()` (`features/inventory/inventory_service.gd`), mapped to a layer by `VillageService.grade_for_rate()` | done |
-| Village progress: dollars of ice sold toward the next building, building order, what each is made of; save section `village` | `features/village/village_service.gd`, numbers and ice colours `data/village/village_config.tres` | done |
-| Where the village is (rows past the rim, street, zipline ends, the bear's path) | `features/village/village_layout.gd` | done |
-| Building shapes made of ice blocks (igloo, big igloo, ice house, tower, great hall) | `features/village/village_buildings.gd`, shown by `village_building.gd` | done (placeholder art) |
-| The bear's trip to build (stand, zipline, plot, back) and the bear model; bear families | `features/village/bear_trip.gd`, `polar_bear.gd`, `village_view.gd` | done (placeholder art) |
+| Town progress: litres of ice sold toward the next building, the town plan (fire pit first, great hall last), what each is made of; save section `village` | `features/village/village_service.gd`, numbers and ice colours `data/village/village_config.tres` | done |
+| Where the town is (square past the rim, special building spots, rings of homes, street, zipline ends, the bear's path) | `features/village/village_layout.gd` | done |
+| Building shapes made of ice blocks (homes: igloo, big igloo, ice house; special: fire pit, town square, ice tower, lodge, great hall); fire, lodge sign and tower beacon | `features/village/village_buildings.gd`, shown by `village_building.gd` | done (placeholder art) |
+| The bear's trip to build (stand, zipline, plot, back), partly built buildings that rise a stage every few sales, the bear model; bear families | `features/village/bear_trip.gd`, `polar_bear.gd`, `village_view.gd` | done (placeholder art) |
 | Village wiring, F3 "Village" panel, cheats | `features/village/village_site.gd`, `village_cheats.gd`; tests `tests/village/test_village.gd`; screenshots `tools/village_shots.gd` | done |
 | **Owl museum** (section 6.20) | | |
 | Museum building around the find board, owl curator who announces each find it buys | `features/museum/museum.gd`, `owl_curator.gd`, text and sizes `data/museum/museum_config.tres`, made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
@@ -488,9 +488,9 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.19 Village (polar bear)
 
-**Responsibility:** the polar bear who buys the team's ice at its stand on the camp deck, and the igloo village (Bearville) past the pit rim that grows as ice is sold. Deeper ice pays more (the layer's value) and has its own colour, and each building is made of the deepest ice sold since the last one. Host authority for the buildings and the progress; the bear's trips are cosmetic, played on every PC from `building_added`. Does **not** change money (EconomyService pays) or packs.
+**Responsibility:** the polar bear who buys the team's ice at its stand on the camp deck, and Bearville, a small town past the pit rim that grows as ice is sold: a fire pit and paved town square in the middle, homes in two rings around it, and an ice tower, a lodge and a great hall at their own spots (Avery). Deeper ice pays more (the layer's value) and has its own colour, and each building is made of the deepest ice sold since the last one. Host authority for the buildings and the progress; the bear's trips are cosmetic, played on every PC from `building_added`. Does **not** change money (EconomyService pays) or packs.
 
-**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` -> `ice_sold(dollars, best_rate)` (also from `host_sell_ice`, the bucket lift) -> `VillageService._apply_sale()` -> enough sold? `_apply_build(layer)` -> `_on_building_applied()` on every PC -> `building_added` -> `VillageView` queues a `BearTrip`. Building n needs `first_building_dollars x building_growth^n` dollars (about 5 million in all for 35 buildings, the same scale as the whole tool ladder).
+**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` -> `ice_sold(dollars, litres, best_rate)` (also from `host_sell_ice`, the bucket lift) -> `VillageService._apply_sale()` -> `_on_progress_applied()` on every PC -> `progress_changed` -> `VillageView` sends the bear (`BearTrip`) to build each whole stage paid for (`build_stages`, 4) of the next building, so it rises every few sales; once enough litres are sold `_apply_build(layer)` -> `building_added` finishes it. Building n needs `first_building_litres x building_growth^n` litres (400 L x 1.2^n, 23 buildings, about 130,000 L in all, most of a full Standard dig), so the town grows with how much ice is dug, not with money.
 
 **Files:** see `features/village/README.md`. **Save:** section `village` (also sent to late joiners); not reset by a new pit. **Debug:** F3 "Village" panel; cheats `village_sell`, `village_build`, `village_finish`, `village_clear`, `village_visit`.
 
@@ -533,6 +533,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Bearville is a small town (fire pit, town square, ice tower, lodge, great hall, 18 homes) and grows with litres of ice sold |
 | 2026-12-08 | Deep pit: 42 m of ice in 7 layers, rim widens 50 % going down, dig through the floor into the chamber with the life-size final find (4 placeholder models), save schema 4 |
 | 2026-12-08 | Cleanup pass: single-block leftovers and dead code removed, `pit_volume.gd` and `pit_site.gd` split (`PitRegion.from_volume`, `PitCutShape.fill`, `pit_site_debug.gd`, `pit_player_gear.gd`), new pack / rumor / scanner tests |
 | 2026-12-08 | Pit round 5: title screen, settings (graphics levels), pit sizes, find spacing by layer, final find slot, cheaper ice shader, ladder descent, find board fix |

@@ -7,9 +7,10 @@ extends Node
 ## Emitted on every peer whenever money changes.
 signal money_changed(new_total: int, delta: int, reason: StringName)
 ## HOST ONLY: emitted after ice is sold (at the bear's stand or by the bucket
-## lift). best_rate = value per litre of the most valuable ice in it (-1 if
-## unknown). The polar bear's village counts these (VillageService).
-signal ice_sold(dollars: int, best_rate: float)
+## lift). litres = ice sold; best_rate = value per litre of the most valuable
+## ice in it (-1 if unknown). The polar bear's town counts these
+## (VillageService).
+signal ice_sold(dollars: int, litres: float, best_rate: float)
 
 @export var config: EconomyConfig
 
@@ -60,7 +61,7 @@ func host_sell_ice(value_litres: float, reason: StringName, litres: float = 0.0)
 	var dollars: int = int(WalletState.sell_value(value_litres, get_price_per_litre()).x)
 	if dollars > 0:
 		_change_money(dollars, reason)
-		ice_sold.emit(dollars, value_litres / litres if litres > 0.0 else -1.0)
+		ice_sold.emit(dollars, litres if litres > 0.0 else value_litres, value_litres / litres if litres > 0.0 else -1.0)
 	return dollars
 
 
@@ -111,7 +112,7 @@ func _apply_sell(peer_id: int) -> void:
 	var sold_litres: float = litres * sale.y / value if value > 0.0 else 0.0
 	GameSession.inventory.host_remove_ice(peer_id, sold_litres)
 	_change_money(dollars, &"sell")
-	ice_sold.emit(dollars, best_rate)
+	ice_sold.emit(dollars, sold_litres, best_rate)
 	Net.notify_peer(peer_id, "The polar bear bought %.0f L of ice for $%d" % [sold_litres, dollars])
 	Log.info(&"economy", "Peer %d sold %.2f L for $%d" % [peer_id, sold_litres, dollars])
 

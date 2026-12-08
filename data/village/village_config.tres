@@ -6,21 +6,27 @@
 
 [resource]
 script = ExtResource("1")
-first_building_dollars = 60.0
-building_growth = 1.42
-plan = Array[StringName]([&"igloo", &"igloo", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"tower", &"ice_house", &"igloo", &"great_hall"])
-repeat_from = 4
-max_buildings = 35
+first_building_litres = 400.0
+building_growth = 1.2
+plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_tower", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"lodge", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"great_hall"])
+build_stages = 4
 family_every = 3
 layer_colors = Array[Color]([Color(0.96, 0.97, 1, 1), Color(0.86, 0.92, 0.97, 1), Color(0.62, 0.86, 0.96, 1), Color(0.36, 0.66, 0.95, 1), Color(0.2, 0.38, 0.88, 1), Color(0.14, 0.16, 0.3, 1), Color(0.62, 0.38, 0.98, 1)])
 glow_from_layer = 5
 glow_energy = 0.6
 direction_degrees = 45.0
-first_row_past_rim = 4.0
-row_spacing = 5.0
-plot_spacing = 4.5
-first_row_plots = 4
-street_width = 2.0
+centre_past_rim = 15.0
+square_radius = 4.0
+ring_radii = PackedFloat32Array(8.5, 14)
+ring_spots = PackedInt32Array(10, 18)
+street_half_angle = 22.0
+special_spots = Dictionary[StringName, Vector2]({
+&"fire_pit": Vector2(0, 0),
+&"great_hall": Vector2(15, 180),
+&"ice_tower": Vector2(14, 120),
+&"lodge": Vector2(8.5, 180),
+&"town_square": Vector2(0, 0)
+})
 stand_on_deck = Vector2(3.2, 2.8)
 deck_pole_on_deck = Vector2(4.9, 4.9)
 deck_pole_height = 4.6

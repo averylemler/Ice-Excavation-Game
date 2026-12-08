@@ -207,7 +207,7 @@ func _ladder_zone(base: Vector3) -> void:
 
 
 func test_ladder_goes_down_with_back_or_looking_down() -> void:
-	# BUGS B-011: going down a ladder was nearly impossible.
+	# BUGS B-012: going down a ladder was nearly impossible.
 	var base: Vector3 = Vector3(-20.0, SKY, -20.0)
 	_ladder_zone(base)
 	await wait_frames(2)

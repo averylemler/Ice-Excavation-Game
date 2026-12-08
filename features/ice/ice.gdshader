@@ -103,7 +103,7 @@ void fragment() {
 	if (behind_depth < 0.0) {
 		// The bent ray landed on something IN FRONT of the ice (a find sticking
 		// out of the wall, the tool): look straight through instead. Without
-		// this the ice went clear and dark in sharp patches (BUGS B-012).
+		// this the ice went clear and dark in sharp patches (BUGS B-013).
 		uv = SCREEN_UV;
 		behind_depth = scene_depth(uv, INV_PROJECTION_MATRIX) - (-VERTEX.z);
 	}

@@ -1,5 +1,5 @@
 extends TestCase
-## The Tripo-generated finds (bone, fish, fox, penguins, skull, UFO): gameplay reads only their hidden
+## The Tripo-generated finds (bone, fish, fox, penguins, skull, UFO and the 12 from round 5): gameplay reads only their hidden
 ## sphere stand-ins, never the detailed visible mesh (BUGS B-006).
 
 const REAL_MODELS: Array[String] = [
@@ -9,6 +9,18 @@ const REAL_MODELS: Array[String] = [
 	"res://data/specimens/penguin_pair.tres",
 	"res://data/specimens/dinosaur_skull.tres",
 	"res://data/specimens/ufo.tres",
+	"res://data/specimens/pufferfish.tres",
+	"res://data/specimens/pocket_watch.tres",
+	"res://data/specimens/king_crab.tres",
+	"res://data/specimens/viking_helmet.tres",
+	"res://data/specimens/angler_fish.tres",
+	"res://data/specimens/pixel_miner.tres",
+	"res://data/specimens/sea_turtle.tres",
+	"res://data/specimens/polar_bear_cub.tres",
+	"res://data/specimens/narwhal.tres",
+	"res://data/specimens/ice_king.tres",
+	"res://data/specimens/frost_dragon.tres",
+	"res://data/specimens/sunken_cathedral.tres",
 ]
 
 var _made: Array[Node] = []

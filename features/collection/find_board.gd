@@ -151,7 +151,7 @@ func _build() -> void:
 		slot.position = Vector3((col - (cols - 1) * 0.5) * s, _config.board_bottom + height - 0.45 - row * s, SLOT_OUT)
 		add_child(slot)
 		# The tile stands 1 cm proud of the board: flush faces z-fought and
-		# tore into jagged patches (BUGS B-010).
+		# tore into jagged patches (BUGS B-011).
 		_box(Vector3(s * 0.9, s * 0.9, 0.02), Vector3(slot.position.x, slot.position.y, TILE_FRONT - 0.01), SLOT_COLOR)
 		_box(Vector3(s * 0.9, SHELF_THICK, SHELF_DEPTH),
 				Vector3(slot.position.x, slot.position.y - s * SHELF_DROP, TILE_FRONT + SHELF_DEPTH * 0.5), BOARD_COLOR)

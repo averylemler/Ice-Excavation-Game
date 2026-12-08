@@ -206,7 +206,9 @@ Nothing else may be an autoload without updating this table.
 | Find surface detail (bumpy, mottled look on placeholder parts) | `features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres` | done |
 | Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
 | Placeholder models (25 finds, built from simple shapes) | `features/specimen/placeholder/*.tscn`, data `data/specimens/*.tres`, which layer buries them in `data/pit/pit_config.tres` (`find_pool`, `mound_find_pool`); catalog checks in `tests/specimen/test_find_catalog.gd` | done (placeholder) |
-| Real models: bone, fish, fox, penguins, Triceratops skull, UFO (Tripo AI, .glb + hidden sphere stand-ins for gameplay) | scenes `features/specimen/models/*.tscn`, meshes/textures `assets/specimens/<find>/`, licences `docs/CREDITS.md`, tests `tests/specimen/test_real_models.gd` | done |
+| Real models: bone, fish, fox, penguins, Triceratops skull, UFO, plus pufferfish, pocket watch, king crab, Norse helmet, angler fish, blocky pixel miner, sea turtle, polar bear cub, narwhal, Frozen Ice King, frost dragon and the Sunken Cathedral (Tripo AI, .glb + hidden sphere stand-ins for gameplay) | scenes `features/specimen/models/*.tscn`, meshes/textures `assets/specimens/<find>/`, licences `docs/CREDITS.md`, tests `tests/specimen/test_real_models.gd` | done |
+| Giant final finds (one per map at the bottom of the pit): `is_final` flag | `features/specimen/specimen_definition.gd` (`is_final`), first one `data/specimens/sunken_cathedral.tres`; kept out of every layer pool (`tests/specimen/test_find_catalog.gd`); placement is the pit system's `final_finds` | data done, placement planned |
+| Camp and background art (Tripo AI): expedition tent, tool shop table, mountain range; models for the bear's stand, polar bear trader and owl curator | `levels/props/dig_site_props.tscn` (tent, 9 placed mountain ranges), `levels/props/shop_table_model.tscn`, `levels/props/bear_stand_model.tscn`, `polar_bear_model.tscn`, `owl_curator_model.tscn` (origin at the feet, facing +Z, metres); meshes `assets/camp/`, `assets/village/`; licences `docs/CREDITS.md` | done (village uses them from its own PR) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`hollow_out`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd`, `wallet_state.gd`, `sell_station.gd` | done |
@@ -501,6 +503,8 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-08 | Pit round 5: title screen, settings (graphics levels), pit sizes, find spacing by layer, final find slot, cheaper ice shader, ladder descent, find board fix |
+| 2026-12-08 | Tripo camp art: tent, shop table, mountains; bear stand, polar bear and owl models for the village |
+| 2026-12-08 | 12 new Tripo finds across all 7 layers and the first giant final find (Sunken Cathedral, `is_final`) |
 | 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
 | 2026-12-07 | Round pit rim (`PitOutline`), bigger camp deck, mound finds only in mounds |

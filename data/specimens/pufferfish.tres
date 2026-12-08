@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/pufferfish.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pufferfish"
+display_name = "Pufferfish"
+description = "Puffed up in alarm the moment the ice closed in, and stuck that way ever since."
+category = "Animal"
+scene = ExtResource("2")
+block_size = Vector3(0.9, 0.7, 0.9)
+cell_size = 0.035
+position_in_block = Vector3(0.5, 0.5, 0.5)
+ice_price_multiplier = 1.2
+base_bonus = 350
+freed_threshold = 0.9
+damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
+sample_point_count = 240
+exposure_probe_distance = 0.028

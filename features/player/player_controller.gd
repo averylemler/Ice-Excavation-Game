@@ -135,7 +135,7 @@ func _physics_process(delta: float) -> void:
 	_on_ladder = climb_speed > 0.0
 	var climb: float = _ladder_climb(wish, jump_held) if _on_ladder else 0.0
 	if _on_ladder and climb < 0.0 and not is_on_floor():
-		wish.y = 0.0  # going down: don't drift off the ladder (BUGS B-011)
+		wish.y = 0.0  # going down: don't drift off the ladder (BUGS B-012)
 	var dir: Vector3 = (global_basis * Vector3(wish.x, 0.0, wish.y)).normalized()
 	var target: Vector3 = dir * speed
 	velocity.x = move_toward(velocity.x, target.x, config.acceleration * delta)

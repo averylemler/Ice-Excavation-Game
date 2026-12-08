@@ -75,12 +75,13 @@ func _ready() -> void:
 	_setup_scanner()
 	_machine_view.bind(_machines, _lift_world())
 	_rappel_view.bind(_rappel)
-	if Net.is_host() and SaveService.has_save():
+	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
+	if new_size < 0 and Net.is_host() and SaveService.has_save():
 		_loading.begin("Loading your pit")
 		for i: int in PitService.LOADING_FRAMES:
 			await get_tree().process_frame  # let the loading screen draw first
-	if not (Net.is_host() and SaveService.load_into_session()):
-		_pit.request_new_pit()
+	if new_size >= 0 or not (Net.is_host() and SaveService.load_into_session()):
+		_pit.request_new_pit(new_size)
 	_register_debug()
 	_hud.bind_services()
 	_shop.bind_services()
@@ -90,6 +91,7 @@ func _ready() -> void:
 			_hud.show_message("Cold case closed: %s! Reward %s" % [case.title, Format.money(case.reward)]))
 	_shop_table.interacted.connect(_shop.open)
 	_menu.unstuck_requested.connect(unstick_player)
+	_menu.quit_to_title_requested.connect(_quit_to_title)
 	add_child(_snowbird)
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_sell_crate.global_position + Vector3.UP * 0.55)
@@ -98,6 +100,23 @@ func _ready() -> void:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
+	GameSettings.current().changed.connect(_apply_settings)
+	_apply_settings()
+
+
+# Saves (host), leaves any co-op game and goes back to the title screen.
+func _quit_to_title() -> void:
+	SaveService.save_now()
+	if Net.is_online():
+		Net.leave("quit to the title screen")
+	get_tree().change_scene_to_file(PitLaunch.TITLE_SCENE)
+
+
+## Graphics level from the player's settings: sun, environment, ice detail.
+func _apply_settings() -> void:
+	var settings: GameSettings = GameSettings.current()
+	settings.apply_graphics(get_viewport(), ($Environment as WorldEnvironment).environment, $Sun as DirectionalLight3D)
+	_terrain.set_detail(settings.preset().ice_detail)
 
 
 func _exit_tree() -> void:
@@ -115,6 +134,7 @@ func unstick_player() -> void:
 func _build_pit(_seed: int, fresh: bool) -> void:
 	var t0: int = Time.get_ticks_msec()
 	_loading.begin("Building a new pit" if fresh else "Loading your pit")
+	_place_camp()  # the pit's size may have changed: the camp stays at the world origin
 	for find: Specimen in _finds:
 		_terrain.remove_child(find)
 		find.queue_free()
@@ -190,12 +210,12 @@ func _take_freed_finds_out() -> void:
 
 
 func _lift_world() -> Vector3:
-	var lift: Vector2 = _machines.config.lift_position
+	var lift: Vector2 = _pit.config.camp_center + _machines.config.lift_from_camp
 	return _terrain.to_global(Vector3(lift.x, _terrain.surface_y(), lift.y))
 
 
 func _on_ice_changed(area: AABB) -> void:
-	var lift: Vector2 = _machines.config.lift_position
+	var lift: Vector2 = _pit.config.camp_center + _machines.config.lift_from_camp
 	if lift.x >= area.position.x - 0.5 and lift.x <= area.end.x + 0.5 \
 			and lift.y >= area.position.z - 0.5 and lift.y <= area.end.z + 0.5:
 		_update_bucket_floor()
@@ -203,7 +223,7 @@ func _on_ice_changed(area: AABB) -> void:
 
 # Same on every PC: reads the ice below the lift's rope.
 func _update_bucket_floor() -> void:
-	var lift: Vector2 = _machines.config.lift_position
+	var lift: Vector2 = _pit.config.camp_center + _machines.config.lift_from_camp
 	var floor_y: float = _terrain.floor_height(lift.x, lift.y, _terrain.surface_y())
 	var world_y: float = _terrain.to_global(Vector3(lift.x, maxf(floor_y, 0.0), lift.y)).y
 	_machines.bucket_depth = -world_y
@@ -243,6 +263,8 @@ func _register_debug() -> void:
 	_overlay.register_panel("Rumors", _rumors.debug_lines)
 	_overlay.register_panel("Scanner", _scanner.debug_lines)
 	_overlay.register_panel("Collection", _collection.debug_lines)
+	_overlay.register_panel("Settings", GameSettings.current().debug_lines)
+	SettingsCheats.register(_console)
 	CollectionCheats.register(_console, _collection)
 	_overlay.register_panel("Cases", _cold_cases.debug_lines)
 	ColdCaseCheats.register(_console, _cold_cases, _collection)

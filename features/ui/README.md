@@ -10,6 +10,8 @@ Read-only screens. They listen to service signals and call `request_*`. Section 
 | `shop/tech_tree_view.gd` | Shop "Tech tree" tab: every line, owned / next (Buy) / locked / coming later |
 | `loading/loading_screen.gd` | Loading screen while a pit is built or loaded (begin, step, finish_after_meshing) |
 | `loading/melting_block.gd` | The loading screen's melting ice block, drawn with shapes |
+| `title/title_screen.gd` (scene `levels/title_screen.tscn`) | Where the game starts: Continue / Play or New pit (pick Small, Standard or Large), Settings, Exit |
+| `menus/pit_menu.gd` | The Tab menu in the pit, with Pit, Letters, Cases, Co-op and Settings tabs; new pit with a size; save and quit to the title screen |
 
 Money text formatting: `core/format.gd`.
 

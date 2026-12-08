@@ -1,0 +1,113 @@
+class_name TitleScreen
+extends Control
+## The first screen: Play (continue the saved pit, or a new pit of a chosen
+## size), Settings and Exit. Starts the pit level through PitLaunch.
+## READ-ONLY: changes no game state itself.
+
+const PIT_CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
+
+var _menu: VBoxContainer = VBoxContainer.new()
+var _sizes: VBoxContainer = VBoxContainer.new()
+var _settings: VBoxContainer = VBoxContainer.new()
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	GameSettings.current()  # applies the saved volume
+	_background()
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 18)
+	center.add_child(column)
+	var title: Label = Label.new()
+	title.text = "ICE EXCAVATION"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 72)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.12, 0.2))
+	title.add_theme_constant_override("outline_size", 12)
+	column.add_child(title)
+	var sub: Label = Label.new()
+	sub.text = "Dig out what the ice has kept."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 22)
+	sub.modulate = Color(1, 1, 1, 0.75)
+	column.add_child(sub)
+	for box: VBoxContainer in [_menu, _sizes, _settings]:
+		box.add_theme_constant_override("separation", 10)
+		box.custom_minimum_size = Vector2(420, 0)
+		column.add_child(box)
+	_build_menu()
+	_build_sizes()
+	_settings.add_child(SettingsPanel.new())
+	_button(_settings, "Back", _show.bind(_menu))
+	_show(_menu)
+
+
+## True if Continue is offered (a saved pit exists).
+func can_continue() -> bool:
+	return SaveService.has_pit_save()
+
+
+## Starts the pit level: size -1 continues the saved pit.
+func start(size: int) -> void:
+	PitLaunch.new_pit_size = size
+	get_tree().change_scene_to_file(PitLaunch.PIT_SCENE)
+
+
+func _build_menu() -> void:
+	if can_continue():
+		_button(_menu, "Continue your pit", start.bind(-1))
+		_button(_menu, "New pit", _show.bind(_sizes))
+	else:
+		_button(_menu, "Play", _show.bind(_sizes))
+	_button(_menu, "Settings", _show.bind(_settings))
+	_button(_menu, "Exit", func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
+
+
+func _build_sizes() -> void:
+	var head: Label = Label.new()
+	head.text = "Pick a pit size" + ("  (starting one replaces your saved pit)" if can_continue() else "")
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sizes.add_child(head)
+	for i: int in PIT_CONFIG.sizes.size():
+		var size: PitSize = PIT_CONFIG.sizes[i]
+		_button(_sizes, size.display_name, start.bind(i))
+		var blurb: Label = Label.new()
+		blurb.text = size.blurb
+		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		blurb.modulate = Color(1, 1, 1, 0.7)
+		_sizes.add_child(blurb)
+	_button(_sizes, "Back", _show.bind(_menu))
+
+
+func _show(box: VBoxContainer) -> void:
+	for b: VBoxContainer in [_menu, _sizes, _settings]:
+		b.visible = b == box
+
+
+func _button(parent: Control, text: String, action: Callable) -> Button:
+	var b: Button = Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 48)
+	b.add_theme_font_size_override("font_size", 22)
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _background() -> void:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, Color(0.55, 0.75, 0.9))
+	gradient.set_color(1, Color(0.06, 0.16, 0.3))
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.gradient = gradient
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	var bg: TextureRect = TextureRect.new()
+	bg.texture = tex
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)

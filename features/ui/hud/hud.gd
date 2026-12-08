@@ -105,7 +105,7 @@ func _set_condition(percent: float) -> void:
 
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
 	var after: String = "Keep digging: more finds are buried deeper"
-	_banner.text = "%s FREED!\nCondition %.0f %%   Bonus %s\n%s" % [
+	_banner.text = "%s FREED!\nCondition %.0f %%   The owl curator paid %s\n%s" % [
 		definition.display_name, condition, Format.money(bonus), after]
 	_banner.visible = true
 	get_tree().create_timer(BANNER_SECONDS).timeout.connect(func() -> void: _banner.visible = false)

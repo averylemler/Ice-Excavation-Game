@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MuseumConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/museum/museum_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+side_margin = 0.7
+front_depth = 1.8
+head_room = 0.6
+owl_from_corner = Vector2(0.15, 0.9)
+buy_lines = PackedStringArray("Hoo! A %s! I'll buy it for %s. Into the museum it goes!", "Splendid! One %s, bought for %s. The visitors will love it.", "Oh my, a %s! Here's %s for it. Let me find it a shelf.")
+idle_lines = PackedStringArray("Welcome to the museum! Bring me anything you dig out of the ice.", "Every find you free, I buy and put on display.", "The deeper the ice, the stranger the finds. Hoo!")
+speech_seconds = 6.0
+idle_every_seconds = 45.0

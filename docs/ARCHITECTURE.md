@@ -234,7 +234,7 @@ Nothing else may be an autoload without updating this table.
 | Tool tier sent with every chip | `features/ice/carve_op.gd` (`tier`), set in `ice_service.gd` | done |
 | Deeper ice is worth more (value-weighted pack) | `IceCarveResult.value_litres`, `InventoryService.host_add_ice` / `get_value`, `EconomyService` sell | done |
 | Several finds at once (focus find for the HUD, discovered / freed per find) | `features/specimen/specimen_service.gd` | done |
-| Ladders (place with L, climb, take down with E) | `features/machines/machine_service.gd`, `ladder.gd`, `machine_placer.gd`; climbing in `features/player/player_controller.gd` (`_touching_ladder`), layer `ladder` | done |
+| Ladders (place with L, climb, take down with E) | `features/machines/machine_service.gd`, `ladder.gd`, `machine_placer.gd`; climbing in `features/player/player_controller.gd` (`_ladder_speed`, `_ladder_climb`: S/Ctrl down, W toward where you look), layer `ladder` | done |
 | Bucket lift (sells ice sent up from the pit) | `features/machines/machine_service.gd`, `machine_view.gd`, upgrade `data/upgrades/pit/bucket_lift.tres` | done |
 | Ice compactor | `features/machines/machine_service.gd`, `InventoryService.host_compact`, upgrade `data/upgrades/pit/ice_compactor.tres` | done |
 | Rumor letters (one per layer, the ancient civilization end goal) | `features/rumors/rumor_service.gd`, letters `data/rumors/*.tres` | done |
@@ -242,7 +242,7 @@ Nothing else may be an autoload without updating this table.
 | Find Scanner (R): buried finds glow through the ice | `features/scanner/scanner.gd`, `scanner_glow.gdshader`, `data/scanner/scanner_config.tres`, upgrades `data/upgrades/pit/scanner_*.tres` | done |
 | Rescue tether (T): pulled up to camp | `features/machines/tether.gd`, numbers in `data/pit/machine_config.tres`, upgrade `data/upgrades/pit/rescue_tether.tres` | done |
 | Find collection (every kind ever freed, across pits; saved) | `features/collection/collection_service.gd`, cheats `collection_cheats.gd` | done |
-| Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
+| Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`; each find stands on its slot's shelf), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
 | Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
 | Cold cases (about 5 finds each; closing one pays a reward once) and the Pit menu's "Cases" tab | `features/cold_cases/cold_case_service.gd` (derived from the collection), cases in `data/cold_cases/*.tres`, cheats `cold_case_cheats.gd`; tab `features/ui/menus/cases_tab.gd`; tests `tests/cold_cases/test_cold_cases.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |

@@ -25,7 +25,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for action: StringName in [InputActions.MOVE_FORWARD, InputActions.JUMP]:
+	for action: StringName in [InputActions.MOVE_FORWARD, InputActions.MOVE_BACK, InputActions.JUMP]:
 		Input.action_release(action)
 	SaveService.delete_save()
 	level.queue_free()
@@ -188,3 +188,47 @@ func test_walks_down_and_up_steps_dug_into_the_ice() -> void:
 	check(highest > ground_y - 0.3, "walked back up to the surface (%.2f)" % highest)
 	check(lowest > bottom_y - 0.3, "never fell through the ice (lowest %.2f)" % lowest)
 	check(player.is_on_floor(), "standing on the ground at the end")
+
+
+## A 4 m ladder-style climb zone (no meta = ladder speed) with a floor below.
+func _ladder_zone(base: Vector3) -> void:
+	_box(base + Vector3(0.0, -0.5, 0.0), Vector3(6.0, 1.0, 6.0))
+	var zone: Area3D = Area3D.new()
+	zone.collision_layer = PhysicsLayers.LADDER
+	zone.collision_mask = 0
+	zone.monitoring = false
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.9, 4.0, 0.8)
+	shape.shape = box
+	zone.add_child(shape)
+	level.add_child(zone)
+	zone.global_position = base + Vector3(0.0, 2.0, 0.0)
+
+
+func test_ladder_goes_down_with_back_or_looking_down() -> void:
+	# BUGS B-011: going down a ladder was nearly impossible.
+	var base: Vector3 = Vector3(-20.0, SKY, -20.0)
+	_ladder_zone(base)
+	await wait_frames(2)
+	_face_plus_x()
+	player.teleport_to(base + Vector3(0.0, 2.5, 0.0))
+	await wait_frames(3)
+	check_near(player.velocity.y, 0.0, 0.1, "hangs on with no input")
+	Input.action_press(InputActions.MOVE_BACK)
+	await wait_frames(20)
+	check(player.velocity.y < -1.0, "S climbs down (vy %.2f)" % player.velocity.y)
+	var drift: float = Vector2(player.global_position.x - base.x, player.global_position.z - base.z).length()
+	check(drift < 0.2, "S does not walk you off the ladder (%.2f m)" % drift)
+	Input.action_release(InputActions.MOVE_BACK)
+	player.teleport_to(base + Vector3(0.0, 2.5, 0.0))
+	player.head.rotation.x = -1.0  # look down at your feet
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_frames(20)
+	check(player.velocity.y < -1.0, "W while looking down climbs down (vy %.2f)" % player.velocity.y)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	player.teleport_to(base + Vector3(0.0, 2.5, 0.0))
+	player.head.rotation.x = 0.0
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await wait_frames(10)
+	check(player.velocity.y > 1.0, "W looking ahead still climbs up (vy %.2f)" % player.velocity.y)

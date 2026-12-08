@@ -16,6 +16,7 @@ mantle_height = 1.4
 mantle_time = 0.35
 climb_check_interval = 0.1
 ladder_climb_speed = 2.6
+ladder_look_down = 0.35
 stand_height = 1.8
 stand_eye_height = 1.6
 crouch_height = 1.0

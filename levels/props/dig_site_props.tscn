@@ -1,19 +1,7 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=17 format=3]
 
-[sub_resource type="StandardMaterial3D" id="rock_snow"]
-albedo_color = Color(0.860, 0.890, 0.940, 1)
-roughness = 0.9
-metallic = 0.0
-
-[sub_resource type="StandardMaterial3D" id="rock"]
-albedo_color = Color(0.360, 0.380, 0.420, 1)
-roughness = 0.95
-metallic = 0.0
-
-[sub_resource type="StandardMaterial3D" id="canvas"]
-albedo_color = Color(0.850, 0.350, 0.100, 1)
-roughness = 0.85
-metallic = 0.0
+[ext_resource type="PackedScene" path="res://assets/camp/mountain_range/mountain_range.glb" id="mtn"]
+[ext_resource type="PackedScene" path="res://assets/camp/expedition_tent/expedition_tent.glb" id="tent_glb"]
 
 [sub_resource type="StandardMaterial3D" id="canvas_dark"]
 albedo_color = Color(0.300, 0.300, 0.320, 1)
@@ -42,24 +30,6 @@ metallic = 0.0
 albedo_color = Color(0.930, 0.950, 0.990, 1)
 roughness = 0.85
 metallic = 0.0
-
-[sub_resource type="CylinderMesh" id="peak"]
-top_radius = 0.0
-bottom_radius = 1.0
-height = 1.0
-radial_segments = 7
-
-[sub_resource type="CylinderMesh" id="peak_cap"]
-top_radius = 0.0
-bottom_radius = 0.42
-height = 0.42
-radial_segments = 7
-
-[sub_resource type="PrismMesh" id="tent"]
-size = Vector3(3.2, 2.2, 4.0)
-
-[sub_resource type="BoxMesh" id="tent_floor"]
-size = Vector3(3.4, 0.06, 4.2)
 
 [sub_resource type="CylinderMesh" id="barrel"]
 top_radius = 0.3
@@ -115,108 +85,38 @@ size = Vector2(0.03, 0.03)
 [node name="Mountains" type="Node3D" parent="."]
 
 
-[node name="Peak0" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(48.9, 0, 0, 0, 34.6, 0, 0, 0, 48.9, 148.373, 15.325, -16.472)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
+[node name="Range0" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(13.707, 0.000, -135.466, 0.000, 136.158, 0.000, 135.466, 0.000, 13.707, 170.629, -5.882, -18.943)
 
-[node name="Cap0" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(48.9, 0, 0, 0, 34.6, 0, 0, 0, 48.9, 148.373, 25.383, -16.472)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
+[node name="Range1" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(171.045, 0.000, -126.094, 0.000, 212.500, 0.000, 126.094, 0.000, 171.045, 176.135, -9.180, 100.044)
 
-[node name="Peak1" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(67.1, 0, 0, 0, 54.0, 0, 0, 0, 67.1, 153.161, 25.007, 86.995)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
+[node name="Range2" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(146.232, 0.000, -36.496, 0.000, 150.717, 0.000, 36.496, 0.000, 146.232, 11.667, -6.511, 183.600)
 
-[node name="Cap1" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(67.1, 0, 0, 0, 54.0, 0, 0, 0, 67.1, 153.161, 40.681, 86.995)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
+[node name="Range3" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(141.465, 0.000, 178.109, 0.000, 227.453, 0.000, -178.109, 0.000, 141.465, -64.829, -9.826, 159.304)
 
-[node name="Peak2" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(53.8, 0, 0, 0, 38.3, 0, 0, 0, 53.8, 10.145, 17.150, 159.652)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
+[node name="Range4" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(35.447, 0.000, 136.347, 0.000, 140.879, 0.000, -136.347, 0.000, 35.447, -239.052, -6.086, 51.274)
 
-[node name="Cap2" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(53.8, 0, 0, 0, 38.3, 0, 0, 0, 53.8, 10.145, 28.267, 159.652)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
+[node name="Range5" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(-91.327, 0.000, 198.825, 0.000, 218.797, 0.000, -198.825, 0.000, -91.327, -217.743, -9.452, -60.125)
 
-[node name="Peak3" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(42.5, 0, 0, 0, 57.8, 0, 0, 0, 42.5, -56.373, 26.912, 138.525)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
+[node name="Range6" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(-194.830, 0.000, -32.642, 0.000, 197.547, 0.000, 32.642, 0.000, -194.830, -60.577, -8.534, -158.814)
 
-[node name="Cap3" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(42.5, 0, 0, 0, 57.8, 0, 0, 0, 42.5, -56.373, 43.691, 138.525)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
+[node name="Range7" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(-126.866, 0.000, -21.530, 0.000, 128.680, 0.000, 21.530, 0.000, -126.866, 31.593, -5.559, -176.597)
 
-[node name="Peak4" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(63.0, 0, 0, 0, 35.8, 0, 0, 0, 63.0, -207.871, 15.902, 44.586)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
-
-[node name="Cap4" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(63.0, 0, 0, 0, 35.8, 0, 0, 0, 63.0, -207.871, 26.294, 44.586)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
-
-[node name="Peak5" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(60.6, 0, 0, 0, 55.6, 0, 0, 0, 60.6, -189.342, 25.820, -52.283)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
-
-[node name="Cap5" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(60.6, 0, 0, 0, 55.6, 0, 0, 0, 60.6, -189.342, 41.965, -52.283)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
-
-[node name="Peak6" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(56.2, 0, 0, 0, 50.2, 0, 0, 0, 56.2, -52.676, 23.076, -138.099)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
-
-[node name="Cap6" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(56.2, 0, 0, 0, 50.2, 0, 0, 0, 56.2, -52.676, 37.629, -138.099)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
-
-[node name="Peak7" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(51.6, 0, 0, 0, 32.7, 0, 0, 0, 51.6, 27.472, 14.340, -153.563)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
-
-[node name="Cap7" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(51.6, 0, 0, 0, 32.7, 0, 0, 0, 51.6, 27.472, 23.828, -153.563)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
-
-[node name="Peak8" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(54.2, 0, 0, 0, 39.0, 0, 0, 0, 54.2, 189.514, 17.504, -107.527)
-mesh = SubResource("peak")
-surface_material_override/0 = SubResource("rock")
-
-[node name="Cap8" type="MeshInstance3D" parent="Mountains"]
-transform = Transform3D(54.2, 0, 0, 0, 39.0, 0, 0, 0, 54.2, 189.514, 28.826, -107.527)
-mesh = SubResource("peak_cap")
-surface_material_override/0 = SubResource("rock_snow")
+[node name="Range8" parent="Mountains" instance=ExtResource("mtn")]
+transform = Transform3D(5.970, 0.000, -153.355, 0.000, 153.473, 0.000, 153.355, 0.000, 5.970, 217.941, -6.630, -123.656)
 
 [node name="Camp" type="Node3D" parent="."]
 transform = Transform3D(0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, 0.9063, -6.500, 0.000, -2.500)
 
-[node name="TentFloor" type="MeshInstance3D" parent="Camp"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.030, 0.000)
-mesh = SubResource("tent_floor")
-surface_material_override/0 = SubResource("canvas_dark")
-
-[node name="Tent" type="MeshInstance3D" parent="Camp"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.100, 0.000)
-mesh = SubResource("tent")
-surface_material_override/0 = SubResource("canvas")
+[node name="Tent" parent="Camp" instance=ExtResource("tent_glb")]
+transform = Transform3D(0, 0, 4.2, 0, 4.2, 0, -4.2, 0, 0, 0.000, 1.155, 0.000)
 
 [node name="Barrel" type="MeshInstance3D" parent="Camp"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.400, 0.400, 1.600)

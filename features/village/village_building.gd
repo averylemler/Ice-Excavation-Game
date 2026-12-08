@@ -3,14 +3,18 @@ extends Node3D
 ## One building in Bearville: its ice blocks drawn with a MultiMesh
 ## in the colour of the ice it was made of, a solid shape to bump into, and
 ## (sometimes) a bear family out front. Built up block by block with
-## set_progress(). Cosmetic. Must NOT change game state.
+## set_progress(); a building can stand partly built for a while (the bear
+## adds to it with every sale). Cosmetic. Must NOT change game state.
 
 var kind: StringName = &"igloo"
 var grade: int = 0
+## Share of the blocks shown (0..1).
+var progress: float = 0.0
 
 var _multi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 var _count: int = 0
 var _family: Node3D = null
+var _door_mat: StandardMaterial3D = null
 
 
 ## Makes the blocks for `p_kind` in `color`. glow > 0 makes them shine a bit.
@@ -28,24 +32,36 @@ func setup(p_kind: StringName, p_grade: int, color: Color, glow: float) -> void:
 	for i: int in _count:
 		mm.set_instance_transform(i, blocks[i])
 	_multi.multimesh = mm
+	_multi.name = "Blocks"
+	add_child(_multi)
+	_add_doorway(color)
+	_add_body()
+	set_ice(grade, color, glow)
+
+
+## Recolours the building for `p_grade` ice (a partly built building takes
+## the colour of the deepest ice sold for it so far).
+func set_ice(p_grade: int, color: Color, glow: float) -> void:
+	grade = p_grade
 	var m: StandardMaterial3D = ShapeKit.mat(color, 0.25, glow)
 	m.metallic_specular = 0.8
 	m.rim_enabled = true
 	m.rim = 0.4
 	_multi.material_override = m
-	_multi.name = "Blocks"
-	add_child(_multi)
-	_add_doorway(color)
-	_add_body()
+	if _door_mat != null:
+		_door_mat.albedo_color = color.darkened(0.75)
 
 
 ## Shows the first `fraction` of the blocks (0 = nothing yet, 1 = finished).
 func set_progress(fraction: float) -> void:
-	_multi.multimesh.visible_instance_count = clampi(roundi(fraction * _count), 0, _count)
-	var done: bool = fraction >= 1.0
+	progress = clampf(fraction, 0.0, 1.0)
+	_multi.multimesh.visible_instance_count = blocks_at(progress)
+	var done: bool = progress >= 1.0
 	for child: Node in get_children():
 		if child.name in [&"Doorway", &"Extras", &"Body"]:
 			(child as Node3D).visible = done
+		if child is StaticBody3D:
+			(child as StaticBody3D).collision_layer = PhysicsLayers.WORLD if done else 0
 	if _family != null:
 		_family.visible = done
 
@@ -76,8 +92,22 @@ func block_count() -> int:
 	return _count
 
 
+## Blocks shown when `fraction` of the building is up (the last block only
+## when it is finished).
+func blocks_at(fraction: float) -> int:
+	if fraction >= 1.0:
+		return _count
+	return clampi(floori(fraction * _count), 0, _count - 1)
+
+
+## Blocks shown now.
+func blocks_shown() -> int:
+	return _multi.multimesh.visible_instance_count
+
+
 func _add_doorway(color: Color) -> void:
 	var dark: StandardMaterial3D = ShapeKit.mat(color.darkened(0.75), 1.0)
+	_door_mat = dark
 	var door: MeshInstance3D = null
 	match kind:
 		&"ice_house":

@@ -38,7 +38,7 @@ func bind(village: VillageService, economy: EconomyService, upgrades: UpgradeSer
 	else:
 		_build_shapes()
 	_build_signs(model != null)
-	village.progress_changed.connect(func(_t: float, _n: float) -> void: _refresh())
+	village.progress_changed.connect(func(_t: float, _n: float, _loaded: bool) -> void: _refresh())
 	village.best_grade_changed.connect(func(_g: int) -> void: _refresh())
 	village.reset.connect(_refresh)
 	upgrades.stats_changed.connect(_refresh)

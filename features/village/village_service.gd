@@ -4,15 +4,18 @@ extends Node
 ## its stand, or through the bucket lift) counts toward the next building in
 ## VillageConfig.plan (homes and a few special buildings: fire pit, town
 ## square, ice tower, lodge, great hall);
-## when enough is sold the bear builds it, out of the deepest ice it bought
-## since the last one (deeper layers have their own colour, Avery).
+## the view has the bear build the next building in stages as it is paid
+## for (partly built buildings, Avery) and finishes it once enough is sold, out of the deepest
+## ice it bought for it (deeper layers have their own colour, Avery).
 ## EconomyService.ice_sold (host) -> _apply_sale() -> _apply_build() ->
 ## _on_building_applied() on every PC -> building_added (VillageView plays
 ## the bear's trip). Saved as section "village", kept across pits.
 ## Must NOT change money, packs or ice.
 
-## Emitted on every PC when the litres toward the next building change.
-signal progress_changed(toward: float, needed: float)
+## Emitted on every PC when the litres toward the next building change (the
+## bear raises that building a bit more). loaded = from a save, a join or a
+## clear (shown at once, no bear trip).
+signal progress_changed(toward: float, needed: float, loaded: bool)
 ## Emitted on every PC for each new building. loaded = from a save or a join
 ## (shown at once, no bear trip).
 signal building_added(index: int, grade: int, loaded: bool)
@@ -29,10 +32,12 @@ var buildings: PackedInt32Array = PackedInt32Array()
 var best_grade: int = -1
 ## Litres of ice sold toward the next building.
 var toward: float = 0.0
+## Deepest layer of ice sold toward the next building (its colour while the
+## bear is still building it). -1 = none yet.
+var next_grade: int = -1
 
 var _layer_values: PackedFloat32Array = PackedFloat32Array()
 var _layer_names: PackedStringArray = PackedStringArray()
-var _grade_toward: int = -1  # host: deepest ice sold since the last building
 
 
 func _ready() -> void:
@@ -64,6 +69,11 @@ func max_buildings() -> int:
 ## True once every plot is built.
 func is_complete() -> bool:
 	return buildings.size() >= max_buildings()
+
+
+## How much of the next building is up (0..1).
+func next_fraction() -> float:
+	return 0.0 if is_complete() else clampf(toward / needed(), 0.0, 1.0)
 
 
 ## Building id ("igloo", "lodge", ...) of building number `index`.
@@ -116,14 +126,13 @@ func host_add_sale(litres: float, grade: int) -> void:
 ## HOST ONLY (cheats): forgets the whole village.
 func host_clear() -> void:
 	assert(Net.is_host())
-	_grade_toward = -1
 	load_snapshot({})
 	_rpc_load.rpc(get_snapshot())
 
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"buildings": Array(buildings), "best": best_grade, "toward": toward, "grade_toward": _grade_toward}
+	return {"buildings": Array(buildings), "best": best_grade, "toward": toward, "grade_toward": next_grade}
 
 
 ## Restores get_snapshot() data.
@@ -134,20 +143,23 @@ func load_snapshot(data: Dictionary) -> void:
 	var grade_toward: float = data.get("grade_toward", -1)
 	var saved_toward: float = data.get("toward", 0.0)
 	var best: float = data.get("best", -1)
-	_grade_toward = roundi(grade_toward)
-	_on_progress_applied(saved_toward, roundi(best))
+	toward = saved_toward
+	next_grade = roundi(grade_toward)
+	if roundi(best) != best_grade:
+		best_grade = roundi(best)
+		best_grade_changed.emit(best_grade)
 	for entry: Variant in saved:
 		var grade: int = roundi(float(str(entry)))
 		buildings.append(grade)
 		building_added.emit(buildings.size() - 1, grade, true)
-	progress_changed.emit(toward, needed())
+	progress_changed.emit(toward, needed(), true)
 
 
 ## Lines for the debug overlay's village panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray([
 		"buildings %d / %d  next %.0f / %.0f L" % [buildings.size(), max_buildings(), toward, needed()],
-		"best ice: %s (layer %d), since last building: layer %d" % [grade_name(best_grade), best_grade, _grade_toward]])
+		"best ice: %s (layer %d), next building: layer %d" % [grade_name(best_grade), best_grade, next_grade]])
 	for i: int in range(maxi(0, buildings.size() - 4), buildings.size()):
 		lines.append("  #%d %s of %s" % [i, kind_of(i), grade_name(buildings[i])])
 	return lines
@@ -157,13 +169,14 @@ func debug_lines() -> PackedStringArray:
 func _apply_sale(litres: float, grade: int) -> void:
 	if litres <= 0.0 or is_complete():
 		return
-	_grade_toward = maxi(_grade_toward, grade)
 	var total: float = toward + litres
+	var grade_now: int = maxi(next_grade, grade)
 	while not is_complete() and total >= needed():
 		total -= needed()
-		_apply_build(_grade_toward if _grade_toward >= 0 else maxi(best_grade, 0))
-		_grade_toward = -1
-	_set_progress(total, maxi(best_grade, grade))
+		_set_progress(0.0, maxi(best_grade, grade), -1)  # keep peers' order: finished, then the next one
+		_apply_build(grade_now if grade_now >= 0 else maxi(best_grade, 0))
+		grade_now = grade  # what's left over of this sale starts the next one
+	_set_progress(total, maxi(best_grade, grade), grade_now if total > 0.0 else -1)
 
 
 ## HOST ONLY. Adds one building made of `grade` ice.
@@ -172,9 +185,9 @@ func _apply_build(grade: int) -> void:
 	_on_building_applied_remote.rpc(grade)
 
 
-func _set_progress(new_toward: float, best: int) -> void:
-	_on_progress_applied(new_toward, best)
-	_on_progress_applied_remote.rpc(new_toward, best)
+func _set_progress(new_toward: float, best: int, grade: int) -> void:
+	_on_progress_applied(new_toward, best, grade)
+	_on_progress_applied_remote.rpc(new_toward, best, grade)
 
 
 ## Host -> other peers.
@@ -185,8 +198,8 @@ func _on_building_applied_remote(grade: int) -> void:
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_progress_applied_remote(new_toward: float, best: int) -> void:
-	_on_progress_applied(new_toward, best)
+func _on_progress_applied_remote(new_toward: float, best: int, grade: int) -> void:
+	_on_progress_applied(new_toward, best, grade)
 
 
 ## Host -> other peers: replace everything (after a clear).
@@ -202,13 +215,13 @@ func _on_building_applied(grade: int) -> void:
 		best_grade = grade
 		best_grade_changed.emit(grade)
 	building_added.emit(buildings.size() - 1, grade, false)
-	progress_changed.emit(toward, needed())
 
 
 ## Every PC: store and announce the progress toward the next building.
-func _on_progress_applied(new_toward: float, best: int) -> void:
+func _on_progress_applied(new_toward: float, best: int, grade: int) -> void:
 	toward = new_toward
+	next_grade = grade
 	if best != best_grade:
 		best_grade = best
 		best_grade_changed.emit(best)
-	progress_changed.emit(toward, needed())
+	progress_changed.emit(toward, needed(), false)

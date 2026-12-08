@@ -151,10 +151,44 @@ func test_town_plan_and_pace() -> void:
 	var total: float = 0.0
 	for i: int in village.max_buildings():
 		total += config.first_building_litres * pow(config.building_growth, i)
-	check(total > 300000.0, "the whole town takes hundreds of thousands of litres (%.0f L)" % total)
+	check(total > 70000.0 and total < 150000.0, "the whole town takes most of a full dig (%.0f L)" % total)
 	check(config.first_building_litres >= 300.0, "no building after the first pack or two")
 	for i: int in village.max_buildings():
 		var kind: StringName = village.kind_of(i)
 		check(not VillageBuildings.blocks(kind).is_empty(), "%s has blocks" % kind)
 		var path: PackedVector3Array = site.view.layout().path_to_plot(i)
 		check(path.size() >= 3, "the bear has a path to building %d" % i)
+
+
+func test_buildings_rise_in_stages() -> void:
+	var view: VillageView = site.view
+	village.host_add_sale(village.needed() * 0.5, 2)
+	check_eq(village.buildings.size(), 0, "half paid: not finished")
+	check_near(village.next_fraction(), 0.5, 0.001, "half of the next building paid for")
+	check_eq(village.next_grade, 2, "its ice so far")
+	check_eq(view.building_nodes().size(), 1, "the next building is on the plot")
+	check(view.is_bear_away(), "the bear goes to add to it")
+	console.execute("village_finish")
+	var b: VillageBuilding = view.building_nodes()[0]
+	check_eq(b.blocks_shown(), b.blocks_at(0.5), "half of its blocks are up")
+	check(b.blocks_shown() > 0 and b.blocks_shown() < b.block_count(), "partly built")
+	check(not (b.get_node("Body") as StaticBody3D).collision_layer, "no wall to bump into yet")
+	SaveService.save_now()
+	console.execute("village_clear")
+	check(SaveService.load_into_session(), "save loads")
+	check(not view.is_bear_away(), "a loaded partial building needs no trip")
+	check_eq(view.building_nodes().size(), 1, "the partly built building is back")
+	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].blocks_at(0.5), "as far as it got")
+	village.host_add_sale(village.needed() * 0.75, 4)
+	check_eq(village.buildings.size(), 1, "finished once enough is sold")
+	check_eq(village.buildings[0], 4, "in the deepest ice sold for it")
+	check_near(village.next_fraction(), 0.25 * village.config.first_building_litres / village.needed(), 0.001,
+			"the rest counts toward the next building")
+	console.execute("village_finish")
+	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].block_count(), "first building finished")
+	check_eq(view.building_nodes().size(), 1, "less than a stage paid: the next one isn't started")
+	village.host_add_sale(village.needed() * 0.02, 0)
+	check(not view.is_bear_away(), "the bear waits for a whole stage")
+	village.host_add_sale(village.needed() * 0.1, 0)
+	check(view.is_bear_away(), "a few sales later it goes to build")
+	check_eq(view.building_nodes().size(), 2, "and starts the next building")

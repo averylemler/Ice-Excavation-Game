@@ -7,8 +7,9 @@
 [resource]
 script = ExtResource("1")
 first_building_litres = 400.0
-building_growth = 1.3
+building_growth = 1.18
 plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_tower", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"lodge", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"great_hall"])
+build_stages = 4
 family_every = 3
 layer_colors = Array[Color]([Color(0.96, 0.97, 1, 1), Color(0.86, 0.92, 0.97, 1), Color(0.62, 0.86, 0.96, 1), Color(0.36, 0.66, 0.95, 1), Color(0.2, 0.38, 0.88, 1), Color(0.14, 0.16, 0.3, 1), Color(0.62, 0.38, 0.98, 1)])
 glow_from_layer = 5

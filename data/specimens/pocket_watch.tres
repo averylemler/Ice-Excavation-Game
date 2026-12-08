@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/pocket_watch.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pocket_watch"
+display_name = "Antique Pocket Watch"
+description = "Stopped at twenty past four. Nobody knows which day."
+category = "Artifact"
+scene = ExtResource("2")
+block_size = Vector3(0.6, 0.6, 0.7)
+cell_size = 0.035
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 300
+freed_threshold = 0.9
+damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
+sample_point_count = 200
+exposure_probe_distance = 0.02

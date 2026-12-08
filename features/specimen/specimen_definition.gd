@@ -11,6 +11,9 @@ extends Resource
 @export var category: String = "Animal"
 ## The placeholder or real model scene. Its root must use specimen.gd.
 @export var scene: PackedScene
+## True for the giant final finds (one per map, at the very bottom of the pit).
+## Final finds are never put in a layer's find_pool; PitConfig.final_finds lists them.
+@export var is_final: bool = false
 @export_group("Ice block")
 ## Size of the ice block in metres.
 @export var block_size: Vector3 = Vector3(1.5, 1.5, 1.5)

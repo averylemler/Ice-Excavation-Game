@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="VillageConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/village/village_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+first_building_dollars = 60.0
+building_growth = 1.42
+plan = Array[StringName]([&"igloo", &"igloo", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"tower", &"ice_house", &"igloo", &"great_hall"])
+repeat_from = 4
+max_buildings = 35
+family_every = 3
+layer_colors = Array[Color]([Color(0.96, 0.97, 1, 1), Color(0.86, 0.92, 0.97, 1), Color(0.62, 0.86, 0.96, 1), Color(0.36, 0.66, 0.95, 1), Color(0.2, 0.38, 0.88, 1), Color(0.14, 0.16, 0.3, 1), Color(0.62, 0.38, 0.98, 1)])
+glow_from_layer = 5
+glow_energy = 0.6
+direction_degrees = 45.0
+first_row_past_rim = 4.0
+row_spacing = 5.0
+plot_spacing = 4.5
+first_row_plots = 4
+street_width = 2.0
+stand_on_deck = Vector2(3.2, 2.8)
+deck_pole_on_deck = Vector2(4.9, 4.9)
+deck_pole_height = 4.6
+village_pole_past_rim = 1.5
+village_pole_height = 4.0
+rope_sag = 0.35
+walk_speed = 1.6
+zip_speed = 5.0
+climb_speed = 1.5
+build_seconds = 6.0
+leave_delay = 1.0

@@ -12,7 +12,7 @@ extends RefCounted
 ##
 ## Vertex colour red channel = "frost": 0 on the original outer faces of the
 ## block, 1 on freshly cut surfaces (the shader makes cuts cloudy/white).
-## Green channel = IceVolume.layer_shade() (0 for the single block; deeper
+## Green channel = IceVolume.layer_shade() (0 for a plain IceVolume; deeper
 ## pit layers are tinted bluer by the shader).
 
 ## The 12 edges of a cell, as pairs of corner numbers (corner bit = x | y<<1 | z<<2).

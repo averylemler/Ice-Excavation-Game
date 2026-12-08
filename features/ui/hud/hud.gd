@@ -36,16 +36,13 @@ func bind_services() -> void:
 	GameSession.specimen.condition_changed.connect(_set_condition)
 	GameSession.specimen.focus_changed.connect(func(_i: int) -> void: _refresh_find())
 	GameSession.specimen.find_discovered.connect(func(def: SpecimenDefinition) -> void:
-		if GameSession.is_pit():
-			show_message("You hit something frozen in the ice: %s!" % def.display_name))
+		show_message("You hit something frozen in the ice: %s!" % def.display_name))
 	GameSession.specimen.specimen_freed.connect(_on_freed)
 	GameSession.upgrades.stats_changed.connect(_refresh_pack)
 	Net.notification_received.connect(show_message)
 	_set_money(GameSession.economy.get_money())
 	_refresh_pack()
 	_refresh_find()
-	if GameSession.is_pit():
-		_help.text = PIT_HELP
 
 
 ## Connects to the local player's interaction prompt.
@@ -92,8 +89,7 @@ func _set_exposure(percent: float) -> void:
 	if find == null:
 		_exposure.text = "No find uncovered yet"
 		return
-	var prefix: String = (find.definition.display_name + "  ") if GameSession.is_pit() else ""
-	_exposure.text = "%sUncovered  %.0f %%" % [prefix, percent]
+	_exposure.text = "%s  Uncovered  %.0f %%" % [find.definition.display_name, percent]
 
 
 func _set_condition(percent: float) -> void:
@@ -147,7 +143,7 @@ func _build() -> void:
 	_banner.visible = false
 	var help: Label = _help
 	_style(help, 14, Color(1, 1, 1, 0.6))
-	help.text = "WASD move   Mouse look   Left click chip   Wheel / 1-9 switch tool   E use   Tab dig menu   Esc mouse   F3 debug   ~ console"
+	help.text = PIT_HELP
 	help.position = Vector2(16, 16)
 	root.add_child(help)
 	root.add_child(_tool_bar)

@@ -98,16 +98,6 @@ func bounds() -> AABB:
 	return box
 
 
-## Radius of a sphere around the local origin that contains the whole shape.
-func bounding_radius() -> float:
-	var r: float = 0.0
-	for i: int in _meshes.size():
-		var aabb: AABB = _transforms[i] * _meshes[i].get_aabb()
-		for c: int in 8:
-			r = maxf(r, aabb.get_endpoint(c).length())
-	return r
-
-
 ## Evenly spread points on the OUTER surface (hidden overlaps are skipped).
 ## Deterministic for a given seed.
 func sample_surface(count: int, seed: int, skin: float) -> PackedVector3Array:

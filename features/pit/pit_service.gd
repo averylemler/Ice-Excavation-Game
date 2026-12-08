@@ -64,11 +64,6 @@ func size_name() -> String:
 	return config.sizes[size].display_name if size < config.sizes.size() else "?"
 
 
-## Name of the layer at a pit-space height.
-func layer_name_at(y: float) -> String:
-	return config.layers[config.layer_index_at(y)].display_name
-
-
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
 	return {"seed": seed, "size": size}

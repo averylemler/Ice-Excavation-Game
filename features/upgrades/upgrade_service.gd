@@ -49,12 +49,6 @@ func get_all_definitions() -> Array[UpgradeDefinition]:
 	return list
 
 
-## Display name for an upgrade id ("" if unknown).
-func get_display_name(upgrade_id: StringName) -> String:
-	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
-	return def.display_name if def != null else ""
-
-
 ## The upgrade definition with this id, or null.
 func get_definition(upgrade_id: StringName) -> UpgradeDefinition:
 	return _definitions.get(upgrade_id, null)

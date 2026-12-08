@@ -19,6 +19,69 @@ var layer_bottoms: PackedFloat32Array = PackedFloat32Array()
 var layer_shades: PackedFloat32Array = PackedFloat32Array()
 
 
+## Dense copy of `volume`'s grid points lo..hi (inclusive, clamped to the grid).
+## Use PitVolume.extract().
+static func from_volume(volume: PitVolume, lo: Vector3i, hi: Vector3i) -> PitRegion:
+	var grid: Vector3i = volume.points
+	var cell: float = volume.cell_size
+	var top: float = volume.surface_y
+	var rules: PitRules = volume.rules
+	var limit: float = volume.clamp_limit()
+	var chunks: Dictionary[Vector3i, PackedFloat32Array] = volume.chunk_data()
+	var columns: Vector3i = volume.chunk_count
+	lo = lo.clamp(Vector3i.ZERO, grid - Vector3i.ONE)
+	hi = hi.clamp(Vector3i.ZERO, grid - Vector3i.ONE)
+	var region: PitRegion = PitRegion.new()
+	region.cell_size = cell
+	region.padding_cells = 0
+	region.block_size = Vector3(grid - Vector3i.ONE) * cell
+	region.points = hi - lo + Vector3i.ONE
+	region.origin = Vector3(lo) * cell
+	region.surface_y = top
+	region.mounds = rules.mounds
+	region.layer_bottoms = rules.layer_bottoms
+	region.layer_shades = rules.layer_shades
+	# Built by appending whole row pieces (native copies), not point by point:
+	# meshing extracts thousands of points per chunk on worker threads.
+	region.values = PackedFloat32Array()
+	var c: int = volume.chunk_cells
+	var air_row: PackedFloat32Array = PackedFloat32Array()
+	air_row.resize(c)
+	air_row.fill(limit)
+	var flat_row: PackedFloat32Array = PackedFloat32Array()
+	flat_row.resize(c)
+	var states: PackedByteArray = volume.column_states()
+	for z: int in range(lo.z, hi.z + 1):
+		var cz: int = z / c
+		var lz: int = z - cz * c
+		for y: int in range(lo.y, hi.y + 1):
+			var cy: int = y / c
+			var row: int = c * ((y - cy * c) + c * lz)
+			var flat: float = clampf(y * cell - top, -limit, limit)
+			flat_row.fill(flat)
+			var x: int = lo.x
+			while x <= hi.x:
+				var cx: int = x / c
+				var seg_end: int = mini(hi.x, cx * c + c - 1)
+				var from: int = x - cx * c
+				var to: int = seg_end - cx * c + 1
+				var key: Vector3i = Vector3i(cx, cy, cz)
+				if not chunks.has(key):
+					if states[cx + columns.x * cz] == PitOutline.INSIDE:
+						region.values.append_array(flat_row.slice(from, to))
+					else:
+						for gx: int in range(x, seg_end + 1):
+							region.values.append(maxf(flat, rules.outline[gx + grid.x * z]))
+				else:
+					var data: PackedFloat32Array = chunks[key]
+					if data.is_empty():
+						region.values.append_array(air_row.slice(from, to))
+					else:
+						region.values.append_array(data.slice(row + from, row + to))
+				x = seg_end + 1
+	return region
+
+
 ## The untouched pit is flat ice up to surface_y, so cut surfaces are frosty
 ## everywhere below it (see IceMesher frost).
 func original_distance(p: Vector3) -> float:

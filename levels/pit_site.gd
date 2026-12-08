@@ -218,13 +218,18 @@ func _take_freed_finds_out() -> void:
 			_finds[i].take_out_of_ice()
 
 
+# Pit-space (x, z) of the bucket lift's rope.
+func _lift_spot() -> Vector2:
+	return _pit.config.camp_center + _machines.config.lift_from_camp
+
+
 func _lift_world() -> Vector3:
-	var lift: Vector2 = _pit.config.camp_center + _machines.config.lift_from_camp
+	var lift: Vector2 = _lift_spot()
 	return _terrain.to_global(Vector3(lift.x, _terrain.surface_y(), lift.y))
 
 
 func _on_ice_changed(area: AABB) -> void:
-	var lift: Vector2 = _pit.config.camp_center + _machines.config.lift_from_camp
+	var lift: Vector2 = _lift_spot()
 	if lift.x >= area.position.x - 0.5 and lift.x <= area.end.x + 0.5 \
 			and lift.y >= area.position.z - 0.5 and lift.y <= area.end.z + 0.5:
 		_update_bucket_floor()
@@ -232,7 +237,7 @@ func _on_ice_changed(area: AABB) -> void:
 
 # Same on every PC: reads the ice below the lift's rope.
 func _update_bucket_floor() -> void:
-	var lift: Vector2 = _pit.config.camp_center + _machines.config.lift_from_camp
+	var lift: Vector2 = _lift_spot()
 	var floor_y: float = _terrain.floor_height(lift.x, lift.y, _terrain.surface_y())
 	var world_y: float = _terrain.to_global(Vector3(lift.x, maxf(floor_y, 0.0), lift.y)).y
 	_machines.bucket_depth = -world_y
@@ -244,20 +249,8 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_hud.bind_player(player)
 	_pit_hud.bind(player, _terrain)
 	_on_menu_toggled(_loading.is_open())  # no walking off while the pit loads
-	var placer: MachinePlacer = MachinePlacer.new()
-	placer.name = "MachinePlacer"
-	player.add_child(placer)
-	placer.bind(_machines, player)
 	_scanner.player = player
-	var tether: Tether = Tether.new()
-	tether.name = "Tether"
-	player.add_child(tether)
-	tether.bind(_machines, player, _spawn_point, _machines.surface_world_y)
-	tether.message.connect(_hud.show_message)
-	_rappel_placer = RappelPlacer.new()
-	_rappel_placer.name = "RappelPlacer"
-	player.add_child(_rappel_placer)
-	_rappel_placer.bind(_rappel, player)
+	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
@@ -267,26 +260,9 @@ func _on_menu_toggled(_is_open: bool) -> void:
 
 
 func _register_debug() -> void:
-	_overlay.register_panel("Pit", _pit.debug_lines)
-	_overlay.register_panel("Machines", _machines.debug_lines)
-	_overlay.register_panel("Rumors", _rumors.debug_lines)
-	_overlay.register_panel("Scanner", _scanner.debug_lines)
-	_overlay.register_panel("Collection", _collection.debug_lines)
-	_overlay.register_panel("Settings", GameSettings.current().debug_lines)
-	SettingsCheats.register(_console)
-	CollectionCheats.register(_console, _collection)
-	_overlay.register_panel("Cases", _cold_cases.debug_lines)
-	ColdCaseCheats.register(_console, _cold_cases, _collection)
-	var get_player: Callable = func() -> PlayerController: return _player if is_instance_valid(_player) else null
-	_village_site.register_debug(_overlay, _console, get_player)
-	MuseumCheats.register(_overlay, _console, _museum, get_player)
-	LevelCommon.register_shared(_overlay, _console, _coop, get_player)
-	PitCheats.register(_console, _pit, _terrain, _ice, _specimen_service, get_player)
-	MachineCheats.register(_console, _machines, _upgrades)
-	_overlay.register_panel("Rappel", _rappel.debug_lines)
-	RappelCheats.register(_console, _rappel, _upgrades, func() -> RappelPlacer:
-		return _rappel_placer if is_instance_valid(_rappel_placer) else null)
-	RumorCheats.register(_console, _rumors)
+	PitSiteDebug.register(_overlay, _console, _coop, _terrain, _cold_cases, _village_site, _museum, _scanner,
+			func() -> PlayerController: return _player if is_instance_valid(_player) else null,
+			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

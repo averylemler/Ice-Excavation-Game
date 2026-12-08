@@ -9,6 +9,9 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Save files:** the game only uses `pit_1.save` (`SaveService.has_pit_save()` merged into `has_save()`). A save without a "pit" section is still refused, as before. The save format did not change.
 - **Kept on purpose:** the save migrations for schemas 0 to 2 (tested, and cheap; they protect any old save that is ever loaded), and the dense `IceVolume` carve code, which the ice tests and the dev benchmarks (`tools/bench_*.gd`, `soak_ice.gd`) still use. Removing that means rewriting those tools on the pit; worth it only if they stop being useful.
 - **New tests:** the pack (`tests/inventory/`), rumor letters (`tests/rumors/`) and the Find Scanner (`tests/scanner/`) had none of their own; all three are quick unit tests without a level.
+## 2026-12-08: Shop order: scanner, then the first heat tool; rappel hooks later (Avery)
+- **Decision:** the Hair Dryer needs Find Scanner I first and costs $600 (was open from the start at $500). Rappel Hooks need the Steel Pickaxe and cost $6,000 (were open from the start at $3,000), so they show up when the pit gets deep enough to need them.
+- **Why:** Avery's playtest: grip tape, then the scanner, then a heat tool felt right; the rope kit was offered before it was useful.
 
 ## 2026-12-08: Lag deep in the pit: cheaper ice shader and a Graphics setting
 - **What we measured:** on this cloud machine (no real GPU) the game's own scripts take well under 1 ms a frame, even while chipping at the bottom of a 1.8 m hole, so the CPU is not the cause. Avery's two screenshots at the same 1.7 m depth show 21 FPS looking straight at a dug wall and 100 FPS looking out of the hole: the cost follows how much of the screen is ice, so it is the GPU drawing the ice shader. The ice is see-through, so every ice surface behind the wall you look at is drawn too.

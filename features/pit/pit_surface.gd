@@ -91,6 +91,13 @@ func flat_count() -> int:
 func rebuild() -> void:
 	var verts: PackedVector3Array = PackedVector3Array()
 	var faces: PackedVector3Array = PackedVector3Array()
+	# The walk quads reach a little under the neighbouring chunk meshes: walk
+	# meshes are coarser (IceMesher.WALK_STRIDE) and stop half a coarse cell
+	# from their chunk's edge, half a fine cell short of where this sheet
+	# began, which left a slit along every sheet edge (B-017). Just enough to
+	# close it: more overlap made walking in dug holes slower.
+	var walk: PackedVector3Array = PackedVector3Array()
+	var grow: float = _cell * 0.75
 	var lo_limit: float = 0.5 * _cell
 	var hi_limit: Vector2 = (Vector2(_last_point) - Vector2.ONE * 0.5) * _cell
 	for cz: int in _columns.y:
@@ -112,6 +119,11 @@ func rebuild() -> void:
 				faces.append_array(PackedVector3Array([a, c, b, a, d, c]))
 			else:
 				faces.append_array(PackedVector3Array([a, b, c, a, c, d]))
+			var wa: Vector3 = a + Vector3(-grow, 0.0, -grow)
+			var wb: Vector3 = b + Vector3(grow, 0.0, -grow)
+			var wc: Vector3 = c + Vector3(grow, 0.0, grow)
+			var wd: Vector3 = d + Vector3(-grow, 0.0, grow)
+			walk.append_array(PackedVector3Array([wa, wb, wc, wa, wc, wd]))
 	verts = faces
 	if verts.is_empty():
 		_mesh.mesh = null
@@ -136,5 +148,5 @@ func rebuild() -> void:
 	tool_shape.set_faces(faces)
 	_tool_shape.shape = tool_shape
 	var walk_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
-	walk_shape.set_faces(faces)
+	walk_shape.set_faces(walk)
 	_walk_shape.shape = walk_shape

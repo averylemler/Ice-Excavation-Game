@@ -42,6 +42,12 @@ static func create(p_center: Vector3, p_radius: float, p_roughness: float, p_see
 	return op
 
 
+## Where the chip starts: the hit end of a beam (the centre for a ball).
+## Effects, hints and "layer reached" use this, not the beam's middle.
+func entry_point() -> Vector3:
+	return center - axis * length * 0.5
+
+
 ## The point on the beam's centre line closest to p (the centre for a ball).
 func closest_on_axis(p: Vector3) -> Vector3:
 	if length <= 0.0:

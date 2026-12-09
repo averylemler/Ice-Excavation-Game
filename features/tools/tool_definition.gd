@@ -68,12 +68,14 @@ func chip_volume() -> float:
 
 
 ## Short label for the tech tree: how safe the tool is next to a find.
+## Thresholds live in data/tools_safety.tres (ToolSafetyConfig).
 func find_safety() -> String:
+	var limits: ToolSafetyConfig = load(ToolSafetyConfig.PATH) as ToolSafetyConfig
 	if specimen_impact <= 0.0:
 		return "Never harms finds"
-	if specimen_impact <= 0.5:
+	if specimen_impact <= limits.gentle_max_impact:
 		return "Gentle on finds"
-	if specimen_impact <= 1.25:
+	if specimen_impact <= limits.careful_max_impact:
 		return "Careful near finds"
 	return "Rough on finds"
 

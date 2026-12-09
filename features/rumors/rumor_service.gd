@@ -81,7 +81,7 @@ func _on_pit_started(fresh: bool) -> void:
 func _on_carve_applied(op: CarveOp, result: IceCarveResult, _by_peer: int) -> void:
 	if not Net.is_host() or result.total_litres() <= 0.0:
 		return
-	var layer: int = _config.layer_index_at(op.center.y)
+	var layer: int = _config.layer_index_at(op.entry_point().y)  # a beam's hit end, not its middle
 	while layer > deepest_layer:
 		deepest_layer += 1
 		_deliver_matching(RumorLetter.Trigger.LAYER_REACHED, deepest_layer)

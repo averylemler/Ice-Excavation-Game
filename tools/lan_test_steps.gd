@@ -29,7 +29,7 @@ func _run_host(coop: CoopService) -> void:
 	coop.request_host()
 	print("STEP host: ", coop.status)
 	var t0: int = Time.get_ticks_msec()
-	while Net.get_peers().size() < 2 and Time.get_ticks_msec() - t0 < 20000:
+	while Net.get_peers().size() < 2 and Time.get_ticks_msec() - t0 < 180000:
 		await tree.process_frame
 	print("STEP host: peers ", Net.get_peers())
 	var me: PlayerController = level.get_node("Players/1") as PlayerController
@@ -39,7 +39,11 @@ func _run_host(coop: CoopService) -> void:
 	for i: int in 5:
 		_chip(0.2 + i * 0.1, 0.2)
 		await _wait(0.4)
-	await _wait(9.0)  # the client chips, sells and waits ~8 s after joining
+	# The client loads the dig (slow headless), then chips 10 times and sells.
+	t0 = Time.get_ticks_msec()
+	while GameSession.ice.total_carves < 15 and Time.get_ticks_msec() - t0 < 120000:
+		await tree.process_frame
+	await _wait(2.5)
 	print("STEP host: peer packs ", GameSession.inventory.get_snapshot())
 	_result("host")
 	t0 = Time.get_ticks_msec()
@@ -48,15 +52,16 @@ func _run_host(coop: CoopService) -> void:
 
 
 func _run_client(coop: CoopService) -> void:
-	await _wait(1.5)  # let the host start
-	coop.request_join("127.0.0.1")
+	# The host builds its pit first (tens of seconds headless): keep trying.
 	var t0: int = Time.get_ticks_msec()
-	while not coop.status.begins_with("Joined") and Time.get_ticks_msec() - t0 < 20000:
-		await tree.process_frame
+	while not coop.status.begins_with("Joined") and Time.get_ticks_msec() - t0 < 180000:
+		if not Net.is_online():
+			coop.request_join("127.0.0.1")
+		await _wait(1.0)
 	print("STEP client: ", coop.status, " id ", Net.local_peer_id(), " sync ", coop.last_sync_bytes, " bytes")
 	await _wait(1.0)
 	for i: int in 10:
-		_chip(0.6, 0.1 + i * 0.06)
+		_chip(1.4, 0.1 + i * 0.06)
 		await _wait(0.35)
 	await _wait(0.5)
 	print("STEP client: pack ", GameSession.inventory.get_litres(Net.local_peer_id()))
@@ -70,11 +75,12 @@ func _run_client(coop: CoopService) -> void:
 	_result("client")
 
 
-## Chips the pit's top at (x, z) metres from the camp's corner, like ToolUser
-## does (ice pick).
+## Chips the pit's top at (x, z) metres from a spot 7.5 m west of the camp's
+## centre (inside the rim, off the deck), like ToolUser does (ice pick).
 func _chip(x: float, z: float) -> void:
 	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
-	var top: Vector3 = terrain.to_global(Vector3(5.0 + x, terrain.surface_y(), 5.0 + z))
+	var camp: Vector2 = GameSession.pit.config.camp_center
+	var top: Vector3 = terrain.to_global(Vector3(camp.x - 7.5 + x, terrain.surface_y(), camp.y + z))
 	GameSession.ice.request_carve(top, Vector3.DOWN, &"ice_pick")
 
 

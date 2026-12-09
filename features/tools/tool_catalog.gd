@@ -7,17 +7,17 @@ const TOOLS_DIR: String = "res://data/tools"
 static var _cache: Dictionary[StringName, ToolDefinition] = {}
 
 
-## Every usable tool: the ladder by tier (toothpick first), then the heat tools.
+## Every usable tool: the ladder by rank (toothpick first), then the heat tools.
 static func get_all() -> Array[ToolDefinition]:
 	return _sorted(false)
 
 
-## The chipping tools only (the tool ladder), sorted by tier.
+## The chipping tools only (the tool ladder), sorted by rank.
 static func get_ladder() -> Array[ToolDefinition]:
 	return _only(false)
 
 
-## The heat tools only (side branch of the shop), sorted by tier.
+## The heat tools only (side branch of the shop), sorted by rank.
 static func get_heat_tools() -> Array[ToolDefinition]:
 	return _only(true)
 
@@ -28,7 +28,7 @@ static func _only(melts: bool) -> Array[ToolDefinition]:
 	return list
 
 
-## Future tools shown in the tech tree only, sorted by tier.
+## Future tools shown in the tech tree only, sorted by rank.
 static func get_coming_later() -> Array[ToolDefinition]:
 	return _sorted(true)
 
@@ -38,7 +38,7 @@ static func _sorted(later: bool) -> Array[ToolDefinition]:
 	var list: Array[ToolDefinition] = []
 	list.assign(_cache.values().filter(func(t: ToolDefinition) -> bool: return t.coming_later == later))
 	list.sort_custom(func(a: ToolDefinition, b: ToolDefinition) -> bool:
-		return a.tier < b.tier if a.melts == b.melts else b.melts)
+		return a.rank < b.rank if a.melts == b.melts else b.melts)
 	return list
 
 

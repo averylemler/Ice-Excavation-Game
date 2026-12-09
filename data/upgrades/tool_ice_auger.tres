@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tool_ice_auger"
+display_name = "Ice Auger"
+description = "New tool: Drills a narrow hole 70 cm deep in one go. The quick way down to a buried find (but stop before you hit it)."
+cost = 4500
+requires = &"tool_steel_pickaxe"
+unlocks_tool = &"ice_auger"

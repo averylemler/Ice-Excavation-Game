@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"steam_lance"
+display_name = "Steam Lance"
+blurb = "Heat tool: melts a tunnel 1.4 m straight ahead"
+rank = 4
+tier = 7
+model = &"steam_lance"
+brush_radius = 0.13
+roughness = 0.0
+bite_depth_ratio = 0.3
+beam_length = 1.4
+swing_cooldown = 0.15
+reach = 3.2
+specimen_impact = 0.2
+damage_core_ratio = 0.2
+melts = true
+water_value_ratio = 0.2
+hit_pitch = 0.85
+motion = 2

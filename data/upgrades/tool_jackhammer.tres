@@ -8,5 +8,5 @@ id = &"tool_jackhammer"
 display_name = "Jackhammer"
 description = "New tool: Bulk breaker for big blocks. Keep it well away from the find."
 cost = 45000
-requires = &"tool_power_chisel"
+requires = &"tool_chainsaw"
 unlocks_tool = &"jackhammer"

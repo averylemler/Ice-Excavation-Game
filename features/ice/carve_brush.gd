@@ -2,6 +2,7 @@ class_name CarveBrush
 extends RefCounted
 ## The shape of one chip: a sphere whose radius is wobbled by seeded noise,
 ## so every chip is irregular and organic instead of a cube or a perfect ball.
+## Beam tools (op.length > 0) stretch it into a capsule along op.axis.
 ## Pure math, no nodes, no state. Same op in = same shape out, on every PC.
 
 ## How "lumpy" the wobble is (higher = more, smaller lumps).
@@ -23,12 +24,27 @@ func setup(op: CarveOp) -> void:
 
 ## Largest distance from the centre the brush can ever reach.
 func max_reach() -> float:
+	return side_reach() + _op.length * 0.5
+
+
+## Largest distance from the beam's centre line (the centre for a ball).
+func side_reach() -> float:
 	return _op.radius * (1.0 + _op.roughness)
+
+
+## Half size of a box around the centre that holds the whole chip.
+func half_extent() -> Vector3:
+	return _op.axis.abs() * _op.length * 0.5 + Vector3.ONE * side_reach()
+
+
+## Distance from p to the beam's centre line (to the centre for a ball).
+func axis_distance(p: Vector3) -> float:
+	return p.distance_to(_op.closest_on_axis(p))
 
 
 ## Signed distance from point p to the brush surface: negative = inside the chip.
 func distance(p: Vector3) -> float:
-	var offset: Vector3 = p - _op.center
+	var offset: Vector3 = p - _op.closest_on_axis(p)
 	var dist: float = offset.length()
 	if dist < 0.00001:
 		return -_op.radius

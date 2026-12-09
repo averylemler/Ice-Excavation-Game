@@ -54,12 +54,15 @@ func _swing_cost(tool: StringName, n: int, at: Vector2) -> float:
 
 func test_chips_are_fast_on_the_main_thread() -> void:
 	var results: PackedStringArray = PackedStringArray()
-	var spots: Array[Vector2] = [Vector2(4, 4), Vector2(8, 4), Vector2(12, 4), Vector2(4, 8)]
-	var tools: Array[StringName] = [&"toothpick", &"ice_pick", &"jackhammer", &"plasma_cutter"]
+	var spots: Array[Vector2] = [Vector2(4, 4), Vector2(8, 4), Vector2(12, 4), Vector2(4, 8),
+			Vector2(8, 8), Vector2(12, 8), Vector2(4, 12)]
+	var tools: Array[StringName] = [&"toothpick", &"ice_pick", &"jackhammer", &"plasma_cutter",
+			&"ice_auger", &"thermal_lance", &"mining_laser"]
+	var big: Array[StringName] = [&"plasma_cutter", &"thermal_lance", &"mining_laser"]
 	for i: int in tools.size():
 		var avg: float = _swing_cost(tools[i], 20, spots[i])
 		results.append("%s %.2f ms" % [tools[i], avg])
-		var limit: float = 25.0 if tools[i] == &"plasma_cutter" else 10.0
+		var limit: float = 25.0 if tools[i] in big else 10.0
 		check(avg < limit, "%s chip takes %.2f ms on the main thread (limit %.0f)" % [tools[i], avg, limit])
 	Log.info(&"debug", "pit chip cost: %s" % ", ".join(results))
 

@@ -6,9 +6,12 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
-## Position in the tool ladder (1 = toothpick). Sorts the tool bar and
-## decides which tool is "best" to hold after buying or loading.
+## Hardness this tool can cut: pit layers need min_tool_tier <= tier. Several
+## tools can share a tier (the Hand Saw cuts what the Ice Pick cuts, faster).
 @export var tier: int = 1
+## Position in the shop's tool ladder (1 = toothpick, heat tools have their
+## own count). Sorts the tool bar and decides which tool is "best" to hold.
+@export var rank: int = 1
 ## True for tools every player has from the start. Other tools are unlocked
 ## by an UpgradeDefinition with unlocks_tool = this id (it holds the price).
 @export var starts_owned: bool = false
@@ -26,6 +29,9 @@ extends Resource
 @export_range(0.0, 0.8) var roughness: float = 0.35
 ## How far past the hit point the chip centre sits, as a fraction of the radius.
 @export_range(0.0, 1.0) var bite_depth_ratio: float = 0.35
+## Beam tools (ice auger, steam/thermal lance, mining laser): the chip is a
+## capsule this many metres long, running from the hit into the ice. 0 = a ball.
+@export var beam_length: float = 0.0
 @export_group("Handling")
 ## Seconds between swings.
 @export var swing_cooldown: float = 0.3
@@ -47,6 +53,25 @@ extends Resource
 @export_group("Feel")
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0
+## First-person animation (ToolView). Heat tools always hum.
+@export_enum("stab", "swing", "power", "saw") var motion: int = 0
+
+
+## Rough volume of one chip in cubic metres (ball or capsule, before
+## roughness). Used by the ladder check: every tool clears more than the last.
+func chip_volume() -> float:
+	return PI * brush_radius * brush_radius * (brush_radius * 4.0 / 3.0 + beam_length)
+
+
+## Short label for the tech tree: how safe the tool is next to a find.
+func find_safety() -> String:
+	if specimen_impact <= 0.0:
+		return "Never harms finds"
+	if specimen_impact <= 0.5:
+		return "Gentle on finds"
+	if specimen_impact <= 1.25:
+		return "Careful near finds"
+	return "Rough on finds"
 
 
 ## Stats that upgrades can modify (see StatIds and StatBlock).

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mining_laser"
+display_name = "Mining Laser"
+blurb = "Cuts a 2 m beam from 8 m away. Never harms a find"
+rank = 13
+tier = 9
+model = &"mining_laser"
+brush_radius = 0.25
+roughness = 0.05
+bite_depth_ratio = 0.2
+beam_length = 2.0
+swing_cooldown = 0.3
+reach = 8.0
+specimen_impact = 0.0
+damage_core_ratio = 0.05
+hit_pitch = 0.5
+motion = 2

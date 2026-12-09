@@ -137,14 +137,14 @@ func clamp_limit() -> float:
 ## are collected too, like IceVolume.carve().
 func carve(op: CarveOp, loose_max_litres: float, loose_margin_cells: int) -> IceCarveResult:
 	var shape: PitCutShape = PitCutShape.for_chip(op)
-	return _cut(shape, shape.outer_radius + cell_size, op.tier, loose_max_litres, loose_margin_cells)
+	return _cut(shape, op.tier, loose_max_litres, loose_margin_cells)
 
 
 ## Removes any shape given as a signed-distance function (a find's own space).
 ## Ignores hardness (finds are hollowed out when the pit is made). The shape
 ## must be a true distance (changes at most 1 m per metre) so blocks can be skipped.
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
-	return _cut(PitCutShape.for_distance(center, shape_distance), reach, CarveOp.ANY_TIER, 0.0, 0)
+	return _cut(PitCutShape.for_distance(center, shape_distance, reach), CarveOp.ANY_TIER, 0.0, 0)
 
 
 ## Adds ice: everything inside the shape (signed distance, negative = inside)
@@ -185,11 +185,13 @@ func _original(x: int, y: int, z: int) -> float:
 	return rules.original(x, y, z)
 
 
-# Cuts `shape` (reaching `reach` from its centre) out of the stored points.
-func _cut(shape: PitCutShape, reach: float, tier: int, loose_max: float, margin: int) -> IceCarveResult:
+# Cuts `shape` (inside shape.half_extent of its centre, plus a cell) out of
+# the stored points.
+func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int) -> IceCarveResult:
 	var result: IceCarveResult = IceCarveResult.new()
-	var b_lo: Vector3i = Vector3i(((shape.center - Vector3.ONE * reach) / cell_size).floor())
-	var b_hi: Vector3i = Vector3i(((shape.center + Vector3.ONE * reach) / cell_size).ceil())
+	var reach: Vector3 = shape.half_extent + Vector3.ONE * cell_size
+	var b_lo: Vector3i = Vector3i(((shape.center - reach) / cell_size).floor())
+	var b_hi: Vector3i = Vector3i(((shape.center + reach) / cell_size).ceil())
 	var lo: Vector3i = (b_lo - Vector3i.ONE * margin).clamp(Vector3i.ZERO, points - Vector3i.ONE)
 	var hi: Vector3i = (b_hi + Vector3i.ONE * margin).clamp(Vector3i.ZERO, points - Vector3i.ONE)
 	result.min_point = lo

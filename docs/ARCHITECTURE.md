@@ -244,7 +244,7 @@ Nothing else may be an autoload without updating this table.
 | Layer colours in the ice | `features/ice/ice.gdshader` (`deep_layer_tint`), `IceVolume.layer_shade` / `PitRegion.layer_shade` | done |
 | Round, irregular pit rim (Avery) that widens going down: ice only inside it, rock skin along it; air gap under the ice | `features/pit/pit_outline.gd` (`columns`, `chunk_states`; `outline_radius`, `outline_wobble`, `outline_widen`, `floor_gap_cells` in `data/pit/pit_config.tres`, `PitConfig.rim_scale` / `floor_y`), `pit_rules.gd` (`outline_at`, `original`), used by `pit_volume.gd`, `pit_region.gd`, `pit_surface.gd`, `pit_layout.gd`, `pit_mounds.gd` | done |
 | Lift a player out if they end up inside the ice (eyes in solid ice for 1 s) | `features/pit/pit_stuck_guard.gd` (`PitStuckGuard`), owned by `levels/pit_site.gd`; debug panel "Stuck guard" | done |
-| Pit walls and camp island (snowy ground, a rock wall that leans out with the rim, deck and posts); the chamber below builds its own rock | `features/pit/pit_surroundings.gd`, `pit_chamber.gd` | done |
+| Pit walls and camp island (snowy ground, a rock wall that leans out with the rim, deck and posts); the chamber below builds its own rock | `features/pit/pit_surroundings.gd`, `pit_chamber.gd`; both make their rock from triangles with `PitSurroundings.faces_body()` | done |
 | Ice that can be carved | `features/ice/ice_terrain.gd` (base of `PitTerrain`) | done |
 | Tool tier sent with every chip | `features/ice/carve_op.gd` (`tier`), set in `ice_service.gd` | done |
 | Deeper ice is worth more (value-weighted pack) | `IceCarveResult.value_litres`, `InventoryService.host_add_ice` / `get_value`, `EconomyService` sell | done |
@@ -539,6 +539,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |
 | 2026-12-08 | Bearville is a small town (fire pit, town square, ice tower, lodge, great hall, 18 homes) and grows with litres of ice sold |
 | 2026-12-08 | Deep pit: 42 m of ice in 7 layers, rim widens 50 % going down, dig through the floor into the chamber with the life-size final find (4 placeholder models), save schema 4 |
 | 2026-12-08 | Cleanup pass: single-block leftovers and dead code removed, `pit_volume.gd` and `pit_site.gd` split (`PitRegion.from_volume`, `PitCutShape.fill`, `pit_site_debug.gd`, `pit_player_gear.gd`), new pack / rumor / scanner tests |

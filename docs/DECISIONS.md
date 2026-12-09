@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-09: Code quality check after the new tools (PR 19)
+- **Decision:** a small cleanup with no gameplay change. `PitChamber` and `PitSurroundings` had the same 20-line "mesh plus collision from triangles" builder; it is now one static `PitSurroundings.faces_body()` (the chamber's walls still cast no shadows). Tool swing animations were compared as bare numbers (0, 1, 3) in `ToolView`; they are now `ToolDefinition.Motion` (the numbers in the tool `.tres` files are unchanged).
+- **Left alone on purpose:** the ice renderer files (`features/ice/*`, `pit_surface.gd`, `pit_terrain.gd`, `pit_mesh_queue.gd`, `pit_stuck_guard.gd`), because the ice shading and lag work is changing them right now.
+- **Watch list for the next round:** `levels/pit_site.gd` and `features/pit/pit_volume.gd` are both at 293 lines and `machine_service.gd` at 286, just under the 300-line rule; the full test suite takes about 25 minutes.
+
 ## 2026-12-09: Late-game tools and beams (Avery)
 - **Decision:** 7 new tools, so there is a new tool to save for in every layer. Ladder (each needs the one before): Toothpick, Spoon $35, Chisel $150, Ice Pick $600, **Hand Saw $1,100**, Steel Pickaxe $2,000, **Ice Auger $4,500**, Power Chisel $9,000, **Chainsaw $20,000**, Jackhammer $45,000, Thermal Drill $200,000, Plasma Cutter $1.2M, **Mining Laser $4M**. Heat tools (each needs the one before; the hair dryer still comes right after the scanner): Hair Dryer $600, Heat Gun $12,000, **Blowtorch $50,000**, **Steam Lance $150,000**, **Thermal Lance $900,000**. The Laser Cutter "coming later" box became the Mining Laser; the Nano Scalpel stays "coming later".
 - **Which layer each one opens:** Hand Saw = Glacier Ice (like the Ice Pick, but more per stroke), Ice Auger = Blue Ice, Chainsaw = Ancient Blue Ice, Blowtorch and Steam Lance = Black Ice, Thermal Lance = Primordial Ice, Mining Laser = everything.

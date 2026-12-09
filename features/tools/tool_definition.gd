@@ -4,6 +4,10 @@ extends Resource
 ## Change how a tool feels by editing its .tres, never the code.
 ## Must NOT contain logic beyond packing its stats.
 
+## First-person swing animation of a tool (ToolView). Stored as a number in
+## the tool .tres files: 0 stab, 1 swing, 2 power, 3 saw.
+enum Motion { STAB, SWING, POWER, SAW }
+
 @export var id: StringName = &""
 @export var display_name: String = ""
 ## Hardness this tool can cut: pit layers need min_tool_tier <= tier. Several
@@ -54,7 +58,7 @@ extends Resource
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0
 ## First-person animation (ToolView). Heat tools always hum.
-@export_enum("stab", "swing", "power", "saw") var motion: int = 0
+@export var motion: Motion = Motion.STAB
 
 
 ## Rough volume of one chip in cubic metres (ball or capsule, before

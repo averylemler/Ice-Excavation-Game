@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ExpeditionConfig" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://features/expedition/expedition_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/expedition/sites/frostmere_basin.tres" id="2"]
+[ext_resource type="Resource" path="res://data/expedition/sites/aurora_flats.tres" id="3"]
+[ext_resource type="Resource" path="res://data/expedition/sites/kraken_sound.tres" id="4"]
+[ext_resource type="Resource" path="res://data/expedition/sites/ember_ridge.tres" id="5"]
+[ext_resource type="Resource" path="res://data/expedition/sites/midnight_shelf.tres" id="6"]
+[ext_resource type="Script" path="res://features/expedition/expedition_site.gd" id="9"]
+
+[resource]
+script = ExtResource("1")
+sites = Array[ExtResource("9")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
+banner_seconds = 6.0

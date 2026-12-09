@@ -1,7 +1,7 @@
 class_name PitMenu
 extends CanvasLayer
 ## The Tab menu in the open pit: the layers and what is buried in each (names
-## show once uncovered), letters received, cold cases, the Co-op and Settings tabs. Buttons: get
+## show once uncovered), letters received, the expedition, cold cases, the Co-op and Settings tabs. Buttons: get
 ## unstuck, start a new pit, quit to the title screen.
 ## READ-ONLY: shows service state, calls request_* or emits signals the level handles.
 
@@ -18,6 +18,7 @@ var _pit_tab: VBoxContainer = VBoxContainer.new()
 var _letters_tab: VBoxContainer = VBoxContainer.new()
 var _coop_tab: CoopTab = CoopTab.new()
 var _cases_tab: CasesTab = CasesTab.new()
+var _expedition_tab: ExpeditionTab = ExpeditionTab.new()
 var _settings_tab: SettingsPanel = SettingsPanel.new()
 var _confirm_new_pit: bool = false
 
@@ -29,20 +30,23 @@ func _ready() -> void:
 
 
 ## Connects to services. Called by the level.
-func bind_services(coop: CoopService, cases: ColdCaseService) -> void:
+func bind_services(coop: CoopService, cases: ColdCaseService, expedition: ExpeditionService) -> void:
 	_coop_tab.bind(coop)
+	_expedition_tab.bind(expedition)
+	GameSession.pit.final_find_claimed.connect(func(_d: SpecimenDefinition, _f: bool) -> void: _refresh())
 	_cases_tab.bind(cases, GameSession.collection)
 	GameSession.specimen.specimen_freed.connect(func(_d: SpecimenDefinition, _c: float, _b: int) -> void: _refresh())
 	GameSession.rumors.letter_delivered.connect(func(_l: RumorLetter) -> void: _refresh())
 	GameSession.pit.pit_started.connect(func(_s: int, _fresh: bool) -> void: close())
 
 
-## Opens the menu (optionally on the Letters tab).
-func open(letters: bool = false) -> void:
+## Opens the menu (optionally on the Letters or Expedition tab).
+func open(letters: bool = false, expedition: bool = false) -> void:
 	_panel.visible = true  # visible first, then fill (BUGS B-004)
 	_confirm_new_pit = false
+	_expedition_tab.reset()
 	_refresh()
-	_tabs.current_tab = 1 if letters else 0
+	_tabs.current_tab = 1 if letters else (_expedition_tab.get_index() if expedition else 0)
 	toggled.emit(true)
 
 
@@ -76,6 +80,7 @@ func _refresh() -> void:
 		return
 	_fill_pit()
 	_fill_letters()
+	_expedition_tab.refresh()
 	_cases_tab.refresh()
 
 
@@ -107,7 +112,7 @@ func _fill_pit() -> void:
 		unstuck_requested.emit()
 		close())
 	if not _confirm_new_pit:
-		_button(_pit_tab, "Start a new pit (new ice, finds in new places)", _on_new_pit_pressed)
+		_button(_pit_tab, "Restart this pit (new ice, finds in new places, same expedition)", _on_new_pit_pressed)
 	else:
 		_label(_pit_tab, "This pit will be thrown away. Pick the new pit's size:", 16)
 		var config: PitConfig = GameSession.pit.config
@@ -183,6 +188,7 @@ func _build() -> void:
 		box.add_theme_constant_override("separation", 8)
 		scroll.add_child(box)
 		_tabs.add_child(scroll)
+	_tabs.add_child(_expedition_tab)
 	_tabs.add_child(_cases_tab)
 	_tabs.add_child(_coop_tab)
 	_settings_tab.name = "Settings"

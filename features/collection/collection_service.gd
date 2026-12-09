@@ -1,8 +1,10 @@
 class_name CollectionService
 extends Node
-## Every kind of find the team has ever freed, across pits: how many times
-## and in the best condition. Shown on the find board at camp (FindBoard),
-## and the base for cold cases (ColdCaseService).
+## Every kind of find the team has ever freed, across pits and expeditions:
+## how many times, in the best condition, and when and on which expedition it
+## was first found. Shown in the museum (Museum), the base for cold cases
+## (ColdCaseService), and new pits bury the kinds still missing first
+## (missing_ids, PitFindPlan).
 ## Freeing a find (SpecimenService.specimen_freed, on the host) ->
 ## _apply_collect() on the host -> _on_collected() on every PC -> collected.
 ## Must NOT move finds or change money.
@@ -15,7 +17,8 @@ signal reset()
 
 @export var config: CollectionConfig
 
-## id -> {"times": int, "best_condition": float}.
+## id -> {"times": int, "best_condition": float, "first_found": int (unix
+## seconds, 0 = unknown), "expedition": int (0 = unknown)}.
 var records: Dictionary[StringName, Dictionary] = {}
 
 var _all: Array[SpecimenDefinition] = []
@@ -41,7 +44,7 @@ func setup(specimens: SpecimenService) -> void:
 			_apply_collect(def.id, condition))
 
 
-## Every kind of find in the game, in board order.
+## Every kind of find in the game, in museum order (cheapest first).
 func all_definitions() -> Array[SpecimenDefinition]:
 	return _all
 
@@ -54,6 +57,43 @@ func has_found(id: StringName) -> bool:
 ## How many kinds of find were freed at least once.
 func found_count() -> int:
 	return records.size()
+
+
+## Regular (not giant final) kinds: (found, total). The museum's completion.
+func regular_progress() -> Vector2i:
+	var found: int = 0
+	var total: int = 0
+	for def: SpecimenDefinition in _all:
+		if not def.is_final:
+			total += 1
+			found += 1 if records.has(def.id) else 0
+	return Vector2i(found, total)
+
+
+## Giant final finds: (found, total). Their own hall in the museum.
+func giant_progress() -> Vector2i:
+	var found: int = 0
+	var total: int = 0
+	for def: SpecimenDefinition in _all:
+		if def.is_final:
+			total += 1
+			found += 1 if records.has(def.id) else 0
+	return Vector2i(found, total)
+
+
+## Ids of the regular kinds never freed, in museum order (cheapest first). A new pit buries
+## these first (PitService, PitFindPlan).
+func missing_ids() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for def: SpecimenDefinition in _all:
+		if not def.is_final and not records.has(def.id):
+			out.append(String(def.id))
+	return out
+
+
+## The record of a kind ({} if never found).
+func record_of(id: StringName) -> Dictionary:
+	return records.get(id, {})
 
 
 ## Save / late-join data.
@@ -74,7 +114,9 @@ func load_snapshot(data: Dictionary) -> void:
 		var entry: Dictionary = saved[key]
 		var times: int = entry.get("times", 1)
 		var best: float = entry.get("best_condition", 0.0)
-		records[id] = {"times": times, "best_condition": best}
+		var when: int = entry.get("first_found", 0)  # older saves: unknown
+		var expedition: int = entry.get("expedition", 0)
+		records[id] = {"times": times, "best_condition": best, "first_found": when, "expedition": expedition}
 		if _by_id.has(id):
 			collected.emit(_by_id[id], true, true)
 
@@ -100,18 +142,21 @@ func host_clear() -> void:
 	_rpc_load.rpc(get_snapshot())
 
 
-## HOST ONLY. The only place a record is added.
+## HOST ONLY. The only place a record is added. Stamps the time and the
+## expedition, so every PC stores the same first-found date.
 func _apply_collect(id: StringName, condition: float) -> void:
 	if not _by_id.has(id):
 		return
-	_on_collected(id, condition)
-	_on_collected_remote.rpc(id, condition)
+	var when: int = int(Time.get_unix_time_from_system())
+	var expedition: int = GameSession.expedition.number if GameSession.expedition != null else 1
+	_on_collected(id, condition, when, expedition)
+	_on_collected_remote.rpc(id, condition, when, expedition)
 
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_collected_remote(id: StringName, condition: float) -> void:
-	_on_collected(id, condition)
+func _on_collected_remote(id: StringName, condition: float, when: int, expedition: int) -> void:
+	_on_collected(id, condition, when, expedition)
 
 
 ## Host -> other peers: replace everything (after a clear).
@@ -121,9 +166,10 @@ func _rpc_load(data: Dictionary) -> void:
 
 
 ## Every PC: store and announce.
-func _on_collected(id: StringName, condition: float) -> void:
+func _on_collected(id: StringName, condition: float, when: int, expedition: int) -> void:
 	var first: bool = not records.has(id)
-	var entry: Dictionary = records.get(id, {"times": 0, "best_condition": 0.0})
+	var entry: Dictionary = records.get(id, {"times": 0, "best_condition": 0.0, "first_found": when,
+		"expedition": expedition})
 	var times: int = entry["times"]
 	var best: float = entry["best_condition"]
 	entry["times"] = times + 1

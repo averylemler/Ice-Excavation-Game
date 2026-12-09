@@ -2,9 +2,11 @@ class_name PitLayout
 ## Decides which finds are buried in a new pit and where, from one number (the
 ## pit's seed). Every PC runs this with the same seed and gets the same pit, so
 ## only the seed is saved and sent over the network.
-## Each layer gets about one find per find_spacing x find_spacing m of pit
-## (PitLayer; small common finds near the top, big rare ones deep down, wider
-## spacing deeper), and places each one fully
+## Which kinds go in which layer is PitFindPlan's job (about half of the
+## kinds per pit, the ones the team hasn't collected yet first). Each layer
+## gets about one find per find_spacing x find_spacing m of pit (PitLayer;
+## small common finds near the top, big rare ones deep down, wider spacing
+## deeper), and this places each one fully
 ## inside its layer and the round rim (wider deeper down), away from the walls,
 ## the camp and the other finds. The giant final find is not in the ice: it
 ## stands in the chamber under the pit (final_find(), PitChamber).
@@ -18,18 +20,26 @@ const FINAL_SALT: int = 0x51CE
 ## Returns one entry per find: {"definition": SpecimenDefinition,
 ## "box": AABB (pit-space space reserved for it), "layer": int,
 ## "mound": int (index into PitMounds.place, or -1)}. Mound finds come first,
-## then the layers.
-static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
+## then the layers. wanted: ids of kinds the team has not collected yet (they
+## are picked and placed first; empty = no preference).
+static func place(config: PitConfig, seed: int, wanted: PackedStringArray = PackedStringArray()) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed
 	var placed: Array[Dictionary] = []
 	var taken: Array[AABB] = [_camp_box(config)]
 	var mounds: Array[AABB] = PitMounds.place(config, seed)
-	var mound_pool: Array[SpecimenDefinition] = config.mound_find_pool.duplicate()
-	for i: int in mounds.size():
-		if mound_pool.is_empty():
-			break
-		var def: SpecimenDefinition = mound_pool[rng.randi_range(0, mound_pool.size() - 1)]
+	var want: Dictionary = {}
+	for id: String in wanted:
+		want[StringName(id)] = true
+	var chosen: Dictionary = {}
+	var mound_defs: Array[SpecimenDefinition] = PitFindPlan.mound_picks(config, mounds.size(), want, chosen, rng)
+	var usable: float = PitOutline.area(config) - config.camp_rect().get_area()
+	var picks: Array = []  # per layer, picked deepest first (PitFindPlan)
+	picks.resize(config.layers.size())
+	for index: int in range(config.layers.size() - 1, -1, -1):
+		picks[index] = PitFindPlan.layer_picks(config, config.layers[index], usable, want, chosen, rng)
+	for i: int in mound_defs.size():
+		var def: SpecimenDefinition = mound_defs[i]
 		var box: AABB = PitMounds.find_box(mounds[i], config.depth(), def.block_size * config.find_box_scale)
 		taken.append(box)
 		placed.append({"definition": def, "box": box, "layer": 0, "mound": i})
@@ -39,13 +49,13 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 		var column: AABB = AABB(Vector3(mound.position.x, -1.0, mound.position.z),
 				Vector3(mound.size.x, config.depth() + 2.0, mound.size.z))
 		taken.append(column.grow(config.mound_clearance))
-	var usable: float = PitOutline.area(config) - config.camp_rect().get_area()
 	for index: int in config.layers.size():
 		var layer: PitLayer = config.layers[index]
 		var bottom: float = config.layer_top(index) - layer.thickness
 		var spread: float = layer.find_spacing * config.find_spread
 		var mine: Array[AABB] = []
-		for def: SpecimenDefinition in _picks(layer, find_count(layer, usable), rng):
+		var layer_defs: Array[SpecimenDefinition] = picks[index]
+		for def: SpecimenDefinition in layer_defs:
 			var box: AABB = _find_spot(config, def.block_size * config.find_box_scale, bottom, bottom + layer.thickness,
 					taken, rng, mine, spread)
 			if box.size == Vector3.ZERO and spread > 0.0:  # crowded: any free spot will do
@@ -59,11 +69,15 @@ static func place(config: PitConfig, seed: int) -> Array[Dictionary]:
 	return placed
 
 
-## The giant final find standing in this pit's chamber (picked by the seed),
-## or null if the config has none.
-static func final_find(config: PitConfig, seed: int) -> SpecimenDefinition:
+## The giant final find standing in this pit's chamber: the one with id
+## `chosen` (picked by the expedition), else picked by the seed; null if the
+## config has none.
+static func final_find(config: PitConfig, seed: int, chosen: StringName = &"") -> SpecimenDefinition:
 	if config.final_finds.is_empty():
 		return null
+	for def: SpecimenDefinition in config.final_finds:
+		if def.id == chosen:
+			return def
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed ^ FINAL_SALT
 	return config.final_finds[rng.randi_range(0, config.final_finds.size() - 1)]
@@ -74,21 +88,6 @@ static func find_count(layer: PitLayer, usable: float) -> int:
 	if layer.find_spacing <= 0.0:
 		return layer.find_count
 	return maxi(1, roundi(usable / (layer.find_spacing * layer.find_spacing)))
-
-
-# `count` finds from the layer's pool: shuffled, and reshuffled when the pool
-# runs out (so a kind can come up again in a big pit).
-static func _picks(layer: PitLayer, count: int, rng: RandomNumberGenerator) -> Array[SpecimenDefinition]:
-	var out: Array[SpecimenDefinition] = []
-	if layer.find_pool.is_empty():
-		return out
-	var pool: Array[SpecimenDefinition] = []
-	while out.size() < count:
-		if pool.is_empty():
-			pool = layer.find_pool.duplicate()
-			_shuffle(pool, rng)
-		out.append(pool.pop_back())
-	return out
 
 
 static func _find_spot(config: PitConfig, size: Vector3, bottom: float, top: float,
@@ -128,8 +127,8 @@ static func _camp_box(config: PitConfig) -> AABB:
 	return AABB(Vector3(r.position.x, -1.0, r.position.y), Vector3(r.size.x, config.depth() + 2.0, r.size.y))
 
 
-# Deterministic Fisher-Yates shuffle (Array.shuffle() uses the global RNG).
-static func _shuffle(list: Array[SpecimenDefinition], rng: RandomNumberGenerator) -> void:
+## Deterministic Fisher-Yates shuffle (Array.shuffle() uses the global RNG).
+static func shuffle(list: Array[SpecimenDefinition], rng: RandomNumberGenerator) -> void:
 	for i: int in range(list.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
 		var tmp: SpecimenDefinition = list[i]

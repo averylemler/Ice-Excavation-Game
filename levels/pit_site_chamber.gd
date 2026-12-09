@@ -27,7 +27,8 @@ func setup(world: Node3D, pit: PitService, terrain: PitTerrain, rock: Material, 
 	pit.final_find_claimed.connect(func(def: SpecimenDefinition, fresh: bool) -> void:
 		chamber.set_claimed(true)
 		if fresh:
-			show_message.call("%s claimed! Bonus %s" % [def.display_name, Format.money(def.base_bonus)]))
+			show_message.call("%s claimed! Bonus %s. The next expedition is ready: Tab > Expedition" % [
+				def.display_name, Format.money(def.base_bonus)]))
 	chamber.claim_requested.connect(pit.request_claim_final)
 	chamber.way_up_requested.connect(way_up)
 

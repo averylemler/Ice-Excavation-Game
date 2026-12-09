@@ -45,12 +45,12 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _look(centre - dir * 7.0 + Vector3.UP * 3.5 + side * 2.0, centre + Vector3.UP * 0.5, "v04_square_and_fire")
 	var lodge: Vector3 = layout.plot(GameSession.village.config.plan.find(&"lodge"))
 	await _look(centre + Vector3.UP * 2.5 - side * 1.5, lodge + Vector3.UP * 1.5, "v05_lodge_and_tower")
-	var museum: Museum = level.get_node("FindBoard/Museum") as Museum
+	var museum: Museum = level.get_node("Museum") as Museum
 	console.execute("collect_all")
 	console.execute("owl_say Welcome to the museum! Every find you free, I buy and put on display.")
 	await _frames(5)
-	var front: Vector3 = museum.visitor_spot()
-	await _look(front + Vector3(2.6, 0.9, 0.4), museum.owl.global_position + Vector3.UP * 1.0, "v06_museum")
+	var inside: Vector3 = museum.visitor_spot()
+	await _look(inside + Vector3.UP * 0.9, museum.to_global(Vector3(0.0, 1.0, -12.0)), "v06_museum")
 	await _look(Vector3(0.0, 12.0, 9.0), Vector3(0.0, 0.0, -0.5), "v07_camp_overhead")
 	tree.quit()
 

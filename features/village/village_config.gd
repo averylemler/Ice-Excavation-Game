@@ -6,11 +6,17 @@ extends Resource
 @export_group("Building pace")
 ## Litres of ice the bear must buy before it builds the first building, so
 ## the town grows with how much ice the team digs (Avery).
-@export var first_building_litres: float = 400.0
+@export var first_building_litres: float = 500.0
 ## Each next building needs this many times the litres of the one before
-## (bigger tools dig much faster later on). With 400 L and 1.2 the whole
-## town takes about 130,000 L: most of a full Standard dig (Avery).
-@export var building_growth: float = 1.3
+## (bigger tools dig much faster later on). With 500 L and 1.22 the whole
+## town takes about 220,000 L.
+@export var building_growth: float = 1.22
+## How many buildings the bear can finish with ice no deeper than each layer
+## (same order as PitConfig.layers), so the town grows over the whole dig,
+## not in the first few metres (Avery: 9 buildings at 6 m was too fast).
+## Past the cap the bear waits on the last stage of the next building until
+## it buys deeper ice; litres sold meanwhile are kept. Empty = no cap.
+@export var buildings_per_layer: PackedInt32Array = PackedInt32Array()
 ## Every building of the town, in the order the bear builds them. The town is
 ## finished after the last one. Homes: igloo, big_igloo, ice_house. Special
 ## buildings (each once, at its own spot): fire_pit, town_square, ice_tower,

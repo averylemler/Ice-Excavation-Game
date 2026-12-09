@@ -41,11 +41,24 @@ func request_buy(upgrade_id: StringName) -> void:
 		_rpc_request_buy.rpc_id(Net.HOST_PEER_ID, upgrade_id)
 
 
-## All upgrade definitions, sorted by cost (for the shop).
+## All upgrade definitions sold in the shop, sorted by cost (hidden cave
+## upgrades are left out: get_hidden_definitions()).
 func get_all_definitions() -> Array[UpgradeDefinition]:
 	var list: Array[UpgradeDefinition] = []
-	list.assign(_definitions.values())
+	for def: UpgradeDefinition in _definitions.values():
+		if not def.hidden:
+			list.append(def)
 	list.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return a.cost < b.cost)
+	return list
+
+
+## Upgrades only found in caves, sorted by id.
+func get_hidden_definitions() -> Array[UpgradeDefinition]:
+	var list: Array[UpgradeDefinition] = []
+	for def: UpgradeDefinition in _definitions.values():
+		if def.hidden:
+			list.append(def)
+	list.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return String(a.id) < String(b.id))
 	return list
 
 

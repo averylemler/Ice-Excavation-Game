@@ -82,6 +82,25 @@ func load_into_session() -> bool:
 	return true
 
 
+## Size (index into PitConfig.sizes) of the saved pit, or -1 if there is no
+## readable save. Works before the pit level loads (title screen's Co-op menu).
+func saved_pit_size() -> int:
+	if not has_save():
+		return -1
+	var file: FileAccess = FileAccess.open(save_path(), FileAccess.READ)
+	var raw: Variant = file.get_var() if file != null else null
+	if file != null:
+		file.close()
+	if not raw is Dictionary:
+		return -1
+	var data: Dictionary = SaveMigrations.migrate(raw as Dictionary)
+	var pit: Dictionary = _section(data.get("sections", {}) as Dictionary, "pit")
+	if pit.is_empty():
+		return -1
+	var size: int = pit.get("size", 1)
+	return size
+
+
 ## Deletes the save (cheat `save_delete`, or "new game").
 func delete_save() -> void:
 	_skip_save_on_quit = true  # otherwise quitting would write it right back
@@ -116,6 +135,10 @@ func _build_sections() -> Dictionary:
 		sections["rappel"] = GameSession.rappel.get_snapshot()
 	if GameSession.village != null:
 		sections["village"] = GameSession.village.get_snapshot()
+	if GameSession.caves != null:
+		sections["caves"] = GameSession.caves.get_snapshot()
+	if GameSession.cave_ins != null:
+		sections["cave_ins"] = GameSession.cave_ins.get_snapshot()
 	if GameSession.expedition != null:
 		sections["expedition"] = GameSession.expedition.get_snapshot()
 	return sections
@@ -143,8 +166,12 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.rappel.load_snapshot(_section(sections, "rappel"))
 	if GameSession.village != null:
 		GameSession.village.load_snapshot(_section(sections, "village"))
+	if GameSession.cave_ins != null:
+		GameSession.cave_ins.load_snapshot(_section(sections, "cave_ins"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
+	if GameSession.caves != null:
+		GameSession.caves.load_snapshot(_section(sections, "caves"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
 	GameSession.specimen.recheck_all(GameSession.ice.block)

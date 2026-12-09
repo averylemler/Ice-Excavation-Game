@@ -150,13 +150,28 @@ func test_town_plan_and_pace() -> void:
 	var total: float = 0.0
 	for i: int in village.max_buildings():
 		total += config.first_building_litres * pow(config.building_growth, i)
-	check(total > 70000.0 and total < 150000.0, "the whole town takes most of a full dig (%.0f L)" % total)
+	check(total > 150000.0 and total < 300000.0, "the whole town takes the whole dig (%.0f L)" % total)
 	check(config.first_building_litres >= 300.0, "no building after the first pack or two")
 	for i: int in village.max_buildings():
 		var kind: StringName = village.kind_of(i)
 		check(not VillageBuildings.blocks(kind).is_empty(), "%s has blocks" % kind)
 		var path: PackedVector3Array = site.view.layout().path_to_plot(i)
 		check(path.size() >= 3, "the bear has a path to building %d" % i)
+
+
+func test_town_waits_for_deeper_ice() -> void:
+	var caps: PackedInt32Array = village.config.buildings_per_layer
+	check_eq(caps.size(), GameSession.pit.config.layers.size(), "a cap for every layer")
+	check_eq(caps[caps.size() - 1], village.max_buildings(), "the deepest ice finishes the town")
+	village.host_add_sale(100000.0, 1)  # lots of Firn: about what 6 m of digging sells
+	check_eq(village.buildings.size(), caps[1], "Firn ice builds only %d buildings" % caps[1])
+	check(village.waits_for_deeper_ice(), "the bear waits for deeper ice")
+	check_eq(village.grade_needed(), 2, "it needs Glacier Ice next")
+	var stages: int = village.config.build_stages
+	check_near(village.next_fraction(), float(stages - 1) / stages, 0.001, "the next building stops at its last stage")
+	check(village.toward > village.needed(), "the litres sold meanwhile are kept")
+	village.host_add_sale(1.0, 2)
+	check(village.buildings.size() > caps[1] and village.buildings.size() <= caps[2], "Glacier Ice lets it build on")
 
 
 func test_buildings_rise_in_stages() -> void:

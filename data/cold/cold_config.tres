@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ColdConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cold/cold_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_warmth = 100.0
+start_depth = 7.0
+drain_at_start = 0.3
+drain_per_metre = 0.035
+recover_per_second = 8.0
+chilly_below = 30.0
+slowest_speed = 0.55
+freeze_seconds = 6.0
+warmth_after_freeze = 60.0

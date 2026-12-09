@@ -71,9 +71,41 @@ func is_complete() -> bool:
 	return buildings.size() >= max_buildings()
 
 
-## How much of the next building is up (0..1).
+## How many buildings the bear can finish with the deepest ice it has bought
+## (VillageConfig.buildings_per_layer).
+func cap() -> int:
+	var caps: PackedInt32Array = config.buildings_per_layer
+	if caps.is_empty():
+		return max_buildings()
+	return mini(caps[clampi(best_grade, 0, caps.size() - 1)], max_buildings())
+
+
+## True while the next building waits for deeper ice (the cap is reached).
+func waits_for_deeper_ice() -> bool:
+	return not is_complete() and buildings.size() >= cap()
+
+
+## Layer whose ice lets the bear finish the next building (-1 = none needed).
+func grade_needed() -> int:
+	if not waits_for_deeper_ice():
+		return -1
+	var caps: PackedInt32Array = config.buildings_per_layer
+	for i: int in caps.size():
+		if caps[i] > buildings.size():
+			return i
+	return -1
+
+
+## How much of the next building is up (0..1). While it waits for deeper ice
+## it stops at its last stage.
 func next_fraction() -> float:
-	return 0.0 if is_complete() else clampf(toward / needed(), 0.0, 1.0)
+	if is_complete():
+		return 0.0
+	var fraction: float = clampf(toward / needed(), 0.0, 1.0)
+	if waits_for_deeper_ice():
+		var stages: int = maxi(config.build_stages, 1)
+		fraction = minf(fraction, float(stages - 1) / float(stages))
+	return fraction
 
 
 ## Building id ("igloo", "lodge", ...) of building number `index`.
@@ -159,7 +191,8 @@ func load_snapshot(data: Dictionary) -> void:
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray([
 		"buildings %d / %d  next %.0f / %.0f L" % [buildings.size(), max_buildings(), toward, needed()],
-		"best ice: %s (layer %d), next building: layer %d" % [grade_name(best_grade), best_grade, next_grade]])
+		"best ice: %s (layer %d), next building: layer %d" % [grade_name(best_grade), best_grade, next_grade],
+		"cap %d buildings with this ice%s" % [cap(), ", waiting for %s" % grade_name(grade_needed()) if waits_for_deeper_ice() else ""]])
 	for i: int in range(maxi(0, buildings.size() - 4), buildings.size()):
 		lines.append("  #%d %s of %s" % [i, kind_of(i), grade_name(buildings[i])])
 	return lines
@@ -171,7 +204,9 @@ func _apply_sale(litres: float, grade: int) -> void:
 		return
 	var total: float = toward + litres
 	var grade_now: int = maxi(next_grade, grade)
-	while not is_complete() and total >= needed():
+	if grade > best_grade:
+		_set_progress(toward, grade, next_grade)  # deeper ice raises the cap before building
+	while not is_complete() and total >= needed() and buildings.size() < cap():
 		total -= needed()
 		_set_progress(0.0, maxi(best_grade, grade), -1)  # keep peers' order: finished, then the next one
 		_apply_build(grade_now if grade_now >= 0 else maxi(best_grade, 0))

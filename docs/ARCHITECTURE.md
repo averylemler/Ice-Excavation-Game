@@ -130,6 +130,9 @@ res://
 │  ├─ village/                ← the polar bear's ice stand and Bearville, the small town it builds
 │  ├─ museum/                 ← the owl curator's walk-in museum past the rim (stands for every find)
 │  ├─ expedition/             ← expeditions: new site and giant find after each claim
+│  ├─ caves/                  ← hidden caves and their chests
+│  ├─ cave_ins/               ← cave-ins and support beams
+│  ├─ cold/                   ← deep cold (warmth)
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -144,7 +147,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -169,7 +172,12 @@ Nothing else may be an autoload without updating this table.
 | Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
 | Co-op: host / join / leave (LAN and Steam), sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done |
-| Co-op tab in the Pit menu | `features/ui/menus/coop_tab.gd` | done |
+| Co-op tab in the Pit menu (addresses, Tailscale hint, version code) | `features/ui/menus/coop_tab.gd` | done |
+| Co-op from the title screen (host a Large pit, or join by address once the pit is up) | `features/ui/title/title_screen.gd` (`_build_coop`), handed over by `PitLaunch.coop_request`, acted on by `CoopService._start_from_title`; saved pit size `SaveService.saved_pit_size()` | done |
+| Same-version check for co-op (8-character code from tool and upgrade ids, save schema and layers; host refuses a different one) | `CoopService.content_fingerprint()`, `_rpc_request_sync(fingerprint)`, `_rpc_refuse` | done |
+| Long ENet timeouts, so a friend loading the pit isn't dropped (BUGS B-019) | `ENetBackend.extend_timeout`, called from `Net._on_peer_connected` | done |
+| Name tag ("Host" / "Friend") over other players | `PlayerController._add_name_tag()` | done |
+| How to play co-op on two computers (same Wi-Fi or Tailscale) | `docs/COOP_TEST.md` | done |
 | Which tool a friend is holding (synced) | `PlayerController.held_tool`, synced by `Sync` in `features/player/player.tscn` | done |
 | Two-game co-op smoke test | `tools/lan_test.sh`, `tools/lan_test.gd`, `lan_test_steps.gd`; one-game tests in `tests/coop/` | done |
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` (`steam_backend.gd` makes GodotSteam's `SteamMultiplayerPeer`) | done |
@@ -265,6 +273,15 @@ Nothing else may be an autoload without updating this table.
 | Collection records: first-found date, expedition, best quality, times found; regular vs giant progress; kinds still missing | `features/collection/collection_service.gd` (`record_of`, `regular_progress`, `giant_progress`, `missing_ids`) | done |
 | Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
 | Cold cases (about 5 finds each; closing one pays a reward once) and the Pit menu's "Cases" tab | `features/cold_cases/cold_case_service.gd` (derived from the collection), cases in `data/cold_cases/*.tres`, cheats `cold_case_cheats.gd`; tab `features/ui/menus/cases_tab.gd`; tests `tests/cold_cases/test_cold_cases.gd` | done |
+| **Caves, cave-ins and cold** (sections 6.22 to 6.24) | | |
+| Hidden caves carved from the pit's seed (chains of round rooms with a flat floor, from Firn down, away from finds) | `features/caves/cave_layout.gd`, numbers `data/caves/cave_config.tres`; carved for every pit by `levels/pit_site_hazards.gd` (`PitSiteHazards`, the level's wiring for caves, cave-ins and cold) | done |
+| Cave chests: next hidden upgrade, then money; open chests saved (section `caves`) | `features/caves/cave_service.gd`, `cave_chest.gd`, `cave_view.gd`; cheats `cave_cheats.gd`; F3 "Caves" | done (placeholder art) |
+| Hidden upgrades (only in caves, never in the shop) | `data/upgrades/caves/*.tres` (`UpgradeDefinition.hidden`), `UpgradeService.get_hidden_definitions()`; `get_all_definitions()` leaves them out | done |
+| Cave-ins under ice roofs deep down, rubble ice for every PC | `features/cave_ins/cave_in_service.gd`, `cave_in_view.gd`, rubble `PitTerrain.fill_shape()`; numbers `data/cave_ins/cave_in_config.tres`; cheats `cave_in_cheats.gd`; F3 "Cave-ins" | done |
+| Support beams (B to stand one, E to take down; section `cave_ins`) | `features/cave_ins/support_beam.gd`, `beam_placer.gd`, key `place_beam` in `project.godot`; upgrades `data/upgrades/support_beams.tres`, `more_support_beams.tres` (stat `support_beams`) | done (placeholder art) |
+| Deep cold: warmth, slower when cold, back to camp when frozen | `features/cold/cold_meter.gd`, `data/cold/cold_config.tres`, `PlayerController.speed_scale`; HUD `features/ui/hud/warmth_bar.gd`; cheats `cold_cheats.gd`; F3 "Cold" | done |
+| Jackets (stat `cold_drain`) | `data/upgrades/insulated_jacket.tres`, `expedition_parka.tres` | done |
+| Tests for caves, cave-ins, beams and cold; screenshots | `tests/caves/test_caves.gd`; `tools/hazard_shots.gd`, `hazard_shot_steps.gd` | done |
 | **Polar bear and Bearville** (section 6.19) | | |
 | Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
 | Which layer's ice a pack holds (best value per litre in the pack) | `InventoryService.get_best_rate()` (`features/inventory/inventory_service.gd`), mapped to a layer by `VillageService.grade_for_rate()` | done |
@@ -510,7 +527,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** the polar bear who buys the team's ice at its stand on the camp deck, and Bearville, a small town past the pit rim that grows as ice is sold: a fire pit and paved town square in the middle, homes in two rings around it, and an ice tower, a lodge and a great hall at their own spots (Avery). Deeper ice pays more (the layer's value) and has its own colour, and each building is made of the deepest ice sold since the last one. Host authority for the buildings and the progress; the bear's trips are cosmetic, played on every PC from `building_added`. Does **not** change money (EconomyService pays) or packs.
 
-**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` -> `ice_sold(dollars, litres, best_rate)` (also from `host_sell_ice`, the bucket lift) -> `VillageService._apply_sale()` -> `_on_progress_applied()` on every PC -> `progress_changed` -> `VillageView` sends the bear (`BearTrip`) to build each whole stage paid for (`build_stages`, 4) of the next building, so it rises every few sales; once enough litres are sold `_apply_build(layer)` -> `building_added` finishes it. Building n needs `first_building_litres x building_growth^n` litres (400 L x 1.2^n, 23 buildings, about 130,000 L in all, most of a full Standard dig), so the town grows with how much ice is dug, not with money.
+**Flow:** E on the stand -> `EconomyService.request_sell()` -> host `_apply_sell()` -> `ice_sold(dollars, litres, best_rate)` (also from `host_sell_ice`, the bucket lift) -> `VillageService._apply_sale()` -> `_on_progress_applied()` on every PC -> `progress_changed` -> `VillageView` sends the bear (`BearTrip`) to build each whole stage paid for (`build_stages`, 4) of the next building, so it rises every few sales; once enough litres are sold `_apply_build(layer)` -> `building_added` finishes it. Building n needs `first_building_litres x building_growth^n` litres (500 L x 1.22^n, 23 buildings, about 220,000 L in all), and each layer of ice lets the bear finish only `buildings_per_layer[layer]` buildings (2 with surface ice, 4 with Firn, ... 23 with Primordial Ice; `VillageService.cap()`); at the cap the next building waits on its last stage until deeper ice is sold (litres are kept). So the town grows over the whole dig, not with money.
 
 **Files:** see `features/village/README.md`. **Save:** section `village` (also sent to late joiners); not reset by a new pit. **Debug:** F3 "Village" panel; cheats `village_sell`, `village_build`, `village_finish`, `village_clear`, `village_visit`.
 
@@ -529,6 +546,22 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 **Finds across expeditions (Avery: every regular find collected after 2 to 3 expeditions, never all in one):** `PitFindPlan` gives each pit at most `max_kind_share` (60 %) of the kinds, buries kinds not collected yet first and up to `missing_find_copies` times, and gives each layer at least its pool / `expeditions_to_find_all` spots. Giant finds are separate (Avery chose their own hall): one per expedition, unfound ones first, never the one just claimed.
 
 **Files:** see `features/expedition/README.md`. **Save:** section `expedition` (also sent to late joiners); the pit section now keeps `final_id` and `wanted`. **Debug:** F3 "Expedition" panel; cheats `expedition_next`, `expedition_claim`, `expedition_missing`.
+
+### 6.22 Caves
+
+**Responsibility:** hidden caves in the pit ice, each with a chest (Avery). Where they are comes from the pit's seed (`CaveLayout`), so only the open chests are saved and synced. Each chest gives the next hidden upgrade the team doesn't own (never sold in the shop), then money. Caves start in Firn, avoid finds, mounds, the camp and the rim, and are carved by `PitSiteHazards` right after the level builds a pit (a loaded pit's ice already has them). The chest's warm light glows through the ice, so a cave can be spotted from a nearby tunnel.
+
+**Flow:** E on a chest -> `CaveService.request_open(i)` -> host `_apply_open()` (`UpgradeService.host_unlock` or `EconomyService.host_add_money`) -> `_on_open_applied()` on every PC -> `chest_opened` -> `CaveView` opens it and shows the message. **Files:** see `features/caves/README.md`. **Debug:** F3 "Caves"; cheats `cave_list`, `cave_goto <n>`, `cave_open <n>`.
+
+### 6.23 Cold
+
+**Responsibility:** deep cold (Avery). Below 7 m the local player's warmth drains, faster deeper (about 3.5 minutes at 12 m, 90 s at 30 m without a jacket); jackets (stat `cold_drain`) slow it. Under 30 % warmth you walk slower and the screen frosts; at zero for 6 s you hurry back to camp. Warmth comes back above 7 m. Warmth is part of the player's own body, like position: each PC runs `ColdMeter` for its own player, nothing is sent or saved. **Files:** see `features/cold/README.md`. **Debug:** F3 "Cold"; cheats `warmth <n>`, `cold_off`.
+
+### 6.24 Cave-ins
+
+**Responsibility:** cave-ins and support beams (Avery). Host authority. Every 5 s the host checks each player: 7 m or deeper, ice roof within 3.2 m above their feet (a tunnel or cave, never the open pit), no beam within 5 m and not next to a find. 7 % chance per check (about once every minute and a bit under a roof), then 45 s cooldown for that player. A warning (creaking message, falling ice) gives 3 s to move or stand a beam; then rubble ice (a 1.5 m ball) fills the spot on every PC through `PitTerrain.fill_shape`. Anyone still in it loses half their pack and is sent to camp. Beams are a synced list `{pos, height}` like ladders.
+
+**Flow:** host `_process` -> `_apply_warning()` -> `_on_warning_applied()` (every PC) -> 3 s -> `_apply_collapse()` -> `_on_collapse_applied()` (every PC fills the rubble) -> `_on_caught_applied()` (the caught player's PC moves them to camp). Beams: B -> `request_place_beam(feet)` -> `_apply_place_beam()` (upgrade, count, roof) -> `_on_beams_applied(list)`. **Files:** see `features/cave_ins/README.md`. **Save:** section `cave_ins`. **Debug:** F3 "Cave-ins"; cheats `cave_in`, `cave_in_risk`, `cave_ins_off`, `beams_clear`.
 
 ---
 
@@ -563,6 +596,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
 | 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |
 | 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |
 | 2026-12-08 | Bearville is a small town (fire pit, town square, ice tower, lodge, great hall, 18 homes) and grows with litres of ice sold |

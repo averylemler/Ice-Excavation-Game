@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 ## The first screen: Play (continue the saved pit, or a new pit of a chosen
-## size), Settings and Exit. Starts the pit level through PitLaunch.
+## size), Co-op (host, or join a friend by address), Settings and Exit. Starts the pit level through PitLaunch.
 ## READ-ONLY: changes no game state itself.
 
 const PIT_CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
@@ -9,6 +9,8 @@ const PIT_CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
 var _menu: VBoxContainer = VBoxContainer.new()
 var _sizes: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
+var _coop: VBoxContainer = VBoxContainer.new()
+var _address: LineEdit = LineEdit.new()
 
 
 func _ready() -> void:
@@ -35,12 +37,13 @@ func _ready() -> void:
 	sub.add_theme_font_size_override("font_size", 22)
 	sub.modulate = Color(1, 1, 1, 0.75)
 	column.add_child(sub)
-	for box: VBoxContainer in [_menu, _sizes, _settings]:
+	for box: VBoxContainer in [_menu, _sizes, _settings, _coop]:
 		box.add_theme_constant_override("separation", 10)
 		box.custom_minimum_size = Vector2(420, 0)
 		column.add_child(box)
 	_build_menu()
 	_build_sizes()
+	_build_coop()
 	_settings.add_child(SettingsPanel.new())
 	_button(_settings, "Back", _show.bind(_menu))
 	_show(_menu)
@@ -51,9 +54,11 @@ func can_continue() -> bool:
 	return SaveService.has_save()
 
 
-## Starts the pit level: size -1 continues the saved pit.
-func start(size: int) -> void:
+## Starts the pit level: size -1 continues the saved pit. `coop` = "" (alone),
+## "host", or a friend's address to join once the pit is up.
+func start(size: int, coop: String = "") -> void:
 	PitLaunch.new_pit_size = size
+	PitLaunch.coop_request = coop
 	get_tree().change_scene_to_file(PitLaunch.PIT_SCENE)
 
 
@@ -63,6 +68,7 @@ func _build_menu() -> void:
 		_button(_menu, "New pit", _show.bind(_sizes))
 	else:
 		_button(_menu, "Play", _show.bind(_sizes))
+	_button(_menu, "Co-op with a friend", _show.bind(_coop))
 	_button(_menu, "Settings", _show.bind(_settings))
 	_button(_menu, "Exit", func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
 
@@ -83,8 +89,37 @@ func _build_sizes() -> void:
 	_button(_sizes, "Back", _show.bind(_menu))
 
 
+# Host (co-op is always a Large pit, Avery) or join a friend by address.
+func _build_coop() -> void:
+	var large: int = PIT_CONFIG.coop_size
+	var large_name: String = PIT_CONFIG.sizes[large].display_name
+	_note(_coop, "Host: your friend joins your pit. Co-op uses a %s pit." % large_name)
+	if SaveService.saved_pit_size() == large:
+		_button(_coop, "Host your saved %s pit" % large_name, start.bind(-1, "host"))
+	_button(_coop, "Host a new %s pit%s" % [large_name, " (replaces your saved pit)" if can_continue() else ""],
+			start.bind(large, "host"))
+	_note(_coop, "Join: type the host's address (the host sees it after pressing Host).")
+	_address.placeholder_text = "e.g. 192.168.1.20, or 100.x.x.x with Tailscale"
+	_address.custom_minimum_size = Vector2(0, 44)
+	_address.add_theme_font_size_override("font_size", 20)
+	_coop.add_child(_address)
+	_button(_coop, "Join", func() -> void:
+		if _address.text.strip_edges() != "":
+			start(-1, _address.text.strip_edges()))
+	_note(_coop, "Your own saved pit is kept; you go back to it when you leave. Game version code: %s" % CoopService.content_fingerprint())
+	_button(_coop, "Back", _show.bind(_menu))
+
+
+func _note(parent: Control, text: String) -> void:
+	var label: Label = Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.modulate = Color(1, 1, 1, 0.8)
+	parent.add_child(label)
+
+
 func _show(box: VBoxContainer) -> void:
-	for b: VBoxContainer in [_menu, _sizes, _settings]:
+	for b: VBoxContainer in [_menu, _sizes, _settings, _coop]:
 		b.visible = b == box
 
 

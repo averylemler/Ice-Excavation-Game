@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CaveInConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/cave_ins/cave_in_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+from_depth = 7.0
+check_seconds = 5.0
+chance_per_check = 0.07
+roof_height = 3.2
+warning_seconds = 3.0
+rubble_radius = 1.5
+cooldown_seconds = 45.0
+pack_lost = 0.5
+find_clearance = 1.0
+beam_radius = 5.0
+beam_max_height = 4.0

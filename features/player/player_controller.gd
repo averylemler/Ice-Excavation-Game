@@ -13,6 +13,9 @@ var noclip: bool = false
 ## Falls are capped at this speed (m/s). The level sets it while the player is
 ## in the pit's chamber, so the long drop to its floor is gentle. INF = no cap.
 var fall_speed_limit: float = INF
+## Walking speed multiplier (1 = normal). The level's ColdMeter lowers it
+## while the player is freezing deep in the pit.
+var speed_scale: float = 1.0
 ## Id of the tool in this player's hands. Set by the owning PC, synced to the
 ## others (player.tscn Sync) so friends see which tool you hold.
 var held_tool: StringName = &"":
@@ -48,6 +51,8 @@ func _ready() -> void:
 	_apply_body_height()
 	camera.current = mine
 	body_mesh.visible = not mine  # don't see the inside of your own body
+	if not mine:
+		_add_name_tag()
 	set_physics_process(mine)
 	set_process_unhandled_input(mine)
 	interactor.set_reach(config.interact_reach)
@@ -125,6 +130,7 @@ func _physics_process(delta: float) -> void:
 	var speed: float = config.sprint_speed if input_enabled and Input.is_action_pressed(InputActions.SPRINT) else config.walk_speed
 	if crouching:
 		speed = config.crouch_speed
+	speed *= speed_scale
 	if noclip:
 		var fly: Vector3 = (camera.global_basis * Vector3(wish.x, 0.0, wish.y)) * speed * 2.0
 		global_position += fly * delta
@@ -238,6 +244,20 @@ func _room_to_stand() -> bool:
 	probe.collision_mask = collision_mask
 	probe.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(probe, 1).is_empty()
+
+
+# A floating name over a friend's body, so you can find each other.
+func _add_name_tag() -> void:
+	var tag: Label3D = Label3D.new()
+	tag.name = "NameTag"
+	tag.text = "Host" if get_multiplayer_authority() == Net.HOST_PEER_ID else "Friend"
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.no_depth_test = true
+	tag.font_size = 48
+	tag.outline_size = 10
+	tag.pixel_size = 0.004
+	tag.position = Vector3.UP * (config.stand_height + 0.35)
+	add_child(tag)
 
 
 func _set_crouching(value: bool) -> void:

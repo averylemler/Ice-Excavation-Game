@@ -94,12 +94,12 @@ func get_lan_addresses() -> PackedStringArray:
 
 ## True on the PC that owns the real game state (peer 1). True in single-player.
 func is_host() -> bool:
-	return multiplayer.multiplayer_peer != null and multiplayer.is_server()
+	return _is_active() and multiplayer.is_server()
 
 
-## This PC's peer id (1 for the host).
+## This PC's peer id (1 for the host, 0 while a join is still connecting).
 func local_peer_id() -> int:
-	return multiplayer.get_unique_id()
+	return multiplayer.get_unique_id() if _is_active() else 0
 
 
 ## All peer ids in the session, including the host.
@@ -136,7 +136,15 @@ func _rpc_notify(text: String) -> void:
 	notification_received.emit(text)
 
 
+# True while the multiplayer peer is connected (asking a connecting or closed
+# peer for its id logs an error).
+func _is_active() -> bool:
+	var peer: MultiplayerPeer = multiplayer.multiplayer_peer
+	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
 func _on_peer_connected(peer_id: int) -> void:
+	ENetBackend.extend_timeout(multiplayer.multiplayer_peer, peer_id)
 	if not _peers.has(peer_id):
 		_peers.append(peer_id)
 	Log.info(&"net", "Peer joined: %d" % peer_id)

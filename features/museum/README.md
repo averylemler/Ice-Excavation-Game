@@ -1,14 +1,27 @@
 # Museum
 
-The owl curator's museum on the side of the camp deck (Avery: "already built off to the side of camp"). Section 6.20.
+The owl curator's **walk-in museum** (Avery: "a building that you can walk into, and there's stands for each item, smaller stands for the smaller items and large stands for the larger items ... each with a label, and maybe some information on when that item was found, or the quality of it"). Replaced the find board on 2026-12-09. Section 6.20.
 
-It is a small columned building put up around the find board (`features/collection/find_board.gd`), so the board is the museum's display wall and every freed find flies into the museum. The owl "buys" each find: the money is still the find's bonus, paid by `SpecimenService` when it is freed, and the owl announces it in a speech bubble ("Hoo! A Frozen Fish! I'll buy it for $120..."). Now and then it greets visitors.
+It stands on the snow just past the pit rim, its door facing the camp, at the end of a boardwalk from the camp deck (direction `walkway_degrees` in `data/pit/pit_config.tres`; no mounds are raised across the boardwalk). Inside:
+
+- **Owl's desk** just inside the door. The owl "buys" each freed find (the money is the find's bonus, paid by `SpecimenService`) and announces it.
+- **Tables** along both side walls with the small finds (ice block under `small_max`, 3 per table).
+- **Podiums** in rows for the medium finds.
+- **Large stands** down the middle for the large finds (from `large_min`).
+- **Giant Finds Hall** behind an arch at the back: a plinth for each giant final find (Avery chose a separate hall: one giant find per expedition, outside the 2 to 3 expedition promise).
+
+Every stand is there from the start with a "?" until the find is collected, so you can see what is still missing. Labels show the name, the date and expedition it was first found, its best quality (% and a word: Pristine, Fine, Good, Worn, Damaged) and how many times it was found. A freed find rises out of the ice and flies over to its stand. With many finds (Avery's target is 150 + 5 giants) the hall adds lanes of podiums and large stands and grows wider instead of longer than `max_hall_length`.
 
 | File | Job |
 |---|---|
-| `museum.gd` | The building (sized from the board's own meshes, a child of the board so it moves with it), the owl's perch, the buy and idle lines |
-| `owl_curator.gd` | The snowy owl's placeholder model (round glasses), head turning, speech bubble |
-| `museum_config.gd` (+ `data/museum/museum_config.tres`) | Room sizes, where the owl stands, what it says, timings |
+| `museum.gd` | Places the museum past the rim (moves with the pit's size), builds it, fills the stands from `CollectionService`, flies freed finds in, the owl's lines |
+| `museum_layout.gd` | Pure math: which stand each find gets (`kind_of`) and where every stand and table goes; hall sizes |
+| `museum_building.gd` | The shell: floors, walls and door, the arch, roofs, lamps, tables, signs, the boardwalk |
+| `museum_exhibit.gd` | One stand: podium / large stand / plinth, the model or "?", the label (`label_text`) |
+| `owl_curator.gd` | The snowy owl (Tripo model or shapes), head turning, speech bubble |
+| `museum_config.gd` (+ `data/museum/museum_config.tres`) | Hall sizes, stand sizes and spacing, size limits, model sizes, owl lines, flight timing |
 | `museum_cheats.gd` | F3 "Museum" panel; `museum_visit`, `owl_say <text>` |
 
-Read-only: listens to `SpecimenService.specimen_freed`, changes no game state.
+Read-only: listens to `CollectionService.collected` / `reset` and `SpecimenService.specimen_freed`, changes no game state.
+
+**Debug:** F3 "Museum" panel (on display, stand counts, building size). Screenshots: `tools/museum_shots.gd`. Tests: `tests/collection/test_collection.gd`, `tests/expedition/test_expedition.gd`.

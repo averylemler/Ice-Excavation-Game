@@ -106,7 +106,8 @@ res://
 │  ├─ scanner/                ← ScannerConfig
 │  ├─ settings/               ← SettingsConfig (graphics presets)
 │  ├─ village/                ← VillageConfig (building pace, ice colours)
-│  ├─ museum/                 ← MuseumConfig
+│  ├─ museum/                 ← MuseumConfig (halls, stands, labels)
+│  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
@@ -122,12 +123,13 @@ res://
 │  ├─ machines/               ← ladders, bucket lift, ice compactor
 │  ├─ rumors/                 ← letters that lead to the next layer, the snowbird
 │  ├─ scanner/                ← Find Scanner (R): finds glow through the ice
-│  ├─ collection/             ← every find ever freed, the find board at camp
+│  ├─ collection/             ← every find ever freed (when, which expedition, best quality)
 │  ├─ rappel/                 ← rappel hooks: ropes hung over edges, climbed fast
 │  ├─ cold_cases/             ← groups of finds that close a case for a reward
 │  ├─ settings/               ← the player's own settings (volume, sensitivity, graphics)
 │  ├─ village/                ← the polar bear's ice stand and Bearville, the small town it builds
-│  ├─ museum/                 ← the owl curator's museum around the find board
+│  ├─ museum/                 ← the owl curator's walk-in museum past the rim (stands for every find)
+│  ├─ expedition/             ← expeditions: new site and giant find after each claim
 │  ├─ caves/                  ← hidden caves and their chests
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
@@ -145,7 +147,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, caves, cave-ins). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -265,10 +267,11 @@ Nothing else may be an autoload without updating this table.
 | Find Scanner (R): buried finds glow through the ice | `features/scanner/scanner.gd`, `scanner_glow.gdshader`, `data/scanner/scanner_config.tres`, upgrades `data/upgrades/pit/scanner_*.tres` | done |
 | Rescue tether (T): pulled up to camp | `features/machines/tether.gd`, numbers in `data/pit/machine_config.tres`, upgrade `data/upgrades/pit/rescue_tether.tres` | done |
 | Find collection (every kind ever freed, across pits; saved) | `features/collection/collection_service.gd`, cheats `collection_cheats.gd` | done |
-| Find board at camp, freed finds fly onto it | `features/collection/find_board.gd` (placed by `levels/pit_site.gd`; each find stands on its slot's shelf), numbers in `data/collection/collection_config.tres`; finds leave the ice with `Specimen.take_out_of_ice()` | done |
+| Display copies of find models, their visible size (museum, chamber) | `features/collection/find_models.gd` (was the find board, replaced by the walk-in museum 2026-12-09) | done |
+| Collection records: first-found date, expedition, best quality, times found; regular vs giant progress; kinds still missing | `features/collection/collection_service.gd` (`record_of`, `regular_progress`, `giant_progress`, `missing_ids`) | done |
 | Rappel hooks (H): hang a rope over an edge, climb it fast, E on the hook pulls it up; saved with the pit | `features/rappel/rappel_service.gd` (state), `rope.gd`, `rappel_view.gd`, `rappel_placer.gd` (finds the edge), `rappel_cheats.gd`; numbers `data/pit/rappel_config.tres`, upgrade `data/upgrades/pit/rappel_hooks.tres`; rope speed read by `PlayerController._ladder_speed()` (zone meta `climb_speed`); tests `tests/rappel/test_rappel.gd` | done |
 | Cold cases (about 5 finds each; closing one pays a reward once) and the Pit menu's "Cases" tab | `features/cold_cases/cold_case_service.gd` (derived from the collection), cases in `data/cold_cases/*.tres`, cheats `cold_case_cheats.gd`; tab `features/ui/menus/cases_tab.gd`; tests `tests/cold_cases/test_cold_cases.gd` | done |
-| **Caves, cave-ins and cold** (sections 6.21 to 6.23) | | |
+| **Caves, cave-ins and cold** (sections 6.22 to 6.24) | | |
 | Hidden caves carved from the pit's seed (chains of round rooms with a flat floor, from Firn down, away from finds) | `features/caves/cave_layout.gd`, numbers `data/caves/cave_config.tres`; carved for every pit by `levels/pit_site_hazards.gd` (`PitSiteHazards`, the level's wiring for caves, cave-ins and cold) | done |
 | Cave chests: next hidden upgrade, then money; open chests saved (section `caves`) | `features/caves/cave_service.gd`, `cave_chest.gd`, `cave_view.gd`; cheats `cave_cheats.gd`; F3 "Caves" | done (placeholder art) |
 | Hidden upgrades (only in caves, never in the shop) | `data/upgrades/caves/*.tres` (`UpgradeDefinition.hidden`), `UpgradeService.get_hidden_definitions()`; `get_all_definitions()` leaves them out | done |
@@ -286,7 +289,16 @@ Nothing else may be an autoload without updating this table.
 | The bear's trip to build (stand, zipline, plot, back), partly built buildings that rise a stage every few sales, the bear model; bear families | `features/village/bear_trip.gd`, `polar_bear.gd`, `village_view.gd` | done (placeholder art) |
 | Village wiring, F3 "Village" panel, cheats | `features/village/village_site.gd`, `village_cheats.gd`; tests `tests/village/test_village.gd`; screenshots `tools/village_shots.gd` | done |
 | **Owl museum** (section 6.20) | | |
-| Museum building around the find board, owl curator who announces each find it buys | `features/museum/museum.gd`, `owl_curator.gd`, text and sizes `data/museum/museum_config.tres`, made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
+| Walk-in museum past the rim (boardwalk from the deck, door facing camp), owl curator who announces each find it buys; freed finds fly to their stand | `features/museum/museum.gd` (placement, flight, owl), shell `museum_building.gd`, where each stand goes `museum_layout.gd`, one stand + label `museum_exhibit.gd`, numbers and owl lines `data/museum/museum_config.tres`; boardwalk direction `walkway_degrees` in `data/pit/pit_config.tres` (no mounds across it, `PitMounds._on_walkway`); made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
+| Museum stands: small finds on tables along the walls, medium on podiums, large on large stands, giant finds in the Giant Finds Hall; the hall gets more lanes (wider) past `max_hall_length` | `features/museum/museum_layout.gd` (`kind_of`, size limits `small_max` / `large_min` in `museum_config.tres`) | done |
+| Exhibit labels (name, first found date and expedition, best quality %, quality word, times found) | `MuseumExhibit.label_text` in `features/museum/museum_exhibit.gd` | done |
+| Screenshots of the museum and an expedition sky | `tools/museum_shots.gd`, `museum_shot_steps.gd` | done |
+| **Expeditions** (section 6.21) | | |
+| Expedition number, site, giant find per expedition, past expeditions; next expedition after the claim | `features/expedition/expedition_service.gd` (node `Services/ExpeditionService`, made by `levels/pit_site_expedition.gd`), sites `data/expedition/sites/*.tres`, order `data/expedition/expedition_config.tres` | done |
+| Site look (sky, fog, sun) and the "Expedition N" banner | `features/expedition/expedition_look.gd`, applied by `levels/pit_site_expedition.gd` | done |
+| Expedition tab in the Tab menu (museum progress, giant find, start the next expedition, history) | `features/ui/menus/expedition_tab.gd` (in `pit_menu.gd`) | done |
+| Which kinds of find a pit holds: about half per pit, missing kinds first and in extra copies, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
+| F3 "Expedition" panel, `expedition_next`, `expedition_claim`, `expedition_missing` | `features/expedition/expedition_cheats.gd` | done |
 | F3 "Museum" panel, `museum_visit`, `owl_say` | `features/museum/museum_cheats.gd` | done |
 | Placeholder shapes helper (boxes, spheres, sticks, labels) | `core/shape_kit.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
@@ -487,9 +499,9 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.16 Collection
 
-**Responsibility:** remembers every kind of find the team has freed, across pits (times freed, best condition), and shows them on the find board at camp. A freed find rises out of the ice and flies onto its slot.
+**Responsibility:** remembers every kind of find the team has freed, across pits and expeditions (times freed, best condition, when and on which expedition it was first found; the host stamps the time so every PC stores the same date). Shown in the walk-in museum (6.20). Tells new pits which kinds are still missing (`missing_ids`).
 
-**Flow:** `SpecimenService.specimen_freed` -> the level calls `FindBoard.fly_in(find)` (the find is hidden and a copy flies) -> on the host `CollectionService._apply_collect()` -> `_on_collected()` on every PC -> `collected` -> the board shows the model once the flight lands.
+**Flow:** `SpecimenService.specimen_freed` -> the level calls `Museum.fly_in(find)` (the find is hidden and a copy flies to its stand) -> on the host `CollectionService._apply_collect()` -> `_on_collected()` on every PC -> `collected` -> the stand shows the model once the flight lands.
 
 **Files:** see `features/collection/README.md`. **Save:** section `collection`. **Debug:** F3 "Collection" panel; cheats `collect_all`, `collect <id>`, `collection_clear`.
 
@@ -519,21 +531,31 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.20 Museum (owl curator)
 
-**Responsibility:** the owl's museum, a building around the find board on the north side of the deck, and the owl who announces each find it buys (the money is the find's bonus, paid by `SpecimenService`). Read-only view.
+**Responsibility:** the owl's walk-in museum (Avery): a building on the snow past the pit rim, reached by a boardwalk from the camp deck. Every kind of find has a stand from the start ("?" until found): small finds on tables along the walls, medium finds on podiums, large finds on large stands down the middle, the giant final finds in the Giant Finds Hall at the back. Each stand has a label with the find's name, when and on which expedition it was first found, and its best quality. The owl announces each find it buys (the money is the find's bonus, paid by `SpecimenService`). Read-only view of `CollectionService`; moves when a pit of another size moves the rim.
 
-**Files:** see `features/museum/README.md`. **Debug:** F3 "Museum" panel; cheats `museum_visit`, `owl_say`.
+**Files:** see `features/museum/README.md`. **Debug:** F3 "Museum" panel; cheats `museum_visit`, `owl_say`. Screenshots: `tools/museum_shots.gd`.
 
-### 6.21 Caves
+### 6.21 Expeditions
+
+**Responsibility:** which expedition the team is on (Avery: after you claim a pit's giant final find, a new expedition starts in a new location with a different giant find; the museum, Bearville, money and tools carry over; prestige is not built). Host authority for the expedition number, the giant find picked for it and the history. Starts new pits only through `PitService`.
+
+**Flow:** claim the giant find -> Tab > Expedition > "Start expedition N" -> `ExpeditionService.request_next_expedition()` -> host `_apply_next_expedition()` (refused until claimed) -> `_on_expedition_applied()` on every PC -> `expedition_started` (new sky, banner) -> `PitService.request_new_pit()` -> host `host_start_pit()` takes `ExpeditionService.host_final_for_new_pit()` and `CollectionService.missing_ids()` and sends both with the seed -> `PitLayout.place(config, seed, wanted)` on every PC.
+
+**Finds across expeditions (Avery: every regular find collected after 2 to 3 expeditions, never all in one):** `PitFindPlan` gives each pit at most `max_kind_share` (60 %) of the kinds, buries kinds not collected yet first and up to `missing_find_copies` times, and gives each layer at least its pool / `expeditions_to_find_all` spots. Giant finds are separate (Avery chose their own hall): one per expedition, unfound ones first, never the one just claimed.
+
+**Files:** see `features/expedition/README.md`. **Save:** section `expedition` (also sent to late joiners); the pit section now keeps `final_id` and `wanted`. **Debug:** F3 "Expedition" panel; cheats `expedition_next`, `expedition_claim`, `expedition_missing`.
+
+### 6.22 Caves
 
 **Responsibility:** hidden caves in the pit ice, each with a chest (Avery). Where they are comes from the pit's seed (`CaveLayout`), so only the open chests are saved and synced. Each chest gives the next hidden upgrade the team doesn't own (never sold in the shop), then money. Caves start in Firn, avoid finds, mounds, the camp and the rim, and are carved by `PitSiteHazards` right after the level builds a pit (a loaded pit's ice already has them). The chest's warm light glows through the ice, so a cave can be spotted from a nearby tunnel.
 
 **Flow:** E on a chest -> `CaveService.request_open(i)` -> host `_apply_open()` (`UpgradeService.host_unlock` or `EconomyService.host_add_money`) -> `_on_open_applied()` on every PC -> `chest_opened` -> `CaveView` opens it and shows the message. **Files:** see `features/caves/README.md`. **Debug:** F3 "Caves"; cheats `cave_list`, `cave_goto <n>`, `cave_open <n>`.
 
-### 6.22 Cold
+### 6.23 Cold
 
 **Responsibility:** deep cold (Avery). Below 7 m the local player's warmth drains, faster deeper (about 3.5 minutes at 12 m, 90 s at 30 m without a jacket); jackets (stat `cold_drain`) slow it. Under 30 % warmth you walk slower and the screen frosts; at zero for 6 s you hurry back to camp. Warmth comes back above 7 m. Warmth is part of the player's own body, like position: each PC runs `ColdMeter` for its own player, nothing is sent or saved. **Files:** see `features/cold/README.md`. **Debug:** F3 "Cold"; cheats `warmth <n>`, `cold_off`.
 
-### 6.23 Cave-ins
+### 6.24 Cave-ins
 
 **Responsibility:** cave-ins and support beams (Avery). Host authority. Every 5 s the host checks each player: 7 m or deeper, ice roof within 3.2 m above their feet (a tunnel or cave, never the open pit), no beam within 5 m and not next to a find. 7 % chance per check (about once every minute and a bit under a roof), then 45 s cooldown for that player. A warning (creaking message, falling ice) gives 3 s to move or stand a beam; then rubble ice (a 1.5 m ball) fills the spot on every PC through `PitTerrain.fill_shape`. Anyone still in it loses half their pack and is sent to camp. Beams are a synced list `{pos, height}` like ladders.
 
@@ -572,7 +594,8 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
-| 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.21 to 6.23); co-op from the title screen with a version check; Bearville waits for deeper ice |
+| 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
+| 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |
 | 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |
 | 2026-12-08 | Bearville is a small town (fire pit, town square, ice tower, lodge, great hall, 18 homes) and grows with litres of ice sold |
 | 2026-12-08 | Deep pit: 42 m of ice in 7 layers, rim widens 50 % going down, dig through the floor into the chamber with the life-size final find (4 placeholder models), save schema 4 |

@@ -1,6 +1,6 @@
 # Cave-ins
 
-Cave-ins and support beams (Avery). Section 6.23.
+Cave-ins and support beams (Avery). Section 6.24.
 
 | File | Job |
 |---|---|

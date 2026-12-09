@@ -1,6 +1,6 @@
 # Cold
 
-Deep cold (Avery: it gets really cold down there; an insulated jacket helps). Section 6.22.
+Deep cold (Avery: it gets really cold down there; an insulated jacket helps). Section 6.23.
 
 | File | Job |
 |---|---|

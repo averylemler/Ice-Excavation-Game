@@ -139,6 +139,8 @@ func _build_sections() -> Dictionary:
 		sections["caves"] = GameSession.caves.get_snapshot()
 	if GameSession.cave_ins != null:
 		sections["cave_ins"] = GameSession.cave_ins.get_snapshot()
+	if GameSession.expedition != null:
+		sections["expedition"] = GameSession.expedition.get_snapshot()
 	return sections
 
 
@@ -148,6 +150,8 @@ func apply_sections(sections: Dictionary) -> bool:
 	if not sections.has("pit"):
 		Log.error(&"save", "Data is not from an open pit")
 		return false
+	if GameSession.expedition != null:  # older saves have none: expedition 1
+		GameSession.expedition.load_snapshot(_section(sections, "expedition"))
 	# The pit first: it rebuilds the pit for the saved ice to load into.
 	GameSession.pit.load_snapshot(_section(sections, "pit"))
 	# No ice section = a fresh pit (an older save whose pit was replaced, see

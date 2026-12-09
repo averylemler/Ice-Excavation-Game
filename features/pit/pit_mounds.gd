@@ -41,7 +41,8 @@ static func place(config: PitConfig, seed: int) -> Array[AABB]:
 					rng.randf_range(config.mound_radius.x, config.mound_radius.y))
 			var h: float = rng.randf_range(config.mound_height.x, config.mound_height.y)
 			var foot: Rect2 = Rect2(center - r, r * 2.0)
-			if not PitOutline.encloses(config, foot, 1.5) or foot.intersects(camp):
+			if not PitOutline.encloses(config, foot, 1.5) or foot.intersects(camp) \
+					or _on_walkway(config, center, maxf(r.x, r.y)):
 				continue
 			var box: AABB = AABB(Vector3(foot.position.x, surface - h, foot.position.y), Vector3(foot.size.x, h * 2.0, foot.size.y))
 			var free: bool = true
@@ -53,6 +54,16 @@ static func place(config: PitConfig, seed: int) -> Array[AABB]:
 				mounds.append(box)
 				break
 	return mounds
+
+
+## True if a mound (centre, radius) would rise across the museum's boardwalk.
+static func _on_walkway(config: PitConfig, center: Vector2, radius: float) -> bool:
+	var dir: Vector2 = Vector2.from_angle(deg_to_rad(config.walkway_degrees))
+	var rel: Vector2 = center - config.camp_center
+	var along: float = rel.dot(dir)
+	if along < -radius:
+		return false  # behind the camp
+	return absf(rel.cross(dir)) < radius + config.walkway_clearance
 
 
 ## Where the find inside a mound goes: centred, a little above the flat surface.

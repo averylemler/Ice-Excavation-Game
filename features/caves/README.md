@@ -1,6 +1,6 @@
 # Caves
 
-Hidden caves in the pit ice, each with a treasure chest (Avery). Section 6.21.
+Hidden caves in the pit ice, each with a treasure chest (Avery). Section 6.22.
 
 | File | Job |
 |---|---|

@@ -1,7 +1,7 @@
 extends TestCase
 ## The polar bear's village: selling ice pays toward buildings, deeper ice
 ## gives the building its colour, the bear rides over to build, the village
-## is saved, and the owl's museum stands around the find board.
+## is saved, and the owl announces finds in the museum.
 
 var level: Node3D = null
 var village: VillageService = null
@@ -131,10 +131,9 @@ func test_plots_never_overlap() -> void:
 					"%s %d and %s %d are %.1f m apart" % [village.kind_of(i), i, village.kind_of(j), j, gap])
 
 
-func test_museum_around_the_board() -> void:
-	var board: FindBoard = level.get_node("FindBoard") as FindBoard
-	var museum: Museum = board.get_node("Museum") as Museum
-	check(museum != null, "museum built around the board")
+func test_owl_announces_finds_in_the_museum() -> void:
+	var museum: Museum = level.get_node("Museum") as Museum
+	check(museum != null, "the museum is in the level")
 	var find: SpecimenDefinition = GameSession.collection.all_definitions()[0]
 	GameSession.specimen.specimen_freed.emit(find, 90.0, 123)
 	check(museum.owl.speaking.contains(find.display_name), "the owl announces the find")

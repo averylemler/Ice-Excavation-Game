@@ -175,7 +175,7 @@ Nothing else may be an autoload without updating this table.
 | Co-op tab in the Pit menu (addresses, Tailscale hint, version code) | `features/ui/menus/coop_tab.gd` | done |
 | Co-op from the title screen (host a Large pit, or join by address once the pit is up) | `features/ui/title/title_screen.gd` (`_build_coop`), handed over by `PitLaunch.coop_request`, acted on by `CoopService._start_from_title`; saved pit size `SaveService.saved_pit_size()` | done |
 | Same-version check for co-op (8-character code from tool and upgrade ids, save schema and layers; host refuses a different one) | `CoopService.content_fingerprint()`, `_rpc_request_sync(fingerprint)`, `_rpc_refuse` | done |
-| Long ENet timeouts, so a friend loading the pit isn't dropped (BUGS B-015) | `ENetBackend.extend_timeout`, called from `Net._on_peer_connected` | done |
+| Long ENet timeouts, so a friend loading the pit isn't dropped (BUGS B-019) | `ENetBackend.extend_timeout`, called from `Net._on_peer_connected` | done |
 | Name tag ("Host" / "Friend") over other players | `PlayerController._add_name_tag()` | done |
 | How to play co-op on two computers (same Wi-Fi or Tailscale) | `docs/COOP_TEST.md` | done |
 | Which tool a friend is holding (synced) | `PlayerController.held_tool`, synced by `Sync` in `features/player/player.tscn` | done |
@@ -212,7 +212,9 @@ Nothing else may be an autoload without updating this table.
 | Specimen collision (primitive shapes per part, from `ShapeParts` on real models) | `features/specimen/specimen.gd` `_simple_shape()` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
-| Ice material / shader (absorption tint, bubbles, cracks, frost on cuts) | `features/ice/ice.gdshader`, tunables in `ice_material.tres` | done (second pass) |
+| Ice material / shader (absorption tint, bubbles, cracks, frost on cuts, darker and bluer with depth, darker creases, own `light()` so the sun fades with depth) | `features/ice/ice.gdshader`, tunables in `ice_material.tres`, `top_y` set in `PitTerrain.build()`, crease value (vertex colour blue) from `IceMesher._openness` | done (third pass) |
+| Buried find hollows drawn only near the camera (lag fix, B-018) | `PitMeshQueue.is_buried`, `PitTerrain._apply_result`, `IceChunk.set_draw_distance`, `buried_ice_draw_distance` in `data/pit/pit_config.tres` | done |
+| Dev tool: screenshots of holes of different depths, a bowl and a deep shaft (judge the ice look), optional frame times (`perf`) | `tools/ice_look.gd`, `tools/ice_look_steps.gd` | done |
 | Scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` (used by the pit) | done (placeholder art) |
 | Tool shop looks + sign | `levels/props/shop_table_model.tscn` | done (placeholder art) |
 | Sky, sun, fog | `levels/pit_site.tscn` (Environment, Sun) | done |

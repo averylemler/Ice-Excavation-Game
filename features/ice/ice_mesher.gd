@@ -14,6 +14,8 @@ extends RefCounted
 ## block, 1 on freshly cut surfaces (the shader makes cuts cloudy/white).
 ## Green channel = IceVolume.layer_shade() (0 for a plain IceVolume; deeper
 ## pit layers are tinted bluer by the shader).
+## Blue channel = how open the surface is (1 open, 0 deep crease; _openness),
+## so chip edges and pockets get less sky light and read as 3D.
 
 ## The 12 edges of a cell, as pairs of corner numbers (corner bit = x | y<<1 | z<<2).
 const EDGES: Array[Vector2i] = [
@@ -27,6 +29,13 @@ const EDGES: Array[Vector2i] = [
 ## Frost fades in between these depths below the original surface (in cells).
 const FROST_START_CELLS: float = 0.25
 const FROST_FULL_CELLS: float = 1.0
+## Crease test steps out along the normal: (distance in cells, weight). Kept
+## within the 2-cell margin the pit copies around each chunk (PitMeshQueue)
+## and the 3-cell value clamp, so it is exact there.
+const CREASE_STEPS: Array[Vector2] = [Vector2(1.0, 0.5), Vector2(2.0, 0.5)]
+## How strongly a crease darkens (1 = as computed). The shader's
+## crease_strength (ice_material.tres) is the look-tuning knob.
+const CREASE_GAIN: float = 1.6
 ## Walk collision uses every WALK_STRIDE-th grid point (see build_walk_faces).
 const WALK_STRIDE: int = 2
 
@@ -144,7 +153,8 @@ static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> A
 				vert_of_cell[(x - v_lo.x) + dims.x * ((y - v_lo.y) + dims.y * (z - v_lo.z))] = positions.size()
 				positions.append(local)
 				normals.append(normal)
-				colors.append(Color(volume.frost_at(local, normal), volume.layer_shade(local), 0.0, 1.0))
+				colors.append(Color(volume.frost_at(local, normal), volume.layer_shade(local),
+						_openness(volume, local, normal), 1.0))
 	if positions.is_empty():
 		return []
 
@@ -234,6 +244,19 @@ static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, norm
 				positions.append(positions[src])
 				normals.append(-normals[src])
 				colors.append(colors[src])
+
+
+# How open the surface at p is (1 = flat or bulging, 0 = deep crease): a
+# signed-distance ambient occlusion test, two steps out along the normal.
+# On a flat face the ice is exactly that far away; in a crease or pocket it is
+# closer. Becomes vertex colour blue (the shader darkens sky light there).
+static func _openness(volume: IceVolume, p: Vector3, normal: Vector3) -> float:
+	var h: float = volume.cell_size
+	var occ: float = 0.0
+	for step: Vector2 in CREASE_STEPS:  # (distance in cells, weight)
+		var d: float = step.x * h
+		occ += step.y * maxf(d - volume.sample(p + normal * d), 0.0) / d
+	return clampf(1.0 - occ * CREASE_GAIN, 0.0, 1.0)
 
 
 # How well the clockwise triangle a, b, c faces along n (cosine; < 0 = away).

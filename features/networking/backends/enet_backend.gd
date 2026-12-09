@@ -8,7 +8,7 @@ const MAX_CLIENTS: int = 3  # host + 3 friends = 4 players
 ## How long (ms) a silent connection is kept before it counts as dropped.
 ## Building or loading a pit stalls the game for several seconds (more on a
 ## slow PC), and ENet's default (as low as 5 s) dropped a friend who was
-## still loading the host's dig (BUGS B-015). Not a gameplay number.
+## still loading the host's dig (BUGS B-019). Not a gameplay number.
 const TIMEOUT_MIN_MS: int = 30000
 const TIMEOUT_MAX_MS: int = 90000
 const TIMEOUT_LIMIT: int = 64

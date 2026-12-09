@@ -135,7 +135,7 @@ func rebuild() -> void:
 	normals.fill(Vector3.DOWN if _bottom else Vector3.UP)
 	var colors: PackedColorArray = PackedColorArray()
 	colors.resize(verts.size())
-	colors.fill(Color(0.0, _shade, 0.0, 1.0))
+	colors.fill(Color(0.0, _shade, 1.0, 1.0))  # blue 1 = open (no crease)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

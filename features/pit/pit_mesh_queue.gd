@@ -15,7 +15,7 @@ var _urgent: Dictionary[Vector3i, bool] = {}
 var _background: Array[Vector3i] = []  # nearest first
 var _background_next: int = 0
 var _in_flight: Dictionary[Vector3i, int] = {}
-var _results: Dictionary[Vector3i, Array] = {}  # [mesh arrays, collision faces, walk faces]
+var _results: Dictionary[Vector3i, Array] = {}  # [mesh arrays, collision faces, walk faces, buried]
 var _results_mutex: Mutex = Mutex.new()
 
 
@@ -91,10 +91,12 @@ func wait_all() -> Array[Vector3i]:
 	return done
 
 
-## The built arrays of a finished chunk: [mesh arrays, collision faces, walk faces].
+## The built arrays of a finished chunk: [mesh arrays, collision faces, walk
+## faces, buried]. buried = the chunk's only air is inside finds' hollows (no
+## one has dug to it yet; see is_buried()).
 func take_result(coord: Vector3i) -> Array:
 	_results_mutex.lock()
-	var built: Array = _results.get(coord, [[], PackedVector3Array(), PackedVector3Array()])
+	var built: Array = _results.get(coord, [[], PackedVector3Array(), PackedVector3Array(), false])
 	_results.erase(coord)
 	_results_mutex.unlock()
 	return built
@@ -116,6 +118,7 @@ func _build_on_worker(snap: PitVolume, coord: Vector3i) -> void:
 	var arrays: Array = []
 	var faces: PackedVector3Array = PackedVector3Array()
 	var walk: PackedVector3Array = PackedVector3Array()
+	var buried: bool = false
 	var limit: float = PitVolume.CLAMP_CELLS * snap.cell_size
 	var n: int = region.values.size()
 	# All solid or all air (most neighbours of a change): no surface, skip meshing.
@@ -124,6 +127,41 @@ func _build_on_worker(snap: PitVolume, coord: Vector3i) -> void:
 		arrays = IceMesher.build_region(region, local_c0, c)
 		faces = PackedVector3Array() if arrays.is_empty() else IceMesher.collision_faces(arrays)
 		walk = IceMesher.build_walk_region(region, local_c0, c)
+		buried = not arrays.is_empty() and is_buried(region, local_c0, c, snap.rules.soft_boxes)
 	_results_mutex.lock()
-	_results[coord] = [arrays, faces, walk]
+	_results[coord] = [arrays, faces, walk, buried]
 	_results_mutex.unlock()
+
+
+## True if every air point of the chunk at local_c0 (chunk_cells wide) in
+## `region` lies inside one of `boxes` (the finds' soft boxes) and below the
+## original surface: a find's hollow that no dug space reaches. Any air
+## outside them (dug ice, the sky, the chamber, outside the rim) = false.
+static func is_buried(region: PitRegion, local_c0: Vector3i, chunk_cells: int, boxes: Array[AABB]) -> bool:
+	var h: float = region.cell_size
+	var lo: Vector3 = region.origin + Vector3(local_c0) * h
+	var chunk_box: AABB = AABB(lo, Vector3.ONE * (chunk_cells * h))
+	if chunk_box.end.y >= region.surface_y:
+		return false
+	var near: Array[AABB] = []
+	for box: AABB in boxes:
+		if box.intersects(chunk_box):
+			near.append(box)
+	if near.is_empty():
+		return false
+	var hi: Vector3i = (local_c0 + Vector3i.ONE * (chunk_cells + 1)).min(region.points)
+	var vals: PackedFloat32Array = region.values
+	for z: int in range(local_c0.z, hi.z):
+		for y: int in range(local_c0.y, hi.y):
+			for x: int in range(local_c0.x, hi.x):
+				if vals[region.index(x, y, z)] <= 0.0:
+					continue
+				var p: Vector3 = region.origin + Vector3(x, y, z) * h
+				var inside: bool = false
+				for box: AABB in near:
+					if box.has_point(p):
+						inside = true
+						break
+				if not inside:
+					return false
+	return true

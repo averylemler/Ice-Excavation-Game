@@ -6,5 +6,11 @@
 render_priority = 0
 shader = ExtResource("1")
 shader_parameter/frost_opacity = 0.25
-shader_parameter/absorption = Vector3(0.9, 0.38, 0.18)
+shader_parameter/absorption = Vector3(1.1, 0.5, 0.28)
 shader_parameter/deep_color = Color(0.22, 0.62, 0.88, 1)
+shader_parameter/depth_light_falloff = 0.35
+shader_parameter/depth_light_min = 0.18
+shader_parameter/see_depth = 6.0
+shader_parameter/depth_tint = Color(0.35, 0.6, 1, 1)
+shader_parameter/crease_strength = 0.7
+shader_parameter/cut_diffuse = 0.35

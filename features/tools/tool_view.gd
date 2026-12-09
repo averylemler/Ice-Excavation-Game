@@ -36,13 +36,13 @@ func _on_swung(tool: ToolDefinition, _hit: bool) -> void:
 	if tool.melts:  # heat tools: a small steady hum, no swing
 		_tween.tween_property(self, "position:x", _rest.origin.x + 0.004, 0.04)
 		_tween.tween_property(self, "position", _rest.origin, 0.06)
-	elif tool.motion == 0:  # toothpick, spoon, chisel: a short forward stab
+	elif tool.motion == ToolDefinition.Motion.STAB:  # toothpick, spoon, chisel: a short forward stab
 		_tween.tween_property(self, "position:z", _rest.origin.z - 0.08, 0.05)
 		_tween.tween_property(self, "position:z", _rest.origin.z, 0.09)
-	elif tool.motion == 1:  # picks: a full swing
+	elif tool.motion == ToolDefinition.Motion.SWING:  # picks: a full swing
 		_tween.tween_property(self, "rotation:x", rest_x - 0.9, 0.06)
 		_tween.tween_property(self, "rotation:x", rest_x, 0.14)
-	elif tool.motion == 3:  # hand saw: a quick push and pull
+	elif tool.motion == ToolDefinition.Motion.SAW:  # hand saw: a quick push and pull
 		_tween.tween_property(self, "position:z", _rest.origin.z - 0.06, 0.06)
 		_tween.tween_property(self, "position:z", _rest.origin.z + 0.03, 0.08)
 		_tween.tween_property(self, "position:z", _rest.origin.z, 0.06)

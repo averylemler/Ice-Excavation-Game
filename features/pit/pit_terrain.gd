@@ -130,8 +130,8 @@ func min_chip_radius() -> float:
 func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
 	if result.blocked_points == 0:
 		return ""
-	# A beam reaches deeper than its centre; the deepest layer it touched is the hardest.
-	var index: int = layer_index_at(op.closest_on_axis(op.center + Vector3.DOWN * 1000.0).y)
+	# A beam is blocked at the face it hit, so name that layer (not the beam's far end).
+	var index: int = layer_index_at(op.entry_point().y)
 	var layer: PitLayer = config.layers[index]
 	if layer.min_tool_tier <= op.tier:
 		return "That's rock or a camp post: it can't be dug."

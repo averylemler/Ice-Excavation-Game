@@ -4,6 +4,10 @@ extends Resource
 ## Change how a tool feels by editing its .tres, never the code.
 ## Must NOT contain logic beyond packing its stats.
 
+## First-person swing animation of a tool (ToolView). Stored as a number in
+## the tool .tres files: 0 stab, 1 swing, 2 power, 3 saw.
+enum Motion { STAB, SWING, POWER, SAW }
+
 @export var id: StringName = &""
 @export var display_name: String = ""
 ## Hardness this tool can cut: pit layers need min_tool_tier <= tier. Several
@@ -54,7 +58,7 @@ extends Resource
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0
 ## First-person animation (ToolView). Heat tools always hum.
-@export_enum("stab", "swing", "power", "saw") var motion: int = 0
+@export var motion: Motion = Motion.STAB
 
 
 ## Rough volume of one chip in cubic metres (ball or capsule, before
@@ -64,12 +68,14 @@ func chip_volume() -> float:
 
 
 ## Short label for the tech tree: how safe the tool is next to a find.
+## Thresholds live in data/tools_safety.tres (ToolSafetyConfig).
 func find_safety() -> String:
+	var limits: ToolSafetyConfig = load(ToolSafetyConfig.PATH) as ToolSafetyConfig
 	if specimen_impact <= 0.0:
 		return "Never harms finds"
-	if specimen_impact <= 0.5:
+	if specimen_impact <= limits.gentle_max_impact:
 		return "Gentle on finds"
-	if specimen_impact <= 1.25:
+	if specimen_impact <= limits.careful_max_impact:
 		return "Careful near finds"
 	return "Rough on finds"
 

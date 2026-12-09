@@ -7,6 +7,8 @@ extends RefCounted
 
 ## How "lumpy" the wobble is (higher = more, smaller lumps).
 const NOISE_FREQUENCY: float = 1.6
+## How fast a beam's wobble changes along it (per chip radius travelled).
+const BEAM_NOISE_SCALE: float = 0.5
 
 var _noise: FastNoiseLite = FastNoiseLite.new()
 var _op: CarveOp = null
@@ -44,10 +46,14 @@ func axis_distance(p: Vector3) -> float:
 
 ## Signed distance from point p to the brush surface: negative = inside the chip.
 func distance(p: Vector3) -> float:
-	var offset: Vector3 = p - _op.closest_on_axis(p)
+	var on_axis: Vector3 = _op.closest_on_axis(p)
+	var offset: Vector3 = p - on_axis
 	var dist: float = offset.length()
 	if dist < 0.00001:
 		return -_op.radius
 	var dir: Vector3 = offset / dist
-	var wobble: float = _noise.get_noise_3dv(dir)  # roughly -1..1
+	# Along a beam the wobble also changes with the distance along it, so the
+	# walls are irregular instead of straight grooves.
+	var along: Vector3 = (on_axis - _op.center) * (BEAM_NOISE_SCALE / maxf(_op.radius, 0.01))
+	var wobble: float = _noise.get_noise_3dv(dir + along)  # roughly -1..1
 	return dist - _op.radius * (1.0 + _op.roughness * wobble)

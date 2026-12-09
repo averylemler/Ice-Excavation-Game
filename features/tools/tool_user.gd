@@ -40,7 +40,7 @@ func equip(tool_id: StringName) -> bool:
 	return true
 
 
-## Holds the highest-tier ladder tool the team owns (after buying or loading).
+## Holds the highest-rank ladder tool the team owns (after buying or loading).
 ## Heat tools are never picked here: the player switches to them by hand.
 func equip_best() -> void:
 	var owned: Array[ToolDefinition] = []

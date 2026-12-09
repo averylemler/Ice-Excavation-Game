@@ -17,7 +17,7 @@ var _fill: StyleBoxFlat = StyleBoxFlat.new()
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, Color(FROST, 0.0))
@@ -30,7 +30,7 @@ func _ready() -> void:
 	tex.fill_to = Vector2(1.0, 1.0)
 	_frost.texture = tex
 	_frost.stretch_mode = TextureRect.STRETCH_SCALE
-	_frost.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frost.modulate.a = 0.0
 	add_child(_frost)

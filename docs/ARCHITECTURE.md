@@ -167,7 +167,12 @@ Nothing else may be an autoload without updating this table.
 | Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
 | Co-op: host / join / leave (LAN and Steam), sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done |
-| Co-op tab in the Pit menu | `features/ui/menus/coop_tab.gd` | done |
+| Co-op tab in the Pit menu (addresses, Tailscale hint, version code) | `features/ui/menus/coop_tab.gd` | done |
+| Co-op from the title screen (host a Large pit, or join by address once the pit is up) | `features/ui/title/title_screen.gd` (`_build_coop`), handed over by `PitLaunch.coop_request`, acted on by `CoopService._start_from_title`; saved pit size `SaveService.saved_pit_size()` | done |
+| Same-version check for co-op (8-character code from tool and upgrade ids, save schema and layers; host refuses a different one) | `CoopService.content_fingerprint()`, `_rpc_request_sync(fingerprint)`, `_rpc_refuse` | done |
+| Long ENet timeouts, so a friend loading the pit isn't dropped (BUGS B-015) | `ENetBackend.extend_timeout`, called from `Net._on_peer_connected` | done |
+| Name tag ("Host" / "Friend") over other players | `PlayerController._add_name_tag()` | done |
+| How to play co-op on two computers (same Wi-Fi or Tailscale) | `docs/COOP_TEST.md` | done |
 | Which tool a friend is holding (synced) | `PlayerController.held_tool`, synced by `Sync` in `features/player/player.tscn` | done |
 | Two-game co-op smoke test | `tools/lan_test.sh`, `tools/lan_test.gd`, `lan_test_steps.gd`; one-game tests in `tests/coop/` | done |
 | Offline vs ENet vs Steam backend | `features/networking/backends/*.gd` (`steam_backend.gd` makes GodotSteam's `SteamMultiplayerPeer`) | done |

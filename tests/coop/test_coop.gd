@@ -52,3 +52,50 @@ func test_join_while_hosting_is_ignored() -> void:
 	coop.request_join("127.0.0.1")
 	check(Net.is_host(), "still the host")
 	check(level.get_node_or_null("Players/1") != null, "your player was not removed")
+
+
+func test_version_code_is_stable_and_shown() -> void:
+	var code: String = CoopService.content_fingerprint()
+	check_eq(code.length(), 8, "an 8-character code (%s)" % code)
+	check_eq(CoopService.content_fingerprint(), code, "same code every time")
+	var tab: CoopTab = level.find_child("Co-op", true, false) as CoopTab
+	check(tab != null, "Co-op tab")
+	var shown: bool = false
+	for label: Node in tab.find_children("*", "Label", true, false):
+		shown = shown or (label as Label).text.contains(code)
+	check(shown, "the Co-op tab shows the version code")
+
+
+func test_host_refuses_another_version() -> void:
+	coop._rpc_refuse("deadbeef")
+	await wait_frames(2)
+	check(coop.status.contains("different version"), "the friend is told why (%s)" % coop.status)
+	check(not Net.is_online(), "and is not in a game")
+
+
+func test_title_screen_host_request_hosts_once_the_pit_is_up() -> void:
+	level.queue_free()
+	await wait_frames(2)
+	PitLaunch.coop_request = "host"
+	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
+	tree.root.add_child(level)
+	coop = level.get_node("%CoopService") as CoopService
+	var t0: int = Time.get_ticks_msec()
+	while not Net.is_online() and Time.get_ticks_msec() - t0 < 60000:
+		await wait_frames(1)
+	check(Net.is_online() and Net.is_host(), "hosting after the pit was built")
+	check(GameSession.pit.seed != 0, "with a pit")
+	check_eq(PitLaunch.coop_request, "", "the request is used once")
+
+
+func test_title_screen_has_a_coop_menu() -> void:
+	var title: TitleScreen = (load("res://levels/title_screen.tscn") as PackedScene).instantiate() as TitleScreen
+	tree.root.add_child(title)
+	await wait_frames(1)
+	var texts: PackedStringArray = PackedStringArray()
+	for b: Node in title.find_children("*", "Button", true, false):
+		texts.append((b as Button).text)
+	check(texts.has("Co-op with a friend"), "Co-op button (%s)" % ", ".join(texts))
+	check(texts.has("Join"), "Join button")
+	check(not title.find_children("*", "LineEdit", true, false).is_empty(), "address box")
+	title.queue_free()

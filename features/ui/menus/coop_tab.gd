@@ -15,6 +15,7 @@ var _address: LineEdit = LineEdit.new()
 var _host_button: Button = Button.new()
 var _join_button: Button = Button.new()
 var _leave_button: Button = Button.new()
+var _version: Label = Label.new()
 
 
 func _ready() -> void:
@@ -64,6 +65,7 @@ func refresh() -> void:
 	_join_button.disabled = online
 	_address.editable = not online
 	_leave_button.disabled = not online
+	_version.text = "Game version code: %s (must match your friend's)" % CoopService.content_fingerprint()
 	_refresh_friends(steam_ok and not online)
 
 
@@ -102,6 +104,15 @@ func _build_lan_section() -> void:
 	_join_button.pressed.connect(func() -> void: _coop.request_join(_address.text))
 	join_row.add_child(_join_button)
 	add_child(join_row)
+	var hint: Label = Label.new()
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.modulate = Color(1, 1, 1, 0.75)
+	hint.text = ("Both computers need the same version of the game. The host's addresses are shown above once hosting.\n"
+			+ "Not on the same Wi-Fi? Both install Tailscale (free), sign in to the same Tailscale network, "
+			+ "and join the host's Tailscale address (it starts with 100.).")
+	add_child(hint)
+	_version.modulate = Color(1, 1, 1, 0.6)
+	add_child(_version)
 
 
 func _refresh_friends(can_join: bool) -> void:

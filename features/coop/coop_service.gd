@@ -9,6 +9,10 @@ extends Node
 ## Emitted on every PC when the co-op state changes (UI refreshes).
 signal state_changed()
 
+## Upgrade folders that go into content_fingerprint().
+const FINGERPRINT_DIRS: PackedStringArray = ["res://data/upgrades", "res://data/upgrades/pit", "res://data/upgrades/caves"]
+const PIT_CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
+
 ## The Players node; a joining PC clears its own offline player from it.
 @export var players_root: Node
 
@@ -17,6 +21,11 @@ var status: String = "Playing alone"
 ## Size of the last dig sync, for the debug overlay.
 var last_sync_bytes: int = 0
 var last_sync_ms: float = 0.0
+
+## Status kept across the level reload that follows leaving a game as a
+## client, so the reason ("could not reach the host") is still shown after.
+static var _carried_status: String = ""
+static var _fingerprint: String = ""
 
 var _sync_started_msec: int = 0
 var _was_client: bool = false
@@ -35,9 +44,38 @@ func _ready() -> void:
 	Net.steam.state_changed.connect(func() -> void: state_changed.emit())
 	if Net.is_client():
 		status = "Joined a co-op game"
+	elif _carried_status != "":
+		status = _carried_status
+		_carried_status = ""
+		_announce.call_deferred(status)
 	var invite: int = Net.steam.take_pending_invite()
 	if invite != 0:
 		request_join_steam.call_deferred(invite)
+	var launch: String = PitLaunch.take_coop_request()
+	if launch != "":
+		_start_from_title.call_deferred(launch)
+
+
+## A short code for this copy of the game: the ids of every tool and upgrade,
+## the save schema and the pit layers. Two PCs with different versions of the
+## game almost always get different codes, so the host can refuse a friend
+## whose game would not match (co-op needs the same version on both PCs).
+static func content_fingerprint() -> String:
+	if _fingerprint != "":
+		return _fingerprint
+	var parts: PackedStringArray = PackedStringArray([str(SaveMigrations.CURRENT_SCHEMA)])
+	for tool: ToolDefinition in ToolCatalog.get_all():
+		parts.append("%s:%d" % [tool.id, tool.tier])
+	for dir: String in FINGERPRINT_DIRS:
+		for res: Resource in ResourceCatalog.load_all(dir):
+			var def: UpgradeDefinition = res as UpgradeDefinition
+			if def != null:
+				parts.append("%s:%d" % [def.id, def.cost])
+	for layer: PitLayer in PIT_CONFIG.layers:
+		parts.append("%.2f" % layer.thickness)
+	parts.sort()
+	_fingerprint = "%08x" % hash(",".join(parts))
+	return _fingerprint
 
 
 ## Hosts a co-op game over Steam: makes a lobby, then hosts in it. Friends
@@ -98,12 +136,18 @@ func debug_lines() -> PackedStringArray:
 	])
 
 
-## Client -> host: send me the whole dig.
+## Client -> host: send me the whole dig. `fingerprint` is the client's
+## content_fingerprint(); a different one means a different game version.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_sync() -> void:
+func _rpc_request_sync(fingerprint: String = "") -> void:
 	if not Net.is_host():
 		return
 	var peer_id: int = multiplayer.get_remote_sender_id()
+	if fingerprint != content_fingerprint():
+		Log.warn(&"coop", "Peer %d has another game version (%s, host %s)" % [peer_id, fingerprint, content_fingerprint()])
+		Net.notify_peer(Net.local_peer_id(), "A friend tried to join with a different version of the game.")
+		_rpc_refuse.rpc_id(peer_id, content_fingerprint())
+		return
 	var sections: Dictionary = SaveService.build_save_data()["sections"]
 	last_sync_bytes = var_to_bytes(sections).size()
 	Log.info(&"coop", "Sending dig to peer %d (%d bytes)" % [peer_id, last_sync_bytes])
@@ -121,6 +165,34 @@ func _rpc_receive_sync(sections: Dictionary) -> void:
 		return
 	Log.info(&"coop", "Loaded host's dig (%d bytes, %.0f ms)" % [last_sync_bytes, last_sync_ms])
 	_set_status("Joined a co-op game")
+
+
+## Host -> one client: your game is a different version; you can't join.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_refuse(host_fingerprint: String) -> void:
+	Log.warn(&"coop", "Host refused us: version %s, ours %s" % [host_fingerprint, content_fingerprint()])
+	Net.leave("different game version")
+	_set_status("The host has a different version of the game (code %s, yours %s). Download the same version on both computers." % [
+			host_fingerprint, content_fingerprint()])
+
+
+# Shows a status line on the HUD once the level is up.
+func _announce(text: String) -> void:
+	await get_tree().create_timer(1.0).timeout
+	Net.notify_peer(Net.local_peer_id(), text)
+
+
+# Title screen's Co-op choice, once the pit has been built or loaded.
+func _start_from_title(request: String) -> void:
+	var pit: PitService = GameSession.pit
+	if pit != null and pit.seed == 0:
+		await pit.pit_started
+	await get_tree().process_frame
+	if request == "host":
+		request_host()
+		Net.notify_peer(Net.local_peer_id(), status)
+	else:
+		request_join(request)
 
 
 func _begin_join(backend: NetBackend, address: String, label: String) -> void:
@@ -151,7 +223,7 @@ func _on_steam_lobby_entered(owner_steam_id: int) -> void:
 func _on_joined_host() -> void:
 	_sync_started_msec = Time.get_ticks_msec()
 	_set_status("Connected. Loading the host's dig...")
-	_rpc_request_sync.rpc_id(Net.HOST_PEER_ID)
+	_rpc_request_sync.rpc_id(Net.HOST_PEER_ID, content_fingerprint())
 
 
 func _on_peer_joined(_peer_id: int) -> void:
@@ -163,8 +235,12 @@ func _on_peer_joined(_peer_id: int) -> void:
 func _on_session_ended(reason: String) -> void:
 	var was_client: bool = _was_client
 	_was_client = false
-	_set_status("Playing alone")
+	if reason == "could not reach the host":
+		_set_status("Could not reach the host. Check the address, that your friend pressed Host, and their firewall.")
+	elif reason != "different game version":
+		_set_status("Playing alone" if reason == "left the game" else "Playing alone (%s)" % reason)
 	if was_client:
+		_carried_status = status
 		# Back to our own dig: reload the level, which loads our own save.
 		Log.info(&"coop", "Back to single-player (%s)" % reason)
 		get_tree().call_deferred("reload_current_scene")

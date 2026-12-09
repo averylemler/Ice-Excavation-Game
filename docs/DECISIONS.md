@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-09: Co-op over the internet uses Tailscale for now, plus a version check
+- **Decision:** for the first two-computer test (Avery and a friend), the game keeps its LAN (ENet) co-op and the guide (`docs/COOP_TEST.md`) recommends Tailscale when the two computers are not on the same Wi-Fi. Tailscale is free, needs no router setup, and gives each computer a 100.x address the game already lists as a LAN address.
+- **Version check:** a joining PC sends an 8-character code made from the ids and prices of every tool and upgrade, the save schema and the pit layers. The host refuses a different code and the friend is told to download the same version. Mismatched downloads were the most common way co-op broke in testing.
+- **Title screen:** Co-op with a friend > Host (always a Large pit, Avery) or Join by address, so a friend doesn't have to find the Co-op tab first.
+- **Alternatives:** Steam (needs the GodotSteam plugin installed and a Steam friend; still supported, but not needed for a first test); port forwarding (router setup for a non-programmer); a relay server (costs money and ops work).
+
 ## 2026-12-09: Bearville waits for deeper ice (Avery)
 - **Problem (Avery):** 9 buildings after about 6 m of digging and 5 or 6 finds. Avery wants the town to grow over the whole dig.
 - **Decision:** each layer of ice lets the bear finish only so many buildings (`buildings_per_layer` in `data/village/village_config.tres`: 2, 4, 7, 10, 14, 18, 23 for Fresh Snowpack down to Primordial Ice). At the cap the next building stops at its last stage and the stand says which ice the bear needs. Litres sold meanwhile are kept, so selling the next layer's ice finishes the waiting buildings at once (a small reward for going deeper). Litres also got steeper: 500 L x 1.22^n (about 220,000 L for the whole town, was 130,000).

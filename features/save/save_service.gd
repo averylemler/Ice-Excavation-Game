@@ -82,6 +82,25 @@ func load_into_session() -> bool:
 	return true
 
 
+## Size (index into PitConfig.sizes) of the saved pit, or -1 if there is no
+## readable save. Works before the pit level loads (title screen's Co-op menu).
+func saved_pit_size() -> int:
+	if not has_save():
+		return -1
+	var file: FileAccess = FileAccess.open(save_path(), FileAccess.READ)
+	var raw: Variant = file.get_var() if file != null else null
+	if file != null:
+		file.close()
+	if not raw is Dictionary:
+		return -1
+	var data: Dictionary = SaveMigrations.migrate(raw as Dictionary)
+	var pit: Dictionary = _section(data.get("sections", {}) as Dictionary, "pit")
+	if pit.is_empty():
+		return -1
+	var size: int = pit.get("size", 1)
+	return size
+
+
 ## Deletes the save (cheat `save_delete`, or "new game").
 func delete_save() -> void:
 	_skip_save_on_quit = true  # otherwise quitting would write it right back

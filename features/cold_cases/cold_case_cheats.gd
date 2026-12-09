@@ -4,7 +4,7 @@ class_name ColdCaseCheats
 
 ## Adds this system's commands to the console.
 static func register(console: CheatConsole, cases: ColdCaseService, collection: CollectionService) -> void:
-	console.register(&"case_close", "case_close <case id>: put every find of a case on the board (pays it)",
+	console.register(&"case_close", "case_close <case id>: put every find of a case in the museum (pays it)",
 		func(args: PackedStringArray) -> String:
 			if not Net.is_host() or args.is_empty():
 				return "host only; usage case_close lost_expedition"

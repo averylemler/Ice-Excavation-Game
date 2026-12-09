@@ -10,6 +10,10 @@ extends Node
 ## Also owns whether the giant final find in the chamber under the pit has
 ## been claimed: request_claim_final() -> _apply_claim_final() on the host
 ## (pays its bonus, records it) -> _on_final_claim_applied() on every PC.
+## Which kinds of find a new pit holds favours the kinds the team has not
+## collected yet ("wanted", frozen when the pit starts, see PitFindPlan), and
+## its final find is the one the expedition picked (ExpeditionService); both
+## are saved and sent with the seed.
 ## Must NOT build nodes (the level does) or carve ice.
 
 ## Emitted on every PC when a pit with this seed should be built. fresh =
@@ -40,6 +44,10 @@ var mounds: Array[AABB] = []
 var final_find: SpecimenDefinition = null
 ## True once someone has walked up to the final find and claimed it.
 var final_claimed: bool = false
+## Id of the final find the expedition picked for this pit (empty = by seed).
+var final_id: StringName = &""
+## Ids of the kinds not collected yet when this pit started (PitFindPlan).
+var wanted: PackedStringArray = PackedStringArray()
 ## Bumped by every pit start, so a new pit still waiting on LOADING_FRAMES can
 ## tell that another pit started meanwhile and give up.
 var _start_run: int = 0
@@ -61,12 +69,17 @@ func request_new_pit(p_size: int = -1) -> void:
 
 
 ## HOST ONLY: starts a pit with an exact seed (cheat `pit_seed`, tests).
+## The final find and the wanted kinds come from the expedition and the
+## collection, as for any new pit.
 func host_start_pit(p_seed: int, p_size: int = -1) -> void:
 	assert(Net.is_host())
 	var new_size: int = _allowed_size(p_size)
+	var final: StringName = GameSession.expedition.host_final_for_new_pit() if GameSession.expedition != null else &""
+	var want: PackedStringArray = GameSession.collection.missing_ids() if GameSession.collection != null \
+			else PackedStringArray()
 	_start_run += 1
-	_on_pit_applied(p_seed, new_size, true)
-	_on_pit_applied_remote.rpc(p_seed, new_size)
+	_on_pit_applied(p_seed, new_size, final, want, true)
+	_on_pit_applied_remote.rpc(p_seed, new_size, final, want)
 
 
 ## Name of the pit's size ("Standard").
@@ -84,15 +97,20 @@ func request_claim_final() -> void:
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"seed": seed, "size": size, "final_claimed": final_claimed}
+	return {"seed": seed, "size": size, "final_claimed": final_claimed, "final_id": String(final_id),
+		"wanted": wanted}
 
 
 ## Restores get_snapshot() data: rebuilds the pit if the seed differs.
 func load_snapshot(data: Dictionary) -> void:
 	var saved: int = data.get("seed", 0)
 	var saved_size: int = data.get("size", config.default_size)  # older saves: Standard
-	if saved != 0 and (saved != seed or saved_size != size):
-		_on_pit_applied(saved, saved_size, false)
+	var saved_final: StringName = StringName(str(data.get("final_id", "")))  # older saves: by seed
+	var raw_wanted: Variant = data.get("wanted", PackedStringArray())
+	var saved_wanted: PackedStringArray = PackedStringArray(raw_wanted as Array) if raw_wanted is Array \
+			else (raw_wanted as PackedStringArray if raw_wanted is PackedStringArray else PackedStringArray())
+	if saved != 0 and (saved != seed or saved_size != size or saved_final != final_id or saved_wanted != wanted):
+		_on_pit_applied(saved, saved_size, saved_final, saved_wanted, false)
 	var claimed: bool = data.get("final_claimed", false)
 	if claimed:
 		_on_final_claim_applied(false)
@@ -100,7 +118,11 @@ func load_snapshot(data: Dictionary) -> void:
 
 ## Lines for the debug overlay's pit panel.
 func debug_lines() -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray(["seed %d, %s, %d finds" % [seed, size_name(), layout.size()],
+	var kinds: Dictionary = {}
+	for entry: Dictionary in layout:
+		kinds[(entry["definition"] as SpecimenDefinition).id] = true
+	var lines: PackedStringArray = PackedStringArray(["seed %d, %s, %d finds, %d kinds (%d were still missing)" % [
+		seed, size_name(), layout.size(), kinds.size(), wanted.size()],
 		"final find: %s (%s)" % [final_find.id if final_find != null else "none",
 			"claimed" if final_claimed else "not claimed"]])
 	for entry: Dictionary in layout:
@@ -175,8 +197,8 @@ func _on_pit_loading_remote() -> void:
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_pit_applied_remote(p_seed: int, p_size: int) -> void:
-	_on_pit_applied(p_seed, p_size, true)
+func _on_pit_applied_remote(p_seed: int, p_size: int, p_final: StringName, p_wanted: PackedStringArray) -> void:
+	_on_pit_applied(p_seed, p_size, p_final, p_wanted, true)
 
 
 # -1 = keep the current size; online games always use the co-op size.
@@ -186,14 +208,18 @@ func _allowed_size(p_size: int) -> int:
 	return size if p_size < 0 else p_size
 
 
-## Every PC: remember the seed and size, work out the layout and announce it.
-func _on_pit_applied(p_seed: int, p_size: int, fresh: bool) -> void:
+## Every PC: remember the seed, size, final find and wanted kinds, work out
+## the layout and announce it.
+func _on_pit_applied(p_seed: int, p_size: int, p_final: StringName, p_wanted: PackedStringArray,
+		fresh: bool) -> void:
 	seed = p_seed
 	size = clampi(p_size, 0, maxi(config.sizes.size() - 1, 0))
+	final_id = p_final
+	wanted = p_wanted
 	config.use_size(size)
-	layout = PitLayout.place(config, seed)
+	layout = PitLayout.place(config, seed, wanted)
 	mounds = PitMounds.place(config, seed)
-	final_find = PitLayout.final_find(config, seed)
+	final_find = PitLayout.final_find(config, seed, final_id)
 	final_claimed = false
 	Log.info(&"pit", "Pit %d: %d finds" % [seed, layout.size()])
 	pit_started.emit(seed, fresh)

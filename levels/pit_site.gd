@@ -51,9 +51,9 @@ var _rappel_placer: RappelPlacer = null
 var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
 var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
-var _board: FindBoard = FindBoard.new()
 var _village_site: VillageSite = VillageSite.new()
 var _museum: Museum = Museum.new()
+var _expedition_site: PitSiteExpedition = PitSiteExpedition.new()
 var _chamber_site: PitSiteChamber = PitSiteChamber.new()
 var _stuck_guard: PitStuckGuard = PitStuckGuard.new()
 
@@ -62,12 +62,14 @@ func _ready() -> void:
 	GameSession.begin(_ice, _specimen_service, _inventory, _economy, _upgrades, _pit, _machines, _rumors,
 			_collection, _rappel)
 	GameSession.village = _village
+	add_child(_expedition_site)
+	_expedition_site.setup($Services, ($Environment as WorldEnvironment).environment, $Sun as DirectionalLight3D)
 	_specimen_service.setup(_ice)
 	_rumors.setup(_pit.config, _ice, _specimen_service, _pit)
-	# The find flies to the board first, then the collection records it (so
-	# the board waits for the landing before showing it).
+	# The find flies to its museum stand first, then the collection records it
+	# (so the stand waits for the landing before showing it).
 	_specimen_service.specimen_freed.connect(func(_d: SpecimenDefinition, _c: float, _b: int) -> void:
-		_board.fly_in(_specimen_service.finds[_specimen_service.focus_index]))
+		_museum.fly_in(_specimen_service.finds[_specimen_service.focus_index]))
 	_specimen_service.states_loaded.connect(_take_freed_finds_out)
 	_collection.setup(_specimen_service)
 	_cold_cases.setup(_collection)
@@ -77,12 +79,10 @@ func _ready() -> void:
 	add_child(_chamber_site)
 	add_child(_stuck_guard)
 	_chamber_site.setup(self, _pit, _terrain, _surroundings.rock_material, _hud.show_message, unstick_player)
-	_place_camp()
-	_board.name = "FindBoard"
-	add_child(_board)
-	_board.bind(_collection)
 	_museum.config = MUSEUM_CONFIG
-	_museum.bind(_board, _specimen_service)  # the owl's museum, built around the board
+	add_child(_museum)
+	_museum.bind(_collection, _specimen_service, _pit.config)  # the owl's walk-in museum past the rim
+	_place_camp()
 	_village_site.name = "Village"
 	add_child(_village_site)
 	_village_site.setup(_village, _economy, _upgrades, _pit, _bear_stand)  # the polar bear's stand and village
@@ -99,7 +99,8 @@ func _ready() -> void:
 	_register_debug()
 	_hud.bind_services()
 	_shop.bind_services()
-	_menu.bind_services(_coop, _cold_cases)
+	_menu.bind_services(_coop, _cold_cases, _expedition_site.service)
+	_expedition_site.bind_hud(_hud.show_message)
 	_cold_cases.case_closed.connect(func(case: ColdCaseDefinition, loaded: bool) -> void:
 		if not loaded:
 			_hud.show_message("Cold case closed: %s! Reward %s" % [case.title, Format.money(case.reward)]))
@@ -196,9 +197,7 @@ func _place_camp() -> void:
 	_spawn_point.position = Vector3(SPAWN_ON_DECK.x, deck_y + 0.1, SPAWN_ON_DECK.y)
 	_shop_table.position = Vector3(SHOP_ON_DECK.x, deck_y + 0.45, SHOP_ON_DECK.y)
 	_camp_props.position = Vector3(CAMP_PROPS_ON_DECK.x, deck_y, CAMP_PROPS_ON_DECK.y)
-	var board_at: Vector2 = _collection.config.board_on_deck
-	_board.position = Vector3(board_at.x, deck_y, board_at.y)
-	_board.rotation.y = deg_to_rad(_collection.config.board_facing_degrees)
+	_museum.place()  # past the rim, which moves with the pit's size
 
 
 # A "Dig here" sign at the foot of the mound nearest the camp, facing the
@@ -216,7 +215,7 @@ func _place_dig_here_sign() -> void:
 	_dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
 
 
-# Freed finds are on the board, not in the ice (after a save or a join).
+# Freed finds are in the museum, not in the ice (after a save or a join).
 func _take_freed_finds_out() -> void:
 	for i: int in _finds.size():
 		if _specimen_service.is_freed(i):
@@ -267,8 +266,8 @@ func _on_menu_toggled(_is_open: bool) -> void:
 
 
 func _register_debug() -> void:
-	PitSiteDebug.register(_overlay, _console, _coop, _terrain, _cold_cases, _village_site, _museum, _scanner,
-			_chamber_site.chamber,
+	PitSiteDebug.register(_overlay, _console, _coop, _terrain, _cold_cases, _village_site, _museum,
+			_expedition_site.service, _scanner, _chamber_site.chamber,
 			func() -> PlayerController: return _player if is_instance_valid(_player) else null,
 			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
 	_overlay.register_panel("Stuck guard", _stuck_guard.debug_lines)

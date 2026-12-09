@@ -13,3 +13,5 @@ extends Resource
 ## Tool id this upgrade gives the team (empty = none). Tool upgrades are the
 ## tool ladder in the shop: toothpick (free) -> spoon -> chisel -> ...
 @export var unlocks_tool: StringName = &""
+## Only found in caves (CaveService gives it), never sold in the shop.
+@export var hidden: bool = false

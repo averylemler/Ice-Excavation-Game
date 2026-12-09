@@ -1,6 +1,10 @@
-[gd_scene load_steps=66 format=3]
+[gd_scene load_steps=70 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
+[ext_resource type="Script" path="res://features/caves/cave_service.gd" id="cave_service"]
+[ext_resource type="Resource" path="res://data/caves/cave_config.tres" id="cave_config"]
+[ext_resource type="Script" path="res://features/cave_ins/cave_in_service.gd" id="cave_in_service"]
+[ext_resource type="Resource" path="res://data/cave_ins/cave_in_config.tres" id="cave_in_config"]
 [ext_resource type="Script" path="res://features/ice/ice_service.gd" id="3"]
 [ext_resource type="Script" path="res://features/specimen/specimen_service.gd" id="4"]
 [ext_resource type="Script" path="res://features/inventory/inventory_service.gd" id="5"]
@@ -183,7 +187,7 @@ config = ExtResource("8")
 [node name="UpgradeService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("9")
-extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit")
+extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves")
 
 [node name="PitService" type="Node" parent="Services"]
 unique_name_in_owner = true
@@ -217,6 +221,17 @@ config = ExtResource("collection_config")
 unique_name_in_owner = true
 script = ExtResource("village_service")
 config = ExtResource("village_config")
+
+[node name="CaveService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("cave_service")
+config = ExtResource("cave_config")
+
+[node name="CaveInService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
+unique_name_in_owner = true
+script = ExtResource("cave_in_service")
+config = ExtResource("cave_in_config")
+players_root = NodePath("../../Players")
 
 [node name="CoopService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
 unique_name_in_owner = true

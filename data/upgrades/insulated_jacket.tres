@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"cold_drain"
+add = 0.0
+multiply = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"insulated_jacket"
+display_name = "Insulated Jacket"
+description = "Deep ice is freezing. This jacket keeps you warm twice as long down there."
+cost = 1200
+requires = &"tool_ice_pick"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])

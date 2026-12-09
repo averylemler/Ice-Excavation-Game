@@ -28,6 +28,8 @@ const SCAN: StringName = &"scan"
 const TETHER: StringName = &"tether"
 ## Open pit: H hangs a rappel rope over the edge in front of you (Rappel Hooks).
 const PLACE_ROPE: StringName = &"place_rope"
+## Open pit: B stands a support beam under an ice roof (Support Beams).
+const PLACE_BEAM: StringName = &"place_beam"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const DEBUG_OVERLAY: StringName = &"debug_overlay"
 const DEBUG_CONSOLE: StringName = &"debug_console"

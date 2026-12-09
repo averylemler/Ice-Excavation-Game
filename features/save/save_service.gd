@@ -135,6 +135,10 @@ func _build_sections() -> Dictionary:
 		sections["rappel"] = GameSession.rappel.get_snapshot()
 	if GameSession.village != null:
 		sections["village"] = GameSession.village.get_snapshot()
+	if GameSession.caves != null:
+		sections["caves"] = GameSession.caves.get_snapshot()
+	if GameSession.cave_ins != null:
+		sections["cave_ins"] = GameSession.cave_ins.get_snapshot()
 	return sections
 
 
@@ -158,8 +162,12 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.rappel.load_snapshot(_section(sections, "rappel"))
 	if GameSession.village != null:
 		GameSession.village.load_snapshot(_section(sections, "village"))
+	if GameSession.cave_ins != null:
+		GameSession.cave_ins.load_snapshot(_section(sections, "cave_ins"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
+	if GameSession.caves != null:
+		GameSession.caves.load_snapshot(_section(sections, "caves"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
 	GameSession.specimen.recheck_all(GameSession.ice.block)

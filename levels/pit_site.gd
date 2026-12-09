@@ -56,6 +56,7 @@ var _village_site: VillageSite = VillageSite.new()
 var _museum: Museum = Museum.new()
 var _chamber_site: PitSiteChamber = PitSiteChamber.new()
 var _stuck_guard: PitStuckGuard = PitStuckGuard.new()
+var _hazards: PitSiteHazards = PitSiteHazards.new()  # caves, cave-ins, cold
 
 
 func _ready() -> void:
@@ -72,6 +73,8 @@ func _ready() -> void:
 	_collection.setup(_specimen_service)
 	_cold_cases.setup(_collection)
 	_pit.pit_started.connect(_build_pit)
+	add_child(_hazards)
+	_hazards.setup(self, _terrain, _spawn_point, _hud.show_message)  # after _build_pit: caves are carved into its ice
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	add_child(_chamber_site)
@@ -257,6 +260,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_scanner.player = player
 	_chamber_site.set_player(player)
 	_stuck_guard.bind(player, _terrain)
+	_hazards.set_player(player)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
@@ -272,6 +276,7 @@ func _register_debug() -> void:
 			func() -> PlayerController: return _player if is_instance_valid(_player) else null,
 			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
 	_overlay.register_panel("Stuck guard", _stuck_guard.debug_lines)
+	_hazards.register_debug(_overlay, _console)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

@@ -61,6 +61,17 @@ func add_mounds(mounds: Array[AABB]) -> void:
 			return PitMounds.mound_distance(p, sy, mound))
 
 
+## Fills a shape with ice during play (a cave-in's rubble) and remeshes it
+## soon. `box` (pit space) must hold the whole shape. Same result on every PC.
+func fill_shape(box: AABB, shape_distance: Callable) -> void:
+	volume.add_shape(box, shape_distance)
+	var result: IceCarveResult = IceCarveResult.new()
+	result.min_point = Vector3i((box.position / volume.cell_size).floor())
+	result.max_point = Vector3i((box.end / volume.cell_size).ceil())
+	result.area = box
+	_mark_dirty(result)
+
+
 ## Ice within these pit-space boxes can be cut by any tool (around finds).
 func set_soft_boxes(boxes: Array[AABB]) -> void:
 	volume.rules.soft_boxes = boxes

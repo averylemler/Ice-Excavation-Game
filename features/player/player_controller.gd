@@ -13,6 +13,9 @@ var noclip: bool = false
 ## Falls are capped at this speed (m/s). The level sets it while the player is
 ## in the pit's chamber, so the long drop to its floor is gentle. INF = no cap.
 var fall_speed_limit: float = INF
+## Walking speed multiplier (1 = normal). The level's ColdMeter lowers it
+## while the player is freezing deep in the pit.
+var speed_scale: float = 1.0
 ## Id of the tool in this player's hands. Set by the owning PC, synced to the
 ## others (player.tscn Sync) so friends see which tool you hold.
 var held_tool: StringName = &"":
@@ -127,6 +130,7 @@ func _physics_process(delta: float) -> void:
 	var speed: float = config.sprint_speed if input_enabled and Input.is_action_pressed(InputActions.SPRINT) else config.walk_speed
 	if crouching:
 		speed = config.crouch_speed
+	speed *= speed_scale
 	if noclip:
 		var fly: Vector3 = (camera.global_basis * Vector3(wish.x, 0.0, wish.y)) * speed * 2.0
 		global_position += fly * delta

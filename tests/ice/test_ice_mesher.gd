@@ -164,3 +164,28 @@ func test_walk_collision_keeps_one_cell_thin_floors() -> void:
 		if absf(p.y - (v.origin.y + row * v.cell_size)) < v.cell_size * 2.5:
 			near += 1
 	check(faces.size() > 0 and near == faces.size(), "walk collision follows the thin floor (%d of %d corners)" % [near, faces.size()])
+
+
+# Vertex colour blue (openness): 1 on flat ice, lower in a pocket, so the
+# shader can darken creases (ice depth and shading pass, Avery).
+func test_pockets_are_less_open_than_flat_ice() -> void:
+	var v: IceVolume = IceVolume.new()
+	v.setup(Vector3(1.0, 1.0, 1.0), 0.04, 2)
+	var pit: Vector3 = Vector3(0.5, 1.0, 0.5)
+	v.carve(CarveOp.create(pit, 0.12, 0.0, 1))
+	var arrays: Array = IceMesher.build_chunk(v, Vector3i.ZERO, 32)  # the whole block
+	check(not arrays.is_empty(), "the block has a mesh")
+	var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var col: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var flat_min: float = 1.0
+	var pocket_min: float = 1.0
+	for i: int in pos.size():
+		var flat_dist: float = Vector2(pos[i].x - pit.x, pos[i].z - pit.z).length()
+		var inner: bool = minf(minf(pos[i].x, 1.0 - pos[i].x), minf(pos[i].z, 1.0 - pos[i].z)) > 0.1
+		if flat_dist > 0.25 and inner and absf(pos[i].y - 1.0) < 0.03:  # (not the block's own edges)
+			flat_min = minf(flat_min, col[i].b)
+		elif flat_dist < 0.08 and pos[i].y < 0.95:
+			pocket_min = minf(pocket_min, col[i].b)
+	Log.info(&"debug", "openness: flat ice %.2f, pocket %.2f" % [flat_min, pocket_min])
+	check(flat_min > 0.95, "flat ice is fully open (%.2f)" % flat_min)
+	check(pocket_min < 0.9, "the bottom of a pocket is less open (%.2f)" % pocket_min)

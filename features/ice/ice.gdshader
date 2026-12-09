@@ -12,9 +12,17 @@
 // 5. Fresnel rim: edges reflect more sky.
 // 6. Pit layers (vertex colour green, 0 = top layer, 1 = deepest): deeper,
 //    older ice is denser and bluer, so you can see when you reach a new layer.
+// 7. Depth light (pass 3, Avery: "it should darken as it goes" and "hard to
+//    see which spots have been dug deeper"): sunlight and sky light fade the
+//    further below the original ice top a surface is (top_y, set by the
+//    terrain), and so does the glow of the ice seen through it. A deeper
+//    hole is a darker hole, and you can't see down to the pit's bottom.
+//    Lamps (the chamber light) are not dimmed: they are down there with you.
+// 8. Crevices (vertex colour blue, 1 = open, 0 = deep crease, ice_mesher.gd)
+//    get less sky light, so chip edges and pockets read as 3D.
 // Every number is a uniform, tweakable in features/ice/ice_material.tres.
 shader_type spatial;
-render_mode blend_mix, depth_draw_always, cull_back, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_always, cull_back;
 
 uniform vec3 deep_color : source_color = vec3(0.08, 0.32, 0.5);
 uniform vec3 absorption = vec3(2.2, 0.9, 0.45);  // per metre, red absorbed most
@@ -31,6 +39,24 @@ uniform float bubble_scale = 70.0;
 uniform float bubble_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.15;
 uniform vec3 deep_layer_tint : source_color = vec3(0.45, 0.68, 1.0);
+// Height (terrain-local, m) of the original ice top. Far above any ice by
+// default, so ice without a terrain (tests, previews) is never darkened.
+uniform float top_y = -100000.0;
+// How fast sun and sky light fade going down into the ice (per metre), and
+// the least light left at any depth (so the bottom is dim, not black).
+uniform float depth_light_falloff = 0.35;
+uniform float depth_light_min : hint_range(0.0, 1.0) = 0.18;
+// How far into the ice (m) the glow seen through it is taken from: looking
+// down, the glow comes from this much deeper, darker ice.
+uniform float see_depth = 6.0;
+// Colour the fading light turns towards (deep ice glows a dark blue, and
+// deep cut surfaces turn bluer).
+uniform vec3 depth_tint : source_color = vec3(0.35, 0.6, 1.0);
+// How much crevices (vertex colour blue) darken sky light and the glow.
+uniform float crease_strength : hint_range(0.0, 1.0) = 0.7;
+// Lit, matte look of cut ice: how much of a cut surface takes sunlight like
+// snow does (shows which way each facet faces), on top of frost.
+uniform float cut_diffuse : hint_range(0.0, 1.0) = 0.35;
 // Graphics quality (GraphicsSettings): 2 = full, 1 = one inclusion step and
 // no fine frost noise, 0 = also no blur through the ice. Frosty cut ice skips
 // the inclusions at every level (they barely show through frost).
@@ -40,6 +66,8 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying float frost;
 varying float layer_shade;
+varying float crease;
+varying float sun_left;
 varying vec3 local_pos;
 varying vec3 world_pos;
 
@@ -71,6 +99,11 @@ float scene_depth(vec2 uv, mat4 inv_proj) {
 	return -v.z / v.w;
 }
 
+// Share of sun and sky light left at this many metres below the ice top.
+float depth_light(float below) {
+	return mix(depth_light_min, 1.0, exp(-depth_light_falloff * max(below, 0.0)));
+}
+
 // Bubbles + cracks seen through the surface at a few depths.
 float inclusions(vec3 p, vec3 ray, int steps) {
 	float sum = 0.0;
@@ -87,6 +120,7 @@ float inclusions(vec3 p, vec3 ray, int steps) {
 void vertex() {
 	frost = COLOR.r;
 	layer_shade = COLOR.g;
+	crease = COLOR.b;
 	local_pos = VERTEX;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -109,27 +143,65 @@ void fragment() {
 	}
 	float thickness = max(behind_depth, 0.0);
 	f *= smoothstep(clear_near_depth * 0.2, clear_near_depth, thickness);
+
+	// Light down here, and along the view into the ice: looking down, the
+	// ice you see through sits deeper and gets less light (so a deep pit
+	// fades to dark blue instead of showing its bottom).
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
+	vec3 ray = normalize(world_pos - cam);
+	float below = top_y - local_pos.y;
+	float light_here = depth_light(below);
+	float seen = min(thickness, see_depth);
+	float light_seen = depth_light(below + max(-ray.y, 0.0) * seen);
+	float open = mix(1.0, crease, crease_strength);
+	sun_left = light_here;
+	vec3 deep_glow = mix(depth_tint * deep_color, deep_color, light_seen) * light_seen;
+
 	vec3 behind = textureLod(screen_tex, uv, detail >= 1 ? blur_lod + f * 3.0 : 0.0).rgb;
 	vec3 transmit = exp(-absorption * thickness);
-	vec3 through = behind * transmit + deep_color * (1.0 - transmit) * 0.6;
+	vec3 through = behind * transmit + deep_glow * (1.0 - transmit) * 0.6;
 
-	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	// Most of a dug pit is frosty, where the inclusions can't be seen: skip them.
 	float inc = 0.0;
 	if (f < 0.9) {
-		inc = inclusions(world_pos, normalize(world_pos - cam), detail >= 2 ? 3 : 1) * (1.0 - f);
+		inc = inclusions(world_pos, ray, detail >= 2 ? 3 : 1) * (1.0 - f);
 	}
 
 	// The view through the ice is "emitted" (it is already lit), the surface
-	// itself is dark glass (only shows highlights) or white frost.
-	float cover = f * frost_opacity;
-	vec3 tint = mix(vec3(1.0), deep_layer_tint, layer_shade);
+	// itself is dark glass (only shows highlights) or white frost. Cut ice
+	// also takes some light like snow (cut_diffuse), so facets that face the
+	// sun are brighter than ones that face away: you can see the shape.
+	float cover = clamp(f * frost_opacity + f * cut_diffuse, 0.0, 1.0);
+	// Deeper cut ice is also bluer, a cue that survives the tonemapper.
+	vec3 tint = mix(vec3(1.0), deep_layer_tint, layer_shade) * mix(depth_tint, vec3(1.0), light_here);
 	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color * tint, cover);
-	EMISSION = mix(through, vec3(0.85, 0.93, 1.0), inc * 0.4) * (1.0 - cover);
+	EMISSION = mix(through, vec3(0.85, 0.93, 1.0) * light_here, inc * 0.4) * (1.0 - cover) * open;
 	ALPHA = mix(0.9, 0.97, f);
 	ROUGHNESS = mix(0.03, 0.65, f);
 	SPECULAR = 0.65;
-	RIM = fresnel * 0.5;
+	// Sky light (ambient) fades with depth and in creases; lamps don't.
+	AO = light_here * open;
+	AO_LIGHT_AFFECT = 0.0;
+	RIM = fresnel * 0.5 * light_here;
 	RIM_TINT = 0.7;
 	NORMAL_MAP = vec3(0.5 + (n - 0.5) * 0.12 * (1.0 - f), 0.5, 1.0);
+}
+
+// Like the built-in lambert + GGX, except that the sun (directional lights)
+// fades with depth: ice doesn't cast shadows (too costly), so without this a
+// hole's floor was lit as brightly as the surface and depth was unreadable.
+void light() {
+	float k = LIGHT_IS_DIRECTIONAL ? sun_left : 1.0;
+	float ndl = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * ndl * k / PI;
+	vec3 h = normalize(VIEW + LIGHT);
+	float ndh = max(dot(NORMAL, h), 0.0);
+	float a = max(ROUGHNESS * ROUGHNESS, 0.002);
+	float a2 = a * a;
+	float d = ndh * ndh * (a2 - 1.0) + 1.0;
+	float ggx = a2 / (PI * d * d);
+	float vdh = max(dot(VIEW, h), 0.0);
+	float fres = 0.04 + 0.96 * pow(1.0 - vdh, 5.0);
+	float vis = 0.25 / max(ndl * max(dot(NORMAL, VIEW), 0.0), 0.1);  // rough Smith term
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * ndl * ggx * fres * vis * k / PI;
 }

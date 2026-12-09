@@ -204,7 +204,9 @@ Nothing else may be an autoload without updating this table.
 | Specimen collision (primitive shapes per part, from `ShapeParts` on real models) | `features/specimen/specimen.gd` `_simple_shape()` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
-| Ice material / shader (absorption tint, bubbles, cracks, frost on cuts) | `features/ice/ice.gdshader`, tunables in `ice_material.tres` | done (second pass) |
+| Ice material / shader (absorption tint, bubbles, cracks, frost on cuts, darker and bluer with depth, darker creases, own `light()` so the sun fades with depth) | `features/ice/ice.gdshader`, tunables in `ice_material.tres`, `top_y` set in `PitTerrain.build()`, crease value (vertex colour blue) from `IceMesher._openness` | done (third pass) |
+| Buried find hollows drawn only near the camera (lag fix, B-018) | `PitMeshQueue.is_buried`, `PitTerrain._apply_result`, `IceChunk.set_draw_distance`, `buried_ice_draw_distance` in `data/pit/pit_config.tres` | done |
+| Dev tool: screenshots of holes of different depths, a bowl and a deep shaft (judge the ice look), optional frame times (`perf`) | `tools/ice_look.gd`, `tools/ice_look_steps.gd` | done |
 | Scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` (used by the pit) | done (placeholder art) |
 | Tool shop looks + sign | `levels/props/shop_table_model.tscn` | done (placeholder art) |
 | Sky, sun, fog | `levels/pit_site.tscn` (Environment, Sun) | done |

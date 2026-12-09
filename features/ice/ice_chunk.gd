@@ -64,6 +64,20 @@ func apply_arrays(arrays: Array, faces: PackedVector3Array = PackedVector3Array(
 	_shape_node.disabled = false
 
 
+## Draws the mesh only within `metres` of the camera, fading out over the
+## last fifth (0 = always draw). The pit uses it for buried find hollows.
+func set_draw_distance(metres: float) -> void:
+	_mesh_instance.visibility_range_end = metres
+	_mesh_instance.visibility_range_end_margin = metres * 0.2
+	_mesh_instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF \
+			if metres > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+
+## True if the mesh is only drawn near the camera (set_draw_distance > 0).
+func is_distance_limited() -> bool:
+	return _mesh_instance.visibility_range_end > 0.0
+
+
 ## Triangle count, for the debug overlay.
 func triangle_count() -> int:
 	return _triangles

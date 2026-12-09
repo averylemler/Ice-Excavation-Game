@@ -28,6 +28,6 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 | `pit_surroundings.gd` | Snowy ground around the round rim, the rock wall following it (leaning out as the pit widens), the camp deck and posts |
 | `pit_cheats.gd` | `pit_new`, `pit_seed`, `pit_finds`, `pit_goto_find`, `pit_shaft`, `pit_carve_test` |
 
-**Debug:** F3 "Pit" panel (seed, finds and where they are) and the "Ice" panel (changed chunks, MB, carve and mesh-swap time, pending rebuilds).
+**Debug:** F3 "Pit" panel (seed, finds and where they are) and the "Ice" panel (changed chunks, MB, carve and mesh-swap time, pending rebuilds, buried hollows drawn only near the camera).
 **"Too hard" messages:** `PitTerrain.blocked_message`. Wrong layer or tier? Check `data/pit/pit_config.tres` and `PitRules.is_protected`.
 **Speed:** `tests/perf/test_pit_performance.gd` prints chip cost per tool, worst frame while digging, memory and save size.

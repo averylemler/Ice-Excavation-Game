@@ -49,6 +49,10 @@ func build() -> void:
 	volume.setup(config)
 	_surface.setup(volume, material)
 	_underside.setup(volume, material)
+	# The shader dims sun and sky light below the original ice top.
+	var mat: ShaderMaterial = material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter(&"top_y", volume.surface_y)
 
 
 ## Raises the mounds of ice on the surface (PitMounds), when a pit is made.
@@ -179,14 +183,21 @@ func pending_rebuilds() -> int:
 
 func debug_lines() -> PackedStringArray:
 	var tris: int = 0
+	var buried: int = 0
+	var buried_tris: int = 0
 	for chunk: IceChunk in _chunks.values():
 		tris += chunk.triangle_count()
+		if chunk.is_distance_limited():
+			buried += 1
+			buried_tris += chunk.triangle_count()
 	return PackedStringArray([
 		"pit grid %s pts, cell %.3f m, chunks %s" % [volume.points, volume.cell_size, volume.chunk_count],
 		"changed chunks %d (%.1f MB), meshed %d, flat sheets %d + %d" % [volume.changed_chunks().size(),
 			volume.memory_mb(), _chunks.size(), _surface.flat_count(), _underside.flat_count()],
 		"last carve %.2f ms, last mesh swap %.2f ms, pending %d, triangles %d" % [
 			last_carve_ms, last_frame_apply_ms, pending_rebuilds(), tris],
+		"buried hollows (drawn within %.0f m only): %d chunks, %d triangles" % [
+			config.buried_ice_draw_distance, buried, buried_tris],
 	])
 
 
@@ -251,6 +262,7 @@ func _apply_result(coord: Vector3i) -> bool:
 	var arrays: Array = built[0]
 	var faces: PackedVector3Array = built[1]
 	var walk: PackedVector3Array = built[2]
+	var buried: bool = built[3]
 	var chunk: IceChunk = _chunks.get(coord, null)
 	if chunk == null and not arrays.is_empty():
 		chunk = IceChunk.new()
@@ -259,6 +271,7 @@ func _apply_result(coord: Vector3i) -> bool:
 		_chunks[coord] = chunk
 	if chunk != null:
 		chunk.apply_arrays(arrays, faces, walk)
+		chunk.set_draw_distance(config.buried_ice_draw_distance if buried else 0.0)
 	chunk_rebuilt.emit(coord)
 	_top_dirty = _surface.mark_meshed(coord) or _top_dirty
 	_bottom_dirty = _underside.mark_meshed(coord) or _bottom_dirty

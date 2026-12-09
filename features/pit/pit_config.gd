@@ -15,6 +15,11 @@ extends Resource
 @export var chunk_cells: int = 16
 ## Rows of air grid points kept above the surface.
 @export var air_cells_above: int = 3
+## Buried ice pockets (a find's hollow that nobody has dug to yet) are only
+## drawn within this distance (m) of the camera. Seen through more ice than
+## this they are lost in the dark blue anyway, and drawing all of them at
+## once made the game lag deep in the pit (BUGS B-018).
+@export var buried_ice_draw_distance: float = 12.0
 
 @export_group("Rim")
 ## The pit is an irregular circle inside size_xz (PitOutline): its widest

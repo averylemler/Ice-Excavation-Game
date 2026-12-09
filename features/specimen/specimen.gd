@@ -122,7 +122,8 @@ func penetration(op: CarveOp) -> float:
 		return 0.0
 	var to_local: Transform3D = transform.affine_inverse()
 	var deepest: float = 0.0
-	for p: Vector3 in op.axis_points(op.damage_radius):
+	# Points along a beam at most damage_radius apart, but never closer than 3 cm.
+	for p: Vector3 in op.axis_points(maxf(op.damage_radius, 0.03)):
 		var d: float = shape.distance(to_local * p)
 		deepest = maxf(deepest, clampf((op.damage_radius - d) / op.damage_radius, 0.0, 1.0))
 	return deepest

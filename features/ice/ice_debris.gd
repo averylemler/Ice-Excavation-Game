@@ -37,7 +37,7 @@ func _ready() -> void:
 
 func _on_carve_applied(op: CarveOp, result: IceCarveResult, _by_peer: int) -> void:
 	var litres: float = result.total_litres()
-	var world_pos: Vector3 = (get_parent() as Node3D).to_global(op.center)
+	var world_pos: Vector3 = (get_parent() as Node3D).to_global(op.entry_point())
 	if op.melt:
 		_steam(world_pos, op.radius)
 	else:

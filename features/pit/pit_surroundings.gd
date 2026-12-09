@@ -90,6 +90,14 @@ func _rim_point(c: Vector2, angle: float, radius: float, y: float) -> Vector3:
 
 
 func _faces_body(node_name: String, faces: PackedVector3Array, material: Material) -> void:
+	add_child(faces_body(node_name, faces, material, true))
+
+
+## A static rock/snow body from triangle `faces` (pit space): a mesh with
+## world-aligned UVs and a matching concave collision on the WORLD layer.
+## Also used by PitChamber for the chamber's cave walls.
+static func faces_body(node_name: String, faces: PackedVector3Array, material: Material,
+		cast_shadows: bool) -> StaticBody3D:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v: Vector3 in faces:
@@ -99,6 +107,8 @@ func _faces_body(node_name: String, faces: PackedVector3Array, material: Materia
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = st.commit()
 	view.material_override = material
+	if not cast_shadows:
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
 	var col: CollisionShape3D = CollisionShape3D.new()
@@ -109,7 +119,7 @@ func _faces_body(node_name: String, faces: PackedVector3Array, material: Materia
 	body.collision_mask = 0
 	body.add_child(view)
 	body.add_child(col)
-	add_child(body)
+	return body
 
 
 func _box(node_name: String, corner: Vector3, box_size: Vector3, material: Material) -> void:

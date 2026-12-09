@@ -23,8 +23,8 @@ func test_every_find_is_complete_and_fits_its_box() -> void:
 			continue
 		if def.is_final:
 			continue  # final finds get their own chamber, not a layer box
-		var model: Node3D = FindBoard.display_model(def, 0.0)
-		var bounds: AABB = FindBoard._visual_bounds(model)
+		var model: Node3D = FindModels.display_model(def, 0.0)
+		var bounds: AABB = FindModels.visual_bounds(model)
 		model.free()
 		# The pit places the model's origin at position_in_block inside a box of
 		# block_size x find_box_scale; a little overhang is fine (the hollow

@@ -1,24 +1,28 @@
 class_name Museum
 extends Node3D
-## The owl curator's museum on the side of the camp deck (Avery: "already
-## built off to the side of camp"). A small columned building put up around
-## the find board, so every freed find that flies onto the board lands in the
-## museum. The owl "buys" each freed find: SpecimenService already pays the
-## find's bonus when it is freed; the owl announces it in a speech bubble.
-## Lives as a child of the FindBoard, so it moves with the board.
-## READ-ONLY view: listens to SpecimenService; changes no game state.
-
-const STONE: Color = Color(0.86, 0.87, 0.9)
-const ROOF: Color = Color(0.42, 0.5, 0.62)
-const FLOOR: Color = Color(0.55, 0.42, 0.3)
-const COLUMNS: int = 2  # only at the corners, so they never hide the board
+## The owl curator's walk-in museum (Avery: "a building that you can walk
+## into", stands for every find with labels). It stands on the snow past the
+## pit rim, a boardwalk away from the camp deck: small finds on tables along
+## the walls, medium finds on podiums, large finds on large stands down the
+## middle, and the giant final finds in their own hall at the back. Every
+## stand is there from the start ("?" until found), so you can see what is
+## still missing. A freed find rises out of the ice and flies to its stand.
+## The owl "buys" each freed find (SpecimenService pays the bonus) and says so.
+## Rebuilt when a pit of another size moves the rim.
+## READ-ONLY view: listens to CollectionService, SpecimenService and
+## PitService; changes no game state.
 
 @export var config: MuseumConfig
 
 var owl: OwlCurator = OwlCurator.new()
 
-var _board: FindBoard = null
-var _inside: AABB = AABB()  # board-local box the building is built around
+var _collection: CollectionService = null
+var _pit_config: PitConfig = null
+var _layout: MuseumLayout = null
+var _exhibits: Dictionary[StringName, MuseumExhibit] = {}
+var _flying: Dictionary[StringName, int] = {}
+var _shell: Node3D = null
+var _built_for: float = -1.0  # rim distance the building was placed for
 var _idle_left: float = 0.0
 var _line: int = 0
 
@@ -31,29 +35,101 @@ func _process(delta: float) -> void:
 		_idle_left = config.idle_every_seconds
 
 
-## Builds the museum around `board` and lets the owl buy every freed find.
-func bind(board: FindBoard, specimens: SpecimenService) -> void:
+## Builds the museum and follows the collection and freed finds. The level
+## calls place() for every pit (the rim moves with the pit's size).
+func bind(collection: CollectionService, specimens: SpecimenService, pit_config: PitConfig) -> void:
 	assert(config != null, "Museum needs a MuseumConfig")
-	_board = board
 	name = "Museum"
-	board.add_child(self)
-	_inside = _board_box(board)
-	_build()
+	_collection = collection
+	_pit_config = pit_config
+	_layout = MuseumLayout.new(config, collection.all_definitions())
+	collection.collected.connect(func(def: SpecimenDefinition, _first: bool, _loaded: bool) -> void:
+		_refresh(def.id))
+	collection.reset.connect(_refresh_all)
 	specimens.specimen_freed.connect(_on_freed)
 	_idle_left = config.idle_every_seconds * 0.25
+	place()
 
 
-## Where a visitor stands to look at the board (world, for the teleport cheat).
+## Puts the museum past the rim of the current pit (camp centre = world
+## origin, deck at the pit config's deck_height) and builds it if the rim moved.
+func place() -> void:
+	var dir: Vector2 = Vector2.from_angle(deg_to_rad(_pit_config.walkway_degrees))
+	var rim: float = _clear_distance(dir)
+	var front: float = rim + config.gap_past_rim
+	position = Vector3(dir.x * front, _pit_config.deck_height, dir.y * front)
+	rotation.y = atan2(-dir.x, -dir.y)  # the door (+z) faces the camp
+	if is_equal_approx(rim, _built_for):
+		return
+	_built_for = rim
+	_build(front - _deck_edge(dir))
+
+
+## Where a visitor stands just inside the door (world, for the teleport cheat).
 func visitor_spot() -> Vector3:
-	return to_global(Vector3(_inside.get_center().x, 0.1, _inside.end.z + config.front_depth + 1.2))
+	return to_global(Vector3(0.0, 0.1, -1.2))
+
+
+## A freed find leaves the ice: a copy rises, spins and flies to its stand,
+## and the find itself is hidden (Specimen.take_out_of_ice).
+func fly_in(find: Specimen) -> void:
+	var def: SpecimenDefinition = find.definition
+	var exhibit: MuseumExhibit = _exhibits.get(def.id) as MuseumExhibit
+	find.take_out_of_ice()
+	if exhibit == null:
+		return
+	_flying[def.id] = _flying_count(def.id) + 1
+	var flyer: Node3D = FindModels.display_model(def, 0.0)
+	flyer.top_level = true  # moves in world space, not with the museum
+	add_child(flyer)
+	flyer.global_transform = find.global_transform
+	var top: Vector3 = flyer.global_position + Vector3.UP * config.rise_height
+	var end_scale: float = FindModels.fit_scale(flyer, MuseumLayout.fit_of(config, exhibit.kind))
+	var target: Vector3 = exhibit.global_position + Vector3.UP * MuseumLayout.fit_of(config, exhibit.kind) * 0.5
+	var tween: Tween = flyer.create_tween()
+	tween.tween_property(flyer, "global_position", top, config.rise_seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(t: float) -> void:
+		var mid: Vector3 = (top + target) * 0.5 + Vector3.UP * (4.0 + top.distance_to(target) * 0.15)
+		flyer.global_position = top.lerp(mid, t).lerp(mid.lerp(target, t), t)  # a curved arc over the roof
+		flyer.scale = Vector3.ONE * lerpf(1.0, end_scale, t)
+		flyer.rotation.y = TAU * config.spin_turns * t, 0.0, 1.0, config.fly_seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func() -> void:
+		flyer.queue_free()
+		_flying[def.id] = _flying_count(def.id) - 1
+		_refresh(def.id))
+
+
+## Number of stands showing a find (tests, debug panel).
+func shown_count() -> int:
+	var n: int = 0
+	for id: StringName in _exhibits:
+		n += 1 if _exhibits[id].is_shown() else 0
+	return n
+
+
+## The exhibit for a kind of find (null if none; tests).
+func exhibit_for(id: StringName) -> MuseumExhibit:
+	return _exhibits.get(id) as MuseumExhibit
+
+
+## The layout in use (tests, debug).
+func layout() -> MuseumLayout:
+	return _layout
 
 
 ## Lines for the debug overlay's museum panel.
 func debug_lines() -> PackedStringArray:
+	var regular: Vector2i = _collection.regular_progress()
+	var giants: Vector2i = _collection.giant_progress()
 	return PackedStringArray([
-		"finds on display %d" % _board.shown_count(),
-		"building %.1f x %.1f m, owl says: %s" % [_inside.size.x + config.side_margin * 2.0,
-				_inside.size.z + config.front_depth, owl.speaking if owl.speaking != "" else "(quiet)"]])
+		"on display %d (finds %d / %d, giants %d / %d)" % [shown_count(), regular.x, regular.y, giants.x, giants.y],
+		"stands: %d tables (%d finds), %d podiums, %d large, %d giant" % [_layout.tables.size(),
+			_layout.count(MuseumLayout.Kind.TABLE), _layout.count(MuseumLayout.Kind.PODIUM),
+			_layout.count(MuseumLayout.Kind.LARGE), _layout.count(MuseumLayout.Kind.GIANT)],
+		"building %.0f m long (main hall %.0f m), %.1f m past the rim; owl says: %s" % [_layout.total_length(),
+			_layout.main_length, config.gap_past_rim, owl.speaking if owl.speaking != "" else "(quiet)"]])
 
 
 func _on_freed(definition: SpecimenDefinition, _condition: float, bonus: int) -> void:
@@ -65,67 +141,71 @@ func _on_freed(definition: SpecimenDefinition, _condition: float, bonus: int) ->
 	_idle_left = config.idle_every_seconds
 
 
-func _build() -> void:
-	var m: float = config.side_margin
-	var left: float = _inside.position.x - m
-	var right: float = _inside.end.x + m
-	var back: float = _inside.position.z - 0.25
-	var front: float = _inside.end.z + config.front_depth
-	var top: float = _inside.end.y + config.head_room
-	var width: float = right - left
-	var mid_x: float = (left + right) * 0.5
-	var stone: StandardMaterial3D = ShapeKit.mat(STONE, 0.7)
-	var roof: StandardMaterial3D = ShapeKit.mat(ROOF, 0.8)
-	ShapeKit.box(self, Vector3(width, 0.06, front - back), ShapeKit.mat(FLOOR, 0.9), Vector3(mid_x, 0.03, (back + front) * 0.5))
-	ShapeKit.box(self, Vector3(width, top, 0.15), stone, Vector3(mid_x, top * 0.5, back - 0.075))  # back wall
-	for x: float in [left, right]:  # side walls
-		ShapeKit.box(self, Vector3(0.15, top, front - back - 0.4), stone, Vector3(x, top * 0.5, (back + front - 0.4) * 0.5))
-	for i: int in COLUMNS:
-		var x: float = lerpf(left + 0.2, right - 0.2, float(i) / (COLUMNS - 1))
-		ShapeKit.cylinder(self, 0.13, 0.15, top, stone, Vector3(x, top * 0.5, front - 0.2))
-		ShapeKit.box(self, Vector3(0.38, 0.1, 0.38), stone, Vector3(x, top - 0.05, front - 0.2))
-		ShapeKit.box(self, Vector3(0.38, 0.1, 0.38), stone, Vector3(x, 0.11, front - 0.2))
-	ShapeKit.box(self, Vector3(width + 0.4, 0.35, front - back + 0.5), stone, Vector3(mid_x, top + 0.17, (back + front) * 0.5))
-	for s: float in [-1.0, 1.0]:  # pitched roof
-		var slab: MeshInstance3D = ShapeKit.box(self, Vector3(width + 0.6, 0.1, (front - back) * 0.6), roof,
-				Vector3(mid_x, top + 0.55, (back + front) * 0.5 + s * (front - back) * 0.26))
-		slab.rotation.x = s * 0.45
-	ShapeKit.box(self, Vector3(width * 0.6, 0.5, 0.05), ShapeKit.mat(ROOF.darkened(0.3), 0.8),
-			Vector3(mid_x, top + 0.2, front + 0.26))
-	ShapeKit.label(self, "OWL MUSEUM OF THE ICE", 64, Vector3(mid_x, top + 0.2, front + 0.29))
+func _build(bridge_length: float) -> void:
+	if _shell != null:
+		remove_child(_shell)
+		_shell.queue_free()
+	_exhibits.clear()
+	_shell = Node3D.new()
+	_shell.name = "Building"
+	add_child(_shell)
+	MuseumBuilding.build(_shell, config, _layout, bridge_length)
+	for entry: Dictionary in _layout.exhibits:
+		var exhibit: MuseumExhibit = MuseumExhibit.new()
+		var def: SpecimenDefinition = entry["definition"]
+		var kind: int = entry["kind"]
+		exhibit.setup(config, def, kind)
+		exhibit.position = entry["position"]
+		exhibit.rotation.y = entry["facing"]
+		_shell.add_child(exhibit)
+		_exhibits[def.id] = exhibit
+	if owl.get_parent() != null:
+		owl.get_parent().remove_child(owl)
 	owl.model = config.owl_model
-	add_child(owl)
-	owl.position = Vector3(_inside.end.x + config.owl_from_corner.x - m * 0.5, 0.06, _inside.end.z + config.owl_from_corner.y)
-	owl.rotation.y = -0.5  # turned a little toward the middle of the room
-	_add_solid(Vector3(width, top, 0.15), Vector3(mid_x, top * 0.5, back - 0.075))
-	for x: float in [left, right]:
-		_add_solid(Vector3(0.15, top, front - back - 0.4), Vector3(x, top * 0.5, (back + front - 0.4) * 0.5))
+	_shell.add_child(owl)
+	owl.position = Vector3(config.owl_spot.x, 0.0, -config.owl_spot.y)
+	owl.rotation.y = 0.4  # turned toward the door, a little toward the middle
+	_refresh_all()
 
 
-# Walls players can't walk through.
-func _add_solid(size: Vector3, at: Vector3) -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	body.collision_layer = PhysicsLayers.WORLD
-	body.collision_mask = 0
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	body.position = at
-	body.add_child(shape)
-	add_child(body)
+func _refresh_all() -> void:
+	for id: StringName in _exhibits:
+		_refresh(id)
 
 
-# Box around the board's own meshes (its back panel, legs and shelves), in
-# the board's space.
-static func _board_box(board: FindBoard) -> AABB:
-	var box: AABB = AABB(Vector3(-1.0, 0.0, -0.1), Vector3(2.0, 2.0, 0.3))
-	var first: bool = true
-	for child: Node in board.get_children():
-		var mi: MeshInstance3D = child as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		var b: AABB = mi.transform * mi.mesh.get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	return box
+func _refresh(id: StringName) -> void:
+	var exhibit: MuseumExhibit = _exhibits.get(id) as MuseumExhibit
+	if exhibit != null:
+		exhibit.show_record(_collection.record_of(id) if _flying_count(id) <= 0 else {})
+
+
+func _flying_count(id: StringName) -> int:
+	return _flying[id] if _flying.has(id) else 0
+
+
+# Distance from the camp centre (along `dir`) at which the museum's whole
+# front, as wide as its widest hall, is outside the pit rim.
+func _clear_distance(dir: Vector2) -> float:
+	var pit_centre: Vector2 = PitOutline.centre(_pit_config) - _pit_config.camp_center
+	var side: Vector2 = Vector2(-dir.y, dir.x)
+	var half: float = maxf(_layout.hall_width, _layout.giant_width) * 0.5 + 0.5
+	var d: float = 0.0
+	while d < 300.0:
+		var clear: bool = true
+		for k: int in 5:
+			var p: Vector2 = dir * d + side * lerpf(-half, half, k / 4.0) - pit_centre
+			if p.length() <= PitOutline.radius_at(_pit_config, p.angle()):
+				clear = false
+				break
+		if clear:
+			return d
+		d += 0.25
+	return 0.0
+
+
+# Distance from the camp centre to the deck's edge in direction `dir`.
+func _deck_edge(dir: Vector2) -> float:
+	var half: Vector2 = _pit_config.camp_size * 0.5
+	var tx: float = half.x / absf(dir.x) if absf(dir.x) > 0.001 else INF
+	var tz: float = half.y / absf(dir.y) if absf(dir.y) > 0.001 else INF
+	return minf(tx, tz)

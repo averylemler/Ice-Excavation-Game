@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionSite" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/expedition/expedition_site.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aurora_flats"
+display_name = "Aurora Flats"
+blurb = "A flat, quiet ice field where the sky turns violet and the sun hangs low."
+sky_top = Color(0.16, 0.18, 0.42, 1)
+sky_horizon = Color(0.62, 0.55, 0.75, 1)
+fog_color = Color(0.6, 0.58, 0.75, 1)
+sun_yaw_degrees = 120.0
+sun_pitch_degrees = -18.0
+sun_color = Color(1, 0.82, 0.72, 1)
+sun_energy = 1.05

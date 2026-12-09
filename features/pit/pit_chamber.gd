@@ -104,10 +104,10 @@ func _plaque_prompt() -> String:
 
 
 func _make_model() -> void:
-	_model = FindBoard.display_model(_definition, 0.0)
+	_model = FindModels.display_model(_definition, 0.0)
 	_model.name = "FinalFind"
 	_model.scale *= _config.final_find_scale
-	var bounds: AABB = FindBoard.visual_bounds(_model)
+	var bounds: AABB = FindModels.visual_bounds(_model)
 	var bottom: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	_model.position = Vector3(_centre.x, _floor, _centre.y) - bottom
 	add_child(_model)

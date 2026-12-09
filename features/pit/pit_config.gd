@@ -61,6 +61,11 @@ extends Resource
 @export var camp_size: Vector2 = Vector2(11.0, 11.0)
 ## How high the deck sits above the ice surface.
 @export var deck_height: float = 0.3
+## A boardwalk leaves the deck in this direction (degrees, 0 = +x, 90 = +z)
+## to the museum past the rim; no mound is raised within walkway_clearance (m)
+## of it.
+@export var walkway_degrees: float = 250.0
+@export var walkway_clearance: float = 2.0
 ## Posts holding up the deck, one under each corner, reaching down to bedrock.
 @export var post_radius: float = 0.3
 @export var post_inset: float = 0.6
@@ -96,8 +101,24 @@ extends Resource
 ## Finds of one layer keep at least this share of their layer's find_spacing
 ## apart (across), so they spread out instead of bunching up.
 @export var find_spread: float = 0.6
-## Giant final finds: each pit buries one at the bottom, picked by its seed.
+## Giant final finds: each pit has one in its chamber, picked by the
+## expedition (ExpeditionService), or by the seed when there is none.
 @export var final_finds: Array[SpecimenDefinition] = []
+
+@export_group("Expeditions")
+## Avery: every kind of find should be collected after 2 to 3 expeditions.
+## Each layer gets at least its pool / this many spots, and kinds not yet
+## collected are buried first (PitFindPlan).
+@export var expeditions_to_find_all: int = 2
+## Most of the kinds (share of each layer's pool, and of all kinds) one pit
+## may hold, so one playthrough never has every find.
+@export_range(0.1, 1.0) var max_kind_share: float = 0.6
+## A kind not collected yet is buried up to this many times in a layer (when
+## there are spots), so one that was missed is hard to miss again.
+@export var missing_find_copies: int = 3
+## Pits after the first may give a layer this much more room (0.5 = 50 %
+## more spots) for those extra copies.
+@export var missing_spots_bonus: float = 0.5
 
 ## Index into sizes of the pit being dug (set by use_size, not saved here).
 var size_index: int = 1

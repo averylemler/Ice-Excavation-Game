@@ -6,7 +6,7 @@ The sell crate is gone: you sell at the **polar bear's stand** on the camp deck 
 
 | File | Job |
 |---|---|
-| `village_service.gd` | Host-owned state: buildings (the ice layer each is made of), litres of ice toward the next one, deepest ice ever bought. Counts `EconomyService.ice_sold`; saved as section `village`, sent to joining players; kept across pits |
+| `village_service.gd` | Host-owned state: buildings (the ice layer each is made of), litres of ice toward the next one, deepest ice ever bought. Counts `EconomyService.ice_sold`; saved as section `village`, sent to joining players; kept across pits and expeditions |
 | `village_config.gd` (+ `data/village/village_config.tres`) | Building pace (first cost, growth), build order, ice colours per layer, where the village and zipline are, bear speeds |
 | `village_layout.gd` | Math: the town square past the rim (read from the pit's config, so it follows the pit size), special building spots, rings of homes, the street, the zipline ends, the bear's path |
 | `village_buildings.gd` | Shapes of the buildings (igloo, big igloo, ice house, tower, great hall) as lists of ice blocks, bottom to top |

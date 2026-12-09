@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ExpeditionSite" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/expedition/expedition_site.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ember_ridge"
+display_name = "Ember Ridge"
+blurb = "Ice over warm volcanic rock. Sunsets here never seem to end."
+sky_top = Color(0.28, 0.32, 0.55, 1)
+sky_horizon = Color(0.95, 0.7, 0.5, 1)
+fog_color = Color(0.9, 0.75, 0.65, 1)
+sun_yaw_degrees = 200.0
+sun_pitch_degrees = -12.0
+sun_color = Color(1, 0.72, 0.48, 1)
+sun_energy = 1.1

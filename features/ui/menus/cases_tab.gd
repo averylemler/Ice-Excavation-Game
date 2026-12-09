@@ -1,7 +1,7 @@
 class_name CasesTab
 extends ScrollContainer
 ## The Pit menu's "Cases" tab: every cold case with its story, which of its
-## finds are on the board (names of missing finds stay "???"), and the reward.
+## finds are in the museum (names of missing finds stay "???"), and the reward.
 ## READ-ONLY: reads ColdCaseService and CollectionService.
 
 const CLOSED: Color = Color(0.45, 0.9, 0.5)

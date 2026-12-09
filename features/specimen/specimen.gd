@@ -114,13 +114,18 @@ func get_exposure() -> float:
 
 
 ## How hard a carve struck the specimen, 0 (safe) .. 1 (chip centre inside it).
-## Only the core of the chip (op.damage_radius around its centre) counts, so
-## the outer part of a chip can clear ice right next to the specimen safely.
+## Only the core of the chip (op.damage_radius around its centre, or around
+## a beam's whole centre line) counts, so the outer part of a chip can clear
+## ice right next to the specimen safely.
 func penetration(op: CarveOp) -> float:
 	if op.damage_radius <= 0.0:
 		return 0.0
-	var d: float = shape.distance(transform.affine_inverse() * op.center)
-	return clampf((op.damage_radius - d) / op.damage_radius, 0.0, 1.0)
+	var to_local: Transform3D = transform.affine_inverse()
+	var deepest: float = 0.0
+	for p: Vector3 in op.axis_points(op.damage_radius):
+		var d: float = shape.distance(to_local * p)
+		deepest = maxf(deepest, clampf((op.damage_radius - d) / op.damage_radius, 0.0, 1.0))
+	return deepest
 
 
 ## Shows/hides sample points (red = buried, green = exposed). Debug only.

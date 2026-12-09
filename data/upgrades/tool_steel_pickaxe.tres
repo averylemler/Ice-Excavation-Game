@@ -8,5 +8,5 @@ id = &"tool_steel_pickaxe"
 display_name = "Steel Pickaxe"
 description = "New tool: Heavy two-handed swings. Big bites, but careful near the find."
 cost = 2000
-requires = &"tool_ice_pick"
+requires = &"tool_hand_saw"
 unlocks_tool = &"steel_pickaxe"

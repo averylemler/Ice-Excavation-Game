@@ -183,12 +183,15 @@ Nothing else may be an autoload without updating this table.
 | "Press E" objects | `core/interactable.gd`, `features/player/interactor.gd` | done |
 | Player spawn / despawn | `features/player/player_spawner.gd` | done |
 | Aiming and swinging a tool, switching tools (wheel, Q, 1-9) | `features/tools/tool_user.gd` | done |
-| Tool ladder (toothpick -> plasma cutter): which tools the team owns | `data/tools/*.tres` (`tier`, `starts_owned`), shop upgrades `data/upgrades/tool_*.tres` (`unlocks_tool`), `UpgradeService.owns_tool()` / `get_owned_tools()` | done |
+| Tool ladder (toothpick -> mining laser, 13 tools): which tools the team owns, ladder order (`rank`) vs hardness it cuts (`tier`) | `data/tools/*.tres` (`rank`, `tier`, `starts_owned`), shop upgrades `data/upgrades/tool_*.tres` (`unlocks_tool`), `UpgradeService.owns_tool()` / `get_owned_tools()` | done |
 | Host refuses unowned tools, smallest chip size on coarse blocks | `features/ice/ice_service.gd` (`_apply_carve`), `min_chip_radius_cells` in `data/ice_config.tres` | done |
 | Tool bar at the bottom of the screen | `features/ui/hud/tool_bar.gd` (made by `hud.gd`) | done |
-| First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` | done (placeholder) |
+| First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` (style from `ToolDefinition.motion`: stab, swing, power, saw) | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
-| Heat tools (hair dryer, heat gun): smooth melt, never auto-equipped, own tech tree row; melt water kept only with the Water Canister | `melts` / `water_value_ratio` in `data/tools/hair_dryer.tres`, `heat_gun.tres`; water rule in `features/ice/ice_service.gd` (`_apply_carve`, `has_water_canister`); `data/upgrades/water_canister.tres` (stat `water_canister`); steam + hiss in `features/ice/ice_debris.gd`; tests `tests/tools/test_heat_tools.gd` | done |
+| Beam tools (ice auger, steam lance, thermal lance, mining laser): the chip is a capsule `beam_length` long from the hit into the ice; damage checked along the whole beam | `beam_length` in `data/tools/*.tres`; `CarveOp.length` / `axis` / `closest_on_axis()` / `axis_points()` (`features/ice/carve_op.gd`), shape in `features/ice/carve_brush.gd`, cut box in `features/pit/pit_cut_shape.gd` (`half_extent`), damage in `features/specimen/specimen.gd` (`penetration`); tests `tests/tools/test_late_tools.gd` | done |
+| "Gentle / rough on finds" and "cuts down to ..." lines on tools in the tech tree | `ToolDefinition.find_safety()`, `features/ui/shop/tech_tree_view.gd` (`_tool_text`) | done |
+| Tool bar scrolls with the held tool when there are more than 11 | `features/ui/hud/tool_bar.gd` (`MAX_SHOWN`) | done |
+| Heat tools (hair dryer, heat gun, blowtorch, steam lance, thermal lance): smooth melt, never auto-equipped, own tech tree row; melt water kept only with the Water Canister | `melts` / `water_value_ratio` in `data/tools/hair_dryer.tres`, `heat_gun.tres`; water rule in `features/ice/ice_service.gd` (`_apply_carve`, `has_water_canister`); `data/upgrades/water_canister.tres` (stat `water_canister`); steam + hiss in `features/ice/ice_debris.gd`; tests `tests/tools/test_heat_tools.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
 | Loose ice pieces auto-collected | `features/ice/ice_volume.gd` (`remove_loose_pieces`), limits in `data/ice_config.tres` | done |
@@ -327,9 +330,11 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Responsibility:** what the player holds, aiming (raycast), swing timing/cooldown, and turning a hit into `IceService.request_carve()`. Does **not** modify ice itself.
 
-**Files:** `tool_definition.gd` (Resource: id, display name, tier, starts_owned, model, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `tool_models.gd` (placeholder models), `data/tools/*.tres`. Prices live on the matching shop upgrade (`data/upgrades/tool_*.tres`).
+**Files:** `tool_definition.gd` (Resource: id, display name, tier (hardness it cuts), rank (ladder order), starts_owned, beam_length, motion, model, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `tool_models.gd` (placeholder models), `data/tools/*.tres`. Prices live on the matching shop upgrade (`data/upgrades/tool_*.tres`).
 
 **Heat tools** (`melts = true`) are a side branch: they melt a smooth hole (roughness 0, `CarveOp.melt` for steam instead of chips), are listed after the ladder in the tool bar, are never picked by `equip_best()` or named in "you need a ..." hints (`ToolCatalog.get_ladder()` vs `get_heat_tools()`). Their melt water goes in the pack at `water_value_ratio` of the ice's value only if the team owns the Water Canister; otherwise it drains away.
+
+**Beam tools** (`beam_length > 0`: ice auger, steam lance, thermal lance, mining laser) cut a capsule instead of a ball: it starts at the hit and runs `beam_length` along the aim. The op carries `length` and `axis`, so every PC cuts the same shape. Specimen damage is checked at points along the whole beam. The mining laser has `specimen_impact` 0, so it never harms a find.
 
 **Signals:** `ToolUser.swung(tool: ToolDefinition, hit: bool)`, `ToolUser.equipped(tool: ToolDefinition)`.
 
@@ -543,6 +548,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-08 | 12 new Tripo finds across all 7 layers and the first giant final find (Sunken Cathedral, `is_final`) |
 | 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
+| 2026-12-09 | Late-game tools: Hand Saw, Ice Auger, Chainsaw, Mining Laser, Blowtorch, Steam Lance, Thermal Lance; beam (capsule) chips; `rank` vs `tier` |
 | 2026-12-07 | Round pit rim (`PitOutline`), bigger camp deck, mound finds only in mounds |
 | 2026-12-07 | Heat tools (side branch, Water Canister), rappel hooks (section 6.17), cold cases (section 6.18) |
 | 2026-12-07 | Real models for penguin pair, Triceratops skull and UFO (Tripo AI) |

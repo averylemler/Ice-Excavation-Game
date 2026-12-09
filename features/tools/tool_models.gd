@@ -41,6 +41,24 @@ static func build(model_id: StringName) -> Node3D:
 			_heater(root, Color(0.95, 0.55, 0.7), 0.04, 0.12, 0.024)
 		&"heat_gun":
 			_heater(root, Color(0.2, 0.45, 0.85), 0.045, 0.17, 0.03)
+		&"hand_saw":
+			_cyl(root, 0.018, 0.02, 0.11, _mat(WOOD, 0.7), Vector3(0, -0.02, 0))
+			_box(root, Vector3(0.07, 0.3, 0.003), _mat(STEEL, 0.25, 0.9), Vector3(0.02, 0.19, 0))
+		&"ice_auger":
+			_power(root, Color(0.15, 0.55, 0.3), 0.04, 0.16, _mat(STEEL, 0.3, 0.9), 0.02, 0.32, Color.BLACK)
+			_box(root, Vector3(0.26, 0.022, 0.022), _mat(DARK, 0.8), Vector3(0, 0.05, 0))
+		&"chainsaw":
+			_box(root, Vector3(0.09, 0.14, 0.08), _mat(Color(0.95, 0.5, 0.08), 0.5, 0.1), Vector3(0, 0.03, 0))
+			_box(root, Vector3(0.05, 0.3, 0.012), _mat(STEEL, 0.3, 0.9), Vector3(0, 0.24, 0))
+			_box(root, Vector3(0.058, 0.3, 0.006), _mat(DARK, 0.6, 0.5), Vector3(0, 0.24, 0))
+		&"mining_laser":
+			_power(root, Color(0.85, 0.87, 0.9), 0.045, 0.24, _mat(Color(0.2, 0.22, 0.26), 0.2, 0.9), 0.022, 0.08, Color(1.0, 0.15, 0.2))
+		&"blowtorch":
+			_heater(root, Color(0.75, 0.15, 0.12), 0.05, 0.12, 0.018)
+		&"steam_lance":
+			_heater(root, Color(0.55, 0.58, 0.62), 0.035, 0.32, 0.014)
+		&"thermal_lance":
+			_heater(root, Color(0.12, 0.12, 0.14), 0.05, 0.36, 0.026)
 		_:
 			_pick(root, 0.36, Vector3(0.04, 0.05, 0.05), 0.15, 0.09, _mat(STEEL, 0.3, 0.9))
 	return root

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"thermal_lance"
+display_name = "Thermal Lance"
+blurb = "Heat tool: a huge 2 m melting beam that cuts Primordial Ice"
+rank = 5
+tier = 8
+model = &"thermal_lance"
+brush_radius = 0.3
+roughness = 0.0
+bite_depth_ratio = 0.3
+beam_length = 2.0
+swing_cooldown = 0.3
+reach = 4.0
+specimen_impact = 0.4
+damage_core_ratio = 0.2
+melts = true
+water_value_ratio = 0.2
+hit_pitch = 0.6
+motion = 2

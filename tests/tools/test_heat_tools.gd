@@ -31,7 +31,7 @@ func _melt(x: float, z: float, tool: StringName) -> void:
 
 func test_heat_tools_are_a_side_branch() -> void:
 	var heat: Array[ToolDefinition] = ToolCatalog.get_heat_tools()
-	check_eq(heat.size(), 2, "hair dryer and heat gun")
+	check_eq(heat.size(), 5, "hair dryer, heat gun, blowtorch, steam lance, thermal lance")
 	for tool: ToolDefinition in heat:
 		check(tool.melts and tool.roughness == 0.0, "%s melts smoothly" % tool.id)
 		check(tool.water_value_ratio < 0.5, "%s water is worth much less than ice" % tool.id)

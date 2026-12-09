@@ -8,5 +8,5 @@ id = &"tool_power_chisel"
 display_name = "Power Chisel"
 description = "New tool: Motorised and fast. Clears ice quickly; hits on the find hurt more."
 cost = 9000
-requires = &"tool_steel_pickaxe"
+requires = &"tool_ice_auger"
 unlocks_tool = &"power_chisel"

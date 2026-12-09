@@ -29,16 +29,16 @@ func refresh() -> void:
 	for tool: ToolDefinition in ToolCatalog.get_ladder():
 		var def: UpgradeDefinition = up.get_tool_upgrade(tool.id)
 		if def == null:
-			_node(tools, tool.display_name, tool.blurb, "Start tool", OWNED, null)
+			_node(tools, tool.display_name, _tool_text(tool), "Start tool", OWNED, null)
 		else:
-			_upgrade_node(tools, def, tool.blurb)
+			_upgrade_node(tools, def, _tool_text(tool))
 	for tool: ToolDefinition in ToolCatalog.get_coming_later():
 		_node(tools, tool.display_name, tool.blurb, "Coming later", LATER, null)
 	var heat: HBoxContainer = _row("Heat tools")
 	for tool: ToolDefinition in ToolCatalog.get_heat_tools():
 		var def: UpgradeDefinition = up.get_tool_upgrade(tool.id)
 		if def != null:
-			_upgrade_node(heat, def, tool.blurb)
+			_upgrade_node(heat, def, _tool_text(tool))
 			for extra: UpgradeDefinition in _extras_for(def.id):
 				_upgrade_node(heat, extra, extra.description)
 	for first: UpgradeDefinition in _line_starts():
@@ -47,6 +47,18 @@ func refresh() -> void:
 		while step != null:
 			_upgrade_node(row, step, step.description)
 			step = _next_in_line(step.id)
+
+
+# Blurb plus the deepest layer it cuts and how safe it is next to a find, so
+# the trade-off (fast tools hurt finds) shows before buying.
+func _tool_text(tool: ToolDefinition) -> String:
+	var deepest: String = ""
+	if GameSession.pit != null:
+		for layer: PitLayer in GameSession.pit.config.layers:
+			if layer.min_tool_tier <= tool.tier:
+				deepest = layer.display_name
+	var cuts: String = ("\nCuts down to %s" % deepest) if deepest != "" else ""
+	return "%s%s\n%s" % [tool.blurb, cuts, tool.find_safety()]
 
 
 func _line_starts() -> Array[UpgradeDefinition]:

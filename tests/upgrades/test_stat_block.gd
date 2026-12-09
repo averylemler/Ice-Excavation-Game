@@ -42,7 +42,9 @@ func test_tool_ladder_data() -> void:
 	check(tools[0].starts_owned, "toothpick is owned from the start")
 	var prev_cost: int = 0
 	for i: int in range(1, tools.size()):
-		check(tools[i].brush_radius > tools[i - 1].brush_radius, "%s chips bigger than %s" % [tools[i].id, tools[i - 1].id])
+		check(tools[i].chip_volume() > tools[i - 1].chip_volume(), "%s clears more per swing than %s" % [tools[i].id, tools[i - 1].id])
+		check(tools[i].tier >= tools[i - 1].tier, "%s cuts at least what %s cuts" % [tools[i].id, tools[i - 1].id])
+		check(tools[i].rank > tools[i - 1].rank, "%s has its own place on the ladder" % tools[i].id)
 		check(not tools[i].starts_owned, "%s must be bought" % tools[i].id)
 		var def: UpgradeDefinition = load("res://data/upgrades/tool_%s.tres" % tools[i].id) as UpgradeDefinition
 		check(def != null and def.unlocks_tool == tools[i].id, "shop upgrade for %s" % tools[i].id)

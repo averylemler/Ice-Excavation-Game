@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hand_saw"
+display_name = "Hand Saw"
+blurb = "Saws clean, smooth blocks: more ice per stroke"
+rank = 5
+tier = 4
+model = &"hand_saw"
+brush_radius = 0.12
+roughness = 0.05
+bite_depth_ratio = 0.3
+swing_cooldown = 0.3
+reach = 2.5
+specimen_impact = 1.0
+damage_core_ratio = 0.3
+hit_pitch = 1.1
+motion = 3

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chainsaw"
+display_name = "Chainsaw"
+blurb = "Very fast bulk cutting. Tears up any find it touches"
+rank = 9
+tier = 6
+model = &"chainsaw"
+brush_radius = 0.22
+roughness = 0.15
+bite_depth_ratio = 0.35
+swing_cooldown = 0.1
+reach = 2.7
+specimen_impact = 3.0
+damage_core_ratio = 0.6
+hit_pitch = 0.75
+motion = 2

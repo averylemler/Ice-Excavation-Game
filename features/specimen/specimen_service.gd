@@ -179,7 +179,7 @@ func _apply_hit(index: int, op: CarveOp, by_peer: int) -> void:
 	var old_condition: float = _condition[index]
 	var new_condition: float = old_condition
 	var depth: float = find.penetration(op)
-	if depth > 0.0:
+	if depth > 0.0 and op.impact > 0.0:  # the mining laser has no impact
 		new_condition = maxf(0.0, old_condition - def.damage_per_hit * op.impact * depth)
 		Net.notify_peer(by_peer, "Careful! You hit the %s." % def.display_name.to_lower())
 		var warn_at: float = def.low_condition_warning_percent

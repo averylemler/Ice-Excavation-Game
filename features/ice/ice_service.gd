@@ -107,11 +107,14 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	var radius: float = maxf(stats[StatIds.BRUSH_RADIUS], block.min_chip_radius())
 	var local_hit: Vector3 = block.to_local(hit_world)
 	var local_aim: Vector3 = (block.global_basis.inverse() * aim_world).normalized()
-	var center: Vector3 = local_hit + local_aim * radius * tool.bite_depth_ratio
+	# Beam tools: the capsule starts at the hit and runs beam_length into the ice.
+	var center: Vector3 = local_hit + local_aim * (radius * tool.bite_depth_ratio + tool.beam_length * 0.5)
 	var op: CarveOp = CarveOp.create(center, radius, stats[StatIds.ROUGHNESS], _next_seed,
 			stats[StatIds.SPECIMEN_IMPACT], radius * stats[StatIds.DAMAGE_CORE])
 	op.tier = tool.tier
 	op.melt = tool.melts
+	op.length = tool.beam_length
+	op.axis = local_aim
 	_next_seed += 1
 	var result: IceCarveResult = _broadcast(op, peer_id)
 	if result.total_litres() > 0.0:

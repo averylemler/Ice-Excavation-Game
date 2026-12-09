@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/tools/tool_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_auger"
+display_name = "Ice Auger"
+blurb = "Drills a narrow hole 70 cm deep: reach buried finds fast"
+rank = 7
+tier = 5
+model = &"ice_auger"
+brush_radius = 0.09
+roughness = 0.1
+bite_depth_ratio = 0.2
+beam_length = 0.7
+swing_cooldown = 0.3
+reach = 2.6
+specimen_impact = 1.2
+damage_core_ratio = 0.5
+hit_pitch = 0.95
+motion = 2

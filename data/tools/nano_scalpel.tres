@@ -8,5 +8,7 @@ id = &"nano_scalpel"
 display_name = "Nano Scalpel"
 blurb = "Futuristic precision: frees a find without a scratch"
 tier = 12
+rank = 14
 coming_later = true
 model = &"nano_scalpel"
+motion = 2

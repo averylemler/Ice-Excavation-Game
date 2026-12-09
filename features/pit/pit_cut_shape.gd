@@ -17,12 +17,15 @@ var center: Vector3 = Vector3.ZERO
 ## and beyond which none is. Negative = not a chip (use the 1-Lipschitz rule).
 var inner_radius: float = -1.0
 var outer_radius: float = -1.0
+## Half size of the box around `center` that holds the whole shape.
+var half_extent: Vector3 = Vector3.ZERO
 
 # Keeps a chip's brush alive (a Callable alone does not hold a RefCounted).
 var _brush: CarveBrush = null
 
 
-## A tool chip: a noisy sphere between radius*(1-roughness) and radius*(1+roughness).
+## A tool chip: a noisy sphere between radius*(1-roughness) and radius*(1+roughness)
+## (for beam tools: that far from the beam's centre line).
 static func for_chip(op: CarveOp) -> PitCutShape:
 	var brush: CarveBrush = CarveBrush.new()
 	brush.setup(op)
@@ -31,15 +34,18 @@ static func for_chip(op: CarveOp) -> PitCutShape:
 	shape.distance = brush.distance
 	shape.center = op.center
 	shape.inner_radius = op.radius * (1.0 - op.roughness)
-	shape.outer_radius = brush.max_reach()
+	shape.outer_radius = brush.side_reach()
+	shape.half_extent = brush.half_extent()
 	return shape
 
 
-## Any true distance function (changes at most 1 m per metre), e.g. a find.
-static func for_distance(p_center: Vector3, p_distance: Callable) -> PitCutShape:
+## Any true distance function (changes at most 1 m per metre), e.g. a find,
+## reaching at most `reach` from its centre.
+static func for_distance(p_center: Vector3, p_distance: Callable, reach: float) -> PitCutShape:
 	var shape: PitCutShape = PitCutShape.new()
 	shape.distance = p_distance
 	shape.center = p_center
+	shape.half_extent = Vector3.ONE * reach
 	return shape
 
 
@@ -61,7 +67,7 @@ func cut(region: PitRegion, origin: Vector3i, b_lo: Vector3i, b_hi: Vector3i, ce
 					if distance.call(mid) - half_diagonal >= limit:
 						continue  # every point too far outside to change
 				else:
-					var from_center: float = mid.distance_to(center)
+					var from_center: float = _brush.axis_distance(mid)
 					if from_center - half_diagonal - outer_radius >= limit:
 						continue
 					solid = from_center + half_diagonal - inner_radius <= -limit  # all cut to air

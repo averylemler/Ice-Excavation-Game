@@ -55,6 +55,7 @@ var _board: FindBoard = FindBoard.new()
 var _village_site: VillageSite = VillageSite.new()
 var _museum: Museum = Museum.new()
 var _chamber_site: PitSiteChamber = PitSiteChamber.new()
+var _stuck_guard: PitStuckGuard = PitStuckGuard.new()
 
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	add_child(_chamber_site)
+	add_child(_stuck_guard)
 	_chamber_site.setup(self, _pit, _terrain, _surroundings.rock_material, _hud.show_message, unstick_player)
 	_place_camp()
 	_board.name = "FindBoard"
@@ -254,6 +256,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_on_menu_toggled(_loading.is_open())  # no walking off while the pit loads
 	_scanner.player = player
 	_chamber_site.set_player(player)
+	_stuck_guard.bind(player, _terrain)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
@@ -268,6 +271,7 @@ func _register_debug() -> void:
 			_chamber_site.chamber,
 			func() -> PlayerController: return _player if is_instance_valid(_player) else null,
 			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
+	_overlay.register_panel("Stuck guard", _stuck_guard.debug_lines)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

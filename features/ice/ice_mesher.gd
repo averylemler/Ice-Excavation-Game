@@ -68,12 +68,21 @@ static func build_walk_region(volume: IceVolume, c0_points: Vector3i, chunk_cell
 	coarse.points = k_hi - k_lo + Vector3i.ONE
 	coarse.origin = volume.origin + Vector3(k_lo * WALK_STRIDE) * volume.cell_size
 	coarse.values.resize(coarse.points.x * coarse.points.y * coarse.points.z)
+	# Each coarse point takes the more solid of its fine point and the one
+	# above it (not just one of them): a floor one fine cell thick would
+	# otherwise vanish from the walk collision and let players drop into the
+	# ice (BUGS B-017). Only vertical, so walls don't get fatter (that made
+	# walking in dug holes slower). The pair only looks up, so every chunk
+	# computes the same coarse values from its own padded copy.
+	var last_y: int = volume.points.y - 1
 	var i: int = 0
 	for z: int in coarse.points.z:
 		for y: int in coarse.points.y:
-			var row: int = volume.index(k_lo.x * WALK_STRIDE, (k_lo.y + y) * WALK_STRIDE, (k_lo.z + z) * WALK_STRIDE)
+			var fy: int = (k_lo.y + y) * WALK_STRIDE
+			var row: int = volume.index(k_lo.x * WALK_STRIDE, fy, (k_lo.z + z) * WALK_STRIDE)
+			var up: int = volume.index(k_lo.x * WALK_STRIDE, mini(fy + 1, last_y), (k_lo.z + z) * WALK_STRIDE)
 			for x: int in coarse.points.x:
-				coarse.values[i] = volume.values[row + x * WALK_STRIDE]
+				coarse.values[i] = minf(volume.values[row + x * WALK_STRIDE], volume.values[up + x * WALK_STRIDE])
 				i += 1
 	var arrays: Array = _build_cells(coarse, c0 - k_lo, cells)
 	return PackedVector3Array() if arrays.is_empty() else collision_faces(arrays)
@@ -149,15 +158,15 @@ static func _build_cells(volume: IceVolume, c0: Vector3i, chunk_cells: int) -> A
 				var inside: bool = v0 < 0.0
 				# +X edge: cells around it differ in y and z.
 				if y > 0 and z > 0 and inside != (vals[x + 1 + y * sx + z * sxy] < 0.0):
-					_quad(indices, positions, normals, vert_of_cell, v_lo, dims, Vector3(1, 0, 0) if inside else Vector3(-1, 0, 0),
+					_quad(indices, positions, normals, colors, vert_of_cell, v_lo, dims, Vector3(1, 0, 0) if inside else Vector3(-1, 0, 0),
 						Vector3i(x, y - 1, z - 1), Vector3i(x, y, z - 1), Vector3i(x, y, z), Vector3i(x, y - 1, z))
 				# +Y edge: cells differ in x and z.
 				if x > 0 and z > 0 and inside != (vals[x + (y + 1) * sx + z * sxy] < 0.0):
-					_quad(indices, positions, normals, vert_of_cell, v_lo, dims, Vector3(0, 1, 0) if inside else Vector3(0, -1, 0),
+					_quad(indices, positions, normals, colors, vert_of_cell, v_lo, dims, Vector3(0, 1, 0) if inside else Vector3(0, -1, 0),
 						Vector3i(x - 1, y, z - 1), Vector3i(x, y, z - 1), Vector3i(x, y, z), Vector3i(x - 1, y, z))
 				# +Z edge: cells differ in x and y.
 				if x > 0 and y > 0 and inside != (vals[x + y * sx + (z + 1) * sxy] < 0.0):
-					_quad(indices, positions, normals, vert_of_cell, v_lo, dims, Vector3(0, 0, 1) if inside else Vector3(0, 0, -1),
+					_quad(indices, positions, normals, colors, vert_of_cell, v_lo, dims, Vector3(0, 0, 1) if inside else Vector3(0, 0, -1),
 						Vector3i(x - 1, y - 1, z), Vector3i(x, y - 1, z), Vector3i(x, y, z), Vector3i(x - 1, y, z))
 	if indices.is_empty():
 		return []
@@ -182,7 +191,7 @@ static func collision_faces(arrays: Array) -> PackedVector3Array:
 
 
 static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, normals: PackedVector3Array,
-		vert_of_cell: PackedInt32Array, v_lo: Vector3i, dims: Vector3i, outward: Vector3,
+		colors: PackedColorArray, vert_of_cell: PackedInt32Array, v_lo: Vector3i, dims: Vector3i, outward: Vector3,
 		ca: Vector3i, cb: Vector3i, cc: Vector3i, cd: Vector3i) -> void:
 	var ia: int = vert_of_cell[_local(ca, v_lo, dims)]
 	var ib: int = vert_of_cell[_local(cb, v_lo, dims)]
@@ -211,10 +220,20 @@ static func _quad(indices: PackedInt32Array, positions: PackedVector3Array, norm
 		tris = PackedInt32Array([ia, ib, id, ib, ic, id])
 	indices.append_array(tris)
 	# Rare folds where neither split works: also add the back of the
-	# triangle that faces away, so it can't show as a hole.
+	# triangle that faces away, so it can't show as a hole. The triangle that
+	# faces away gets its own vertices with flipped normals: it can be seen
+	# through the clear ice, and with the surface's normals it was lit from
+	# behind and showed as a dark shard (BUGS B-017).
 	for t: int in [0, 3]:
 		if _facing(positions[tris[t]], positions[tris[t + 1]], positions[tris[t + 2]], n) < 0.0:
+			var at: int = indices.size() - 6 + t
 			indices.append_array([tris[t], tris[t + 2], tris[t + 1]])
+			for k: int in 3:
+				var src: int = tris[t + k]
+				indices[at + k] = positions.size()
+				positions.append(positions[src])
+				normals.append(-normals[src])
+				colors.append(colors[src])
 
 
 # How well the clockwise triangle a, b, c faces along n (cosine; < 0 = away).

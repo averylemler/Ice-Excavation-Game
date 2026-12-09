@@ -23,6 +23,7 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 | `pit_terrain.gd` | The node (an `IceTerrain`): carving, raising mounds, swapping finished meshes in |
 | `pit_mesh_queue.gd` | Which chunks need a new mesh and the worker jobs that build them: chips first, then the rest of a new or loaded pit a few at a time, nearest first |
 | `pit_surface.gd` | One flat sheet for the untouched surface, so 1,000 untouched chunks cost one mesh; a second one draws the ice's underside |
+| `pit_stuck_guard.gd` | Lifts the local player out if they end up inside the ice (eyes in solid ice for 1 s) |
 | `pit_chamber.gd` | The cave under the pit: rock ceiling, wall and floor, lamps, the life-size final find (made the first time it is seen), the claim plaque and the rope back up |
 | `pit_surroundings.gd` | Snowy ground around the round rim, the rock wall following it (leaning out as the pit widens), the camp deck and posts |
 | `pit_cheats.gd` | `pit_new`, `pit_seed`, `pit_finds`, `pit_goto_find`, `pit_shaft`, `pit_carve_test` |

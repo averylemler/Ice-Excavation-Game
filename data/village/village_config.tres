@@ -6,8 +6,9 @@
 
 [resource]
 script = ExtResource("1")
-first_building_litres = 400.0
-building_growth = 1.2
+first_building_litres = 500.0
+building_growth = 1.22
+buildings_per_layer = PackedInt32Array(2, 4, 7, 10, 14, 18, 23)
 plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_tower", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"lodge", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"great_hall"])
 build_stages = 4
 family_every = 3

@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-09: Bearville waits for deeper ice (Avery)
+- **Problem (Avery):** 9 buildings after about 6 m of digging and 5 or 6 finds. Avery wants the town to grow over the whole dig.
+- **Decision:** each layer of ice lets the bear finish only so many buildings (`buildings_per_layer` in `data/village/village_config.tres`: 2, 4, 7, 10, 14, 18, 23 for Fresh Snowpack down to Primordial Ice). At the cap the next building stops at its last stage and the stand says which ice the bear needs. Litres sold meanwhile are kept, so selling the next layer's ice finishes the waiting buildings at once (a small reward for going deeper). Litres also got steeper: 500 L x 1.22^n (about 220,000 L for the whole town, was 130,000).
+- **At 6 m (Firn):** at most 4 buildings, about 2,800 L. Glacier Ice (7 to 12 m) allows 7.
+- **Alternatives:** only steeper litres (Avery dug a lot of shallow ice, so litres alone can't follow depth); counting depth reached instead of ice sold (the bear builds from what it buys, which keeps the "made of deeper ice" story). Bigger buildings for later expeditions are planned in the expeditions thread.
+
 ## 2026-12-09: Late-game tools and beams (Avery)
 - **Decision:** 7 new tools, so there is a new tool to save for in every layer. Ladder (each needs the one before): Toothpick, Spoon $35, Chisel $150, Ice Pick $600, **Hand Saw $1,100**, Steel Pickaxe $2,000, **Ice Auger $4,500**, Power Chisel $9,000, **Chainsaw $20,000**, Jackhammer $45,000, Thermal Drill $200,000, Plasma Cutter $1.2M, **Mining Laser $4M**. Heat tools (each needs the one before; the hair dryer still comes right after the scanner): Hair Dryer $600, Heat Gun $12,000, **Blowtorch $50,000**, **Steam Lance $150,000**, **Thermal Lance $900,000**. The Laser Cutter "coming later" box became the Mining Laser; the Nano Scalpel stays "coming later".
 - **Which layer each one opens:** Hand Saw = Glacier Ice (like the Ice Pick, but more per stroke), Ice Auger = Blue Ice, Chainsaw = Ancient Blue Ice, Blowtorch and Steam Lance = Black Ice, Thermal Lance = Primordial Ice, Mining Laser = everything.

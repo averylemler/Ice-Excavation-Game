@@ -69,6 +69,8 @@ func _refresh() -> void:
 	else:
 		var kind: String = String(_village.kind_of(_village.buildings.size())).replace("_", " ")
 		_progress.text = "Next %s: %d / %d L of ice" % [kind, roundi(_village.toward), roundi(_village.needed())]
+		if _village.waits_for_deeper_ice():
+			_progress.text = "Next %s: the bear needs %s to finish it" % [kind, _village.grade_name(_village.grade_needed())]
 	_blocks_mat.albedo_color = _village.grade_color(maxi(_village.best_grade, 0))
 
 

@@ -193,24 +193,4 @@ func _at(angle: float, radius: float, y: float) -> Vector3:
 
 
 func _faces_body(node_name: String, faces: PackedVector3Array) -> void:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v: Vector3 in faces:
-		st.set_uv(Vector2(v.x, v.z) * 0.25 + Vector2(0.0, v.y * 0.25))
-		st.add_vertex(v)
-	st.generate_normals()
-	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = st.commit()
-	view.material_override = rock_material
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
-	shape.set_faces(faces)
-	var col: CollisionShape3D = CollisionShape3D.new()
-	col.shape = shape
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = node_name
-	body.collision_layer = PhysicsLayers.WORLD
-	body.collision_mask = 0
-	body.add_child(view)
-	body.add_child(col)
-	add_child(body)
+	add_child(PitSurroundings.faces_body(node_name, faces, rock_material, false))

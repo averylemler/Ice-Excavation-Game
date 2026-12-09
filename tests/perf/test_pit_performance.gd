@@ -35,7 +35,7 @@ func after_each() -> void:
 
 
 # Average main-thread ms of n swings of `tool` going down into the top layer.
-func _swing_cost(tool: StringName, n: int, at: Vector2) -> float:
+func _swing_cost(tool: StringName, n: int, at: Vector2, aim: Vector3 = Vector3.DOWN) -> float:
 	var sum: float = 0.0
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 11
@@ -47,20 +47,29 @@ func _swing_cost(tool: StringName, n: int, at: Vector2) -> float:
 		var z: float = at.y + rng.randf_range(-0.8, 0.8)
 		var y: float = terrain.floor_height(x, z, terrain.surface_y()) + 0.02
 		var t0: int = Time.get_ticks_usec()
-		GameSession.ice.request_carve(terrain.to_global(Vector3(x, y, z)), Vector3.DOWN, tool)
+		GameSession.ice.request_carve(terrain.to_global(Vector3(x, y, z)), aim, tool)
 		sum += (Time.get_ticks_usec() - t0) / 1000.0
 	return sum / n
 
 
 func test_chips_are_fast_on_the_main_thread() -> void:
 	var results: PackedStringArray = PackedStringArray()
-	var spots: Array[Vector2] = [Vector2(4, 4), Vector2(8, 4), Vector2(12, 4), Vector2(4, 8)]
-	var tools: Array[StringName] = [&"toothpick", &"ice_pick", &"jackhammer", &"plasma_cutter"]
+	var spots: Array[Vector2] = [Vector2(4, 4), Vector2(8, 4), Vector2(12, 4), Vector2(4, 8),
+			Vector2(8, 8), Vector2(12, 8), Vector2(4, 12)]
+	var tools: Array[StringName] = [&"toothpick", &"ice_pick", &"jackhammer", &"plasma_cutter",
+			&"ice_auger", &"thermal_lance", &"mining_laser"]
+	var big: Array[StringName] = [&"plasma_cutter", &"thermal_lance", &"mining_laser"]
 	for i: int in tools.size():
 		var avg: float = _swing_cost(tools[i], 20, spots[i])
 		results.append("%s %.2f ms" % [tools[i], avg])
-		var limit: float = 25.0 if tools[i] == &"plasma_cutter" else 10.0
+		var limit: float = 25.0 if tools[i] in big else 10.0
 		check(avg < limit, "%s chip takes %.2f ms on the main thread (limit %.0f)" % [tools[i], avg, limit])
+	# Beams aimed diagonally cut the biggest box (DECISIONS "Late-game tools and beams").
+	var diagonal: Vector3 = Vector3(1, -1, 1).normalized()
+	for beam: StringName in [&"thermal_lance", &"mining_laser"]:
+		var cost: float = _swing_cost(beam, 20, Vector2(12, 12), diagonal)
+		results.append("%s diagonal %.2f ms" % [beam, cost])
+		check(cost < 25.0, "%s diagonal beam takes %.2f ms on the main thread (limit 25)" % [beam, cost])
 	Log.info(&"debug", "pit chip cost: %s" % ", ".join(results))
 
 

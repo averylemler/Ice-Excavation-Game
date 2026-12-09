@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tool_thermal_lance"
+display_name = "Thermal Lance"
+description = "New heat tool: a huge 2 m melting beam that cuts even Primordial Ice. Made for carving out giant finds."
+cost = 900000
+requires = &"tool_steam_lance"
+unlocks_tool = &"thermal_lance"

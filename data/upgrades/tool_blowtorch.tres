@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tool_blowtorch"
+display_name = "Blowtorch"
+description = "New heat tool: a wide, shallow melt that works down to Black Ice."
+cost = 50000
+requires = &"tool_heat_gun"
+unlocks_tool = &"blowtorch"

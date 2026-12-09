@@ -45,7 +45,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	for tool: ToolDefinition in ToolCatalog.get_all():
 		player.tool_user.equip(tool.id)
 		await _frames(3)
-		await _shot("04_tool_%02d_%s" % [tool.tier, tool.id])
+		await _shot("04_tool_%s%02d_%s" % ["heat_" if tool.melts else "", tool.rank, tool.id])
 	var shop: ShopPanel = level.find_child("ShopPanel", true, false) as ShopPanel
 	shop.open()
 	var tabs: TabContainer = shop.find_children("*", "TabContainer", true, false)[0] as TabContainer

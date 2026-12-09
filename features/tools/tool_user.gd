@@ -40,7 +40,7 @@ func equip(tool_id: StringName) -> bool:
 	return true
 
 
-## Holds the highest-tier ladder tool the team owns (after buying or loading).
+## Holds the highest-rank ladder tool the team owns (after buying or loading).
 ## Heat tools are never picked here: the player switches to them by hand.
 func equip_best() -> void:
 	var owned: Array[ToolDefinition] = []
@@ -80,7 +80,7 @@ func debug_lines() -> PackedStringArray:
 	var parts: PackedStringArray = PackedStringArray()
 	for key: StringName in stats:
 		parts.append("%s=%.3f" % [key, stats[key]])
-	return PackedStringArray(["tool: %s (tier %d)" % [tool.id, tool.tier], " ".join(parts),
+	return PackedStringArray(["tool: %s (rank %d, cuts tier %d, beam %.2f m)" % [tool.id, tool.rank, tool.tier, tool.beam_length], " ".join(parts),
 			"last hit %s" % last_hit_point.snapped(Vector3.ONE * 0.01)])
 
 

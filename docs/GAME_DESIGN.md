@@ -60,6 +60,11 @@ Tools are defined as data (see Architecture doc), so designers can tune them wit
 | Jackhammer | Large | Fast | Low | Bulk tool |
 | Heat lance / steam drill | Large, melts | Continuous | Low | Late game, no chips, faster pay |
 | Hair Dryer, Heat Gun (built) | Smooth melt | Fast | High (gentle) | Side branch: safe next to finds; water worth 20% of ice, kept only with the Water Canister |
+| Blowtorch, Steam Lance, Thermal Lance (built) | Wide melt / 1.4 m tunnel / 2 m beam | Fast | High (gentle) | Late heat tools: Black Ice, then Primordial Ice |
+| Hand Saw, Ice Auger, Chainsaw (built) | Clean blocks / 70 cm narrow hole / big chunks | Medium / medium / very fast | Medium / medium / very low | Ladder steps between the Ice Pick and the Jackhammer. The chainsaw shreds finds |
+| Mining Laser (built) | 2 m beam from 8 m away | Medium | Perfect | Top of the ladder: cuts every layer and never harms a find |
+
+**Twist:** fast tools hurt finds and gentle ones don't, so players keep switching instead of only using the newest. The tech tree shows each tool's "Gentle / Careful / Rough on finds" line and the deepest layer it cuts.
 
 Upgrades are permanent stat boosts: pack capacity, swing speed, hit size, sell price, move speed while carrying.
 
@@ -108,7 +113,6 @@ These are design choices only you should make. Each has a default we will use un
 
 | Idea | Notes |
 |---|---|
-| **Laser Cutter** | Slices whole slabs off the block instead of chipping. Shown in the shop's tech tree as "coming later". Needs a new carve shape (a thin plane cut) plus a way to break up the cut-off slab. |
 | **Nano Scalpel** and other futuristic precision tools | Top of the tool ladder: extremely precise, extremely expensive. Also "coming later" in the tech tree. |
 | **Home base** | A place of your own between digs (Avery). Collections from digs can decorate it; later a **museum** to display your finds. Ties in with uses for water (plants, pets) and the compendium. |
 | **Uses for water** | Later: water plants at your base, give water to pets. Gives meltwater a purpose beyond selling. |
@@ -140,4 +144,5 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-07 | Heat tools built: Hair Dryer, Heat Gun, Water Canister (moved off the roadmap) |
 | 2026-12-07 | Rappel hooks built: H hangs a rope over an edge, ropes climb at 6 m/s (moved off the roadmap) |
 | 2026-12-08 | Title screen and settings built (moved off the roadmap); pit sizes; find spacing by layer; faster upgrade prices; roadmap: final finds, very deep widening pit, more finds |
+| 2026-12-09 | Late-game tools built: Hand Saw, Ice Auger, Chainsaw, Mining Laser (replaces the Laser Cutter idea), Blowtorch, Steam Lance, Thermal Lance |
 | 2026-12-07 | Cold cases built: 6 cases, "Cases" tab in the Pit menu, a reward when a case closes (moved off the roadmap) |

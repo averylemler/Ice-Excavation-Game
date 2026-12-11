@@ -3,6 +3,18 @@ extends TestCase
 ## and bigger lower down), pit sizes, and the giant final find slot.
 
 const CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
+## Each kind is buried once per pit, so filling every spot needs Avery's
+## planned ~150 kinds; these tests use stand-ins until the catalog has them.
+const KINDS: int = 150
+
+var _full: PitConfig = null
+
+
+# The pit config with KINDS kinds (built once per test).
+func _kinds() -> PitConfig:
+	if _full == null:
+		_full = PitKindsFixture.with_kinds(CONFIG, KINDS)
+	return _full
 
 
 
@@ -20,7 +32,7 @@ func _per_layer(layout: Array[Dictionary]) -> PackedInt32Array:
 
 func test_more_finds_near_the_top_fewer_deeper() -> void:
 	for seed: int in [1, 4242, 99999]:
-		var counts: PackedInt32Array = _per_layer(PitLayout.place(CONFIG, seed))
+		var counts: PackedInt32Array = _per_layer(PitLayout.place(_kinds(), seed))
 		Log.info(&"debug", "seed %d finds per layer: %s" % [seed, counts])
 		check(counts[0] >= 12, "seed %d: top layer has a find about every 8 m (%d)" % [seed, counts[0]])
 		for i: int in range(1, counts.size()):
@@ -33,12 +45,12 @@ func test_every_wanted_find_fits() -> void:
 	var wanted: int = 0
 	for layer: PitLayer in CONFIG.layers:
 		wanted += PitLayout.find_count(layer, usable)
-	var layout: Array[Dictionary] = PitLayout.place(CONFIG, 4242)
+	var layout: Array[Dictionary] = PitLayout.place(_kinds(), 4242)
 	check_eq(layout.size(), wanted + CONFIG.mound_count, "every find found room")
 
 
 func test_top_layer_finds_spread_out() -> void:
-	var layout: Array[Dictionary] = PitLayout.place(CONFIG, 4242)
+	var layout: Array[Dictionary] = PitLayout.place(_kinds(), 4242)
 	var min_gap: float = CONFIG.layers[0].find_spacing * CONFIG.find_spread - 0.01
 	var tops: Array[Vector2] = []
 	for entry: Dictionary in layout:
@@ -55,7 +67,7 @@ func test_top_layer_finds_spread_out() -> void:
 func test_sizes_scale_the_pit_and_its_finds() -> void:
 	# A const preload is read-only, so work on a copy (the game's PitService
 	# holds the config in a plain variable).
-	var config: PitConfig = CONFIG.duplicate() as PitConfig
+	var config: PitConfig = PitKindsFixture.with_kinds(CONFIG, KINDS)
 	var totals: Array[int] = []
 	for i: int in config.sizes.size():
 		config.use_size(i)
@@ -81,7 +93,7 @@ func test_final_find_stands_in_the_chamber() -> void:
 			seen[def.id] = true
 	check(PitLayout.final_find(CONFIG, 77) == PitLayout.final_find(CONFIG, 77), "same seed, same final find")
 	check(seen.size() == 5, "every final find comes up (%d of 5)" % seen.size())
-	for entry: Dictionary in PitLayout.place(CONFIG, 4242):
+	for entry: Dictionary in PitLayout.place(_kinds(), 4242):
 		check(not (entry["definition"] as SpecimenDefinition).is_final, "no final find in the ice")
 
 

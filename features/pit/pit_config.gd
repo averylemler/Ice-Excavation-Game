@@ -113,12 +113,6 @@ extends Resource
 ## Most of the kinds (share of each layer's pool, and of all kinds) one pit
 ## may hold, so one playthrough never has every find.
 @export_range(0.1, 1.0) var max_kind_share: float = 0.6
-## A kind not collected yet is buried up to this many times in a layer (when
-## there are spots), so one that was missed is hard to miss again.
-@export var missing_find_copies: int = 3
-## Pits after the first may give a layer this much more room (0.5 = 50 %
-## more spots) for those extra copies.
-@export var missing_spots_bonus: float = 0.5
 
 ## Index into sizes of the pit being dug (set by use_size, not saved here).
 var size_index: int = 1

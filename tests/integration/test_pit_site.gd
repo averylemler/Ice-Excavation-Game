@@ -51,7 +51,10 @@ func test_pit_builds_finds_by_layer_and_mounds() -> void:
 	for layer: PitLayer in config.layers:
 		expected += PitLayout.find_count(layer, usable)
 	expected += GameSession.pit.mounds.size()
-	check_eq(GameSession.specimen.finds.size(), expected, "a find per layer slot and one per mound")
+	# Each kind is buried once per pit, so with fewer kinds than slots some
+	# slots stay empty (PitFindPlan); every planned find is built.
+	check_eq(GameSession.specimen.finds.size(), GameSession.pit.layout.size(), "every planned find is built")
+	check(GameSession.specimen.finds.size() <= expected, "no more finds than layer slots and mounds")
 	check(GameSession.pit.mounds.size() >= 2, "mounds near camp (%d)" % GameSession.pit.mounds.size())
 	for i: int in GameSession.pit.layout.size():
 		var entry: Dictionary = GameSession.pit.layout[i]

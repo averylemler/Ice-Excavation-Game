@@ -187,5 +187,3 @@ find_spread = 0.6
 final_finds = Array[ExtResource("3")]([ExtResource("f_sunken_cathedral"), ExtResource("f_atlantis_city"), ExtResource("f_ocean_liner"), ExtResource("f_ancient_pyramid"), ExtResource("f_garden_of_eden")])
 expeditions_to_find_all = 2
 max_kind_share = 0.6
-missing_find_copies = 3
-missing_spots_bonus = 0.5

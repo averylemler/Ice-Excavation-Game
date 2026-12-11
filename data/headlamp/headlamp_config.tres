@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HeadlampConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/headlamp/headlamp_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+on_below = 1.0
+glow_range = 2.5
+glow_energy = 0.35
+glow_color = Color(0.75, 0.85, 1, 1)
+lamp_ranges = PackedFloat32Array(7, 14)
+lamp_energies = PackedFloat32Array(2, 3.5)
+lamp_angles = PackedFloat32Array(32, 45)
+lamp_color = Color(1, 0.95, 0.85, 1)
+fade_seconds = 0.4

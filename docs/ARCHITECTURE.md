@@ -133,6 +133,7 @@ res://
 │  ├─ caves/                  ← hidden caves and their chests
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
+│  ├─ headlamp/               ← the player's lights deep in the pit
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -282,6 +283,10 @@ Nothing else may be an autoload without updating this table.
 | Deep cold: warmth, slower when cold, back to camp when frozen | `features/cold/cold_meter.gd`, `data/cold/cold_config.tres`, `PlayerController.speed_scale`; HUD `features/ui/hud/warmth_bar.gd`; cheats `cold_cheats.gd`; F3 "Cold" | done |
 | Jackets (stat `cold_drain`) | `data/upgrades/insulated_jacket.tres`, `expedition_parka.tres` | done |
 | Tests for caves, cave-ins, beams and cold; screenshots | `tests/caves/test_caves.gd`; `tools/hazard_shots.gd`, `hazard_shot_steps.gd` | done |
+| Dark pit: the ice hides what's a few metres behind it, sunlight fades with depth (ice shader pass 4) | `features/ice/ice.gdshader` (`see_range`, opaque `ALPHA`), numbers `features/ice/ice_material.tres` | done |
+| Headlamp: faint glow around you below 1 m, a beam once the team owns a lamp (section 6.25) | `features/headlamp/headlamp.gd` (on the local player's camera, made by `levels/pit_site_hazards.gd`), numbers `data/headlamp/headlamp_config.tres`; cheats `headlamp_cheats.gd`; F3 "Headlamp" | done |
+| Lamp upgrades (stat `headlamp`): Headlamp, Miner's Lamp | `data/upgrades/pit/headlamp_1.tres`, `headlamp_2.tres` | done |
+| Screenshots: a fresh pit from the surface and a 12 m shaft, with each lamp level | `tools/pit_dark_look.gd`, `tools/pit_dark_look_steps.gd` | done |
 | **Polar bear and Bearville** (section 6.19) | | |
 | Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
 | Which layer's ice a pack holds (best value per litre in the pack) | `InventoryService.get_best_rate()` (`features/inventory/inventory_service.gd`), mapped to a layer by `VillageService.grade_for_rate()` | done |
@@ -563,6 +568,10 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Flow:** host `_process` -> `_apply_warning()` -> `_on_warning_applied()` (every PC) -> 3 s -> `_apply_collapse()` -> `_on_collapse_applied()` (every PC fills the rubble) -> `_on_caught_applied()` (the caught player's PC moves them to camp). Beams: B -> `request_place_beam(feet)` -> `_apply_place_beam()` (upgrade, count, roof) -> `_on_beams_applied(list)`. **Files:** see `features/cave_ins/README.md`. **Save:** section `cave_ins`. **Debug:** F3 "Cave-ins"; cheats `cave_in`, `cave_in_risk`, `cave_ins_off`, `beams_clear`.
 
+### 6.25 Headlamp
+
+**Responsibility:** light deep in the pit (Avery: you shouldn't see more than a few metres down, finds should be a surprise found with the scanner, and an upgrade or two should give you lights). The ice shader keeps sunlight out of the deep pit and hides whatever is more than a few metres behind ice (section 6.1, pass 4). Below 1 m the local player gets a faint glow (2.5 m); the **Headlamp** ($500) adds a 7 m beam where you look, the **Miner's Lamp** ($5,000, after the Headlamp) a wider 14 m beam. Lamp upgrades are team upgrades (stat `headlamp`); the lights themselves are part of each player's own view, like warmth: each PC runs `Headlamp` for its own player, nothing is sent or saved. **Files:** see `features/headlamp/README.md`. **Debug:** F3 "Headlamp"; cheat `lamp <0-2|auto>`.
+
 ---
 
 ## 7. Coding conventions
@@ -596,6 +605,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | Dark pit: ice hides what's a few metres behind it and the deep pit gets very little sunlight; Headlamp and Miner's Lamp upgrades (section 6.25) |
 | 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
 | 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |
 | 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |

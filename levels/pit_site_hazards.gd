@@ -3,17 +3,20 @@ extends Node
 ## Wires the deep-pit hazards and secrets into the pit level: hidden caves
 ## (carved from the seed for every pit, chests shown by CaveView), cave-ins
 ## and support beams (CaveInView, BeamPlacer on the local player) and the
-## deep cold (ColdMeter for the local player, WarmthBar on screen). Also
+## deep cold (ColdMeter for the local player, WarmthBar on screen) and the
+## dark (Headlamp on the local player's camera). Also
 ## registers their debug panels and cheats. Owned by levels/pit_site.gd.
 ## Must NOT contain gameplay rules; those live in the services.
 
 const COLD_CONFIG: ColdConfig = preload("res://data/cold/cold_config.tres")
+const HEADLAMP_CONFIG: HeadlampConfig = preload("res://data/headlamp/headlamp_config.tres")
 
 var caves: CaveService = null
 var cave_ins: CaveInService = null
 var cave_view: CaveView = CaveView.new()
 var cave_in_view: CaveInView = CaveInView.new()
 var cold: ColdMeter = ColdMeter.new()
+var headlamp: Headlamp = Headlamp.new()
 
 var _pit: PitService = null
 var _terrain: PitTerrain = null
@@ -56,6 +59,7 @@ func setup(level: Node3D, terrain: PitTerrain, camp: Node3D, show_message: Calla
 	add_child(layer)
 	layer.add_child(_bar)
 	_bar.bind(cold)
+	headlamp.config = HEADLAMP_CONFIG
 	_pit.pit_started.connect(_on_pit_started)
 
 
@@ -65,21 +69,24 @@ func set_player(player: PlayerController) -> void:
 	cave_view.set_player(player)
 	cave_in_view.set_player(player)
 	cold.bind(player, _camp, _upgrades)
+	headlamp.bind(player.camera, _upgrades)
 	var placer: BeamPlacer = BeamPlacer.new()
 	placer.name = "BeamPlacer"
 	player.add_child(placer)
 	placer.bind(cave_ins, player)
 
 
-## Debug panels and cheats for caves, cave-ins and cold.
+## Debug panels and cheats for caves, cave-ins, cold and the headlamp.
 func register_debug(overlay: DebugOverlay, console: CheatConsole) -> void:
 	var get_player: Callable = func() -> PlayerController: return _player if is_instance_valid(_player) else null
 	overlay.register_panel("Caves", caves.debug_lines)
 	overlay.register_panel("Cave-ins", cave_ins.debug_lines)
 	overlay.register_panel("Cold", cold.debug_lines)
+	overlay.register_panel("Headlamp", headlamp.debug_lines)
 	CaveCheats.register(console, caves, cave_view, get_player)
 	CaveInCheats.register(console, cave_ins, get_player)
 	ColdCheats.register(console, cold)
+	HeadlampCheats.register(console, headlamp)
 
 
 # Every PC, after the level built the pit: carve this pit's caves from its

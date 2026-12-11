@@ -20,6 +20,14 @@
 //    Lamps (the chamber light) are not dimmed: they are down there with you.
 // 8. Crevices (vertex colour blue, 1 = open, 0 = deep crease, ice_mesher.gd)
 //    get less sky light, so chip edges and pockets read as 3D.
+// 9. Dark pit (pass 4, Avery: "I don't want to be able to see more than a
+//    few meters down" and finds should be a surprise, found with the
+//    scanner): the ice is opaque to the scene behind it (ALPHA 1; the view
+//    through comes only from the screen texture, with absorption), what is
+//    seen through the ice fades into the deep glow within a few metres
+//    (see_range), and it only gets the sunlight its own depth gets. So
+//    finds and dug shafts deep below can't be seen from the surface.
+//    Light deep down comes from lamps (headlamp upgrades, features/headlamp).
 // Every number is a uniform, tweakable in features/ice/ice_material.tres.
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back;
@@ -51,6 +59,9 @@ uniform float depth_light_min : hint_range(0.0, 1.0) = 0.18;
 uniform float see_depth = 6.0;
 // Colour the fading light turns towards (deep ice glows a dark blue, and
 // deep cut surfaces turn bluer).
+// Pass 4: things seen through the ice fade into the deep glow over this
+// distance (m): at 1x still clear-ish, at 3x all but gone.
+uniform float see_range = 1.2;
 uniform vec3 depth_tint : source_color = vec3(0.35, 0.6, 1.0);
 // How much crevices (vertex colour blue) darken sky light and the glow.
 uniform float crease_strength : hint_range(0.0, 1.0) = 0.7;
@@ -87,8 +98,8 @@ float noise3(vec3 x) {
 				mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
-// Distance (view space, metres) to the opaque scene behind this pixel.
-float scene_depth(vec2 uv, mat4 inv_proj) {
+// View-space position of the opaque scene behind this pixel.
+vec3 scene_point(vec2 uv, mat4 inv_proj) {
 	float d = textureLod(depth_tex, uv, 0.0).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	vec4 ndc = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -96,7 +107,12 @@ float scene_depth(vec2 uv, mat4 inv_proj) {
 	vec4 ndc = vec4(uv * 2.0 - 1.0, d, 1.0);
 #endif
 	vec4 v = inv_proj * ndc;
-	return -v.z / v.w;
+	return v.xyz / v.w;
+}
+
+// Distance (view space, metres) to the opaque scene behind this pixel.
+float scene_depth(vec2 uv, mat4 inv_proj) {
+	return -scene_point(uv, inv_proj).z;
 }
 
 // Share of sun and sky light left at this many metres below the ice top.
@@ -158,8 +174,14 @@ void fragment() {
 	vec3 deep_glow = mix(depth_tint * deep_color, deep_color, light_seen) * light_seen;
 
 	vec3 behind = textureLod(screen_tex, uv, detail >= 1 ? blur_lod + f * 3.0 : 0.0).rgb;
+	// What's back there was drawn in full sun; it only gets the light of its
+	// own depth (pass 4), and a few metres of ice hide it in the glow.
+	float behind_y = local_pos.y + ((INV_VIEW_MATRIX * vec4(scene_point(uv, INV_PROJECTION_MATRIX), 1.0)).y - world_pos.y);
+	behind *= depth_light(top_y - behind_y);
 	vec3 transmit = exp(-absorption * thickness);
-	vec3 through = behind * transmit + deep_glow * (1.0 - transmit) * 0.6;
+	float clear = exp(-thickness / max(see_range, 0.01));
+	vec3 glow = deep_glow * 0.6;
+	vec3 through = mix(glow, behind * transmit + glow * (1.0 - transmit), clear);
 
 	// Most of a dug pit is frosty, where the inclusions can't be seen: skip them.
 	float inc = 0.0;
@@ -176,7 +198,9 @@ void fragment() {
 	vec3 tint = mix(vec3(1.0), deep_layer_tint, layer_shade) * mix(depth_tint, vec3(1.0), light_here);
 	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color * tint, cover);
 	EMISSION = mix(through, vec3(0.85, 0.93, 1.0) * light_here, inc * 0.4) * (1.0 - cover) * open;
-	ALPHA = mix(0.9, 0.97, f);
+	// Opaque to what's behind: the view through is already in EMISSION.
+	// (0.9 let every sunlit find deep below show through at 10 %.)
+	ALPHA = 1.0;
 	ROUGHNESS = mix(0.03, 0.65, f);
 	SPECULAR = 0.65;
 	// Sky light (ambient) fades with depth and in creases; lamps don't.
@@ -196,12 +220,19 @@ void light() {
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * ndl * k / PI;
 	vec3 h = normalize(VIEW + LIGHT);
 	float ndh = max(dot(NORMAL, h), 0.0);
-	float a = max(ROUGHNESS * ROUGHNESS, 0.002);
+	// A lamp sits by your eyes, so its mirror glint lands on every glassy
+	// facet that faces you and sparkled as white noise (headlamp): lamps get
+	// a broader, capped highlight.
+	float a = max(ROUGHNESS * ROUGHNESS, LIGHT_IS_DIRECTIONAL ? 0.002 : 0.25);
 	float a2 = a * a;
 	float d = ndh * ndh * (a2 - 1.0) + 1.0;
 	float ggx = a2 / (PI * d * d);
 	float vdh = max(dot(VIEW, h), 0.0);
 	float fres = 0.04 + 0.96 * pow(1.0 - vdh, 5.0);
 	float vis = 0.25 / max(ndl * max(dot(NORMAL, VIEW), 0.0), 0.1);  // rough Smith term
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * ndl * ggx * fres * vis * k / PI;
+	float spec = ggx * fres * vis;
+	if (!LIGHT_IS_DIRECTIONAL) {
+		spec = min(spec, 0.5);
+	}
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * ndl * spec * k / PI;
 }

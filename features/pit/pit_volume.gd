@@ -214,6 +214,8 @@ func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int) -> IceCa
 
 # Stores the changed points of a carved region. Keeps anything protected that
 # loose-piece removal took. Sets result.value_litres; returns litres removed.
+# Narrows result.min_point / max_point to the points that really changed
+# (max < min if none), so only those chunks are remeshed (BUGS B-020).
 func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, tier: int,
 		result: IceCarveResult) -> float:
 	var dim: Vector3i = region.points
@@ -222,6 +224,8 @@ func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, ti
 	var value: float = 0.0
 	var touched: Dictionary[Vector3i, bool] = {}
 	var check_protected: bool = result.loose_pieces > 0  # only loose removal can take protected ice
+	var changed_lo: Vector3i = points
+	var changed_hi: Vector3i = -Vector3i.ONE
 	for z: int in dim.z:
 		for y: int in dim.y:
 			var row_start: int = dim.x * (y + dim.y * z)
@@ -247,12 +251,16 @@ func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, ti
 					data = _chunks[key]  # packed arrays are shared by reference
 				var l: Vector3i = g - key * c
 				data[l.x + c * (l.y + c * l.z)] = new_value
+				changed_lo = changed_lo.min(g)
+				changed_hi = changed_hi.max(g)
 				var gone: float = _occupancy(old) - _occupancy(new_value)
 				removed += gone
 				value += gone * row_value
 	for key: Vector3i in touched:
 		if _chunks[key].count(_limit) == _chunks[key].size():
 			_chunks[key] = PackedFloat32Array()  # dug out completely: keep only the marker
+	result.min_point = changed_lo
+	result.max_point = changed_hi
 	result.value_litres = value * _litres_per_point()
 	return removed * _litres_per_point()
 

@@ -29,6 +29,8 @@ var _top_dirty: bool = false
 var _bottom_dirty: bool = false
 var _chunks: Dictionary[Vector3i, IceChunk] = {}
 var _queue: PitMeshQueue = PitMeshQueue.new()
+## Finished chunks not swapped in yet because a frame ran out of time.
+var _finished: Array[Vector3i] = []
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 func build() -> void:
 	assert(config != null and ice_config != null, "PitTerrain needs a PitConfig and an IceConfig")
 	_queue.clear()
+	_finished.clear()
 	for chunk: IceChunk in _chunks.values():
 		remove_child(chunk)
 		chunk.queue_free()
@@ -148,6 +151,7 @@ func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
 ## cheats). The game itself uses rebuild_soon(), which doesn't stall.
 func rebuild_all_now() -> void:
 	_queue.clear()
+	_finished.clear()
 	var all: Array[Vector3i] = []
 	all.assign(_changed_and_neighbours().keys())
 	_queue.mark_background(all)
@@ -181,6 +185,7 @@ func to_bytes() -> PackedByteArray:
 
 func load_bytes(data: PackedByteArray) -> bool:
 	_queue.clear()
+	_finished.clear()
 	if not PitVolumeCodec.decode(volume, data):
 		return false
 	rebuild_soon()
@@ -189,7 +194,7 @@ func load_bytes(data: PackedByteArray) -> bool:
 
 ## Number of chunks waiting for or being meshed.
 func pending_rebuilds() -> int:
-	return _queue.pending()
+	return _queue.pending() + _finished.size()
 
 
 func debug_lines() -> PackedStringArray:
@@ -222,6 +227,8 @@ func _exit_tree() -> void:
 
 
 func _mark_dirty(result: IceCarveResult) -> void:
+	if result.max_point.x < result.min_point.x:
+		return  # nothing changed (ice too hard for the tool, or only air)
 	var c: float = float(volume.chunk_cells)
 	var lo: Vector3i = Vector3i(((Vector3(result.min_point) - Vector3.ONE * 2.0) / c).floor())
 	var hi: Vector3i = Vector3i(((Vector3(result.max_point) + Vector3.ONE * 2.0) / c).floor())
@@ -255,11 +262,16 @@ func _apply_finished_chunks(max_count: int, max_ms: float) -> void:
 	var t0: int = Time.get_ticks_usec()
 	var applied: int = 0
 	var sheet_changed: bool = false
-	for coord: Vector3i in _queue.finished(max_count):
-		sheet_changed = _apply_result(coord) or sheet_changed
+	# Leftovers from last frame first (they used to be dropped: BUGS B-020).
+	_finished.append_array(_queue.finished(maxi(0, max_count - _finished.size())))
+	while applied < _finished.size() and applied < max_count:
+		var coord: Vector3i = _finished[applied]
 		applied += 1
+		if _queue.has_result(coord):  # (a rebuild of it may have landed already)
+			sheet_changed = _apply_result(coord) or sheet_changed
 		if (Time.get_ticks_usec() - t0) / 1000.0 > max_ms:
-			break  # (the rest stay finished and are taken next frame)
+			break
+	_finished = _finished.slice(applied)
 	if sheet_changed:
 		_rebuild_sheets()
 	if applied > 0:

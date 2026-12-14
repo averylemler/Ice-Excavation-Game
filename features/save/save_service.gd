@@ -141,6 +141,10 @@ func _build_sections() -> Dictionary:
 		sections["cave_ins"] = GameSession.cave_ins.get_snapshot()
 	if GameSession.expedition != null:
 		sections["expedition"] = GameSession.expedition.get_snapshot()
+	if GameSession.robots != null:
+		sections["robots"] = GameSession.robots.get_snapshot()
+		sections["hopper"] = GameSession.hopper.get_snapshot()
+		sections["conveyor"] = GameSession.conveyor.get_snapshot()
 	return sections
 
 
@@ -173,6 +177,10 @@ func apply_sections(sections: Dictionary) -> bool:
 	if GameSession.caves != null:
 		GameSession.caves.load_snapshot(_section(sections, "caves"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))
+	if GameSession.robots != null:  # older saves have none: nothing placed
+		GameSession.hopper.load_snapshot(_section(sections, "hopper"))
+		GameSession.conveyor.load_snapshot(_section(sections, "conveyor"))
+		GameSession.robots.load_snapshot(_section(sections, "robots"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
 	GameSession.specimen.recheck_all(GameSession.ice.block)
 	return true

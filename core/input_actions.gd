@@ -37,6 +37,8 @@ const PLACE_ROBOT: StringName = &"place_robot"
 const PLACE_HOPPER: StringName = &"place_hopper"
 const PLACE_BELT: StringName = &"place_belt"
 const PLACE_BLOCK_COMPACTOR: StringName = &"place_block_compactor"
+## Right-click a hired bear to give it a job (features/workers/).
+const ASSIGN_ROLE: StringName = &"assign_role"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const DEBUG_OVERLAY: StringName = &"debug_overlay"
 const DEBUG_CONSOLE: StringName = &"debug_console"

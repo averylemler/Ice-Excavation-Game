@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WorkerConfig" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/workers/worker_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/workers/bear_dig.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+hire_cost = 500
+cost_growth = 2.0
+max_bears = 8
+daily_fee = 50
+day_seconds = 1200.0
+min_depth = 3.1
+dig = ExtResource("2")
+sector_step = 3.0
+haul_litres = 40.0
+haul_seconds = 6.0
+operator_bonus = 0.25
+max_operators = 2

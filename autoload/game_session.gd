@@ -2,7 +2,7 @@ extends Node
 ## Autoload "GameSession": the one place to reach the live services of the
 ## current game (ice, specimen, inventory, economy, upgrades, pit, machines,
 ## rumors, collection, rappel, village, expedition, caves, cave-ins, robots,
-## hopper, conveyor). The level (levels/pit_site.gd) calls begin() when it loads and
+## hopper, conveyor, workers, milestones). The level (levels/pit_site.gd) calls begin() when it loads and
 ## end() when it unloads.
 ## Must NOT contain game logic or hold game state itself.
 
@@ -30,6 +30,9 @@ var cave_ins: CaveInService = null
 var robots: RobotService = null
 var hopper: HopperService = null
 var conveyor: ConveyorService = null
+## Bear workers and depth milestones. Set by the level (PitSiteAutomation) right after begin().
+var workers: WorkerService = null
+var milestones: MilestoneService = null
 
 
 ## Registers the services of the level that just loaded.
@@ -71,6 +74,8 @@ func end() -> void:
 	robots = null
 	hopper = null
 	conveyor = null
+	workers = null
+	milestones = null
 	Log.info(&"app", "Game session ended")
 
 

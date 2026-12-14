@@ -117,7 +117,7 @@ func _ready() -> void:
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
-	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled]:
+	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -269,7 +269,8 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
-		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open()
+		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
+				or _automation.menu_open()
 		_player.set_input_enabled(not any_open)
 
 

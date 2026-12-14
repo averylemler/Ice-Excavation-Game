@@ -29,6 +29,8 @@ var compactor_yaw: float = 0.0
 var compactor_litres: float = 0.0
 ## The line from the hopper (AutomationLine.trace). Every PC.
 var line: Dictionary = {"points": PackedVector3Array(), "belts": [], "connected": false, "length": 0.0}
+## Added to block_value_multiplier (bears running the line; set by WorkerService).
+var extra_multiplier: float = 0.0
 ## Host: dollars the blocks sold for this session (debug).
 var block_dollars: int = 0
 var blocks_pressed: int = 0
@@ -211,7 +213,7 @@ func _apply_press(amount: float, value: float) -> void:
 		var share: float = _compactor_value * config.block_litres / fill
 		_compactor_value -= share
 		fill -= config.block_litres
-		var dollars: int = GameSession.economy.host_sell_ice(share * config.block_value_multiplier,
+		var dollars: int = GameSession.economy.host_sell_ice(share * (config.block_value_multiplier + extra_multiplier),
 				&"ice_block", config.block_litres)
 		block_dollars += dollars
 		blocks_pressed += 1

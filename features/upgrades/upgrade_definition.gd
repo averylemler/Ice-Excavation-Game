@@ -15,3 +15,6 @@ extends Resource
 @export var unlocks_tool: StringName = &""
 ## Only found in caves (CaveService gives it), never sold in the shop.
 @export var hidden: bool = false
+## Can only be bought once the team has dug this deep in the pit (m, a depth
+## milestone, MilestoneService). 0 = any time.
+@export var min_depth: float = 0.0

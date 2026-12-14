@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-14: Bear workers and pit depth milestones (Avery)
+- **Bears alongside robots** (Avery: keep the robot). Hire at the job board on the camp deck: $500, doubling for each bear you have, $50 a day each. A "day" is 20 minutes of play, since the game only runs while you play (Avery: no offline progress). A bear that can't be paid stops until the next pay day instead of quitting, so a short run of bad luck isn't punished hard.
+- **Right-click a bear to give it a job** (Avery): Digger (bores the nearest free sector, 4 L/s and 1.8 m wide vs the robot's 10 L/s and 1.4 m, same ice shell around finds), Hauler (empties robot bins so robots keep digging without a hopper), Conveyor operator (+0.25x block price, up to 2), Artist listed as coming later. The menu is a plain placeholder until the UI pass.
+- **No walking bears** (Avery worried about lag): each bear stands at its work spot and plays a pose. Cost is one model per bear, no pathfinding.
+- **Digging reuses the robot's code** (`RobotBore`, `IceService.host_machine_carve`) with its own `AutomationConfig`, as planned when the robot was built.
+- **Milestones fit the 42 m pit.** The coordinator's 20 / 40 / 60 / 80 m bands are deeper than the pit, so they sit at layer tops: 3 m (hire bears), 7 m (Conveyor Belts + Block Compactor), 12 m (Second Ice Robot), 25 m (blast charges, later), 33 m (bear artist, later). Gated with a new `UpgradeDefinition.min_depth`. Depth counts every cut, robots' and bears' too, and resets with each new pit.
+
 ## 2026-12-14: Pit automation: Ice Robot, Hopper, conveyor line (Avery)
 - **Decision:** Ice Robot ($3,000) -> Hopper ($3,000) -> Conveyor Belts + Block Compactor ($5,000) -> Second Ice Robot ($8,000), one line in the tech tree. Prices for the robot, hopper and second robot are Avery's; the conveyor price and the order (belts before the second robot) are a first guess.
 - **Robots dig with real carves**, not a fake counter: one upright capsule bite (0.7 m radius, 0.15 m deeper each time) through `IceService.host_machine_carve`, broadcast as a normal `CarveOp`, so the bore is the same on every PC, saved with the ice, and the player can climb into it. A new tier value `CarveOp.ROBOT_TIER` cuts every layer but never inside `PitRules.shell_boxes` (each find's box + 0.3 m): Avery chose "keep digging, but leave a layer of ice around the find" over pausing.

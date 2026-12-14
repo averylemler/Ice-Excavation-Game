@@ -9,3 +9,4 @@ display_name = "Second Ice Robot"
 description = "Another Ice Robot, so two bores go down at once (G to place it)."
 cost = 8000
 requires = &"conveyor_line"
+min_depth = 12.1

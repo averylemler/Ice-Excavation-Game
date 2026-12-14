@@ -72,6 +72,33 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	for i: int in 50:
 		await _frames(3)
 	await _shot("a03_conveyor_line")
+	# Bear workers: four hired, three at work, one waiting by the job board.
+	for i: int in 4:
+		console.execute("bear_hire")
+	var workers: WorkerService = GameSession.workers
+	workers.request_assign(0, WorkerService.Role.OPERATOR)
+	workers.request_assign(1, WorkerService.Role.HAULER)
+	workers.request_assign(2, WorkerService.Role.DIGGER)
+	for b: int in 8:
+		workers._apply_dig(2, 1.0e9)
+	terrain.rebuild_all_now()
+	_look(h + side * 3.5 + dir * 9.0 + Vector3.UP * 4.0, h + side * 4.0 + dir * 3.0)
+	await _frames(15)
+	await _shot("a06_bears_at_the_line")
+	var board: Vector3 = (level.get_node("WorkerView") as WorkerView).board().global_position
+	_look(board + Vector3(3.5, 2.2, 4.5), board + Vector3(1.0, 0.9, 0.0))
+	await _frames(10)
+	await _shot("a07_job_board")
+	var digger: Vector3 = workers.dig_world(2)
+	_look(Vector3(digger.x + 0.6, 0.0, digger.z + 1.6) + Vector3.UP * 2.0, digger + Vector3.UP * 0.8)
+	await _frames(10)
+	await _shot("a08_bear_digging_a_sector")
+	var menu: BearRoleMenu = (level.get_node("Automation") as PitSiteAutomation).role_menu
+	_look(board + Vector3(3.5, 2.2, 4.5), board + Vector3(1.0, 0.9, 0.0))
+	menu.open(3)
+	await _frames(5)
+	await _shot("a09_right_click_job_menu")
+	menu.close()
 	# A find with its ice shell, seen from inside a second bore.
 	var finds: Array[Specimen] = GameSession.specimen.finds
 	for find: Specimen in finds:

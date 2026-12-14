@@ -145,6 +145,9 @@ func _build_sections() -> Dictionary:
 		sections["robots"] = GameSession.robots.get_snapshot()
 		sections["hopper"] = GameSession.hopper.get_snapshot()
 		sections["conveyor"] = GameSession.conveyor.get_snapshot()
+	if GameSession.workers != null:
+		sections["workers"] = GameSession.workers.get_snapshot()
+		sections["milestones"] = GameSession.milestones.get_snapshot()
 	return sections
 
 
@@ -181,6 +184,9 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.hopper.load_snapshot(_section(sections, "hopper"))
 		GameSession.conveyor.load_snapshot(_section(sections, "conveyor"))
 		GameSession.robots.load_snapshot(_section(sections, "robots"))
+	if GameSession.workers != null:  # older saves have none: no bears, nothing dug
+		GameSession.milestones.load_snapshot(_section(sections, "milestones"))
+		GameSession.workers.load_snapshot(_section(sections, "workers"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
 	GameSession.specimen.recheck_all(GameSession.ice.block)
 	return true

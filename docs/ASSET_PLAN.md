@@ -22,6 +22,24 @@ Code can make the ice, lighting, snow and effects look good. It can't make a fox
 
 **Hiring an artist** instead: custom stylised-realistic animals typically cost a few hundred dollars each. Worth it later for a consistent look and for finds no pack has (leprechaun, cold-case items).
 
+## Assets still needed (running list, Avery)
+
+Everything below is a placeholder built from shapes today. Keep this list up to date when a placeholder is added or replaced.
+
+| What | Placeholder now | Wanted | Plugs in at |
+|---|---|---|---|
+| **Bear worker outfits** (3 to 4) | Polar bear shapes with a coloured hard hat and vest (orange, yellow, blue, green) | 3 to 4 distinct outfits, e.g. miner (hard hat, headlamp, overalls), hauler (vest, gloves, back harness), conveyor operator (cap, apron, ear muffs), winter parka | `features/workers/worker_view.gd` (`OUTFITS`, `_make_bear`), bear body `features/village/polar_bear.gd` |
+| **Bear artist** | Not built (role "coming later") | Its own look: beret, paint- and ice-dust-covered smock, chisel and mallet, maybe round glasses | Will be a new outfit in `worker_view.gd` |
+| **Bear animations** | The shape bear's simple poses (stand, walk in place, build) | Dig, carry, shovel into a hopper, operate a lever, idle | `polar_bear.gd` poses |
+| **Ice Robot** | Yellow box on a drill with legs and a launcher barrel | Rugged drilling robot with a spinning drill head, braces against the bore wall, an ice cannon on top | `features/automation/automation_models.gd` `robot()` |
+| **Robot tripod / charging console** | Yellow tripod with a beacon | Tripod and winch over the bore; later the charging console the robot returns to | `automation_models.gd` `tripod()` |
+| **Hopper** | Blue funnel on legs | Big steel catcher with a chute and a fill gauge | `automation_models.gd` `hopper()` |
+| **Conveyor belt** | Black belt, rails, legs, chevrons | Belt with rollers and a scrolling texture; corner pieces | `automation_models.gd` `belt()` |
+| **Block Compactor** | Red box with a press plate | Hydraulic press that stamps out clear ice blocks | `automation_models.gd` `compactor()` |
+| **Bear job board** | Blue board on two posts | Wooden Bearville notice board with paper job postings | `worker_view.gd` `_build_board()` |
+| **Ice sculptures** (bear artist, later) | Not built | Sculptures for set spots in Bearville and the museum | Later |
+| **Sounds** | None for automation | Drill whir, launch "thunk", hopper clatter, belt hum, press stamp, bear grunts | Later audio pass |
+
 ## Done in code so far (no purchase)
 - Ice: thickness-based colour and darkness, bubbles, cracks, frosty fresh cuts (`features/ice/ice.gdshader`).
 - Finds: bumpy, mottled surfaces on every placeholder part (`features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres`).

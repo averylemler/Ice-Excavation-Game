@@ -113,6 +113,26 @@ func host_dig_now(bites: int) -> void:
 			_apply_dig(i, 1.0e9)
 
 
+## HOST ONLY: takes up to `amount` litres out of the fullest bin (a hauling
+## bear, WorkerService._apply_haul). Returns (litres, value).
+func host_take_from_fullest_bin(amount: float) -> Vector2:
+	assert(Net.is_host())
+	var best: int = -1
+	var most: float = 0.01
+	for i: int in robots.size():
+		var bin: float = robots[i]["bin"]
+		if bin > most:
+			best = i
+			most = bin
+	if best < 0:
+		return Vector2.ZERO
+	var take: float = minf(most, amount)
+	var value: float = _bin_value[best] * take / most
+	_bin_value[best] -= value
+	_set_bin(best, most - take)
+	return Vector2(take, value)
+
+
 func _process(delta: float) -> void:
 	if not Net.is_host() or _terrain == null:
 		return

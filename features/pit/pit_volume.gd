@@ -90,6 +90,11 @@ func changed_chunks() -> Array[Vector3i]:
 	return _chunks.keys()
 
 
+## True if the chunk at `key` was changed (dug, filled or hollowed).
+func is_changed(key: Vector3i) -> bool:
+	return _chunks.has(key)
+
+
 ## Pit-space position of a grid point.
 func point_position(p: Vector3i) -> Vector3:
 	return Vector3(p) * cell_size

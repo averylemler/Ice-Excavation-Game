@@ -2,7 +2,8 @@ extends RefCounted
 ## Steps for tools/pit_dark_look.gd: a fresh pit seen from the surface, then a
 ## 12 m shaft seen from its top and from 8 m down, each without and with the
 ## headlamp upgrades. Pass "quick" after the prefix for the surface shot only, "shaft" for
-## the shots from down the shaft only.
+## the shots from down the shaft only, "dug" for the shallow digging only
+## ("nodug" too: without the dug map, for a before shot).
 
 var tree: SceneTree = null
 var _out_dir: String = ""
@@ -34,9 +35,34 @@ func run(p_tree: SceneTree, out_dir: String, prefix: String) -> void:
 	player.set_process(false)
 	var c: Vector2 = cfg.camp_center
 	# Like Avery's shot: standing on the ice, looking steeply down.
-	if not OS.get_cmdline_user_args().has("shaft"):
+	if not OS.get_cmdline_user_args().has("shaft") and not OS.get_cmdline_user_args().has("dug"):
 		await _views(player, terrain, Vector3(c.x + 7.5, sy + 1.7, c.y + 1.0), Vector3(c.x + 11.0, sy - 5.0, c.y - 1.5), "surface")
-	if OS.get_cmdline_user_args().has("quick"):
+	# Shallow digging (Avery: "I would still like to be able to see the ice
+	# I've dug"): a 1.2 m hole, a tunnel 4 m sideways from it 0.5 to 1.1 m
+	# under the top, and a pocket at 2 m, seen from the surface.
+	var dig: Vector2 = c + Vector2(8.0, 5.0)
+	var dseed: int = 700000
+	var y0: float = sy
+	while y0 > sy - 1.2:
+		for dx: float in [-0.4, 0.0, 0.4]:
+			for dz: float in [-0.4, 0.0, 0.4]:
+				GameSession.ice.host_carve_exact(CarveOp.create(Vector3(dig.x + dx, y0, dig.y + dz), 0.4, 0.3, dseed))
+				dseed += 1
+		y0 -= 0.3
+	for i: int in 14:
+		for dz: float in [-0.3, 0.3]:
+			GameSession.ice.host_carve_exact(CarveOp.create(Vector3(dig.x + 0.6 + i * 0.3, sy - 0.8, dig.y + dz), 0.35, 0.3, dseed))
+			dseed += 1
+	GameSession.ice.host_carve_exact(CarveOp.create(Vector3(dig.x + 3.0, sy - 2.0, dig.y - 1.5), 0.6, 0.3, dseed))
+	terrain.rebuild_all_now()
+	terrain.dug_map.rebuild_now()
+	if OS.get_cmdline_user_args().has("nodug"):  # before/after: the shader without the dug map
+		(terrain.material as ShaderMaterial).set_shader_parameter(&"dug_map_on", false)
+	await _frames(30)
+	if not OS.get_cmdline_user_args().has("shaft"):
+		_set_lamp(0)
+		await _view(player, terrain, Vector3(dig.x - 1.5, sy + 1.7, dig.y + 3.5), Vector3(dig.x + 2.5, sy - 1.0, dig.y - 0.5), "dug_lamp0")
+	if OS.get_cmdline_user_args().has("quick") or OS.get_cmdline_user_args().has("dug"):
 		tree.quit()
 		return
 	# A 2 m shaft, 12 m deep, beside the centre.

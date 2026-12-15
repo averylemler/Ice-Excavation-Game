@@ -108,13 +108,8 @@ func _build_crane(lift_world: Vector3) -> void:
 	var mast_at: Vector3 = lift_world + Vector3(-1.4, 0.0, 0.0)
 	_box(_crane, Vector3(0.18, CRANE_HEIGHT, 0.18), mast_at + Vector3.UP * CRANE_HEIGHT * 0.5, metal_material)
 	_box(_crane, Vector3(1.8, 0.14, 0.14), Vector3(lift_world.x - 0.6, _crane_top.y, lift_world.z), metal_material)
-	var sign: Label3D = Label3D.new()
-	sign.text = "BUCKET LIFT\nload ice at the bottom"
-	sign.position = mast_at + Vector3(0.0, CRANE_HEIGHT + 0.5, 0.0)
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.font_size = 48
-	sign.pixel_size = 0.004
-	_crane.add_child(sign)
+	SignTag.make(_crane, mast_at + Vector3(0.0, CRANE_HEIGHT + 0.5, 0.0), "BUCKET LIFT\nload ice at the bottom",
+			UiStyle.config().ice_blue).always_show = true
 	var rope: CylinderMesh = CylinderMesh.new()
 	rope.top_radius = 0.015
 	rope.bottom_radius = 0.015

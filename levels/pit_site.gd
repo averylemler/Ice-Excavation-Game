@@ -11,7 +11,6 @@ extends Node3D
 const SPAWN_ON_DECK: Vector2 = Vector2(1.0, 0.5)
 const SHOP_ON_DECK: Vector2 = Vector2(3.2, -2.4)
 const CAMP_PROPS_ON_DECK: Vector2 = Vector2(-2.2, 1.4)
-const DIG_HERE_SIGN: PackedScene = preload("res://levels/props/dig_here_sign.tscn")
 const SCANNER_CONFIG: ScannerConfig = preload("res://data/scanner/scanner_config.tres")
 const MUSEUM_CONFIG: MuseumConfig = preload("res://data/museum/museum_config.tres")
 
@@ -50,7 +49,6 @@ var _player: PlayerController = null
 var _rappel_placer: RappelPlacer = null
 var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
-var _dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
 var _village_site: VillageSite = VillageSite.new()
 var _museum: Museum = Museum.new()
 var _expedition_site: PitSiteExpedition = PitSiteExpedition.new()
@@ -58,6 +56,7 @@ var _chamber_site: PitSiteChamber = PitSiteChamber.new()
 var _stuck_guard: PitStuckGuard = PitStuckGuard.new()
 var _hazards: PitSiteHazards = PitSiteHazards.new()  # caves, cave-ins, cold
 var _automation: PitSiteAutomation = PitSiteAutomation.new()  # ice robots, hopper, conveyor line
+var _ui: PitSiteUi = PitSiteUi.new()  # build menu, hints
 
 
 func _ready() -> void:
@@ -93,6 +92,8 @@ func _ready() -> void:
 	add_child(_village_site)
 	_village_site.setup(_village, _economy, _upgrades, _pit, _bear_stand)  # the polar bear's stand and village
 	_setup_scanner()
+	add_child(_ui)
+	_ui.setup(_hud, _automation, _scanner, _terrain, _overlay, _console)
 	_machine_view.bind(_machines, _lift_world())
 	_rappel_view.bind(_rappel)
 	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
@@ -117,7 +118,8 @@ func _ready() -> void:
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
-	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled]:
+	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled,
+			_ui.menu_toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -184,7 +186,7 @@ func _build_pit(_seed: int, fresh: bool) -> void:
 	_specimen_service.set_specimens(_finds)
 	_specimen_service.recheck_all(_terrain)
 	_update_bucket_floor()
-	_place_dig_here_sign()
+	_ui.place_dig_here_sign(_pit)
 	_loading.finish_after_meshing(_terrain.pending_rebuilds, 0.7)
 	Log.info(&"pit", "Built pit %d with %d finds in %d ms" % [_pit.seed, _finds.size(), Time.get_ticks_msec() - t0])
 
@@ -204,21 +206,6 @@ func _place_camp() -> void:
 	_shop_table.position = Vector3(SHOP_ON_DECK.x, deck_y + 0.45, SHOP_ON_DECK.y)
 	_camp_props.position = Vector3(CAMP_PROPS_ON_DECK.x, deck_y, CAMP_PROPS_ON_DECK.y)
 	_museum.place()  # past the rim, which moves with the pit's size
-
-
-# A "Dig here" sign at the foot of the mound nearest the camp, facing the
-# camp, so a new player knows where to start (Avery).
-func _place_dig_here_sign() -> void:
-	var index: int = PitMounds.nearest(_pit.mounds, _pit.config.camp_center)
-	_dig_here.visible = index >= 0
-	if index < 0:
-		return
-	if _dig_here.get_parent() == null:
-		_terrain.add_child(_dig_here)
-	var spot: Vector2 = PitMounds.sign_spot(_pit.mounds[index], _pit.config.camp_center)
-	_dig_here.position = Vector3(spot.x, _terrain.surface_y(), spot.y)
-	var away: Vector2 = spot * 2.0 - _pit.config.camp_center
-	_dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
 
 
 # Freed finds are in the museum, not in the ice (after a save or a join).
@@ -264,13 +251,14 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_stuck_guard.bind(player, _terrain)
 	_hazards.set_player(player)
 	_automation.set_player(player)
+	_ui.set_player(player)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
 		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
-				or _automation.menu_open()
+				or _automation.menu_open() or _ui.menu_open()
 		_player.set_input_enabled(not any_open)
 
 

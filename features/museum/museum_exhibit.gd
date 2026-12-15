@@ -37,6 +37,8 @@ func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int) -> void:
 	_unknown.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_unknown.modulate = Color(1, 1, 1, 0.45)
 	_unknown.position = Vector3(0.0, fit * 0.45, 0.0)
+	UiStyle.sign_text(_unknown, true, Color(1, 1, 1, 0.45))
+	_unknown.outline_size = 0
 	add_child(_unknown)
 	_label.font_size = 40 if kind == MuseumLayout.Kind.GIANT else 28
 	_label.pixel_size = 0.0035 if kind == MuseumLayout.Kind.GIANT else (0.0017 if kind == MuseumLayout.Kind.TABLE else 0.0022)
@@ -45,6 +47,7 @@ func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int) -> void:
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_label.position = _label_spot()
+	UiStyle.sign_text(_label, false, UiStyle.config().cream)
 	add_child(_label)
 	show_record({})
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UiStyleConfig" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/ui_style_config.gd" id="1"]
+[ext_resource type="FontVariation" path="res://data/ui/fonts/title.tres" id="2"]
+[ext_resource type="FontVariation" path="res://data/ui/fonts/body.tres" id="3"]
+[ext_resource type="FontVariation" path="res://data/ui/fonts/bold.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+title_font = ExtResource("2")
+body_font = ExtResource("3")
+bold_font = ExtResource("4")

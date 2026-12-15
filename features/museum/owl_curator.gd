@@ -92,7 +92,7 @@ func _build_bubble() -> void:
 	_bubble.width = 900.0
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble.position = Vector3(0.0, 2.25, 0.0)
-	_bubble.modulate = Color(1.0, 0.97, 0.85)
+	UiStyle.sign_text(_bubble, false, UiStyle.config().cream)
 	_bubble.visible = false
 	add_child(_bubble)
 

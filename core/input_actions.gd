@@ -28,8 +28,13 @@ const SCAN: StringName = &"scan"
 const TETHER: StringName = &"tether"
 ## Open pit: H hangs a rappel rope over the edge in front of you (Rappel Hooks).
 const PLACE_ROPE: StringName = &"place_rope"
-## Open pit: B stands a support beam under an ice roof (Support Beams).
+## Open pit: stands a support beam under an ice roof (Support Beams). No key
+## of its own since the UI pass: picked in the B build menu.
 const PLACE_BEAM: StringName = &"place_beam"
+## B opens the build menu (ladder, beam, rope, robot, hopper, belt, compactors).
+const BUILD_MENU: StringName = &"build_menu"
+## F1 shows every control.
+const SHOW_CONTROLS: StringName = &"show_controls"
 ## Automation (features/automation/): G places or picks up an Ice Robot, V
 ## stands the Hopper, N lays a conveyor belt (press at each end), M stands the
 ## Block Compactor.

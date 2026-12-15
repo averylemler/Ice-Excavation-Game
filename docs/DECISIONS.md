@@ -2,6 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-15: UI pass: fonts, hints, build menu, bear list, signs (Avery)
+- **Fonts (Avery's picks):** Lilita One for titles, big numbers and short sign names; Quicksand (semi-bold, bold for keycaps) for everything else. Lilita One has only one weight, so it can't be the body font. Both are OFL, bundled in `assets/fonts/`.
+- **Colours (Avery):** white, cream, ice blue and the soft green from the font samples, on dark see-through navy panels. All in `data/ui/ui_style.tres`.
+- **One theme file for every Control** (`data/ui/ui_theme.tres`, set as the project theme) so old menus (shop, pit menu, title) changed without touching each one. It is built by `tools/make_ui_theme.gd` from `ui_style.tres` instead of being edited by hand, so the colours live in one place. Alternative: building the theme at runtime, but the project setting needs a file.
+- **Fewer keys on screen (Avery):** the row of 17 keys is gone. Bottom-left hints change with what you are doing (belt half laid, pack full, deep enough for the tether, scanner owned); every key is in Settings > Show all controls and on F1.
+- **B is the build menu (Avery).** B used to stand a support beam, so the beam moved into the menu and its action has no key of its own. The other quick keys (L, C, H, G, V, N, M) still work. Picking an item presses that item's own input action (`Input.parse_input_event`) after the menu closes, so each placer keeps doing the placing and aims where you were looking. Alternative: the menu calling each `request_*` itself, but that would copy the aiming code of five placers into the UI.
+- **Bear list (Avery):** one scrolling list of every bear with a job icon button per job, opened from the job board (E, which used to hire straight away) or by right-clicking a bear. Hiring moved into the list.
+- **Signs (Avery: text must always fit, signs may grow):** floating signs (`SignTag`) measure their text and size a rounded backing to it; signs on boards grow the board (`UiStyle.fit_board`). Floating signs over bears, robots and machines show only within 12 m and fade out; landmark signs (tool shop, bucket lift) always show.
+- **Icons are rendered from the game's own models** (`tools/make_icons.gd`) so they match the world and change when a model does. No bought icon pack yet.
+
 ## 2026-12-14: Bear workers and pit depth milestones (Avery)
 - **Bears alongside robots** (Avery: keep the robot). Hire at the job board on the camp deck: $500, doubling for each bear you have, $50 a day each. A "day" is 20 minutes of play, since the game only runs while you play (Avery: no offline progress). A bear that can't be paid stops until the next pay day instead of quitting, so a short run of bad luck isn't punished hard.
 - **Right-click a bear to give it a job** (Avery): Digger (bores the nearest free sector, 4 L/s and 1.8 m wide vs the robot's 10 L/s and 1.4 m, same ice shell around finds), Hauler (empties robot bins so robots keep digging without a hopper), Conveyor operator (+0.25x block price, up to 2), Artist listed as coming later. The menu is a plain placeholder until the UI pass.

@@ -67,15 +67,27 @@ static func stick(parent: Node3D, a: Vector3, b: Vector3, radius: float, materia
 	return mi
 
 
-## A text sign facing +z.
+## A text sign facing +z, in the game's sign fonts (UiStyle): Lilita One for
+## one-line names in capitals ("BEARVILLE"), Quicksand for the rest.
 static func label(parent: Node3D, text: String, font_size: int, pos: Vector3, pixel_size: float = 0.004) -> Label3D:
 	var l: Label3D = Label3D.new()
 	l.text = text
 	l.font_size = font_size
 	l.pixel_size = pixel_size
-	l.outline_size = maxi(font_size / 8, 2)
 	l.position = pos
+	var title: bool = text != "" and text == text.to_upper() and not text.contains("\n")
+	UiStyle.sign_text(l, title, UiStyle.config().cream)
 	parent.add_child(l)
+	return l
+
+
+## label() on the front of `board` (a box): the board grows until the text
+## fits on it with a margin (Avery: text must always fit on the sign).
+static func board_label(parent: Node3D, board: MeshInstance3D, text: String, font_size: int,
+		pixel_size: float = 0.004) -> Label3D:
+	var depth: float = (board.mesh as BoxMesh).size.z if board.mesh is BoxMesh else 0.05
+	var l: Label3D = label(parent, text, font_size, board.position + Vector3(0.0, 0.0, depth * 0.5 + 0.035), pixel_size)
+	UiStyle.fit_board(l, board)
 	return l
 
 

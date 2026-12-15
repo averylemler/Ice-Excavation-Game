@@ -91,6 +91,14 @@ func wait_all() -> Array[Vector3i]:
 	return done
 
 
+## True if a finished build of this chunk is waiting to be taken.
+func has_result(coord: Vector3i) -> bool:
+	_results_mutex.lock()
+	var found: bool = _results.has(coord)
+	_results_mutex.unlock()
+	return found
+
+
 ## The built arrays of a finished chunk: [mesh arrays, collision faces, walk
 ## faces, buried]. buried = the chunk's only air is inside finds' hollows (no
 ## one has dug to it yet; see is_buried()).

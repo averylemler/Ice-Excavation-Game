@@ -7,6 +7,10 @@ class_name PitFindPlan
 ##    whole pit at most max_kind_share of all kinds (so never everything).
 ##  - Each layer gets at least pool / expeditions_to_find_all spots, even in a
 ##    Small pit, so the deep layers with few finds still cycle through.
+##  - Each kind is buried at most once per pit (Avery: no duplicates in a
+##    level), mounds included. A layer with more spots than unused kinds in
+##    its pool gets fewer finds; more kinds (Avery's target is about 150)
+##    fill those spots without any change here.
 ##  - Kinds the team has not collected yet ("wanted", frozen when the pit
 ##    starts) are picked and placed first; spots left over get kinds already
 ##    collected. So whatever you missed comes back in the next pit.
@@ -15,77 +19,42 @@ class_name PitFindPlan
 ## Pure function (deterministic for a seed). Must NOT create nodes.
 
 
-## Picks the mound finds: one per mound, wanted kinds first.
+## Picks the mound finds: one per mound, wanted kinds first, each kind at
+## most once in the pit (fewer mound finds than mounds when the pool runs out).
 ## chosen: kinds already in this pit (updated).
 static func mound_picks(config: PitConfig, count: int, wanted: Dictionary, chosen: Dictionary,
 		rng: RandomNumberGenerator) -> Array[SpecimenDefinition]:
-	var order: Array[SpecimenDefinition] = _ordered(config.mound_find_pool, wanted, chosen, rng)
 	var out: Array[SpecimenDefinition] = []
-	for i: int in count:
-		if order.is_empty():
+	for def: SpecimenDefinition in _ordered(config.mound_find_pool, wanted, chosen, rng):
+		if out.size() >= count:
 			break
-		var def: SpecimenDefinition = order[i % order.size()]
 		chosen[def.id] = true
 		out.append(def)
 	return out
 
 
-## The finds for one layer, in placement order: one of each wanted kind, more
-## copies of each (PitConfig.missing_find_copies), then kinds already collected, then repeats to fill the spots.
+## The finds for one layer, in placement order: wanted kinds first, then kinds
+## already collected. Each kind is buried at most once in the whole pit
+## (Avery: no duplicates in a level), so a layer whose pool has fewer unused
+## kinds than spots gets fewer finds instead of repeats.
 ## usable: m2 of ice around camp. chosen: kinds already in this pit (updated).
 static func layer_picks(config: PitConfig, layer: PitLayer, usable: float, wanted: Dictionary,
 		chosen: Dictionary, rng: RandomNumberGenerator) -> Array[SpecimenDefinition]:
 	var out: Array[SpecimenDefinition] = []
-	var pool: Array[SpecimenDefinition] = layer.find_pool
-	if pool.is_empty():
-		return out
 	var spots: int = layer_spots(config, layer, usable)
 	var kind_cap: int = mini(spots, layer_kind_cap(config, layer))
 	var pit_cap: int = pit_kind_cap(config)
-	var copies: int = maxi(config.missing_find_copies, 1)
-	# Later pits: room for extra copies of the kinds still missing here (up
-	# to missing_spots_bonus more spots).
-	var missing_here: int = 0
-	var has_collected: bool = false  # some kind here was collected before
-	for def: SpecimenDefinition in pool:
-		if not wanted.has(def.id):
-			has_collected = true
-		elif not chosen.has(def.id):
-			missing_here += 1
-	if has_collected:
-		spots = maxi(spots, mini(mini(missing_here, kind_cap) * copies, ceili(spots * (1.0 + config.missing_spots_bonus))))
-	var mine: Array[SpecimenDefinition] = []  # wanted kinds picked for this layer
-	var others: Array[SpecimenDefinition] = []
-	for def: SpecimenDefinition in _ordered(pool, wanted, chosen, rng):
-		if mine.size() + others.size() >= kind_cap:
+	for def: SpecimenDefinition in _ordered(layer.find_pool, wanted, chosen, rng):
+		if out.size() >= kind_cap:
 			break
-		var is_wanted: bool = wanted.has(def.id)
-		# A kind the team already has only takes a spot left after every
-		# wanted kind here has its copies (so a missing kind is hard to miss).
-		if not is_wanted and mine.size() * copies + others.size() >= spots and not (mine.is_empty() and others.is_empty()):
-			continue
-		if not chosen.has(def.id) and not (mine.is_empty() and others.is_empty()):
-			# A new kind must fit under the pit's cap, and one the team already
-			# has must also leave room for every wanted kind still to place.
+		# Every kind after a layer's first must fit under the pit's cap, and one
+		# the team already has must also leave room for every wanted kind left.
+		if not out.is_empty():
 			var room: int = pit_cap - chosen.size()
-			if room <= 0 or (not is_wanted and room <= _wanted_left(config, wanted, chosen)):
+			if room <= 0 or (not wanted.has(def.id) and room <= _wanted_left(config, wanted, chosen)):
 				continue
-		if is_wanted:
-			mine.append(def)
-		else:
-			others.append(def)
+		out.append(def)
 		chosen[def.id] = true
-	# One of each wanted kind, then more copies of each, then the others, then repeats.
-	for copy: int in copies:
-		out.append_array(mine)
-	out.resize(mini(out.size(), spots))
-	out.append_array(others)
-	var repeats: Array[SpecimenDefinition] = mine if not mine.is_empty() else others
-	var i: int = 0
-	while out.size() < spots and not repeats.is_empty():
-		out.append(repeats[i % repeats.size()])
-		i += 1
-	out.resize(mini(out.size(), spots))
 	return out
 
 
@@ -128,27 +97,23 @@ static func _wanted_left(config: PitConfig, wanted: Dictionary, chosen: Dictiona
 	return n
 
 
-# The pool shuffled, then sorted: wanted kinds not yet in this pit, then kinds
-# already in this pit (a repeat costs no new kind), then the rest.
+# The pool's kinds not yet in this pit, shuffled, then sorted: wanted kinds
+# first, then the rest.
 static func _ordered(pool: Array[SpecimenDefinition], wanted: Dictionary, chosen: Dictionary,
 		rng: RandomNumberGenerator) -> Array[SpecimenDefinition]:
 	var shuffled: Array[SpecimenDefinition] = []
 	var seen: Dictionary = {}
 	for def: SpecimenDefinition in pool:
-		if not seen.has(def.id):  # a kind listed twice counts once
+		if not seen.has(def.id) and not chosen.has(def.id):  # a kind listed twice counts once
 			seen[def.id] = true
 			shuffled.append(def)
 	PitLayout.shuffle(shuffled, rng)
-	var groups: Array[Array] = [[], [], []]
+	var first: Array[SpecimenDefinition] = []
+	var rest: Array[SpecimenDefinition] = []
 	for def: SpecimenDefinition in shuffled:
-		var group: int = 2
-		if wanted.has(def.id) and not chosen.has(def.id):
-			group = 0
-		elif chosen.has(def.id):
-			group = 1
-		groups[group].append(def)
-	var out: Array[SpecimenDefinition] = []
-	for group: Array in groups:
-		for def: SpecimenDefinition in group:
-			out.append(def)
-	return out
+		if wanted.has(def.id):
+			first.append(def)
+		else:
+			rest.append(def)
+	first.append_array(rest)
+	return first

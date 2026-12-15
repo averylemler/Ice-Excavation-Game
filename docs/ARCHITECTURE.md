@@ -133,6 +133,7 @@ res://
 │  ├─ caves/                  ← hidden caves and their chests
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
+│  ├─ headlamp/               ← the player's lights deep in the pit
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -300,6 +301,10 @@ Nothing else may be an autoload without updating this table.
 | Deep cold: warmth, slower when cold, back to camp when frozen | `features/cold/cold_meter.gd`, `data/cold/cold_config.tres`, `PlayerController.speed_scale`; HUD `features/ui/hud/warmth_bar.gd`; cheats `cold_cheats.gd`; F3 "Cold" | done |
 | Jackets (stat `cold_drain`) | `data/upgrades/insulated_jacket.tres`, `expedition_parka.tres` | done |
 | Tests for caves, cave-ins, beams and cold; screenshots | `tests/caves/test_caves.gd`; `tools/hazard_shots.gd`, `hazard_shot_steps.gd` | done |
+| Dark pit: the ice hides what's a few metres behind it, sunlight fades with depth (ice shader pass 4) | `features/ice/ice.gdshader` (`see_range`, opaque `ALPHA`), numbers `features/ice/ice_material.tres` | done |
+| Headlamp: faint glow around you below 1 m, a beam once the team owns a lamp (section 6.28) | `features/headlamp/headlamp.gd` (on the local player's camera, made by `levels/pit_site_hazards.gd`), numbers `data/headlamp/headlamp_config.tres`; cheats `headlamp_cheats.gd`; F3 "Headlamp" | done |
+| Lamp upgrades (stat `headlamp`): Headlamp, Miner's Lamp | `data/upgrades/pit/headlamp_1.tres`, `headlamp_2.tres` | done |
+| Screenshots: a fresh pit from the surface and a 12 m shaft, with each lamp level | `tools/pit_dark_look.gd`, `tools/pit_dark_look_steps.gd` | done |
 | **Polar bear and Bearville** (section 6.19) | | |
 | Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
 | Which layer's ice a pack holds (best value per litre in the pack) | `InventoryService.get_best_rate()` (`features/inventory/inventory_service.gd`), mapped to a layer by `VillageService.grade_for_rate()` | done |
@@ -317,7 +322,7 @@ Nothing else may be an autoload without updating this table.
 | Expedition number, site, giant find per expedition, past expeditions; next expedition after the claim | `features/expedition/expedition_service.gd` (node `Services/ExpeditionService`, made by `levels/pit_site_expedition.gd`), sites `data/expedition/sites/*.tres`, order `data/expedition/expedition_config.tres` | done |
 | Site look (sky, fog, sun) and the "Expedition N" banner | `features/expedition/expedition_look.gd`, applied by `levels/pit_site_expedition.gd` | done |
 | Expedition tab in the Tab menu (museum progress, giant find, start the next expedition, history) | `features/ui/menus/expedition_tab.gd` (in `pit_menu.gd`) | done |
-| Which kinds of find a pit holds: about half per pit, missing kinds first and in extra copies, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
+| Which kinds of find a pit holds: about half per pit, each kind at most once per pit, missing kinds first, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
 | F3 "Expedition" panel, `expedition_next`, `expedition_claim`, `expedition_missing` | `features/expedition/expedition_cheats.gd` | done |
 | F3 "Museum" panel, `museum_visit`, `owl_say` | `features/museum/museum_cheats.gd` | done |
 | Placeholder shapes helper (boxes, spheres, sticks, labels) | `core/shape_kit.gd` | done |
@@ -563,7 +568,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Flow:** claim the giant find -> Tab > Expedition > "Start expedition N" -> `ExpeditionService.request_next_expedition()` -> host `_apply_next_expedition()` (refused until claimed) -> `_on_expedition_applied()` on every PC -> `expedition_started` (new sky, banner) -> `PitService.request_new_pit()` -> host `host_start_pit()` takes `ExpeditionService.host_final_for_new_pit()` and `CollectionService.missing_ids()` and sends both with the seed -> `PitLayout.place(config, seed, wanted)` on every PC.
 
-**Finds across expeditions (Avery: every regular find collected after 2 to 3 expeditions, never all in one):** `PitFindPlan` gives each pit at most `max_kind_share` (60 %) of the kinds, buries kinds not collected yet first and up to `missing_find_copies` times, and gives each layer at least its pool / `expeditions_to_find_all` spots. Giant finds are separate (Avery chose their own hall): one per expedition, unfound ones first, never the one just claimed.
+**Finds across expeditions (Avery: every regular find collected after 2 to 3 expeditions, never all in one):** `PitFindPlan` gives each pit at most `max_kind_share` (60 %) of the kinds, buries each kind at most once per pit (Avery: no duplicates in a level; slots with no unused kind stay empty until the catalog grows to about 150), buries kinds not collected yet first, and gives each layer at least its pool / `expeditions_to_find_all` spots. Giant finds are separate (Avery chose their own hall): one per expedition, unfound ones first, never the one just claimed.
 
 **Files:** see `features/expedition/README.md`. **Save:** section `expedition` (also sent to late joiners); the pit section now keeps `final_id` and `wanted`. **Debug:** F3 "Expedition" panel; cheats `expedition_next`, `expedition_claim`, `expedition_missing`.
 
@@ -599,6 +604,10 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** how deep the team has dug in this pit and which depth milestones that reached (Avery). Host listens to `IceService.carve_applied`, keeps the lowest point cut, and sends it to every PC each 0.5 m or at a milestone (`_apply_depth` -> `_on_depth_applied`). `UpgradeService._apply_buy` refuses an upgrade whose `min_depth` is deeper (`depth_allows`); the shop and tech tree show "Dig N m". **Files:** see `features/milestones/README.md`. **Save:** section `milestones`. **Debug:** F3 "Milestones"; cheat `depth_reach <m>`.
 
+### 6.28 Headlamp
+
+**Responsibility:** light deep in the pit (Avery: you shouldn't see more than a few metres down, finds should be a surprise found with the scanner, and an upgrade or two should give you lights). The ice shader keeps sunlight out of the deep pit and hides whatever is more than a few metres behind ice (section 6.1, pass 4). Below 1 m the local player gets a faint glow (2.5 m); the **Headlamp** ($500) adds a 7 m beam where you look, the **Miner's Lamp** ($5,000, after the Headlamp) a wider 14 m beam. Lamp upgrades are team upgrades (stat `headlamp`); the lights themselves are part of each player's own view, like warmth: each PC runs `Headlamp` for its own player, nothing is sent or saved. **Files:** see `features/headlamp/README.md`. **Debug:** F3 "Headlamp"; cheat `lamp <0-2|auto>`.
+
 ---
 
 ## 7. Coding conventions
@@ -633,6 +642,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | Date | Change |
 |---|---|
 | 2026-12-15 | UI pass (Avery): Lilita One + Quicksand, shared style and menu theme, stats card, keycap prompts, changing hints, F1 / Settings controls list, B build menu, icon hotbar, bear list, signs that fit and show when close (section 6.9, map rows under "UI pass") |
+| 2026-12-11 | Dark pit: ice hides what's a few metres behind it and the deep pit gets very little sunlight; Headlamp and Miner's Lamp upgrades (section 6.28) |
 | 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
 | 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |
 | 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |

@@ -1,12 +1,15 @@
 extends TestCase
 ## Avery's rule for finds across expeditions (PitFindPlan): one pit never holds
-## every kind of find, and a player who frees what each pit holds has them
-## all after 2 expeditions (3 at most when some are skipped).
+## every kind of find, no kind twice in one pit, a player who frees what each
+## pit holds has them all after 2 expeditions, and one who skips some finds
+## still gets them all a few expeditions later.
 
 const CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
 const SEEDS: int = 12
 ## Avery's target: 150 regular finds (plus the giant ones, which are not buried).
 const TARGET_KINDS: int = 150
+## With 15 % of finds skipped, everything is collected within this many.
+const SKIP_EXPEDITIONS: int = 4
 
 var _config: PitConfig = CONFIG
 
@@ -16,23 +19,8 @@ func after_each() -> void:
 	_config = CONFIG
 
 
-# A copy of the pit config with stand-in kinds (copies of each layer's own
-# finds under new ids) added until there are TARGET_KINDS kinds.
 func _config_with_150_kinds() -> PitConfig:
-	var config: PitConfig = CONFIG.duplicate(true) as PitConfig
-	var total: int = PitFindPlan.all_kinds(config).size()
-	var n: int = 0
-	while total < TARGET_KINDS:
-		for layer: PitLayer in config.layers:
-			if total >= TARGET_KINDS:
-				break
-			var original: SpecimenDefinition = layer.find_pool[n % layer.find_pool.size()]
-			var copy: SpecimenDefinition = original.duplicate() as SpecimenDefinition
-			copy.id = StringName("%s_standin_%d" % [original.id, total])
-			layer.find_pool.append(copy)
-			total += 1
-		n += 1
-	return config
+	return PitKindsFixture.with_kinds(CONFIG, TARGET_KINDS)
 
 
 # Plays expeditions until every kind is collected; free_share = share of each
@@ -70,17 +58,23 @@ func test_one_pit_never_holds_every_kind_and_two_finish_it() -> void:
 			CONFIG.sizes[size].display_name, worst])
 
 
-func test_skipping_some_finds_still_finishes_in_three() -> void:
+# Kinds are no longer buried several times (Avery: no duplicates in a
+# level), so a skipped find has no second copy in the same pit; it comes back
+# in a later pit instead. 15 % skipped: done within SKIP_EXPEDITIONS.
+func test_skipping_some_finds_still_finishes() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 77
 	for size: int in CONFIG.sizes.size():
+		var counts: Array[int] = []
 		var over: int = 0
 		var runs: int = SEEDS * 2
 		for s: int in runs:
-			if _expeditions_to_finish(size, 5000 + s * 17, 0.85, rng) > 3:
+			var n: int = _expeditions_to_finish(size, 5000 + s * 17, 0.85, rng)
+			counts.append(n)
+			if n > SKIP_EXPEDITIONS:
 				over += 1
-		check(over * 10 <= runs, "%s pits, 15 %% of finds skipped: %d of %d runs needed more than 3 expeditions" % [
-			CONFIG.sizes[size].display_name, over, runs])
+		check(over * 10 <= runs, "%s pits, 15 %% of finds skipped: %d of %d runs needed more than %d expeditions" % [
+			CONFIG.sizes[size].display_name, over, runs, SKIP_EXPEDITIONS])
 
 
 func test_kinds_not_collected_come_first() -> void:
@@ -103,9 +97,32 @@ func test_150_kinds_finish_in_two_or_three() -> void:
 		var over: int = 0
 		for s: int in 6:
 			worst = maxi(worst, _expeditions_to_finish(size, 300 + s * 13, 1.0, rng))
-			if _expeditions_to_finish(size, 700 + s * 13, 0.85, rng) > 3:
+			if _expeditions_to_finish(size, 700 + s * 13, 0.85, rng) > SKIP_EXPEDITIONS:
 				over += 1
 		check(worst <= 2, "150 kinds, %s pits: all collected within %d expeditions (want 2)" % [
 			_config.sizes[size].display_name, worst])
-		check(over <= 1, "150 kinds, %s pits, 15 %% skipped: %d of 6 runs needed more than 3" % [
-			_config.sizes[size].display_name, over])
+		check(over <= 1, "150 kinds, %s pits, 15 %% skipped: %d of 6 runs needed more than %d" % [
+			_config.sizes[size].display_name, over, SKIP_EXPEDITIONS])
+
+
+# Avery: no duplicates in a level. Every size, many seeds, with and without
+# kinds still missing (co-op runs the same seeded layout on every PC).
+func test_no_kind_is_buried_twice_in_one_pit() -> void:
+	var some_missing: PackedStringArray = PackedStringArray(["arctic_fox", "bone", "ufo", "narwhal"])
+	for size: int in CONFIG.sizes.size():
+		CONFIG.use_size(size)
+		for s: int in SEEDS:
+			for wanted: PackedStringArray in [PackedStringArray(), some_missing]:
+				var seen: Dictionary = {}
+				for entry: Dictionary in PitLayout.place(CONFIG, 9000 + s * 101, wanted):
+					var id: StringName = (entry["definition"] as SpecimenDefinition).id
+					check(not seen.has(id), "%s pit seed %d: %s buried twice" % [CONFIG.sizes[size].display_name, s, id])
+					seen[id] = true
+	# Avery's pit (F3 list): Standard, seed 1373197632, had tin_can 3 times
+	# and several arctic foxes.
+	CONFIG.use_size(1)
+	var ids: Dictionary = {}
+	for entry: Dictionary in PitLayout.place(CONFIG, 1373197632):
+		var id: StringName = (entry["definition"] as SpecimenDefinition).id
+		check(not ids.has(id), "seed 1373197632: %s buried twice" % id)
+		ids[id] = true

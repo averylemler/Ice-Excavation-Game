@@ -18,3 +18,5 @@ const WATER_CANISTER: StringName = &"water_canister"
 const COLD_DRAIN: StringName = &"cold_drain"
 ## Support beams the team can stand up (0 = none until Support Beams is bought).
 const SUPPORT_BEAMS: StringName = &"support_beams"
+## Headlamp level the team owns (0 = none). See Headlamp.
+const HEADLAMP: StringName = &"headlamp"

@@ -57,6 +57,7 @@ var _expedition_site: PitSiteExpedition = PitSiteExpedition.new()
 var _chamber_site: PitSiteChamber = PitSiteChamber.new()
 var _stuck_guard: PitStuckGuard = PitStuckGuard.new()
 var _hazards: PitSiteHazards = PitSiteHazards.new()  # caves, cave-ins, cold
+var _automation: PitSiteAutomation = PitSiteAutomation.new()  # ice robots, hopper, conveyor line
 
 
 func _ready() -> void:
@@ -77,6 +78,8 @@ func _ready() -> void:
 	_pit.pit_started.connect(_build_pit)
 	add_child(_hazards)
 	_hazards.setup(self, _terrain, _spawn_point, _hud.show_message)  # after _build_pit: caves are carved into its ice
+	add_child(_automation)
+	_automation.setup(self, _terrain, _overlay, _console, _hud.show_message)  # after _build_pit: finds get ice shells
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	add_child(_chamber_site)
@@ -114,7 +117,7 @@ func _ready() -> void:
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
-	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled]:
+	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -260,12 +263,14 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_chamber_site.set_player(player)
 	_stuck_guard.bind(player, _terrain)
 	_hazards.set_player(player)
+	_automation.set_player(player)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
-		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open()
+		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
+				or _automation.menu_open()
 		_player.set_input_enabled(not any_open)
 
 

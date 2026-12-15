@@ -30,6 +30,15 @@ const TETHER: StringName = &"tether"
 const PLACE_ROPE: StringName = &"place_rope"
 ## Open pit: B stands a support beam under an ice roof (Support Beams).
 const PLACE_BEAM: StringName = &"place_beam"
+## Automation (features/automation/): G places or picks up an Ice Robot, V
+## stands the Hopper, N lays a conveyor belt (press at each end), M stands the
+## Block Compactor.
+const PLACE_ROBOT: StringName = &"place_robot"
+const PLACE_HOPPER: StringName = &"place_hopper"
+const PLACE_BELT: StringName = &"place_belt"
+const PLACE_BLOCK_COMPACTOR: StringName = &"place_block_compactor"
+## Right-click a hired bear to give it a job (features/workers/).
+const ASSIGN_ROLE: StringName = &"assign_role"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"
 const DEBUG_OVERLAY: StringName = &"debug_overlay"
 const DEBUG_CONSOLE: StringName = &"debug_console"

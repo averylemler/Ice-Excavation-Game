@@ -13,7 +13,7 @@ Stores the ice block as numbers, carves organic chips out of it, and keeps the v
 | `ice_terrain.gd` | Base class for "ice you can carve" (`PitTerrain`). `IceService` and the specimen code only use this |
 | `ice_service.gd` | Authority: validates hits, makes CarveOps, applies them on every PC, credits the pack |
 | `ice_debris.gd` | Cosmetic flying chips + crunch sound |
-| `ice.gdshader`, `ice_material.tres` | The ice look (darker and bluer with depth below `top_y`, darker creases). Judge changes with `tools/ice_look.gd` |
+| `ice.gdshader`, `ice_material.tres` | The ice look (darker and bluer with depth below `top_y`, darker creases; pass 4: hides what's more than a few metres behind it, `see_range`). Judge changes with `tools/ice_look.gd` |
 | `ice_config.gd` (+ `data/ice_config.tres`) | Cell size, chunk size, rebuild budget |
 
 **Per-hit log:** `log carve on` in the console (off by default; printing every hit slowed the editor).

@@ -73,6 +73,16 @@ func host_carve_exact(op: CarveOp) -> void:
 	_broadcast(op, Net.local_peer_id())
 
 
+## HOST ONLY: a machine (an Ice Robot) cuts the ice with `op` (its seed is set
+## here). Applied on every PC like a tool chip; the caller decides where the
+## litres go. Called from AutomationService._apply_* only.
+func host_machine_carve(op: CarveOp) -> IceCarveResult:
+	assert(Net.is_host())
+	op.seed = _next_seed
+	_next_seed += 1
+	return _broadcast(op, 0)
+
+
 ## Lines for the debug overlay's ice panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = block.debug_lines()

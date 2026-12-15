@@ -15,6 +15,8 @@ var layer_shades: PackedFloat32Array = PackedFloat32Array()
 var surface_y: float = 0.0
 ## Pit-space boxes around finds; ice inside them can be cut by any tool.
 var soft_boxes: Array[AABB] = []
+## Pit-space boxes around finds that an Ice Robot (CarveOp.ROBOT_TIER) never cuts.
+var shell_boxes: Array[AABB] = []
 ## Raised mounds on the surface (PitMounds), for the frost look of cut ice.
 var mounds: Array[AABB] = []
 ## Per grid column: distance to the pit's centre and top rim radius
@@ -57,6 +59,7 @@ func setup(config: PitConfig, grid_points: Vector3i, limit: float) -> void:
 	_cell = config.cell_size
 	_skin = -1.5 * config.cell_size  # about one grid point of ice stays at the rim
 	soft_boxes.clear()
+	shell_boxes.clear()
 	mounds.clear()
 	var rim: Dictionary = PitOutline.columns(config, grid_points, config.cell_size, limit)
 	rim_r = rim["r"]
@@ -109,6 +112,11 @@ func box_is_free(lo: Vector3i, hi: Vector3i, plo: Vector3, phi: Vector3, tier: i
 	for post: Vector2 in _posts:
 		if post.x + post_r > plo.x and post.x - post_r < phi.x and post.y + post_r > plo.z and post.y - post_r < phi.z:
 			return false
+	if tier == CarveOp.ROBOT_TIER:
+		var box: AABB = AABB(plo, phi - plo)
+		for shell: AABB in shell_boxes:
+			if shell.intersects(box):
+				return false
 	if tier >= CarveOp.ANY_TIER:
 		return true
 	for i: int in range(layer_index_at(minf(phi.y, surface_y)), layer_index_at(plo.y) + 1):
@@ -126,6 +134,11 @@ func is_protected(g: Vector3i, p: Vector3, tier: int) -> bool:
 	for post: Vector2 in _posts:
 		if (p.x - post.x) * (p.x - post.x) + (p.z - post.y) * (p.z - post.y) < _post_r2:
 			return true
+	if tier == CarveOp.ROBOT_TIER:
+		for shell: AABB in shell_boxes:
+			if shell.has_point(p):
+				return true
+		return false
 	if tier >= CarveOp.ANY_TIER or p.y >= surface_y:
 		return false
 	if layer_tiers[layer_index_at(p.y)] <= tier:

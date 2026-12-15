@@ -81,6 +81,11 @@ func set_soft_boxes(boxes: Array[AABB]) -> void:
 	volume.rules.soft_boxes = boxes
 
 
+## Ice within these pit-space boxes is never cut by an Ice Robot (around finds).
+func set_shell_boxes(boxes: Array[AABB]) -> void:
+	volume.rules.shell_boxes = boxes
+
+
 ## Pit-space height of the original surface.
 func surface_y() -> float:
 	return volume.surface_y

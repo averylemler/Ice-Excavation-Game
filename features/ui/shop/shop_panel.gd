@@ -72,8 +72,9 @@ func _refresh() -> void:
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(info)
 		var buy: Button = Button.new()
-		buy.text = "Buy"
-		buy.disabled = GameSession.economy.get_money() < def.cost
+		var deep_enough: bool = GameSession.upgrades.depth_allows(def)
+		buy.text = "Buy" if deep_enough else "Dig %.0f m" % def.min_depth
+		buy.disabled = GameSession.economy.get_money() < def.cost or not deep_enough
 		buy.custom_minimum_size = Vector2(90, 40)
 		buy.pressed.connect(GameSession.upgrades.request_buy.bind(def.id))
 		row.add_child(buy)

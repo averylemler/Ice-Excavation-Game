@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"conveyor_line"
+display_name = "Conveyor Belts + Block Compactor"
+description = "Lay belts anywhere on the snow beside the pit (N at each end) and stand a Block Compactor at the end (M). Belts from the Hopper to the compactor carry the ice there; it presses blocks that sell for 1.6 times as much."
+cost = 5000
+requires = &"ice_hopper"
+min_depth = 7.1

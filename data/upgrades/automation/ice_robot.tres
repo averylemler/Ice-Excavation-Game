@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_robot"
+display_name = "Ice Robot"
+description = "A digging robot. Press G on the ice in the pit and it bores straight down, all the way to the bottom, while you play. It leaves a shell of ice around every find, so freeing finds is still your job. Its bin holds 400 L: press E on it to empty it, or buy the Hopper."
+cost = 3000
+requires = &""

@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-15: Day and night (Avery)
+- **Decision:** 12 minutes of day, then 12 of night (Avery), so a full day is 24 minutes of play. One clock number (`elapsed`) owned by the host, saved, advanced on every PC each frame and re-sent every 10 s. Sending it every frame would cost a message per frame for something that moves predictably.
+- **Bear wages line up with the day:** bears are now paid at each sunrise, once per 24-minute day, instead of every 20 minutes. Avery's rule was "$50 a day", so a day is now the visible one. That is about 17 % less in wages per hour of play than before.
+- **Light:** each expedition site keeps its own daytime sky and sun. The day/night look blends from it, so sites still look different. The moon is the same `DirectionalLight3D` as the sun: it fades out before swapping direction, so shadows never jump. The sky is redrawn 4 times a second, not every frame, because changing the procedural sky's colours re-renders its radiance.
+- **Ice at night:** the ice shader's "light seen through the ice" is emitted, not lit, so it glowed in the dark. A new `sky_light` uniform dims it (to 12 % at night).
+- **Headlamp at night:** the existing lights come on anywhere once it's dark (`on_at_darkness`), so the Headlamp upgrade is useful on the surface at night too.
+- **Not done yet (ideas):** stars, gameplay changes at night (colder, rarer finds shown by moonlight, bears sleeping), a sleep / skip-the-night option.
+
 ## 2026-12-14: Bear workers and pit depth milestones (Avery)
 - **Bears alongside robots** (Avery: keep the robot). Hire at the job board on the camp deck: $500, doubling for each bear you have, $50 a day each. A "day" is 20 minutes of play, since the game only runs while you play (Avery: no offline progress). A bear that can't be paid stops until the next pay day instead of quitting, so a short run of bad luck isn't punished hard.
 - **Right-click a bear to give it a job** (Avery): Digger (bores the nearest free sector, 4 L/s and 1.8 m wide vs the robot's 10 L/s and 1.4 m, same ice shell around finds), Hauler (empties robot bins so robots keep digging without a hopper), Conveyor operator (+0.25x block price, up to 2), Artist listed as coming later. The menu is a plain placeholder until the UI pass.

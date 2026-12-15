@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 on_below = 1.0
+on_at_darkness = 0.6
 glow_range = 2.5
 glow_energy = 0.35
 glow_color = Color(0.75, 0.85, 1, 1)

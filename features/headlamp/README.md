@@ -10,6 +10,7 @@ The player's lights deep in the pit (Avery: you shouldn't see more than a few me
 
 - Upgrades: **Headlamp** ($500, 7 m beam), **Miner's Lamp** ($5,000, after the Headlamp, wide 14 m beam): `data/upgrades/pit/headlamp_1.tres`, `headlamp_2.tres`.
 - The darkness itself is the ice shader (`features/ice/ice.gdshader`, pass 4): sunlight fades with depth, lamps don't.
+- The lights also come on anywhere at night (`on_at_darkness`, read from `GameSession.day_night`).
 - Lights belong to each player's own view, like warmth: nothing is sent or saved.
 - Screenshots: `tools/pit_dark_look.gd`.
 

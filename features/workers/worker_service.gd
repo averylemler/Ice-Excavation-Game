@@ -2,8 +2,8 @@ class_name WorkerService
 extends Node
 ## Host authority for bear workers hired from Bearville (Avery). Hiring costs
 ## hire_cost, doubling for each bear you already have, and every bear is paid
-## daily_fee per day of play (a bear that can't be paid stops until the next
-## pay day). Right-click a bear to give it a role:
+## daily_fee per day of play, at sunrise (DayNightService; a bear that
+## can't be paid stops until the next pay day). Right-click a bear to give it a role:
 ## - DIGGER: picks the nearest free sector of the pit and bores it like an
 ##   Ice Robot (slower, wider, the same ice shell around finds), hauling its
 ##   ice to the hopper, or straight to the store without one.
@@ -29,6 +29,7 @@ var bears: Array[Dictionary] = []
 ## Host: seconds until the next pay day.
 var day_left: float = 0.0
 
+var _clock: DayNightService = null
 var _terrain: PitTerrain = null
 var _pit: PitConfig = null
 var _robots: RobotService = null
@@ -94,12 +95,16 @@ func request_dismiss(index: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_follow_clock()
 	if not Net.is_host() or _terrain == null or bears.is_empty():
 		return
-	day_left -= delta
-	if day_left <= 0.0:
-		day_left = config.day_seconds
-		_apply_pay_day()
+	if _clock != null:
+		day_left = _clock.seconds_to_sunrise()  # paid in _on_sunrise
+	else:
+		day_left -= delta
+		if day_left <= 0.0:
+			day_left = config.day_seconds
+			_apply_pay_day()
 	for i: int in bears.size():
 		var unpaid: bool = bears[i]["unpaid"]
 		if unpaid:
@@ -112,6 +117,19 @@ func _process(delta: float) -> void:
 				if _haul_wait[i] <= 0.0:
 					_haul_wait[i] = config.haul_seconds
 					_apply_haul()
+
+
+# Pay day is sunrise once the level has a day and night clock (Avery: a
+# day is 12 minutes of day and 12 of night); without one, every day_seconds.
+func _follow_clock() -> void:
+	if _clock == null and GameSession.day_night != null:
+		_clock = GameSession.day_night
+		_clock.day_started.connect(_on_sunrise)
+
+
+func _on_sunrise(_day: int, fresh: bool) -> void:
+	if fresh and Net.is_host() and _terrain != null and not bears.is_empty():
+		_apply_pay_day()
 
 
 ## Every PC, when a new pit is built: every bear back to IDLE at camp.

@@ -6,5 +6,5 @@
 script = ExtResource("1")
 depths = PackedFloat32Array(3.1, 7.1, 12.1, 25.1, 33.1)
 titles = PackedStringArray("Into the Firn", "Glacier Ice", "Blue Ice", "Black Ice", "Primordial Ice")
-unlocks = PackedStringArray("hiring Bear Workers.", "Conveyor Belts + Block Compactor.", "the Second Ice Robot.", "Blast Charges (coming later).", "the Bear Artist (coming later).")
+unlocks = PackedStringArray("", "Conveyor Belts + Block Compactor.", "the Second Ice Robot.", "Blast Charges (coming later).", "the Bear Artist (coming later).")
 sync_step = 0.5

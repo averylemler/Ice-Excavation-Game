@@ -14,6 +14,6 @@ Hired bear workers (Avery). Section 6.26.
 - **Digger:** takes the nearest free sector and bores it like an Ice Robot (`RobotBore`, slower and wider, same ice shell around finds). Its ice goes to the hopper, or straight to the store without one.
 - **Hauler:** every 6 s carries 40 L out of the fullest robot bin to the hopper or store, so robots without a hopper keep digging.
 - **Conveyor operator:** each (up to 2) adds 0.25 to the Block Compactor's price multiplier.
-- Hiring needs the first depth milestone (3 m, `features/milestones/`).
+- Hiring needs 3 igloos built in Bearville (Avery; big igloos count too, `VillageService.count_built`). Bearville only builds its third igloo once Firn ice is sold, so in practice that is a little past 3 m deep.
 
 **Debug:** F3 "Bear workers".

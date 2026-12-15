@@ -141,6 +141,28 @@ func test_hopper_stands_outside_the_rim_and_sells_launched_ice() -> void:
 	check(hopper.sold_dollars > 0, "hopper counts its sales")
 
 
+func test_machines_not_placed_do_not_block_the_camp() -> void:
+	# B-023: the hidden hopper and compactor sat at the camp centre with
+	# collision on, so they blocked the way from the spawn to the shop.
+	await wait_frames(2)
+	var view: AutomationView = level.find_children("*", "AutomationView", true, false)[0] as AutomationView
+	var space: PhysicsDirectSpaceState3D = (level as Node3D).get_world_3d().direct_space_state
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(4.0, 3.0, 4.0)
+	query.shape = box
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.0))
+	query.collision_mask = PhysicsLayers.WORLD
+	for hit: Dictionary in space.intersect_shape(query, 32):
+		var body: Node = hit["collider"]
+		check(not view.is_ancestor_of(body), "%s is not placed but blocks the camp" % body.name)
+	_unlock_all()
+	hopper.request_place(_from_centre(4.0), 0.0)
+	await wait_frames(2)
+	var shape: CollisionShape3D = view.find_children("Shape", "CollisionShape3D", true, false)[0] as CollisionShape3D
+	check(hopper.placed and not shape.disabled, "a placed hopper has collision")
+
+
 func test_conveyor_line_feeds_the_block_compactor_for_more_money() -> void:
 	_unlock_all()
 	var at: Vector3 = _from_centre(4.0)

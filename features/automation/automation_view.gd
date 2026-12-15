@@ -110,12 +110,20 @@ func _build_body(body: Interactable, model: Node3D, size: Vector3, centre_y: flo
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = size
 	shape.shape = box
+	shape.name = "Shape"
 	shape.position = Vector3(0.0, centre_y, 0.0)
 	body.add_child(shape)
 	model.name = "Model"
 	body.add_child(model)
-	body.visible = false
 	add_child(body)
+	_show_body(body, false)
+
+
+# A machine that isn't placed is hidden AND has no collision: a hidden body
+# still blocks the player and catches the E aim (B-023).
+func _show_body(body: Interactable, shown: bool) -> void:
+	body.visible = shown
+	(body.get_node("Shape") as CollisionShape3D).set_deferred(&"disabled", not shown)
 
 
 func _on_robots_changed() -> void:
@@ -136,7 +144,7 @@ func _on_robots_changed() -> void:
 		var body: Interactable = nodes["body"]
 		if not body.visible or Vector2(body.global_position.x, body.global_position.z).distance_to(Vector2(surface.x, surface.z)) > 0.05:
 			body.global_position = surface  # new or moved robot: no sinking animation
-			body.visible = true
+			_show_body(body, true)
 		var bin: float = robot["bin"]
 		var status: String = _robots.status_text(i)
 		(nodes["sign"] as Label3D).text = "ICE ROBOT %d\n%s\nbin %.0f / %.0f L" % [i + 1, status, bin, _robots.config.bin_capacity]
@@ -181,7 +189,7 @@ func _on_launched(index: int, amount: float, seconds: float) -> void:
 
 
 func _on_hopper_changed() -> void:
-	_hopper_body.visible = _hopper.placed
+	_show_body(_hopper_body, _hopper.placed)
 	_hopper_body.global_position = _hopper.pos
 	_hopper_body.rotation.y = _hopper.yaw
 	var fill: Node3D = _hopper_body.get_node("Model/Fill")
@@ -217,7 +225,7 @@ func _on_line_changed() -> void:
 		var model: Node3D = AutomationModels.belt(a, b)
 		_belts.add_child(model)
 		model.global_position = a
-	_compactor_body.visible = _conveyor.compactor_placed
+	_show_body(_compactor_body, _conveyor.compactor_placed)
 	_compactor_body.global_position = _conveyor.compactor_pos
 	_compactor_body.rotation.y = _conveyor.compactor_yaw
 	_update_compactor_sign()

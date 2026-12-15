@@ -1,6 +1,14 @@
-[gd_scene load_steps=70 format=3]
+[gd_scene load_steps=78 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
+[ext_resource type="Script" path="res://features/automation/robot_service.gd" id="robot_service"]
+[ext_resource type="Script" path="res://features/automation/hopper_service.gd" id="hopper_service"]
+[ext_resource type="Script" path="res://features/automation/conveyor_service.gd" id="conveyor_service"]
+[ext_resource type="Resource" path="res://data/automation/automation_config.tres" id="automation_config"]
+[ext_resource type="Script" path="res://features/workers/worker_service.gd" id="worker_service"]
+[ext_resource type="Resource" path="res://data/workers/worker_config.tres" id="worker_config"]
+[ext_resource type="Script" path="res://features/milestones/milestone_service.gd" id="milestone_service"]
+[ext_resource type="Resource" path="res://data/milestones/milestone_config.tres" id="milestone_config"]
 [ext_resource type="Script" path="res://features/caves/cave_service.gd" id="cave_service"]
 [ext_resource type="Resource" path="res://data/caves/cave_config.tres" id="cave_config"]
 [ext_resource type="Script" path="res://features/cave_ins/cave_in_service.gd" id="cave_in_service"]
@@ -187,7 +195,7 @@ config = ExtResource("8")
 [node name="UpgradeService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("9")
-extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves")
+extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves", "res://data/upgrades/automation")
 
 [node name="PitService" type="Node" parent="Services"]
 unique_name_in_owner = true
@@ -232,6 +240,31 @@ unique_name_in_owner = true
 script = ExtResource("cave_in_service")
 config = ExtResource("cave_in_config")
 players_root = NodePath("../../Players")
+
+[node name="RobotService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("robot_service")
+config = ExtResource("automation_config")
+
+[node name="HopperService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("hopper_service")
+config = ExtResource("automation_config")
+
+[node name="ConveyorService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("conveyor_service")
+config = ExtResource("automation_config")
+
+[node name="WorkerService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("worker_service")
+config = ExtResource("worker_config")
+
+[node name="MilestoneService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("milestone_service")
+config = ExtResource("milestone_config")
 
 [node name="CoopService" type="Node" parent="Services" node_paths=PackedStringArray("players_root")]
 unique_name_in_owner = true

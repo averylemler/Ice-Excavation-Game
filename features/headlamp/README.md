@@ -1,6 +1,6 @@
 # Headlamp
 
-The player's lights deep in the pit (Avery: you shouldn't see more than a few metres down, and an upgrade or two should give you lights). Section 6.25.
+The player's lights deep in the pit (Avery: you shouldn't see more than a few metres down, and an upgrade or two should give you lights). Section 6.28.
 
 | File | Job |
 |---|---|

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AutomationConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/automation/automation_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+bore_radius = 0.9
+bite_depth = 0.15
+bore_roughness = 0.15
+litres_per_second = 4.0
+hardness_exponent = 0.5
+find_shell = 0.3
+floor_leave = 0.4
+bin_capacity = 400.0
+rim_margin = 0.4

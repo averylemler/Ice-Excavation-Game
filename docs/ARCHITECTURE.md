@@ -133,6 +133,7 @@ res://
 │  ├─ caves/                  ← hidden caves and their chests
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
+│  ├─ headlamp/               ← the player's lights deep in the pit
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -147,7 +148,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -279,9 +280,19 @@ Nothing else may be an autoload without updating this table.
 | Hidden upgrades (only in caves, never in the shop) | `data/upgrades/caves/*.tres` (`UpgradeDefinition.hidden`), `UpgradeService.get_hidden_definitions()`; `get_all_definitions()` leaves them out | done |
 | Cave-ins under ice roofs deep down, rubble ice for every PC | `features/cave_ins/cave_in_service.gd`, `cave_in_view.gd`, rubble `PitTerrain.fill_shape()`; numbers `data/cave_ins/cave_in_config.tres`; cheats `cave_in_cheats.gd`; F3 "Cave-ins" | done |
 | Support beams (B to stand one, E to take down; section `cave_ins`) | `features/cave_ins/support_beam.gd`, `beam_placer.gd`, key `place_beam` in `project.godot`; upgrades `data/upgrades/support_beams.tres`, `more_support_beams.tres` (stat `support_beams`) | done (placeholder art) |
+| Ice Robots (G): bore straight down to the bottom, leave an ice shell around finds, launch their ice to the hopper (section `robots`) | `features/automation/robot_service.gd`, math `robot_bore.gd`, cut tier `CarveOp.ROBOT_TIER` + `PitRules.shell_boxes` (`PitTerrain.set_shell_boxes`), carve `IceService.host_machine_carve`; upgrades `data/upgrades/automation/ice_robot.tres`, `ice_robot_2.tres` | done (placeholder art) |
+| Hopper (V) beside the pit: catches launched ice, sells it to the store or feeds the conveyor line (section `hopper`) | `features/automation/hopper_service.gd`, upgrade `data/upgrades/automation/ice_hopper.tres` | done (placeholder art) |
+| Conveyor belts (N, free placement outside the rim) and the Block Compactor (M): blocks sell for 1.6x (section `conveyor`) | `features/automation/conveyor_service.gd`, line math `automation_line.gd`, upgrade `data/upgrades/automation/conveyor_line.tres` | done (placeholder art) |
+| Automation looks, keys, numbers, cheats, level wiring | `features/automation/automation_view.gd`, `automation_models.gd`, `automation_placer.gd`, keys in `project.godot`; `data/automation/automation_config.tres`; `automation_cheats.gd`; `levels/pit_site_automation.gd`; tests `tests/automation/test_automation.gd` | done |
+| Bear workers: hire ($500 doubling, $50 a day), right-click a bear for a job (digger, hauler, conveyor operator), job board at camp (section `workers`) | `features/workers/worker_service.gd`, `worker_sectors.gd`, `worker_view.gd`, `worker_placer.gd`, menu `features/ui/menus/bear_role_menu.gd`, key `assign_role` in `project.godot`; numbers `data/workers/*.tres`; cheats `worker_cheats.gd`; tests `tests/automation/test_workers.gd` | done (placeholder art) |
+| Pit depth milestones (3 / 7 / 12 / 25 / 33 m) and upgrades locked until a depth (`UpgradeDefinition.min_depth`, section `milestones`) | `features/milestones/milestone_service.gd`, `data/milestones/milestone_config.tres`, check in `UpgradeService.depth_allows()`, shown by `tech_tree_view.gd` and `shop_panel.gd` | done |
 | Deep cold: warmth, slower when cold, back to camp when frozen | `features/cold/cold_meter.gd`, `data/cold/cold_config.tres`, `PlayerController.speed_scale`; HUD `features/ui/hud/warmth_bar.gd`; cheats `cold_cheats.gd`; F3 "Cold" | done |
 | Jackets (stat `cold_drain`) | `data/upgrades/insulated_jacket.tres`, `expedition_parka.tres` | done |
 | Tests for caves, cave-ins, beams and cold; screenshots | `tests/caves/test_caves.gd`; `tools/hazard_shots.gd`, `hazard_shot_steps.gd` | done |
+| Dark pit: the ice hides what's a few metres behind it, sunlight fades with depth (ice shader pass 4) | `features/ice/ice.gdshader` (`see_range`, opaque `ALPHA`), numbers `features/ice/ice_material.tres` | done |
+| Headlamp: faint glow around you below 1 m, a beam once the team owns a lamp (section 6.28) | `features/headlamp/headlamp.gd` (on the local player's camera, made by `levels/pit_site_hazards.gd`), numbers `data/headlamp/headlamp_config.tres`; cheats `headlamp_cheats.gd`; F3 "Headlamp" | done |
+| Lamp upgrades (stat `headlamp`): Headlamp, Miner's Lamp | `data/upgrades/pit/headlamp_1.tres`, `headlamp_2.tres` | done |
+| Screenshots: a fresh pit from the surface and a 12 m shaft, with each lamp level | `tools/pit_dark_look.gd`, `tools/pit_dark_look_steps.gd` | done |
 | **Polar bear and Bearville** (section 6.19) | | |
 | Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
 | Which layer's ice a pack holds (best value per litre in the pack) | `InventoryService.get_best_rate()` (`features/inventory/inventory_service.gd`), mapped to a layer by `VillageService.grade_for_rate()` | done |
@@ -299,7 +310,7 @@ Nothing else may be an autoload without updating this table.
 | Expedition number, site, giant find per expedition, past expeditions; next expedition after the claim | `features/expedition/expedition_service.gd` (node `Services/ExpeditionService`, made by `levels/pit_site_expedition.gd`), sites `data/expedition/sites/*.tres`, order `data/expedition/expedition_config.tres` | done |
 | Site look (sky, fog, sun) and the "Expedition N" banner | `features/expedition/expedition_look.gd`, applied by `levels/pit_site_expedition.gd` | done |
 | Expedition tab in the Tab menu (museum progress, giant find, start the next expedition, history) | `features/ui/menus/expedition_tab.gd` (in `pit_menu.gd`) | done |
-| Which kinds of find a pit holds: about half per pit, missing kinds first and in extra copies, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
+| Which kinds of find a pit holds: about half per pit, each kind at most once per pit, missing kinds first, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
 | F3 "Expedition" panel, `expedition_next`, `expedition_claim`, `expedition_missing` | `features/expedition/expedition_cheats.gd` | done |
 | F3 "Museum" panel, `museum_visit`, `owl_say` | `features/museum/museum_cheats.gd` | done |
 | Placeholder shapes helper (boxes, spheres, sticks, labels) | `core/shape_kit.gd` | done |
@@ -543,7 +554,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Flow:** claim the giant find -> Tab > Expedition > "Start expedition N" -> `ExpeditionService.request_next_expedition()` -> host `_apply_next_expedition()` (refused until claimed) -> `_on_expedition_applied()` on every PC -> `expedition_started` (new sky, banner) -> `PitService.request_new_pit()` -> host `host_start_pit()` takes `ExpeditionService.host_final_for_new_pit()` and `CollectionService.missing_ids()` and sends both with the seed -> `PitLayout.place(config, seed, wanted)` on every PC.
 
-**Finds across expeditions (Avery: every regular find collected after 2 to 3 expeditions, never all in one):** `PitFindPlan` gives each pit at most `max_kind_share` (60 %) of the kinds, buries kinds not collected yet first and up to `missing_find_copies` times, and gives each layer at least its pool / `expeditions_to_find_all` spots. Giant finds are separate (Avery chose their own hall): one per expedition, unfound ones first, never the one just claimed.
+**Finds across expeditions (Avery: every regular find collected after 2 to 3 expeditions, never all in one):** `PitFindPlan` gives each pit at most `max_kind_share` (60 %) of the kinds, buries each kind at most once per pit (Avery: no duplicates in a level; slots with no unused kind stay empty until the catalog grows to about 150), buries kinds not collected yet first, and gives each layer at least its pool / `expeditions_to_find_all` spots. Giant finds are separate (Avery chose their own hall): one per expedition, unfound ones first, never the one just claimed.
 
 **Files:** see `features/expedition/README.md`. **Save:** section `expedition` (also sent to late joiners); the pit section now keeps `final_id` and `wanted`. **Debug:** F3 "Expedition" panel; cheats `expedition_next`, `expedition_claim`, `expedition_missing`.
 
@@ -562,6 +573,26 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 **Responsibility:** cave-ins and support beams (Avery). Host authority. Every 5 s the host checks each player: 7 m or deeper, ice roof within 3.2 m above their feet (a tunnel or cave, never the open pit), no beam within 5 m and not next to a find. 7 % chance per check (about once every minute and a bit under a roof), then 45 s cooldown for that player. A warning (creaking message, falling ice) gives 3 s to move or stand a beam; then rubble ice (a 1.5 m ball) fills the spot on every PC through `PitTerrain.fill_shape`. Anyone still in it loses half their pack and is sent to camp. Beams are a synced list `{pos, height}` like ladders.
 
 **Flow:** host `_process` -> `_apply_warning()` -> `_on_warning_applied()` (every PC) -> 3 s -> `_apply_collapse()` -> `_on_collapse_applied()` (every PC fills the rubble) -> `_on_caught_applied()` (the caught player's PC moves them to camp). Beams: B -> `request_place_beam(feet)` -> `_apply_place_beam()` (upgrade, count, roof) -> `_on_beams_applied(list)`. **Files:** see `features/cave_ins/README.md`. **Save:** section `cave_ins`. **Debug:** F3 "Cave-ins"; cheats `cave_in`, `cave_in_risk`, `cave_ins_off`, `beams_clear`.
+
+### 6.25 Automation (Ice Robots, Hopper, conveyor line)
+
+**Responsibility:** digging and selling ice without the player (Avery). Host authority for robots, the hopper, belts and the Block Compactor. Runs only while the game runs, wherever the players are.
+
+**How it works:** a robot stands at a spot inside the rim (not under the deck). Host `_process` adds work at `litres_per_second / layer_value ^ 0.5`; every 0.15 m of work it cuts a bite through `IceService.host_machine_carve` (an upright capsule, `CarveOp.ROBOT_TIER`, no impact), broadcast like a tool chip. `ROBOT_TIER` cuts every layer but `PitRules.is_protected` refuses points inside `shell_boxes` (each find's box grown by 0.3 m), so a cube of ice stays around every find and the robot goes on past it. It stops 0.4 m above the ice's underside. Its ice goes to its bin (400 L). With a hopper placed, it launches up to 25 L every 1.2 s; the hopper receives it after the flight time and every PC animates the arc. STORE mode sells every 5 s through `EconomyService.host_sell_ice`; LINE mode releases 40 L loads that ride the traced belt line (`AutomationLine.trace`) for length / speed seconds, then `ConveyorService._apply_press` sells each 200 L block at 1.6x value. Full hopper -> robots stop launching -> full bins -> robots stop digging.
+
+**Flow:** `request_place / request_pick_up / request_empty_bin` (robots), `request_place / request_toggle_mode` (hopper), `request_place_belt / request_remove_belt / request_place_compactor` (conveyor) -> `_apply_*` -> `_on_*_applied` (whole state). Ticks: `_apply_dig`, `_apply_launch`, `_apply_catch`, `_apply_sell`, `_apply_release`, `_apply_press`. Cross-service calls are `host_*` (`HopperService.host_catch_later`, `host_add`, `ConveyorService.host_ride`). **Files:** see `features/automation/README.md`. **Save:** sections `robots`, `hopper`, `conveyor` (ice in the air or on belts is not saved). **Debug:** F3 "Ice robots", "Hopper", "Conveyor line"; cheats `give_automation`, `robot_here`, `robot_dig`, `robot_speed`, `hopper_here`, `hopper_mode`, `belts_clear`, `line_status`.
+
+### 6.26 Workers (bear workers)
+
+**Responsibility:** bears hired from Bearville (Avery). Host authority for the bear list `{role, spot, top, dig_y, done, unpaid, outfit}`, hiring, wages and roles. **How it works:** hiring costs `hire_cost * 2^bears`; every `day_seconds` of play each bear is paid `daily_fee` (`_apply_pay_day`) or stops until the next one. A Digger takes the nearest free sector (`WorkerSectors`) and bores it with the robot's math (`RobotBore`, its own `AutomationConfig` in `data/workers/bear_dig.tres`) through `IceService.host_machine_carve`; its ice goes to `HopperService.host_add` or `EconomyService.host_sell_ice`. A Hauler calls `RobotService.host_take_from_fullest_bin`. Operators set `ConveyorService.extra_multiplier`. Bears stand at their work spot instead of walking, to keep many bears cheap. **Flow:** E on the job board -> `request_hire`; right-click a bear -> `BearRoleMenu` -> `request_assign(index, role)` / `request_dismiss` -> `_apply_*` -> `_on_bears_applied(list)`. **Files:** see `features/workers/README.md`. **Save:** section `workers`. **Debug:** F3 "Bear workers"; cheats `bear_hire`, `bear_role`, `bear_payday`.
+
+### 6.27 Milestones (pit depth)
+
+**Responsibility:** how deep the team has dug in this pit and which depth milestones that reached (Avery). Host listens to `IceService.carve_applied`, keeps the lowest point cut, and sends it to every PC each 0.5 m or at a milestone (`_apply_depth` -> `_on_depth_applied`). `UpgradeService._apply_buy` refuses an upgrade whose `min_depth` is deeper (`depth_allows`); the shop and tech tree show "Dig N m". **Files:** see `features/milestones/README.md`. **Save:** section `milestones`. **Debug:** F3 "Milestones"; cheat `depth_reach <m>`.
+
+### 6.28 Headlamp
+
+**Responsibility:** light deep in the pit (Avery: you shouldn't see more than a few metres down, finds should be a surprise found with the scanner, and an upgrade or two should give you lights). The ice shader keeps sunlight out of the deep pit and hides whatever is more than a few metres behind ice (section 6.1, pass 4). Below 1 m the local player gets a faint glow (2.5 m); the **Headlamp** ($500) adds a 7 m beam where you look, the **Miner's Lamp** ($5,000, after the Headlamp) a wider 14 m beam. Lamp upgrades are team upgrades (stat `headlamp`); the lights themselves are part of each player's own view, like warmth: each PC runs `Headlamp` for its own player, nothing is sent or saved. **Files:** see `features/headlamp/README.md`. **Debug:** F3 "Headlamp"; cheat `lamp <0-2|auto>`.
 
 ---
 
@@ -596,6 +627,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | Dark pit: ice hides what's a few metres behind it and the deep pit gets very little sunlight; Headlamp and Miner's Lamp upgrades (section 6.28) |
 | 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
 | 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |
 | 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |

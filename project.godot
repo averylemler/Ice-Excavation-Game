@@ -146,6 +146,26 @@ place_beam={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":66)]
 }
+place_robot={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":71)]
+}
+place_hopper={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":86)]
+}
+place_belt={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":78)]
+}
+place_block_compactor={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":77)]
+}
+assign_role={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
 crouch={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194326)]

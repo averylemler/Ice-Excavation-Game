@@ -89,6 +89,8 @@ func _upgrade_node(row: HBoxContainer, def: UpgradeDefinition, text: String) -> 
 	var up: UpgradeService = GameSession.upgrades
 	if up.is_owned(def.id):
 		_node(row, def.display_name, text, "Owned", OWNED, null)
+	elif not up.depth_allows(def):
+		_node(row, def.display_name, text, "Dig %.0f m" % def.min_depth, LOCKED, null)
 	elif def.requires == &"" or up.is_owned(def.requires):
 		_node(row, def.display_name, text, Format.money(def.cost), NEXT, def)
 	else:

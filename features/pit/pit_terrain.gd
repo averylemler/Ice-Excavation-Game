@@ -84,6 +84,11 @@ func set_soft_boxes(boxes: Array[AABB]) -> void:
 	volume.rules.soft_boxes = boxes
 
 
+## Ice within these pit-space boxes is never cut by an Ice Robot (around finds).
+func set_shell_boxes(boxes: Array[AABB]) -> void:
+	volume.rules.shell_boxes = boxes
+
+
 ## Pit-space height of the original surface.
 func surface_y() -> float:
 	return volume.surface_y
@@ -262,7 +267,7 @@ func _apply_finished_chunks(max_count: int, max_ms: float) -> void:
 	var t0: int = Time.get_ticks_usec()
 	var applied: int = 0
 	var sheet_changed: bool = false
-	# Leftovers from last frame first (they used to be dropped: BUGS B-020).
+	# Leftovers from last frame first (they used to be dropped: BUGS B-022).
 	_finished.append_array(_queue.finished(maxi(0, max_count - _finished.size())))
 	while applied < _finished.size() and applied < max_count:
 		var coord: Vector3i = _finished[applied]

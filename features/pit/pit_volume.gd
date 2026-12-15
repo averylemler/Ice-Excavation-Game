@@ -215,7 +215,7 @@ func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int) -> IceCa
 # Stores the changed points of a carved region. Keeps anything protected that
 # loose-piece removal took. Sets result.value_litres; returns litres removed.
 # Narrows result.min_point / max_point to the points that really changed
-# (max < min if none), so only those chunks are remeshed (BUGS B-020).
+# (max < min if none), so only those chunks are remeshed (BUGS B-022).
 func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, tier: int,
 		result: IceCarveResult) -> float:
 	var dim: Vector3i = region.points

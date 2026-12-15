@@ -1,5 +1,5 @@
 extends TestCase
-## The hair dryer stuttered while melting around a find (BUGS B-020): every
+## The hair dryer stuttered while melting around a find (BUGS B-022): every
 ## melt remeshed all chunks its search box touched (about 8.5), 8 times a
 ## second. Now only chunks whose points really changed are remeshed, and
 ## finished chunks that miss a busy frame are swapped in on the next one.

@@ -150,6 +150,11 @@ func _rpc_request_buy(upgrade_id: StringName) -> void:
 		_apply_buy(multiplayer.get_remote_sender_id(), upgrade_id)
 
 
+## True if the team dug deep enough for `def` (its depth milestone).
+func depth_allows(def: UpgradeDefinition) -> bool:
+	return def.min_depth <= 0.0 or (GameSession.milestones != null and GameSession.milestones.depth_reached() >= def.min_depth)
+
+
 ## HOST ONLY. The only place upgrades are bought.
 func _apply_buy(peer_id: int, upgrade_id: StringName) -> void:
 	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
@@ -161,6 +166,9 @@ func _apply_buy(peer_id: int, upgrade_id: StringName) -> void:
 		return
 	if def.requires != &"" and not is_owned(def.requires):
 		Net.notify_peer(peer_id, "Requires another upgrade first.")
+		return
+	if not depth_allows(def):
+		Net.notify_peer(peer_id, "%s unlocks when you dig %.0f m deep." % [def.display_name, def.min_depth])
 		return
 	if not GameSession.economy.host_try_spend(def.cost, &"buy_upgrade"):
 		Net.notify_peer(peer_id, "Not enough money for %s." % def.display_name)

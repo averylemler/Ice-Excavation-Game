@@ -7,6 +7,9 @@ extends RefCounted
 
 ## Tier value that cuts every kind of ice.
 const ANY_TIER: int = 1000
+## Tier of an Ice Robot's bore: cuts every layer but never the ice shell left
+## around each find (PitRules.shell_boxes), so the player frees finds by hand.
+const ROBOT_TIER: int = 2000
 
 var center: Vector3 = Vector3.ZERO
 var radius: float = 0.1

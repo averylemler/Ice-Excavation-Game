@@ -41,12 +41,18 @@ func test_more_finds_near_the_top_fewer_deeper() -> void:
 
 
 func test_every_wanted_find_fits() -> void:
-	var usable: float = PitOutline.area(CONFIG) - CONFIG.camp_rect().get_area()
-	var wanted: int = 0
-	for layer: PitLayer in CONFIG.layers:
-		wanted += PitLayout.find_count(layer, usable)
-	var layout: Array[Dictionary] = PitLayout.place(_kinds(), 4242)
-	check_eq(layout.size(), wanted + CONFIG.mound_count, "every find found room")
+	# Each layer is planned min(spots, kind cap) finds (PitFindPlan); with
+	# KINDS kinds the whole-pit cap doesn't bind, so every planned find must
+	# be placed. (Counted from the same config the layout uses: _kinds()
+	# switches to the current pit size and has more kinds per layer.)
+	var config: PitConfig = _kinds()
+	var usable: float = PitOutline.area(config) - config.camp_rect().get_area()
+	var wanted: int = config.mound_count
+	for layer: PitLayer in config.layers:
+		wanted += mini(PitFindPlan.layer_spots(config, layer, usable), PitFindPlan.layer_kind_cap(config, layer))
+	check(wanted <= PitFindPlan.pit_kind_cap(config), "the pit cap leaves room for every layer (%d)" % wanted)
+	var layout: Array[Dictionary] = PitLayout.place(config, 4242)
+	check_eq(layout.size(), wanted, "every find found room")
 
 
 func test_top_layer_finds_spread_out() -> void:

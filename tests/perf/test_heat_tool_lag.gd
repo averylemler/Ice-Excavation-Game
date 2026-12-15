@@ -29,11 +29,19 @@ func after_each() -> void:
 
 
 func test_melting_around_a_find_remeshes_few_chunks() -> void:
+	# Avery melted around an arctic fox; since each kind is buried at most
+	# once per pit (B-021) this seed may have none, so use the shallowest
+	# find buried under the surface (not in a mound) then.
 	var fox: Specimen = null
+	var shallowest: Specimen = null
 	for find: Specimen in GameSession.specimen.finds:
 		if find.definition.id == &"arctic_fox" and (fox == null or find.position.y > fox.position.y):
 			fox = find
-	check(fox != null, "the pit has an arctic fox")
+		if find.bounds().end.y < terrain.surface_y() - 0.5 and (shallowest == null or find.position.y > shallowest.position.y):
+			shallowest = find
+	if fox == null:
+		fox = shallowest
+	check(fox != null, "the pit has a buried find")
 	if fox == null:
 		return
 	var box: AABB = fox.bounds()
@@ -65,7 +73,7 @@ func test_melting_around_a_find_remeshes_few_chunks() -> void:
 		await tree.process_frame
 	terrain.chunk_rebuilt.disconnect(count)
 	var per_melt: float = float(rebuilt[0]) / melts
-	Log.info(&"debug", "hair dryer around the fox: %.1f chunk rebuilds per melt (was about 8.5)" % per_melt)
+	Log.info(&"debug", "hair dryer around the find: %.1f chunk rebuilds per melt (was about 8.5)" % per_melt)
 	check(per_melt < 5.0, "%.1f chunk rebuilds per melt (limit 5)" % per_melt)
 	check(terrain.pending_rebuilds() == 0, "every melted chunk was swapped in")
 

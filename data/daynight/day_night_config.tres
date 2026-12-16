@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DayNightConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/daynight/day_night_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_seconds = 720.0
+night_seconds = 720.0
+twilight_seconds = 120.0
+start_seconds = 60.0
+sync_seconds = 10.0
+dusk_warning_seconds = 60.0
+sun_low_height = 6.0
+sun_swing_degrees = 80.0
+low_sun_color = Color(1, 0.62, 0.35, 1)
+twilight_horizon = Color(0.95, 0.55, 0.38, 1)
+moon_color = Color(0.62, 0.72, 1, 1)
+moon_energy = 0.22
+moon_height = 40.0
+night_sky_top = Color(0.01, 0.02, 0.06, 1)
+night_sky_horizon = Color(0.05, 0.08, 0.16, 1)
+night_ground = Color(0.04, 0.05, 0.09, 1)
+night_fog = Color(0.05, 0.07, 0.13, 1)
+night_ice_glow = 0.12
+lantern_energy = 2.2
+lantern_range = 14.0
+lantern_color = Color(1, 0.72, 0.42, 1)
+lantern_pole_color = Color(0.3, 0.2, 0.13, 1)
+lantern_spots = PackedVector3Array(4, 2.4, 4, -4, 2.4, 4, 4, 2.4, -4, -4, 2.4, -4)
+look_update_seconds = 0.25

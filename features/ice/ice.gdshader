@@ -61,6 +61,9 @@ uniform float top_y = -100000.0;
 // the least light left at any depth (so the bottom is dim, not black).
 uniform float depth_light_falloff = 0.35;
 uniform float depth_light_min : hint_range(0.0, 1.0) = 0.18;
+// Day and night (set by features/daynight/day_night_look.gd): 1 by day,
+// low at night, so the light "seen through" the ice doesn't glow in the dark.
+uniform float sky_light : hint_range(0.0, 1.0) = 1.0;
 // How far into the ice (m) the glow seen through it is taken from: looking
 // down, the glow comes from this much deeper, darker ice.
 uniform float see_depth = 6.0;
@@ -219,7 +222,7 @@ void fragment() {
 	float light_seen = depth_light(below + max(-ray.y, 0.0) * seen);
 	float open = mix(1.0, crease, crease_strength);
 	sun_left = light_here;
-	vec3 deep_glow = mix(depth_tint * deep_color, deep_color, light_seen) * light_seen;
+	vec3 deep_glow = mix(depth_tint * deep_color, deep_color, light_seen) * light_seen * sky_light;
 
 	vec3 behind = textureLod(screen_tex, uv, detail >= 1 ? blur_lod + f * 3.0 : 0.0).rgb;
 	// What's back there was drawn in full sun; it only gets the light of its
@@ -251,7 +254,7 @@ void fragment() {
 	// Deeper cut ice is also bluer, a cue that survives the tonemapper.
 	vec3 tint = mix(vec3(1.0), deep_layer_tint, layer_shade) * mix(depth_tint, vec3(1.0), light_here);
 	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color * tint, cover);
-	EMISSION = mix(through, vec3(0.85, 0.93, 1.0) * light_here, inc * 0.4) * (1.0 - cover) * open;
+	EMISSION = mix(through, vec3(0.85, 0.93, 1.0) * light_here * sky_light, inc * 0.4) * (1.0 - cover) * open;
 	// Opaque to what's behind: the view through is already in EMISSION.
 	// (0.9 let every sunlit find deep below show through at 10 %.)
 	ALPHA = 1.0;

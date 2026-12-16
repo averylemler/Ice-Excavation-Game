@@ -59,7 +59,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	console.execute("add_money 100000")
 	var automation: PitSiteAutomation = level.get_node("Automation") as PitSiteAutomation
 	for i: int in 4:
-		GameSession.workers.request_hire()
+		console.execute("bear_hire")  # builds the 3 igloos bears need first
 	GameSession.workers.request_assign(1, WorkerService.Role.HAULER)
 	GameSession.workers.request_assign(2, WorkerService.Role.OPERATOR)
 	await _frames(5)

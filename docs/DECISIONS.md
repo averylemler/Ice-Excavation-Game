@@ -23,6 +23,9 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Headlamp at night:** the existing lights come on anywhere once it's dark (`on_at_darkness`), so the Headlamp upgrade is useful on the surface at night too.
 - **Not done yet (ideas):** stars, gameplay changes at night (colder, rarer finds shown by moonlight, bears sleeping), a sleep / skip-the-night option.
 
+## 2026-12-16: Upgrade and layer names in the title font (Avery)
+- **Decision:** upgrade names (shop list, tech tree boxes and line names) and ice layer names (Tab menu) use Lilita One, Avery's "bold" font. The Tab menu splits each layer into a name line and a details line, since a Label has one font.
+
 ## 2026-12-15: UI pass: fonts, hints, build menu, bear list, signs (Avery)
 - **Fonts (Avery's picks):** Lilita One for titles, big numbers and short sign names; Quicksand (semi-bold, bold for keycaps) for everything else. Lilita One has only one weight, so it can't be the body font. Both are OFL, bundled in `assets/fonts/`.
 - **Colours (Avery):** white, cream, ice blue and the soft green from the font samples, on dark see-through navy panels. All in `data/ui/ui_style.tres`.

@@ -66,11 +66,18 @@ func _refresh() -> void:
 		if def.requires != &"" and not GameSession.upgrades.is_owned(def.requires):
 			continue  # only the next step of each upgrade line is shown
 		var row: HBoxContainer = HBoxContainer.new()
+		var text: VBoxContainer = VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.add_theme_constant_override("separation", 0)
+		var name_label: Label = UiStyle.new_label("%s  (%s)" % [def.display_name, Format.money(def.cost)],
+				UiStyle.config().text_size + 2, UiStyle.config().cream, true)  # upgrade names in the title font (Avery)
+		name_label.add_theme_constant_override("outline_size", 0)
+		text.add_child(name_label)
 		var info: Label = Label.new()
-		info.text = "%s  (%s)\n%s" % [def.display_name, Format.money(def.cost), def.description]
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.text = def.description
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(info)
+		text.add_child(info)
+		row.add_child(text)
 		var buy: Button = Button.new()
 		var deep_enough: bool = GameSession.upgrades.depth_allows(def)
 		buy.text = "Buy" if deep_enough else "Dig %.0f m" % def.min_depth

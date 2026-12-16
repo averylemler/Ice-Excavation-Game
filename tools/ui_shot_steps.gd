@@ -94,6 +94,10 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	shop.open()
 	await _frames(10)
 	await _shot("u09_shop")
+	var shop_tabs: TabContainer = shop.find_children("*", "TabContainer", true, false)[0] as TabContainer
+	shop_tabs.current_tab = 1
+	await _frames(10)
+	await _shot("u10_tech_tree")
 	shop.close()
 	tree.quit()
 

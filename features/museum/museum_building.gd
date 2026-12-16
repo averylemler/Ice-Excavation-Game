@@ -73,8 +73,9 @@ static func _facade(parent: Node3D, config: MuseumConfig, w: float, stone: Stand
 	var gable: PrismMesh = PrismMesh.new()  # the pediment over the columns
 	gable.size = Vector3(w + 1.0, 1.3, 1.6)
 	ShapeKit.add(parent, gable, roof, Vector3(0.0, h + 0.4 + 0.65, 0.6))
-	ShapeKit.box(parent, Vector3(w * 0.55, 0.6, 0.06), ShapeKit.mat(ROOF.darkened(0.3), 0.8), Vector3(0.0, h - 0.45, 0.05))
-	ShapeKit.label(parent, "OWL MUSEUM OF THE ICE", 72, Vector3(0.0, h - 0.45, 0.09))
+	var board: MeshInstance3D = ShapeKit.box(parent, Vector3(w * 0.55, 0.6, 0.06), ShapeKit.mat(ROOF.darkened(0.3), 0.8),
+			Vector3(0.0, h - 0.45, 0.05))
+	ShapeKit.board_label(parent, board, "OWL MUSEUM OF THE ICE", 72)
 	ShapeKit.box(parent, Vector3(w + 1.0, 0.12, 1.6), stone, Vector3(0.0, 0.06, 0.6))  # front step
 
 

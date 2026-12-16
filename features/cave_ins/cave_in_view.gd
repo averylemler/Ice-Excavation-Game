@@ -57,7 +57,7 @@ func _rebuild() -> void:
 func _on_warned(peer_id: int, spot: Vector3) -> void:
 	_burst(spot + Vector3.UP * 2.6, 40, _service.config.warning_seconds, Vector3(0.9, 0.2, 0.9), 0.03)
 	if _is_me(peer_id) or _near_me(spot):
-		message.emit("The ice is creaking above you! Move away, or put up a support beam (B)!")
+		message.emit("The ice is creaking above you! Move away, or put up a support beam (B, Support beam)!")
 
 
 func _on_collapsed(spot: Vector3) -> void:

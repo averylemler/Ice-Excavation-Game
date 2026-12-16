@@ -20,6 +20,11 @@ extends Resource
 ## this they are lost in the dark blue anyway, and drawing all of them at
 ## once made the game lag deep in the pit (BUGS B-018).
 @export var buried_ice_draw_distance: float = 12.0
+## Dug map (PitDugMap, Avery: "I would still like to be able to see the ice
+## I've dug"): grid cells per map column (4 x 0.06 = 0.24 m), and how often
+## (per second) a dig updates it for the ice shader.
+@export var dug_map_cells: int = 4
+@export var dug_map_updates_per_second: float = 6.0
 
 @export_group("Rim")
 ## The pit is an irregular circle inside size_xz (PitOutline): its widest

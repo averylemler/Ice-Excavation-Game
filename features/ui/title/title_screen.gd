@@ -27,7 +27,9 @@ func _ready() -> void:
 	var title: Label = Label.new()
 	title.text = "ICE EXCAVATION"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 72)
+	title.add_theme_font_override("font", UiStyle.config().title_font)
+	title.add_theme_color_override("font_color", UiStyle.config().cream)
+	title.add_theme_font_size_override("font_size", 84)
 	title.add_theme_color_override("font_outline_color", Color(0.05, 0.12, 0.2))
 	title.add_theme_constant_override("outline_size", 12)
 	column.add_child(title)

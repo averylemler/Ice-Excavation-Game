@@ -7,12 +7,15 @@ extends Resource
 @export var hire_cost: int = 500
 @export var cost_growth: float = 2.0
 @export var max_bears: int = 8
-## Each bear's wage, paid every day of play (Avery: $50 a day). A day is
-## day_seconds of play time (the game only runs while you play).
+## Each bear's wage, paid every day of play (Avery: $50 a day), at sunrise
+## of the day and night cycle (data/daynight/day_night_config.tres: 12 min
+## day + 12 min night). day_seconds is only used where there is no clock.
 @export var daily_fee: int = 50
 @export var day_seconds: float = 1200.0
-## Hiring needs the team to have dug this deep in the pit (m, MilestoneService).
-@export var min_depth: float = 3.1
+## Hiring needs this many igloos built in Bearville first (Avery: 3 igloos,
+## VillageService). Big igloos count too.
+@export var igloos_needed: int = 3
+@export var igloo_kinds: Array[StringName] = [&"igloo", &"big_igloo"]
 
 @export_group("Digger")
 ## How a digging bear bores its sector: same numbers as an Ice Robot

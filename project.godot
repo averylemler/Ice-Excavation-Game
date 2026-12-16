@@ -144,7 +144,15 @@ place_rope={
 }
 place_beam={
 "deadzone": 0.2,
+"events": []
+}
+build_menu={
+"deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":66)]
+}
+show_controls={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194332)]
 }
 place_robot={
 "deadzone": 0.2,
@@ -188,6 +196,10 @@ debug_console={
 [physics]
 
 common/physics_ticks_per_second=60
+
+[gui]
+
+theme/custom="res://data/ui/ui_theme.tres"
 
 [rendering]
 

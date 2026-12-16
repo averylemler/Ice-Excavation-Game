@@ -28,6 +28,13 @@
 //    (see_range), and it only gets the sunlight its own depth gets. So
 //    finds and dug shafts deep below can't be seen from the surface.
 //    Light deep down comes from lamps (headlamp upgrades, features/headlamp).
+// 10. Dug ice (pass 5, Avery: "I would still like to be able to see the ice
+//    I've dug"): dug spaces under the ice are transparent ice too, which
+//    the view through can't show (only opaque things are in the screen
+//    texture). PitDugMap gives, per column, the depth of the shallowest dug
+//    run; the shader marches into the ice along the view and shows dug space
+//    it meets as a pale hollow, fading with the ice in between (dug_see_range)
+//    and with depth. Find hollows and hidden caves are not in the map.
 // Every number is a uniform, tweakable in features/ice/ice_material.tres.
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back;
@@ -54,6 +61,9 @@ uniform float top_y = -100000.0;
 // the least light left at any depth (so the bottom is dim, not black).
 uniform float depth_light_falloff = 0.35;
 uniform float depth_light_min : hint_range(0.0, 1.0) = 0.18;
+// Day and night (set by features/daynight/day_night_look.gd): 1 by day,
+// low at night, so the light "seen through" the ice doesn't glow in the dark.
+uniform float sky_light : hint_range(0.0, 1.0) = 1.0;
 // How far into the ice (m) the glow seen through it is taken from: looking
 // down, the glow comes from this much deeper, darker ice.
 uniform float see_depth = 6.0;
@@ -74,6 +84,18 @@ uniform float cut_diffuse : hint_range(0.0, 1.0) = 0.35;
 uniform int detail : hint_range(0, 2) = 2;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+// Pass 5: the dug map (PitDugMap): B = 1 in columns with a dug run, R/G =
+// depth (m) of its top/bottom times B; covers dug_map_size m.
+uniform bool dug_map_on = false;
+uniform sampler2D dug_map : filter_linear, repeat_disable;
+uniform vec2 dug_map_size = vec2(1.0);
+// How far (m) into the ice the march looks, where it starts (past the
+// surface's own column), how much ice (m) fades a dug space out, and its look.
+uniform float dug_reach = 4.5;
+uniform float dug_start = 0.3;
+uniform float dug_see_range = 1.6;
+uniform float dug_strength : hint_range(0.0, 1.0) = 0.7;
+uniform vec3 dug_color : source_color = vec3(0.72, 0.86, 1.0);
 
 varying float frost;
 varying float layer_shade;
@@ -118,6 +140,35 @@ float scene_depth(vec2 uv, mat4 inv_proj) {
 // Share of sun and sky light left at this many metres below the ice top.
 float depth_light(float below) {
 	return mix(depth_light_min, 1.0, exp(-depth_light_falloff * max(below, 0.0)));
+}
+
+// How strongly the march from `p0` along `dir` (terrain space) meets dug
+// space in the dug map within max_d: the strongest hit, faded by the ice in
+// front of it (0 = none). The map is premultiplied (R, G = top and bottom
+// depth times B, B = 1 where dug) so linear filtering gives soft edges.
+// jitter (0..1) shifts the steps per pixel so they don't show as bands.
+float dug_amount(vec3 p0, vec3 dir, float max_d, int steps, float jitter) {
+	float best = 0.0;
+	float step_len = (dug_reach - dug_start) / float(steps);
+	for (int i = 0; i < steps; i++) {
+		float d = dug_start + step_len * (float(i) + jitter);
+		if (d > max_d) {
+			break;
+		}
+		vec3 p = p0 + dir * d;
+		vec2 uv = p.xz / dug_map_size;
+		vec3 m = textureLod(dug_map, uv, 0.0).rgb;
+		if (m.b < 0.05) {
+			continue;
+		}
+		float top = m.r / m.b;
+		float bottom = m.g / m.b;
+		float depth = top_y - p.y;
+		float inside = smoothstep(top - 0.12, top + 0.05, depth) * (1.0 - smoothstep(bottom - 0.05, bottom + 0.12, depth));
+		float fade = exp(-(d - dug_start) / max(dug_see_range, 0.01)) * depth_light(depth);
+		best = max(best, smoothstep(0.2, 0.8, m.b) * inside * fade);
+	}
+	return best;
 }
 
 // Bubbles + cracks seen through the surface at a few depths.
@@ -171,7 +222,7 @@ void fragment() {
 	float light_seen = depth_light(below + max(-ray.y, 0.0) * seen);
 	float open = mix(1.0, crease, crease_strength);
 	sun_left = light_here;
-	vec3 deep_glow = mix(depth_tint * deep_color, deep_color, light_seen) * light_seen;
+	vec3 deep_glow = mix(depth_tint * deep_color, deep_color, light_seen) * light_seen * sky_light;
 
 	vec3 behind = textureLod(screen_tex, uv, detail >= 1 ? blur_lod + f * 3.0 : 0.0).rgb;
 	// What's back there was drawn in full sun; it only gets the light of its
@@ -182,6 +233,12 @@ void fragment() {
 	float clear = exp(-thickness / max(see_range, 0.01));
 	vec3 glow = deep_glow * 0.6;
 	vec3 through = mix(glow, behind * transmit + glow * (1.0 - transmit), clear);
+	// Dug space under the ice in front of what's behind (pass 5).
+	if (dug_map_on) {
+		float jitter = hash(floor(vec3(FRAGCOORD.xy, 0.0)));
+		float dug = dug_amount(local_pos, ray, min(dug_reach, thickness), detail >= 2 ? 16 : (detail >= 1 ? 10 : 6), jitter);
+		through = mix(through, dug_color * deep_color * 1.6, dug * dug_strength);
+	}
 
 	// Most of a dug pit is frosty, where the inclusions can't be seen: skip them.
 	float inc = 0.0;
@@ -197,7 +254,7 @@ void fragment() {
 	// Deeper cut ice is also bluer, a cue that survives the tonemapper.
 	vec3 tint = mix(vec3(1.0), deep_layer_tint, layer_shade) * mix(depth_tint, vec3(1.0), light_here);
 	ALBEDO = mix(vec3(0.03, 0.06, 0.08) + inc * 0.35, frost_color * tint, cover);
-	EMISSION = mix(through, vec3(0.85, 0.93, 1.0) * light_here, inc * 0.4) * (1.0 - cover) * open;
+	EMISSION = mix(through, vec3(0.85, 0.93, 1.0) * light_here * sky_light, inc * 0.4) * (1.0 - cover) * open;
 	// Opaque to what's behind: the view through is already in EMISSION.
 	// (0.9 let every sunlit find deep below show through at 10 %.)
 	ALPHA = 1.0;

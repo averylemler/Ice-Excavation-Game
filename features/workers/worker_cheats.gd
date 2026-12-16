@@ -5,11 +5,13 @@ class_name WorkerCheats
 
 ## Adds this system's commands to the console.
 static func register(console: CheatConsole, workers: WorkerService, milestones: MilestoneService) -> void:
-	console.register(&"bear_hire", "Hire a bear for free (host; ignores the depth rule)",
+	console.register(&"bear_hire", "Hire a bear for free (host; builds the igloos it needs)",
 		func(_args: PackedStringArray) -> String:
 			if not Net.is_host():
 				return "host only"
-			milestones.host_reach(maxf(milestones.depth_reached(), workers.config.min_depth))
+			var village: VillageService = GameSession.village
+			while village != null and not workers.hire_unlocked() and not village.waits_for_deeper_ice() and not village.is_complete():
+				village.host_add_sale(village.needed(), 1)  # Firn ice: Snowpack only builds 2
 			GameSession.economy.host_add_money(workers.next_cost(), &"cheat")
 			workers.request_hire()
 			return "bears: %d" % workers.bears.size())

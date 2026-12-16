@@ -2,6 +2,37 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-15: Bears unlock with 3 igloos in Bearville, not at 3 m deep (Avery)
+- **Decision:** hiring bear workers needs 3 igloos (or big igloos) built in Bearville (`WorkerConfig.igloos_needed`, `igloo_kinds`), instead of the 3 m depth milestone. The bears come from Bearville, so the town has to exist first.
+- **Why:** Avery thought it makes more sense. Bearville's caps mean the third igloo needs Firn ice, so the timing stays about the same as before.
+- **Kept:** the 3 m milestone still celebrates reaching the Firn, but unlocks nothing. The job board shows "build 3 igloos in Bearville (n/3)". The `bear_hire` cheat builds the igloos it needs.
+- **With the UI pass (merged 2026-12-16):** E on the job board opens the bear list instead of hiring; its Hire button reads "Build 3 igloos in Bearville to hire (n/3)" until the igloos stand.
+
+## 2026-12-15: Dug ice shows through the ice, fading with depth (Avery)
+- **Problem (Avery, after the dark pit):** "I would still like to be able to see the ice I've dug." A tunnel dug just under the top was invisible from the surface: flat blue ice.
+- **Cause:** dug spaces under the ice are drawn as ice surfaces, which are transparent, and the ice's view through only sees opaque things (the screen texture). Before the dark pit they showed faintly because the ice was 90 % opaque, which was also what let every deep find show (B-020).
+- **Decision:** `PitDugMap` keeps, for every 0.24 m column of the pit, the depth of the top and bottom of the shallowest run of dug air below the original surface, in a small float texture (premultiplied so linear filtering gives soft edges). The ice shader (pass 5) marches up to 4.5 m into the ice along the view and shows dug space it meets as a pale hollow, fading over `dug_see_range` (1.6 m of ice) and with depth. Air made with the pit (find hollows and hidden caves, through `PitTerrain.subtract_shape`) is remembered and never shown, so finds and caves stay a surprise. The map updates at most 6 times a second while digging; a full rebuild (new or loaded pit) takes about 0.3 s on the test machine.
+- **Alternatives:** a lower opacity again (shows deep finds, and dug spaces in the same chunk as the top face can be hidden by draw order); a full 3D texture of the dug ice (megabytes to upload on every dig in a 62 m pit); environment fog (can't tell dug from untouched ice).
+- **Limit:** one run per column (the shallowest), so a second tunnel straight below the first doesn't show through it.
+
+## 2026-12-15: Day and night (Avery)
+- **Decision:** 12 minutes of day, then 12 of night (Avery), so a full day is 24 minutes of play. One clock number (`elapsed`) owned by the host, saved, advanced on every PC each frame and re-sent every 10 s. Sending it every frame would cost a message per frame for something that moves predictably.
+- **Bear wages line up with the day:** bears are now paid at each sunrise, once per 24-minute day, instead of every 20 minutes. Avery's rule was "$50 a day", so a day is now the visible one. That is about 17 % less in wages per hour of play than before.
+- **Light:** each expedition site keeps its own daytime sky and sun. The day/night look blends from it, so sites still look different. The moon is the same `DirectionalLight3D` as the sun: it fades out before swapping direction, so shadows never jump. The sky is redrawn 4 times a second, not every frame, because changing the procedural sky's colours re-renders its radiance.
+- **Ice at night:** the ice shader's "light seen through the ice" is emitted, not lit, so it glowed in the dark. A new `sky_light` uniform dims it (to 12 % at night).
+- **Headlamp at night:** the existing lights come on anywhere once it's dark (`on_at_darkness`), so the Headlamp upgrade is useful on the surface at night too.
+- **Not done yet (ideas):** stars, gameplay changes at night (colder, rarer finds shown by moonlight, bears sleeping), a sleep / skip-the-night option.
+
+## 2026-12-15: UI pass: fonts, hints, build menu, bear list, signs (Avery)
+- **Fonts (Avery's picks):** Lilita One for titles, big numbers and short sign names; Quicksand (semi-bold, bold for keycaps) for everything else. Lilita One has only one weight, so it can't be the body font. Both are OFL, bundled in `assets/fonts/`.
+- **Colours (Avery):** white, cream, ice blue and the soft green from the font samples, on dark see-through navy panels. All in `data/ui/ui_style.tres`.
+- **One theme file for every Control** (`data/ui/ui_theme.tres`, set as the project theme) so old menus (shop, pit menu, title) changed without touching each one. It is built by `tools/make_ui_theme.gd` from `ui_style.tres` instead of being edited by hand, so the colours live in one place. Alternative: building the theme at runtime, but the project setting needs a file.
+- **Fewer keys on screen (Avery):** the row of 17 keys is gone. Bottom-left hints change with what you are doing (belt half laid, pack full, deep enough for the tether, scanner owned); every key is in Settings > Show all controls and on F1.
+- **B is the build menu (Avery).** B used to stand a support beam, so the beam moved into the menu and its action has no key of its own. The other quick keys (L, C, H, G, V, N, M) still work. Picking an item presses that item's own input action (`Input.parse_input_event`) after the menu closes, so each placer keeps doing the placing and aims where you were looking. Alternative: the menu calling each `request_*` itself, but that would copy the aiming code of five placers into the UI.
+- **Bear list (Avery):** one scrolling list of every bear with a job icon button per job, opened from the job board (E, which used to hire straight away) or by right-clicking a bear. Hiring moved into the list.
+- **Signs (Avery: text must always fit, signs may grow):** floating signs (`SignTag`) measure their text and size a rounded backing to it; signs on boards grow the board (`UiStyle.fit_board`). Floating signs over bears, robots and machines show only within 12 m and fade out; landmark signs (tool shop, bucket lift) always show.
+- **Icons are rendered from the game's own models** (`tools/make_icons.gd`) so they match the world and change when a model does. No bought icon pack yet.
+
 ## 2026-12-14: Bear workers and pit depth milestones (Avery)
 - **Bears alongside robots** (Avery: keep the robot). Hire at the job board on the camp deck: $500, doubling for each bear you have, $50 a day each. A "day" is 20 minutes of play, since the game only runs while you play (Avery: no offline progress). A bear that can't be paid stops until the next pay day instead of quitting, so a short run of bad luck isn't punished hard.
 - **Right-click a bear to give it a job** (Avery): Digger (bores the nearest free sector, 4 L/s and 1.8 m wide vs the robot's 10 L/s and 1.4 m, same ice shell around finds), Hauler (empties robot bins so robots keep digging without a hopper), Conveyor operator (+0.25x block price, up to 2), Artist listed as coming later. The menu is a plain placeholder until the UI pass.

@@ -100,7 +100,8 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 12)
 	var title: Label = Label.new()
 	title.text = "Tool Shop"
-	title.add_theme_font_size_override("font_size", 28)
+	title.theme_type_variation = &"TitleLabel"
+	title.add_theme_font_size_override("font_size", 32)
 	box.add_child(title)
 	box.add_child(_money)
 	var tabs: TabContainer = TabContainer.new()

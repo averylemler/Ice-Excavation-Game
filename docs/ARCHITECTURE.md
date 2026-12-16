@@ -134,6 +134,7 @@ res://
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
 │  ├─ headlamp/               ← the player's lights deep in the pit
+│  ├─ daynight/               ← the day and night cycle (clock, sky, lanterns)
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -148,7 +149,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -196,7 +197,7 @@ Nothing else may be an autoload without updating this table.
 | Aiming and swinging a tool, switching tools (wheel, Q, 1-9) | `features/tools/tool_user.gd` | done |
 | Tool ladder (toothpick -> mining laser, 13 tools): which tools the team owns, ladder order (`rank`) vs hardness it cuts (`tier`) | `data/tools/*.tres` (`rank`, `tier`, `starts_owned`), shop upgrades `data/upgrades/tool_*.tres` (`unlocks_tool`), `UpgradeService.owns_tool()` / `get_owned_tools()` | done |
 | Host refuses unowned tools, smallest chip size on coarse blocks | `features/ice/ice_service.gd` (`_apply_carve`), `min_chip_radius_cells` in `data/ice_config.tres` | done |
-| Tool bar at the bottom of the screen | `features/ui/hud/tool_bar.gd` (made by `hud.gd`) | done |
+| Tool hotbar at the bottom of the screen (icon slots, number keys, held tool's name) | `features/ui/hud/tool_bar.gd` (made by `hud.gd`), icons `assets/ui/icons/tool_<id>.png` | done |
 | First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` (style from `ToolDefinition.motion`: stab, swing, power, saw) | done (placeholder) |
 | Tool stats (size, speed, ...) | `data/tools/*.tres`, class `features/tools/tool_definition.gd` | done |
 | Beam tools (ice auger, steam lance, thermal lance, mining laser): the chip is a capsule `beam_length` long from the hit into the ice; damage checked along the whole beam | `beam_length` in `data/tools/*.tres`; `CarveOp.length` / `axis` / `entry_point()` (effects, hints and letters use the hit end) / `closest_on_axis()` / `axis_points()` (`features/ice/carve_op.gd`), shape in `features/ice/carve_brush.gd`, cut box in `features/pit/pit_cut_shape.gd` (`half_extent`), damage in `features/specimen/specimen.gd` (`penetration`); tests `tests/tools/test_late_tools.gd` | done |
@@ -235,7 +236,19 @@ Nothing else may be an autoload without updating this table.
 | Prices | `data/economy.tres` (base), layer value in `data/pit/pit_config.tres`, `sell_price` upgrades; combined in `EconomyService` | done |
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
-| HUD (money, pack, progress) | `features/ui/hud/hud.gd` | done |
+| HUD (money, pack, progress) | `features/ui/hud/hud.gd`; stats card `stats_card.gd`; pit card `pit_hud.gd` | done |
+| **UI pass (Avery, 2026-12-15)** | | |
+| Fonts (Lilita One titles, Quicksand text), colours (white, cream, ice blue, green), HUD sizes, sign look | `data/ui/ui_style.tres` (class `core/ui_style_config.gd`), fonts `assets/fonts/` + `data/ui/fonts/*.tres`, helpers `core/ui_style.gd` (`UiStyle`) | done |
+| Menu theme for every Control (rounded frosty buttons, panels, tabs, bars) | `data/ui/ui_theme.tres` (set in `project.godot` `gui/theme/custom`), built by `tools/make_ui_theme.gd` from `ui_style.tres`; `TitleLabel` variation for headings | done |
+| Prompts with keycap badges ("Press E to sell" -> [E] Sell) | `features/ui/hud/prompt_view.gd`, `prompt_parser.gd` | done |
+| Hints that change with what you do (bottom left), replacing the row of every key | `features/ui/hud/context_hints.gd`; which hints `levels/pit_site_ui.gd` (`hints`) | done |
+| Every control listed (Settings > Show all controls, F1 card) | `features/ui/menus/controls_list.gd`, used by `features/settings/settings_panel.gd` and `hud.gd`; key `show_controls` | done |
+| B build menu (ladder, support beam, rappel rope, ice compactor, Ice Robot, Hopper, conveyor belt, Block Compactor) | `features/ui/menus/build_menu.gd`; entries and who owns what `levels/pit_site_ui.gd` (`_entries`); key `build_menu` | done |
+| Floating world signs that fit their text and show only when close (bears, robots, hopper, compactors, bucket lift, tool shop) | `core/sign_tag.gd` (`SignTag`), backing shader `core/sign_backing.gdshader`, distance in `ui_style.tres` (`sign_show_distance`) | done |
+| Board signs grow to fit their text (Bearville, lodge, museum, bear's stand, price board, job board, Dig here) | `UiStyle.fit_board` / `fit_board_pair`, `ShapeKit.board_label` (`core/shape_kit.gd`); Dig here plank in `levels/props/dig_here_sign.tscn` | done |
+| UI icons (tools, build menu, jobs, coin, pack, find, depth, home) | `assets/ui/icons/*.png`, rendered by `tools/make_icons.gd` (+ `make_icons_steps.gd`, `make_icons_shapes.gd`) | done |
+| UI debug panel, cheats, screenshots, tests | F3 "UI" and cheats `ui_build`, `ui_controls`, `ui_hints` in `levels/pit_site_ui.gd`; `tools/ui_shots.gd`; `tests/ui/test_ui_pass.gd` | done |
+| "Dig here" sign placement | `levels/pit_site_ui.gd` (`place_dig_here_sign`, was in `pit_site.gd`) | done |
 | Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
 | Shop tech tree tab (every upgrade line, owned / next / locked / coming later) | `features/ui/shop/tech_tree_view.gd`; future tools are `data/tools/*.tres` with `coming_later = true` (`ToolCatalog.get_coming_later()`) | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
@@ -279,19 +292,24 @@ Nothing else may be an autoload without updating this table.
 | Cave chests: next hidden upgrade, then money; open chests saved (section `caves`) | `features/caves/cave_service.gd`, `cave_chest.gd`, `cave_view.gd`; cheats `cave_cheats.gd`; F3 "Caves" | done (placeholder art) |
 | Hidden upgrades (only in caves, never in the shop) | `data/upgrades/caves/*.tres` (`UpgradeDefinition.hidden`), `UpgradeService.get_hidden_definitions()`; `get_all_definitions()` leaves them out | done |
 | Cave-ins under ice roofs deep down, rubble ice for every PC | `features/cave_ins/cave_in_service.gd`, `cave_in_view.gd`, rubble `PitTerrain.fill_shape()`; numbers `data/cave_ins/cave_in_config.tres`; cheats `cave_in_cheats.gd`; F3 "Cave-ins" | done |
-| Support beams (B to stand one, E to take down; section `cave_ins`) | `features/cave_ins/support_beam.gd`, `beam_placer.gd`, key `place_beam` in `project.godot`; upgrades `data/upgrades/support_beams.tres`, `more_support_beams.tres` (stat `support_beams`) | done (placeholder art) |
+| Support beams (B build menu > Support beam to stand one, E to take down; section `cave_ins`) | `features/cave_ins/support_beam.gd`, `beam_placer.gd`, action `place_beam` (no key of its own) in `project.godot`; upgrades `data/upgrades/support_beams.tres`, `more_support_beams.tres` (stat `support_beams`) | done (placeholder art) |
 | Ice Robots (G): bore straight down to the bottom, leave an ice shell around finds, launch their ice to the hopper (section `robots`) | `features/automation/robot_service.gd`, math `robot_bore.gd`, cut tier `CarveOp.ROBOT_TIER` + `PitRules.shell_boxes` (`PitTerrain.set_shell_boxes`), carve `IceService.host_machine_carve`; upgrades `data/upgrades/automation/ice_robot.tres`, `ice_robot_2.tres` | done (placeholder art) |
 | Hopper (V) beside the pit: catches launched ice, sells it to the store or feeds the conveyor line (section `hopper`) | `features/automation/hopper_service.gd`, upgrade `data/upgrades/automation/ice_hopper.tres` | done (placeholder art) |
 | Conveyor belts (N, free placement outside the rim) and the Block Compactor (M): blocks sell for 1.6x (section `conveyor`) | `features/automation/conveyor_service.gd`, line math `automation_line.gd`, upgrade `data/upgrades/automation/conveyor_line.tres` | done (placeholder art) |
 | Automation looks, keys, numbers, cheats, level wiring | `features/automation/automation_view.gd`, `automation_models.gd`, `automation_placer.gd`, keys in `project.godot`; `data/automation/automation_config.tres`; `automation_cheats.gd`; `levels/pit_site_automation.gd`; tests `tests/automation/test_automation.gd` | done |
-| Bear workers: hire ($500 doubling, $50 a day), right-click a bear for a job (digger, hauler, conveyor operator), job board at camp (section `workers`) | `features/workers/worker_service.gd`, `worker_sectors.gd`, `worker_view.gd`, `worker_placer.gd`, menu `features/ui/menus/bear_role_menu.gd`, key `assign_role` in `project.godot`; numbers `data/workers/*.tres`; cheats `worker_cheats.gd`; tests `tests/automation/test_workers.gd` | done (placeholder art) |
+| Bear workers: hire once 3 igloos stand in Bearville (`VillageService.count_built`) ($500 doubling, $50 a day, paid at sunrise), the bear list for jobs (digger, hauler, conveyor operator) from the job board (E) or a right-click on a bear (section `workers`) | `features/workers/worker_service.gd`, `worker_sectors.gd`, `worker_view.gd` (`board_used`), `worker_placer.gd`, bear list `features/ui/menus/bear_roster.gd`, opened by `levels/pit_site_automation.gd`, key `assign_role` in `project.godot`; numbers `data/workers/*.tres`; cheats `worker_cheats.gd`; tests `tests/automation/test_workers.gd` | done (placeholder art) |
 | Pit depth milestones (3 / 7 / 12 / 25 / 33 m) and upgrades locked until a depth (`UpgradeDefinition.min_depth`, section `milestones`) | `features/milestones/milestone_service.gd`, `data/milestones/milestone_config.tres`, check in `UpgradeService.depth_allows()`, shown by `tech_tree_view.gd` and `shop_panel.gd` | done |
 | Deep cold: warmth, slower when cold, back to camp when frozen | `features/cold/cold_meter.gd`, `data/cold/cold_config.tres`, `PlayerController.speed_scale`; HUD `features/ui/hud/warmth_bar.gd`; cheats `cold_cheats.gd`; F3 "Cold" | done |
 | Jackets (stat `cold_drain`) | `data/upgrades/insulated_jacket.tres`, `expedition_parka.tres` | done |
 | Tests for caves, cave-ins, beams and cold; screenshots | `tests/caves/test_caves.gd`; `tools/hazard_shots.gd`, `hazard_shot_steps.gd` | done |
 | Dark pit: the ice hides what's a few metres behind it, sunlight fades with depth (ice shader pass 4) | `features/ice/ice.gdshader` (`see_range`, opaque `ALPHA`), numbers `features/ice/ice_material.tres` | done |
+| Dug ice stays visible through the ice (shallow tunnels and pockets you dug, not find hollows or caves): a top-down map of dug runs the ice shader marches into (pass 5) | `features/pit/pit_dug_map.gd` (`PitTerrain.dug_map`, `mark_initial` from `subtract_shape`), numbers `dug_map_*` in `data/pit/pit_config.tres` and `dug_*` in the shader; test `tests/pit/test_pit_dug_map.gd`; F3 "Ice" panel line | done |
 | Headlamp: faint glow around you below 1 m, a beam once the team owns a lamp (section 6.28) | `features/headlamp/headlamp.gd` (on the local player's camera, made by `levels/pit_site_hazards.gd`), numbers `data/headlamp/headlamp_config.tres`; cheats `headlamp_cheats.gd`; F3 "Headlamp" | done |
 | Lamp upgrades (stat `headlamp`): Headlamp, Miner's Lamp | `data/upgrades/pit/headlamp_1.tres`, `headlamp_2.tres` | done |
+| Day and night cycle (12 min day, 12 min night; a day starts at sunrise; section 6.29) | clock `features/daynight/day_night_service.gd` (`GameSession.day_night`, save section `day_night`), look `day_night_look.gd` + `day_night_view.gd` (sun, moon, sky, fog, camp lanterns), HUD clock `day_clock.gd`, numbers `data/daynight/day_night_config.tres`; wired by `levels/pit_site_expedition.gd`; cheats `day_night_cheats.gd`; F3 "Day / night"; tests `tests/daynight/test_day_night.gd`; screenshots `tools/daynight_shots.gd` | done |
+| Ice glow dims at night | `features/ice/ice.gdshader` (`sky_light`), set by `DayNightLook.apply` | done |
+| Bears paid at sunrise | `WorkerService._on_sunrise` (fallback `day_seconds` timer without a clock) | done |
+| Headlamp comes on anywhere at night | `Headlamp._night()`, `on_at_darkness` in `data/headlamp/headlamp_config.tres` | done |
 | Screenshots: a fresh pit from the surface and a 12 m shaft, with each lamp level | `tools/pit_dark_look.gd`, `tools/pit_dark_look_steps.gd` | done |
 | **Polar bear and Bearville** (section 6.19) | | |
 | Polar bear's ice stand at camp (replaces the sell crate): counter, price board per layer, progress to the next building, "Gone building" card | node `BearStand` in `levels/pit_site.tscn` (press E: `SellStation`), looks `features/village/bear_stand_view.gd`, placed by `village_site.gd` | done (placeholder art) |
@@ -308,7 +326,7 @@ Nothing else may be an autoload without updating this table.
 | Screenshots of the museum and an expedition sky | `tools/museum_shots.gd`, `museum_shot_steps.gd` | done |
 | **Expeditions** (section 6.21) | | |
 | Expedition number, site, giant find per expedition, past expeditions; next expedition after the claim | `features/expedition/expedition_service.gd` (node `Services/ExpeditionService`, made by `levels/pit_site_expedition.gd`), sites `data/expedition/sites/*.tres`, order `data/expedition/expedition_config.tres` | done |
-| Site look (sky, fog, sun) and the "Expedition N" banner | `features/expedition/expedition_look.gd`, applied by `levels/pit_site_expedition.gd` | done |
+| Site look (sky, fog, sun) and the "Expedition N" banner | each site's colours `data/expedition/sites/*.tres`, blended with the time of day by `features/daynight/day_night_look.gd`, applied by `levels/pit_site_expedition.gd` (`features/expedition/expedition_look.gd` is the plain, no-clock version) | done |
 | Expedition tab in the Tab menu (museum progress, giant find, start the next expedition, history) | `features/ui/menus/expedition_tab.gd` (in `pit_menu.gd`) | done |
 | Which kinds of find a pit holds: about half per pit, each kind at most once per pit, missing kinds first, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
 | F3 "Expedition" panel, `expedition_next`, `expedition_claim`, `expedition_missing` | `features/expedition/expedition_cheats.gd` | done |
@@ -444,9 +462,11 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.9 UI
 
-**Responsibility:** HUD (money, pack meter, specimen exposure %, condition), shop, pause menu, interaction prompts. **Read-only**: listens to service signals; calls `request_*` to act.
+**Responsibility:** HUD (stats card, pit card, prompts with keycaps, hints, hotbar, F1 controls), shop, pit menu, build menu, bear list. **Read-only**: listens to service signals; calls `request_*` to act. The build menu presses the picked item's own input action (`Input.parse_input_event`), so placing stays in each feature's placer.
 
-**Files:** `features/ui/hud/`, `features/ui/shop/`, `features/ui/menus/`. One scene + one script per screen.
+**Look:** every Control uses `data/ui/ui_theme.tres`; code-built HUD parts style themselves with `UiStyle` (fonts and colours from `data/ui/ui_style.tres`). World signs: `SignTag` for floating signs, `UiStyle.fit_board` for text on boards, `ShapeKit.label` picks the font.
+
+**Files:** `features/ui/hud/`, `features/ui/shop/`, `features/ui/menus/`, `core/ui_style.gd`, `core/sign_tag.gd`, level wiring `levels/pit_site_ui.gd`. One scene + one script per screen.
 
 **Debug:** if a number on screen is wrong, compare with the debug overlay (which reads the service directly). If the overlay is right, the bug is in UI; if wrong, it's in the service.
 
@@ -584,7 +604,7 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 ### 6.26 Workers (bear workers)
 
-**Responsibility:** bears hired from Bearville (Avery). Host authority for the bear list `{role, spot, top, dig_y, done, unpaid, outfit}`, hiring, wages and roles. **How it works:** hiring costs `hire_cost * 2^bears`; every `day_seconds` of play each bear is paid `daily_fee` (`_apply_pay_day`) or stops until the next one. A Digger takes the nearest free sector (`WorkerSectors`) and bores it with the robot's math (`RobotBore`, its own `AutomationConfig` in `data/workers/bear_dig.tres`) through `IceService.host_machine_carve`; its ice goes to `HopperService.host_add` or `EconomyService.host_sell_ice`. A Hauler calls `RobotService.host_take_from_fullest_bin`. Operators set `ConveyorService.extra_multiplier`. Bears stand at their work spot instead of walking, to keep many bears cheap. **Flow:** E on the job board -> `request_hire`; right-click a bear -> `BearRoleMenu` -> `request_assign(index, role)` / `request_dismiss` -> `_apply_*` -> `_on_bears_applied(list)`. **Files:** see `features/workers/README.md`. **Save:** section `workers`. **Debug:** F3 "Bear workers"; cheats `bear_hire`, `bear_role`, `bear_payday`.
+**Responsibility:** bears hired from Bearville (Avery). Host authority for the bear list `{role, spot, top, dig_y, done, unpaid, outfit}`, hiring, wages and roles. **How it works:** hiring needs `igloos_needed` igloos in Bearville (`VillageService.count_built`) and costs `hire_cost * 2^bears`; at every sunrise of the day and night cycle (section 6.29; every `day_seconds` if there is no clock) each bear is paid `daily_fee` (`_apply_pay_day`) or stops until the next one. A Digger takes the nearest free sector (`WorkerSectors`) and bores it with the robot's math (`RobotBore`, its own `AutomationConfig` in `data/workers/bear_dig.tres`) through `IceService.host_machine_carve`; its ice goes to `HopperService.host_add` or `EconomyService.host_sell_ice`. A Hauler calls `RobotService.host_take_from_fullest_bin`. Operators set `ConveyorService.extra_multiplier`. Bears stand at their work spot instead of walking, to keep many bears cheap. **Flow:** E on the job board or right-click a bear -> `BearRoster` (Hire -> `request_hire`) -> `request_assign(index, role)` / `request_dismiss` -> `_apply_*` -> `_on_bears_applied(list)`. **Files:** see `features/workers/README.md`. **Save:** section `workers`. **Debug:** F3 "Bear workers"; cheats `bear_hire`, `bear_role`, `bear_payday`.
 
 ### 6.27 Milestones (pit depth)
 
@@ -595,6 +615,10 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 **Responsibility:** light deep in the pit (Avery: you shouldn't see more than a few metres down, finds should be a surprise found with the scanner, and an upgrade or two should give you lights). The ice shader keeps sunlight out of the deep pit and hides whatever is more than a few metres behind ice (section 6.1, pass 4). Below 1 m the local player gets a faint glow (2.5 m); the **Headlamp** ($500) adds a 7 m beam where you look, the **Miner's Lamp** ($5,000, after the Headlamp) a wider 14 m beam. Lamp upgrades are team upgrades (stat `headlamp`); the lights themselves are part of each player's own view, like warmth: each PC runs `Headlamp` for its own player, nothing is sent or saved. **Files:** see `features/headlamp/README.md`. **Debug:** F3 "Headlamp"; cheat `lamp <0-2|auto>`.
 
 ---
+
+### 6.29 Day and night
+
+**Responsibility:** the time of day (Avery: 12 minutes of day, then 12 minutes of night). The host owns one number, `elapsed` (seconds of play since the first sunrise of the save); every PC advances its own copy each frame and the host sends its time every 10 s, so the clocks stay together without a message per frame. A day starts at sunrise ("Day 3" = the third sunrise); a new game starts a minute after sunrise. Light changes over 2 minutes of twilight around sunset and sunrise. **Look:** each expedition site's sky, fog and sun are the daytime look; the sun swings across the sky (as high as the site's sun at noon, low and orange at the ends), and at night a dim blue moon stands opposite it, the sky and fog go dark blue, the glow inside the ice dims (`sky_light`) and four lanterns light the camp. The Headlamp's lights come on anywhere when it is dark. **Gameplay:** bears are paid at sunrise (section 6.26). Nothing else changes at night yet. **Flow:** cheats -> `request_set_time` / `request_set_speed` -> host `_apply_*` -> `_on_time_applied` on every PC; a jump fires no sunrise (no double pay). **Files:** see `features/daynight/README.md`. **Save:** section `day_night` (older saves start on a fresh morning). **Debug:** F3 "Day / night"; cheats `time <dawn|noon|dusk|night|midnight|seconds>`, `time_speed <x>`.
 
 ## 7. Coding conventions
 
@@ -627,6 +651,9 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-15 | UI pass (Avery): Lilita One + Quicksand, shared style and menu theme, stats card, keycap prompts, changing hints, F1 / Settings controls list, B build menu, icon hotbar, bear list, signs that fit and show when close (section 6.9, map rows under "UI pass") |
+| 2026-12-15 | Day and night cycle: 12 min day, 12 min night, moving sun, moon, camp lanterns, HUD clock, bears paid at sunrise (section 6.29) |
+| 2026-12-15 | Dug ice under the surface shows through the ice again, fading with depth (`PitDugMap`, ice shader pass 5) |
 | 2026-12-11 | Dark pit: ice hides what's a few metres behind it and the deep pit gets very little sunlight; Headlamp and Miner's Lamp upgrades (section 6.28) |
 | 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
 | 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |

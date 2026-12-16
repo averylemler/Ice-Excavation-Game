@@ -21,6 +21,7 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 | `pit_region.gd` | A dense copy of part of the pit (an `IceVolume`), so the normal mesher and loose-piece code work on it |
 | `pit_volume_codec.gd` | Save bytes for the pit volume (zstd) |
 | `pit_terrain.gd` | The node (an `IceTerrain`): carving, raising mounds, swapping finished meshes in |
+| `pit_dug_map.gd` | Top-down map of dug ice (shallowest dug run per 0.24 m column) for the ice shader, so your digging shows through the ice; leaves out find hollows and caves |
 | `pit_mesh_queue.gd` | Which chunks need a new mesh and the worker jobs that build them: chips first, then the rest of a new or loaded pit a few at a time, nearest first |
 | `pit_surface.gd` | One flat sheet for the untouched surface, so 1,000 untouched chunks cost one mesh; a second one draws the ice's underside |
 | `pit_stuck_guard.gd` | Lifts the local player out if they end up inside the ice (eyes in solid ice for 1 s) |

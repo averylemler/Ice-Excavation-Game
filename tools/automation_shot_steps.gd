@@ -93,11 +93,11 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	_look(Vector3(digger.x + 0.6, 0.0, digger.z + 1.6) + Vector3.UP * 2.0, digger + Vector3.UP * 0.8)
 	await _frames(10)
 	await _shot("a08_bear_digging_a_sector")
-	var menu: BearRoleMenu = (level.get_node("Automation") as PitSiteAutomation).role_menu
+	var menu: BearRoster = (level.get_node("Automation") as PitSiteAutomation).roster
 	_look(board + Vector3(3.5, 2.2, 4.5), board + Vector3(1.0, 0.9, 0.0))
 	menu.open(3)
 	await _frames(5)
-	await _shot("a09_right_click_job_menu")
+	await _shot("a09_bear_list")
 	menu.close()
 	# A find with its ice shell, seen from inside a second bore.
 	var finds: Array[Specimen] = GameSession.specimen.finds

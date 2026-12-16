@@ -3,7 +3,8 @@ extends Node3D
 ## The local player's lights deep in the pit: a faint glow around you, and a
 ## beam where you look once the team owns a headlamp (stat `headlamp`, from
 ## the Headlamp and Miner's Lamp upgrades). The ice shader keeps sunlight
-## out of the deep pit, so these are what you see by down there.
+## out of the deep pit, so these are what you see by down there; they also
+## come on anywhere at night (DayNightService).
 ## Lights belong to the player's own view, like warmth: each PC runs its own,
 ## nothing is sent or saved. Made by PitSiteHazards and put on the camera.
 ## Must NOT change game state: it only reads upgrades.
@@ -64,9 +65,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var want: float = 1.0 if depth() > config.on_below else 0.0
+	var want: float = 1.0 if depth() > config.on_below or _night() else 0.0
 	_on = move_toward(_on, want, delta / maxf(config.fade_seconds, 0.01))
 	_apply()
+
+
+# Dark enough outside to need the lights (day and night cycle).
+func _night() -> bool:
+	return GameSession.day_night != null and GameSession.day_night.darkness() >= config.on_at_darkness
 
 
 func _apply() -> void:

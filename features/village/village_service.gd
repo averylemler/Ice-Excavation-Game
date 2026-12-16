@@ -108,6 +108,15 @@ func next_fraction() -> float:
 	return fraction
 
 
+## How many finished buildings are one of `kinds` (e.g. igloos; WorkerService).
+func count_built(kinds: Array[StringName]) -> int:
+	var count: int = 0
+	for index: int in buildings.size():
+		if kinds.has(kind_of(index)):
+			count += 1
+	return count
+
+
 ## Building id ("igloo", "lodge", ...) of building number `index`.
 func kind_of(index: int) -> StringName:
 	var plan: Array[StringName] = config.plan

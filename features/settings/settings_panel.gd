@@ -1,7 +1,8 @@
 class_name SettingsPanel
 extends VBoxContainer
 ## Settings controls (volume, mouse sensitivity, graphics level), used by the
-## title screen and the pit menu's Settings tab. Writes to GameSettings only.
+## title screen and the pit menu's Settings tab, and a Controls button that
+## shows every key (ControlsList). Writes to GameSettings only.
 
 var _volume: HSlider = HSlider.new()
 var _sensitivity: HSlider = HSlider.new()
@@ -41,6 +42,16 @@ func _ready() -> void:
 	hint.text = "Lower graphics if the game lags deep in the pit."
 	hint.modulate = Color(1, 1, 1, 0.6)
 	add_child(hint)
+	add_child(HSeparator.new())
+	var controls: ControlsList = ControlsList.new()
+	controls.visible = false
+	var toggle: Button = Button.new()
+	toggle.text = "Show all controls"
+	toggle.pressed.connect(func() -> void:
+		controls.visible = not controls.visible
+		toggle.text = "Hide controls" if controls.visible else "Show all controls")
+	add_child(toggle)
+	add_child(controls)
 	_update_labels()
 
 

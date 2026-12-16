@@ -36,3 +36,17 @@ Before shipping, re-read Tripo's current Terms of Service and plan page, because
 | Polar bear trader | `assets/village/polar_bear_trader/` | `01a25391-65c6-7aa4-bef9-7e746d88366c` | "A friendly realistic polar bear standing upright on its hind legs like a shopkeeper, wearing a knitted red scarf and a brown leather work apron, front paws held in front of its belly, thick cream-white fur, black nose, calm kind expression, photorealistic, single character, standing on flat ground" | Same |
 | Owl curator | `assets/village/owl_curator/` | `01a25391-68d2-7e63-839a-70cec5c5e82b` | "A realistic snowy owl museum curator perched upright, wearing small round brass spectacles and a dark green tweed waistcoat with a tiny pocket watch chain, white feathers with black flecks, yellow eyes, wise and dignified, photorealistic, single character, standing on flat base" | Same |
 | Bear's ice stand | `assets/village/bear_stand/` | `01a25392-ad62-7a41-89a9-a24e4ba9d000` | "A small rustic arctic trading stall, wooden counter built on a base of stacked clear blue ice blocks, a striped red and white canvas awning on two wooden posts, a hanging wooden sign board, a big metal bucket and an ice scale on the counter, light snow on top, photorealistic, single object, flat base" | Same |
+
+## Fonts
+
+Both are free Google Fonts under the SIL Open Font License 1.1, which allows bundling them in a game that is sold. The licence texts sit next to the files and must ship with the game.
+
+| Font | Files | Used for | Licence |
+|---|---|---|---|
+| Lilita One (Juan Montoreano) | `assets/fonts/LilitaOne-Regular.ttf` | Titles, big numbers, short sign names (Avery's pick) | OFL 1.1, `assets/fonts/OFL-lilitaone.txt` |
+| Quicksand (Andrew Paglinawan) | `assets/fonts/Quicksand-Variable.ttf` | Everything else: menus, hints, prompts, sign text (Avery's pick) | OFL 1.1, `assets/fonts/OFL-quicksand.txt` |
+
+## UI icons
+
+`assets/ui/icons/*.png` are rendered from the game's own placeholder models by `tools/make_icons.gd`. No third-party content.
+

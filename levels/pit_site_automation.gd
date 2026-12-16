@@ -3,12 +3,12 @@ extends Node
 ## Wires automation into the pit level: the Ice Robot, Hopper and Conveyor
 ## services (features/automation/), bear workers (features/workers/) and
 ## depth milestones (features/milestones/), their views, the G / V / N / M
-## keys and the right-click job menu for the local player, the ice shell
+## keys and the bear list (job board E, right-click a bear) for the local player, the ice shell
 ## robots and bears leave around every find, and the debug panels and cheats.
 ## Owned by levels/pit_site.gd.
 ## Must NOT contain gameplay rules; those live in the services.
 
-## The bear job menu opened or closed (the level pauses walking).
+## The bear list opened or closed (the level pauses walking).
 signal menu_toggled(is_open: bool)
 
 ## Where the bear job board stands on the camp deck (x, z from its centre).
@@ -21,7 +21,7 @@ var workers: WorkerService = null
 var milestones: MilestoneService = null
 var view: AutomationView = AutomationView.new()
 var worker_view: WorkerView = WorkerView.new()
-var role_menu: BearRoleMenu = BearRoleMenu.new()
+var roster: BearRoster = BearRoster.new()
 
 var _terrain: PitTerrain = null
 var _placer: AutomationPlacer = null
@@ -64,9 +64,10 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	layer.name = "BearMenuLayer"
 	layer.layer = 5
 	add_child(layer)
-	layer.add_child(role_menu)
-	role_menu.bind(workers)
-	role_menu.toggled.connect(menu_toggled.emit)
+	layer.add_child(roster)
+	roster.bind(workers)
+	roster.toggled.connect(menu_toggled.emit)
+	worker_view.board_used.connect(roster.open.bind(-1))
 	pit.pit_started.connect(_on_pit_started)
 	overlay.register_panel("Ice robots", robots.debug_lines)
 	overlay.register_panel("Hopper", hopper.debug_lines)
@@ -78,9 +79,14 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	WorkerCheats.register(console, workers, milestones)
 
 
-## True while the bear job menu is open.
+## True while the bear list is open.
 func menu_open() -> bool:
-	return role_menu.is_open()
+	return roster.is_open()
+
+
+## The local player's automation keys (the level's hints read it), or null.
+func placer() -> AutomationPlacer:
+	return _placer if is_instance_valid(_placer) else null
 
 
 ## The local player spawned: give it the automation keys and the right-click.
@@ -94,7 +100,7 @@ func set_player(player: PlayerController) -> void:
 	bears.name = "WorkerPlacer"
 	player.add_child(bears)
 	bears.bind(player)
-	bears.role_menu_requested.connect(role_menu.open)
+	bears.role_menu_requested.connect(roster.open)
 
 
 # Every PC, after the level built the pit and buried its finds: nothing

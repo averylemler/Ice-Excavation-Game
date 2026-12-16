@@ -254,8 +254,8 @@ func _add_name_tag() -> void:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
 	tag.font_size = 48
-	tag.outline_size = 10
 	tag.pixel_size = 0.004
+	UiStyle.sign_text(tag, true, UiStyle.config().green)
 	tag.position = Vector3.UP * (config.stand_height + 0.35)
 	add_child(tag)
 

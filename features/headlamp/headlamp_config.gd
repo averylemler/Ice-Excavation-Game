@@ -7,6 +7,9 @@ extends Resource
 ## The lights switch on when your eyes are this far (m) below the original
 ## ice surface, and off again above it (no lamp spot on the ice in daylight).
 @export var on_below: float = 1.0
+## ...and anywhere once it is this dark outside (DayNightService.darkness(),
+## 0 = day, 1 = night), so you can see at night on the surface too.
+@export var on_at_darkness: float = 0.6
 ## Faint light around you with no lamp (your eyes getting used to the dark),
 ## so you can always see what you're chipping: range (m) and energy.
 @export var glow_range: float = 2.5

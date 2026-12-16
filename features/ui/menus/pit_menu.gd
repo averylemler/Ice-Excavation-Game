@@ -151,6 +151,8 @@ func _label(parent: Control, text: String, size: int) -> Label:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size)
+	if size >= 20:  # headings in the title font
+		l.theme_type_variation = &"TitleLabel"
 	parent.add_child(l)
 	return l
 

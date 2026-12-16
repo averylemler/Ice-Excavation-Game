@@ -243,6 +243,6 @@ func _build_sign() -> Node3D:
 	root.rotation.y = atan2(-dir.x, -dir.z)  # faces back toward the camp
 	var wood: StandardMaterial3D = ShapeKit.mat(POLE_COLOR, 0.9)
 	ShapeKit.box(root, Vector3(0.1, 2.0, 0.1), wood, Vector3(0.0, 1.0, 0.0))
-	ShapeKit.box(root, Vector3(1.9, 0.6, 0.08), wood, Vector3(0.0, 1.8, 0.0))
-	ShapeKit.label(root, "BEARVILLE", 72, Vector3(0.0, 1.8, 0.05))
+	var board: MeshInstance3D = ShapeKit.box(root, Vector3(1.9, 0.6, 0.08), wood, Vector3(0.0, 1.8, 0.0))
+	ShapeKit.board_label(root, board, "BEARVILLE", 72)
 	return root

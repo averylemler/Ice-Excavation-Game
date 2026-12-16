@@ -1,16 +1,16 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/camp/shop_table/shop_table.glb" id="1"]
+[ext_resource type="Script" path="res://core/sign_tag.gd" id="2_sign"]
 
 [node name="ShopTableModel" type="Node3D"]
 
 [node name="Table" parent="." instance=ExtResource("1")]
 transform = Transform3D(0, 0, 1.45, 0, 1.45, 0, -1.45, 0, 0, 0, 0.143, 0)
 
-[node name="Sign" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.150, 0.000)
-billboard = 1
-text = "TOOL SHOP"
-font_size = 64
-outline_size = 12
-modulate = Color(1, 0.95, 0.8, 1)
+[node name="Sign" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 1.250, 0.000)
+script = ExtResource("2_sign")
+always_show = true
+text = "TOOL SHOP
+press E to buy tools"

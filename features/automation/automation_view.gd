@@ -17,9 +17,9 @@ var _hopper: HopperService = null
 var _conveyor: ConveyorService = null
 var _robot_nodes: Array[Dictionary] = []  # {"body": Interactable, "model", "tripod", "cable", "sign"}
 var _hopper_body: Interactable = Interactable.new()
-var _hopper_sign: Label3D = null
+var _hopper_sign: SignTag = null
 var _compactor_body: Interactable = Interactable.new()
-var _compactor_sign: Label3D = null
+var _compactor_sign: SignTag = null
 var _belts: Node3D = Node3D.new()
 var _moving: Array[Dictionary] = []  # {"node", "points" or "a"/"b"/"h", "t", "dur"}
 
@@ -147,7 +147,7 @@ func _on_robots_changed() -> void:
 			_show_body(body, true)
 		var bin: float = robot["bin"]
 		var status: String = _robots.status_text(i)
-		(nodes["sign"] as Label3D).text = "ICE ROBOT %d\n%s\nbin %.0f / %.0f L" % [i + 1, status, bin, _robots.config.bin_capacity]
+		(nodes["sign"] as SignTag).text = "ICE ROBOT %d\n%s\nbin %.0f / %.0f L" % [i + 1, status, bin, _robots.config.bin_capacity]
 		body.prompt = "E: empty the robot's bin into your pack (%.0f L)   G: pick the robot up" % bin
 		var barrel: Node3D = (nodes["model"] as Node3D).get_node("Barrel")
 		if _hopper.placed:
@@ -254,9 +254,8 @@ func _on_block_pressed(dollars: int) -> void:
 	var block: MeshInstance3D = AutomationModels.ice_cube(0.55)
 	_compactor_body.add_child(block)
 	block.position = Vector3(0.0, 0.7, AutomationModels.COMPACTOR_SIZE.z * 0.5 + 0.4)
-	var label: Label3D = AutomationModels.sign(_compactor_body, block.position + Vector3.UP * 0.6)
+	var label: SignTag = AutomationModels.sign(_compactor_body, block.position + Vector3.UP * 0.6, UiStyle.config().green)
 	label.text = "+%s" % Format.money(dollars)
-	label.modulate = Color(0.5, 1.0, 0.5)
 	var tween: Tween = create_tween().set_parallel()
 	tween.tween_property(block, "position:y", 1.6, 1.6)
 	tween.tween_property(label, "position:y", 2.4, 1.6)

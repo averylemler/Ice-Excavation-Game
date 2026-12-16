@@ -164,16 +164,9 @@ static func ice_cube(size: float) -> MeshInstance3D:
 	return view
 
 
-## A floating sign (billboard) at `at` under `parent`.
-static func sign(parent: Node3D, at: Vector3) -> Label3D:
-	var label: Label3D = Label3D.new()
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 44
-	label.pixel_size = 0.004
-	label.outline_size = 10
-	label.position = at
-	parent.add_child(label)
-	return label
+## A floating sign at `at` under `parent` (heading in `accent`), shown when close.
+static func sign(parent: Node3D, at: Vector3, accent: Color = UiStyle.config().ice_blue) -> SignTag:
+	return SignTag.make(parent, at, "", accent)
 
 
 static func _box(parent: Node3D, size: Vector3, at: Vector3, m: Material) -> MeshInstance3D:

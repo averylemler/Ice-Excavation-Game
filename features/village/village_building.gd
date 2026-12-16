@@ -148,7 +148,7 @@ func _add_extras() -> void:
 			var board: MeshInstance3D = ShapeKit.box(extras, Vector3(1.4, 0.4, 0.06), ShapeKit.mat(Color(0.45, 0.3, 0.18), 0.9),
 					Vector3(0.0, 1.45, 1.48))
 			board.name = "Sign"
-			ShapeKit.label(extras, "LODGE", 64, Vector3(0.0, 1.45, 1.52))
+			ShapeKit.board_label(extras, board, "LODGE", 64)
 		&"ice_tower":
 			ShapeKit.sphere(extras, Vector3(0.3, 0.3, 0.3), ShapeKit.mat(Color(0.7, 0.95, 1.0), 0.2, 3.0),
 					Vector3.UP * (VillageBuildings.height(kind) + 0.35))

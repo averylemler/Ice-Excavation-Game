@@ -85,6 +85,9 @@ func test_jumps_fire_no_sunrise_and_the_clock_is_saved() -> void:
 
 func test_bears_are_paid_at_sunrise() -> void:
 	GameSession.milestones.host_reach(3.5)
+	var village: VillageService = GameSession.village
+	while not GameSession.workers.hire_unlocked() and not village.waits_for_deeper_ice() and not village.is_complete():
+		village.host_add_sale(village.needed(), 1)  # bears need 3 igloos in Bearville
 	GameSession.economy.host_add_money(500, &"test")
 	GameSession.workers.request_hire()
 	check_eq(GameSession.workers.bears.size(), 1, "hired a bear")

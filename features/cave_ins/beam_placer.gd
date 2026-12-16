@@ -1,6 +1,6 @@
 class_name BeamPlacer
 extends Node
-## The local player's B key: asks to stand a support beam where they stand
+## The local player's support beam (picked in the B build menu): asks to stand a support beam where they stand
 ## (CaveInService checks the upgrade, the count and the roof). Added to the
 ## local player by the level. Must NOT change game state.
 

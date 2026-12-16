@@ -1,0 +1,151 @@
+class_name PitSiteUi
+extends Node
+## Wires the UI pass into the pit level (Avery): the B build menu and its
+## entries (which service owns what), the bottom-left hints that change with
+## what the player is doing, the "Dig here" sign, and the "UI" debug panel
+## and cheats.
+## Owned by levels/pit_site.gd.
+## Must NOT contain gameplay rules; it only reads services to decide what to show.
+
+## The build menu opened or closed (the level pauses walking).
+signal menu_toggled(is_open: bool)
+
+const DIG_HERE_SIGN: PackedScene = preload("res://levels/props/dig_here_sign.tscn")
+
+var build_menu: BuildMenu = BuildMenu.new()
+var dig_here: Node3D = DIG_HERE_SIGN.instantiate() as Node3D
+
+var _hud: Hud = null
+var _automation: PitSiteAutomation = null
+var _scanner: Scanner = null
+var _player: PlayerController = null
+var _terrain: PitTerrain = null
+
+
+## Adds the build menu and sets the HUD's hint source.
+func setup(hud: Hud, automation: PitSiteAutomation, scanner: Scanner, terrain: PitTerrain,
+		overlay: DebugOverlay, console: CheatConsole) -> void:
+	name = "Ui"
+	_hud = hud
+	_automation = automation
+	_scanner = scanner
+	_terrain = terrain
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "BuildMenuLayer"
+	layer.layer = 6
+	add_child(layer)
+	layer.add_child(build_menu)
+	build_menu.set_entries(_entries())
+	build_menu.toggled.connect(menu_toggled.emit)
+	hud.set_hint_source(hints)
+	overlay.register_panel("UI", debug_lines)
+	console.register(&"ui_build", "Open the B build menu", func(_a: PackedStringArray) -> String:
+		build_menu.open()
+		return "build menu: " + ", ".join(build_menu.describe()))
+	console.register(&"ui_controls", "Show or hide the F1 controls card", func(_a: PackedStringArray) -> String:
+		hud.toggle_controls()
+		return "toggled")
+	console.register(&"ui_hints", "Print the hints shown bottom left", func(_a: PackedStringArray) -> String:
+		return hud.shown_hints().replace("\n", "  /  "))
+
+
+## The local player spawned.
+func set_player(player: PlayerController) -> void:
+	_player = player
+
+
+## True while the build menu is open.
+func menu_open() -> bool:
+	return build_menu.is_open()
+
+
+## A "Dig here" sign at the foot of the mound nearest the camp, facing the
+## camp, so a new player knows where to start (Avery). Called for each pit.
+func place_dig_here_sign(pit: PitService) -> void:
+	var index: int = PitMounds.nearest(pit.mounds, pit.config.camp_center)
+	dig_here.visible = index >= 0
+	if index < 0:
+		return
+	if dig_here.get_parent() == null:
+		_terrain.add_child(dig_here)
+	var spot: Vector2 = PitMounds.sign_spot(pit.mounds[index], pit.config.camp_center)
+	dig_here.position = Vector3(spot.x, _terrain.surface_y(), spot.y)
+	var away: Vector2 = spot * 2.0 - pit.config.camp_center
+	dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
+
+
+## The hints for the bottom-left corner, most useful first (see ContextHints).
+func hints() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if not is_instance_valid(_player):
+		return list
+	var placer: AutomationPlacer = _automation.placer()
+	if placer != null and placer.is_laying_belt():
+		_add(list, InputActions.PLACE_BELT, "Finish the belt here (same spot cancels)")
+	var pack_full: bool = GameSession.inventory.is_full(Net.local_peer_id())
+	if pack_full:
+		_add(list, &"", "Pack full: sell to the polar bear or load the bucket lift")
+	_add(list, InputActions.USE_TOOL, "Chip the ice")
+	if _player.tool_user.owned_tools().size() > 1:
+		list.append({"key": "Wheel", "text": "Change tool"})
+	if GameSession.specimen.specimen != null and not pack_full:
+		_add(list, InputActions.CROUCH, "Crouch to see the find up close")
+	if _depth() > 3.0 and GameSession.upgrades.is_owned(GameSession.machines.config.tether_upgrade):
+		_add(list, InputActions.TETHER, "Pull up to camp")
+	if _scanner.current_range() > 0.0:
+		_add(list, InputActions.SCAN, "Scan for buried finds")
+	_add(list, InputActions.BUILD_MENU, "Build")
+	_add(list, InputActions.DIG_MENU, "Pit menu")
+	_add(list, InputActions.SHOW_CONTROLS, "All controls")
+	return list
+
+
+## Lines for the "UI" debug panel.
+func debug_lines() -> PackedStringArray:
+	var lines: PackedStringArray = ["build menu open: %s" % build_menu.is_open()]
+	lines.append("hints: " + _hud.shown_hints().replace("\n", " / "))
+	lines.append_array(build_menu.describe())
+	return lines
+
+
+func _add(list: Array[Dictionary], action: StringName, text: String) -> void:
+	list.append({"key": UiStyle.key_name(action) if action != &"" else "", "text": text})
+
+
+# How deep the local player is (m below the original surface).
+func _depth() -> float:
+	return maxf(0.0, _terrain.surface_y() - _terrain.to_local(_player.global_position).y)
+
+
+func _owns(upgrade: StringName) -> bool:
+	return GameSession.upgrades != null and GameSession.upgrades.is_owned(upgrade)
+
+
+# What the build menu offers. Ownership is read from each feature's service.
+func _entries() -> Array[Dictionary]:
+	var shop: String = "Buy it in the tool shop first"
+	return [
+		{"id": &"ladder", "title": "Ladder", "blurb": "Climb out of a hole. Stand at the foot of a wall.",
+			"action": InputActions.PLACE_LADDER, "owned": func() -> bool: return true, "locked_text": ""},
+		{"id": &"support_beam", "title": "Support beam", "blurb": "Holds up an ice roof: no cave-ins near it.",
+			"action": InputActions.PLACE_BEAM, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.cave_ins != null and GameSession.cave_ins.beam_limit() > 0},
+		{"id": &"rappel_rope", "title": "Rappel rope", "blurb": "Hang a rope over the edge in front of you.",
+			"action": InputActions.PLACE_ROPE, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.rappel != null and GameSession.rappel.has_hooks()},
+		{"id": &"ice_compactor", "title": "Ice compactor", "blurb": "Squeeze the ice in your pack to carry more.",
+			"action": InputActions.PLACE_MACHINE, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.machines != null and GameSession.machines.has_compactor()},
+		{"id": &"ice_robot", "title": "Ice Robot", "blurb": "Digs on its own where you look. Again on a robot: pick it up.",
+			"action": InputActions.PLACE_ROBOT, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.robots != null and GameSession.robots.robot_limit() > 0},
+		{"id": &"hopper", "title": "Hopper", "blurb": "Robots fire their ice into it. Stands on the snow.",
+			"action": InputActions.PLACE_HOPPER, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.hopper != null and GameSession.hopper.has_hopper()},
+		{"id": &"conveyor_belt", "title": "Conveyor belt", "blurb": "Pick at the start, then again at the end.",
+			"action": InputActions.PLACE_BELT, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
+		{"id": &"block_compactor", "title": "Block Compactor", "blurb": "Presses belt ice into blocks that sell for more.",
+			"action": InputActions.PLACE_BLOCK_COMPACTOR, "locked_text": shop,
+			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
+	]

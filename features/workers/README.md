@@ -6,8 +6,8 @@ Hired bear workers (Avery). Section 6.26.
 |---|---|
 | `worker_service.gd` | Host: hire (first bear $500, each next one doubles), daily wage ($50 per bear per 20 min of play; an unpaid bear stops until the next pay day), roles (Digger, Hauler, Conveyor operator, Idle; Artist coming later), the digging and hauling ticks. Save section `workers` |
 | `worker_sectors.gd` | Pure math: the free pit sector nearest the camp for a digging bear |
-| `worker_view.gd` | Bears standing at their work spot (no walking, keeps many bears cheap), outfits (placeholder hat and vest), the job board on the camp deck (E: hire). Read-only |
-| `worker_placer.gd` | On the local player: right-click a bear asks the level to open its job menu (`features/ui/menus/bear_role_menu.gd`) |
+| `worker_view.gd` | Bears standing at their work spot (no walking, keeps many bears cheap), outfits (placeholder hat and vest), the job board on the camp deck (E: opens the bear list, where you hire). Read-only |
+| `worker_placer.gd` | On the local player: right-click a bear asks the level to open the bear list on that bear (`features/ui/menus/bear_roster.gd`) |
 | `worker_config.gd` (+ `data/workers/worker_config.tres`, `bear_dig.tres`) | Costs, wage, day length, hiring depth; a digger's bore (an `AutomationConfig`), haul size, operator bonus |
 | `worker_cheats.gd` | `bear_hire`, `bear_role <n> <role>`, `bear_payday`, `depth_reach <m>` (milestones) |
 

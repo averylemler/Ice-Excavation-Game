@@ -1,26 +1,23 @@
 class_name Hud
 extends CanvasLayer
-## On-screen numbers: money, pack meter, specimen exposure and condition,
-## crosshair, interaction prompt, short messages and the "Freed!" banner.
+## On-screen HUD (Avery's UI pass): the stats card (money, pack, the find
+## you are uncovering), crosshair, the interaction prompt with keycap badges,
+## short messages, the "Freed!" banner, the tool hotbar, hints that change
+## with what you are doing (bottom left) and the F1 card with every control.
+## Fonts and colours come from UiStyle.
 ## READ-ONLY: listens to service signals, never changes state.
 
 const MESSAGE_SECONDS: float = 2.5
 const BANNER_SECONDS: float = 6.0
-const CONDITION_COLOR: Color = Color(1.0, 0.85, 0.7)
-const LOW_CONDITION_COLOR: Color = Color(1.0, 0.25, 0.2)
-const PIT_HELP: String = "WASD move   Mouse look   Left click chip   Wheel / 1-9 tool   E use   L ladder   C compactor   R scan   T tether   H rope   G robot   V hopper   N belt   M block compactor   Ctrl crouch   Tab pit menu   F3 debug   ~ console"
 
-var _money: Label = Label.new()
-var _pack_bar: ProgressBar = ProgressBar.new()
-var _pack_label: Label = Label.new()
-var _exposure: Label = Label.new()
-var _condition: Label = Label.new()
-var _prompt: Label = Label.new()
+var _stats: StatsCard = StatsCard.new()
+var _prompt: PromptView = PromptView.new()
 var _message: Label = Label.new()
 var _banner: Label = Label.new()
 var _message_tween: Tween = null
 var _tool_bar: ToolBar = ToolBar.new()
-var _help: Label = Label.new()
+var _hints: ContextHints = ContextHints.new()
+var _controls: PanelContainer = PanelContainer.new()
 
 
 func _ready() -> void:
@@ -32,8 +29,8 @@ func _ready() -> void:
 func bind_services() -> void:
 	GameSession.economy.money_changed.connect(func(total: int, _d: int, _r: StringName) -> void: _set_money(total))
 	GameSession.inventory.pack_changed.connect(_on_pack_changed)
-	GameSession.specimen.exposure_changed.connect(_set_exposure)
-	GameSession.specimen.condition_changed.connect(_set_condition)
+	GameSession.specimen.exposure_changed.connect(func(_p: float) -> void: _refresh_find())
+	GameSession.specimen.condition_changed.connect(func(_p: float) -> void: _refresh_find())
 	GameSession.specimen.focus_changed.connect(func(_i: int) -> void: _refresh_find())
 	GameSession.specimen.find_discovered.connect(func(def: SpecimenDefinition) -> void:
 		show_message("You hit something frozen in the ice: %s!" % def.display_name))
@@ -45,10 +42,20 @@ func bind_services() -> void:
 	_refresh_find()
 
 
-## Connects to the local player's interaction prompt.
+## Connects to the local player's interaction prompt and tools.
 func bind_player(player: PlayerController) -> void:
-	player.interactor.prompt_changed.connect(func(text: String) -> void: _prompt.text = text)
+	player.interactor.prompt_changed.connect(_prompt.show_prompt)
 	_tool_bar.bind(player.tool_user)
+
+
+## Sets where the bottom-left hints come from (see ContextHints.set_source).
+func set_hint_source(source: Callable) -> void:
+	_hints.set_source(source)
+
+
+## The hints shown now (debug panel, tests).
+func shown_hints() -> String:
+	return _hints.shown()
 
 
 ## Shows a short message in the middle of the screen.
@@ -62,8 +69,19 @@ func show_message(text: String) -> void:
 	_message_tween.tween_property(_message, "modulate:a", 0.0, 0.5)
 
 
+## Shows or hides the card with every control (F1).
+func toggle_controls() -> void:
+	_controls.visible = not _controls.visible
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(InputActions.SHOW_CONTROLS):
+		toggle_controls()
+		get_viewport().set_input_as_handled()
+
+
 func _set_money(total: int) -> void:
-	_money.text = Format.money(total)
+	_stats.set_money(Format.money(total))
 
 
 func _on_pack_changed(peer_id: int, _litres: float, _capacity: float) -> void:
@@ -72,96 +90,90 @@ func _on_pack_changed(peer_id: int, _litres: float, _capacity: float) -> void:
 
 
 func _refresh_pack() -> void:
-	var litres: float = GameSession.inventory.get_litres(Net.local_peer_id())
-	var capacity: float = GameSession.inventory.get_capacity()
-	_pack_bar.max_value = capacity
-	_pack_bar.value = litres
-	_pack_label.text = "Pack  %.0f / %.0f L" % [litres, capacity]
+	_stats.set_pack(GameSession.inventory.get_litres(Net.local_peer_id()), GameSession.inventory.get_capacity())
 
 
 func _refresh_find() -> void:
-	_set_exposure(GameSession.specimen.get_exposure_percent())
-	_set_condition(GameSession.specimen.condition)
-
-
-func _set_exposure(percent: float) -> void:
 	var find: Specimen = GameSession.specimen.specimen
 	if find == null:
-		_exposure.text = "No find uncovered yet"
+		_stats.set_find("", 0.0, 0.0, false)
 		return
-	_exposure.text = "%s  Uncovered  %.0f %%" % [find.definition.display_name, percent]
-
-
-func _set_condition(percent: float) -> void:
-	_condition.visible = GameSession.specimen.specimen != null
-	_condition.text = "Condition  %.0f %%" % percent
-	var low: bool = GameSession.specimen.is_condition_low()
-	_condition.add_theme_color_override("font_color", LOW_CONDITION_COLOR if low else CONDITION_COLOR)
+	_stats.set_find(find.definition.display_name, GameSession.specimen.get_exposure_percent(),
+			GameSession.specimen.condition, GameSession.specimen.is_condition_low())
 
 
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
-	var after: String = "Keep digging: more finds are buried deeper"
-	_banner.text = "%s FREED!\nCondition %.0f %%   The owl curator paid %s\n%s" % [
-		definition.display_name, condition, Format.money(bonus), after]
+	_banner.text = "%s FREED!\nCondition %.0f %%   The owl curator paid %s\nKeep digging: more finds are buried deeper" % [
+		definition.display_name.to_upper(), condition, Format.money(bonus)]
 	_banner.visible = true
 	get_tree().create_timer(BANNER_SECONDS).timeout.connect(func() -> void: _banner.visible = false)
+	_refresh_find()
 
 
 func _build() -> void:
+	var style: UiStyleConfig = UiStyle.config()
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# Top-right stats column.
-	var stats: VBoxContainer = VBoxContainer.new()
-	stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	stats.position = Vector2(-300, 16)
-	stats.custom_minimum_size = Vector2(280, 0)
-	root.add_child(stats)
-	_style(_money, 34, Color(0.7, 1.0, 0.7))
-	stats.add_child(_money)
-	_style(_pack_label, 18, Color.WHITE)
-	stats.add_child(_pack_label)
-	_pack_bar.custom_minimum_size = Vector2(260, 14)
-	_pack_bar.show_percentage = false
-	stats.add_child(_pack_bar)
-	_style(_exposure, 18, Color(0.75, 0.9, 1.0))
-	stats.add_child(_exposure)
-	_style(_condition, 18, CONDITION_COLOR)
-	stats.add_child(_condition)
-	# Crosshair, prompt, message, banner in the centre.
-	var cross: Label = Label.new()
-	_style(cross, 22, Color(1, 1, 1, 0.8))
-	cross.text = "+"
-	_center(cross, root, Vector2(0, 0))
-	_style(_prompt, 20, Color(1, 1, 0.8))
-	_center(_prompt, root, Vector2(0, 50))
-	_style(_message, 22, Color(1, 0.9, 0.6))
-	_center(_message, root, Vector2(0, 90))
-	_style(_banner, 48, Color(0.6, 0.95, 1.0))
-	_center(_banner, root, Vector2(0, -200))
+	_stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_stats.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_stats.offset_right = -16.0
+	_stats.offset_left = -16.0
+	_stats.offset_top = 16.0
+	root.add_child(_stats)
+	var cross: Label = UiStyle.new_label("+", 22, Color(1, 1, 1, 0.8))
+	_center(cross, root, 0.0)
+	_center(_prompt, root, 56.0)
+	UiStyle.text(_message, style.message_size, style.cream)
+	_center(_message, root, 110.0)
+	UiStyle.text(_banner, style.banner_size, style.ice_blue, true, 8)
+	_banner.add_theme_font_size_override("font_size", style.banner_size)
+	_center(_banner, root, -210.0)
 	_banner.visible = false
-	var help: Label = _help
-	_style(help, 14, Color(1, 1, 1, 0.6))
-	help.text = PIT_HELP
-	help.position = Vector2(16, 16)
-	root.add_child(help)
+	var hint_card: PanelContainer = UiStyle.card(10)
+	hint_card.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(style.panel, 0.55), Color(0, 0, 0, 0), 10))
+	hint_card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hint_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint_card.offset_left = 16.0
+	hint_card.offset_bottom = -16.0
+	hint_card.offset_top = -16.0
+	hint_card.add_child(_hints)
+	root.add_child(hint_card)
 	root.add_child(_tool_bar)
+	_build_controls_card(root)
 
 
-func _style(label: Label, size: int, color: Color) -> void:
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 5)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+# The F1 card: every control, in the middle of the screen.
+func _build_controls_card(root: Control) -> void:
+	var style: UiStyleConfig = UiStyle.config()
+	var holder: CenterContainer = CenterContainer.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(holder)
+	_controls.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(style.panel, 0.95), style.panel_border, 20))
+	_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(_controls)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	_controls.add_child(column)
+	column.add_child(UiStyle.new_label("Controls", 30, style.cream, true))
+	column.add_child(ControlsList.new())
+	column.add_child(UiStyle.key_row(UiStyle.key_name(InputActions.SHOW_CONTROLS), "Close", style.small_size, style.muted))
+	_controls.visible = false
 
 
-func _center(label: Label, root: Control, offset: Vector2) -> void:
-	label.set_anchors_preset(Control.PRESET_CENTER)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	label.grow_vertical = Control.GROW_DIRECTION_BOTH
-	label.position += offset
-	root.add_child(label)
+# A full-width row centred on the screen, `offset` px below the middle.
+func _center(control: Control, root: Control, offset: float) -> void:
+	var row: CenterContainer = CenterContainer.new()
+	row.anchor_left = 0.0
+	row.anchor_right = 1.0
+	row.anchor_top = 0.5
+	row.anchor_bottom = 0.5
+	row.offset_top = offset - 40.0
+	row.offset_bottom = offset + 40.0
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if control is Label:
+		(control as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(control)
+	root.add_child(row)

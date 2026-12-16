@@ -5,8 +5,11 @@ extends Node3D
 ## the job board at camp, diggers at the bottom of their bore, haulers by the
 ## hopper carrying ice, operators beside the Block Compactor. Each wears its
 ## outfit (a hard hat and vest, placeholder for the 3 to 4 real outfits in
-## docs/ASSET_PLAN.md). Also the job board (E: hire a bear). Read-only:
-## pressing E calls request_hire. Must NOT change game state.
+## docs/ASSET_PLAN.md). Also the job board (E opens the bear list, where
+## you hire bears and give them jobs). Read-only. Must NOT change game state.
+
+## The player pressed E on the job board (the level opens the bear list).
+signal board_used()
 
 const SINK_SPEED: float = 0.6
 const OUTFITS: Array[Color] = [Color(1.0, 0.55, 0.1), Color(0.95, 0.85, 0.15), Color(0.2, 0.5, 0.95), Color(0.25, 0.75, 0.35)]
@@ -15,9 +18,11 @@ var _workers: WorkerService = null
 var _hopper: HopperService = null
 var _conveyor: ConveyorService = null
 var _robots: RobotService = null
-var _nodes: Array[Dictionary] = []  # {"body": Interactable, "bear": PolarBear, "sign": Label3D}
+var _nodes: Array[Dictionary] = []  # {"body": Interactable, "bear": PolarBear, "sign": SignTag}
 var _board: Interactable = Interactable.new()
 var _board_sign: Label3D = null
+var _board_title: Label3D = null
+var _board_panel: MeshInstance3D = null
 
 
 ## Connects to the services and builds the job board at `board_at` (world).
@@ -31,7 +36,7 @@ func bind(workers: WorkerService, robots: RobotService, hopper: HopperService, c
 	workers.bears_changed.connect(_refresh)
 	hopper.hopper_changed.connect(_refresh)
 	conveyor.line_changed.connect(_refresh)
-	_board.interacted.connect(workers.request_hire)
+	_board.interacted.connect(board_used.emit)
 	GameSession.economy.money_changed.connect(func(_t: int, _d: int, _r: StringName) -> void: _update_board())
 	if GameSession.village != null:
 		GameSession.village.building_added.connect(func(_i: int, _g: int, _l: bool) -> void: _update_board())
@@ -77,7 +82,7 @@ func _refresh() -> void:
 		bear.pose = PolarBear.Pose.STAND if unpaid or role == WorkerService.Role.IDLE else \
 				(PolarBear.Pose.WALK if role == WorkerService.Role.HAULER else PolarBear.Pose.BUILD)
 		bear.carry(Color(0.8, 0.92, 1.0), role == WorkerService.Role.HAULER and not unpaid)
-		(_nodes[i]["sign"] as Label3D).text = "BEAR %d\n%s%s" % [i + 1, WorkerService.ROLE_NAMES[role], "\nUNPAID" if unpaid else ""]
+		(_nodes[i]["sign"] as SignTag).text = "BEAR %d\n%s%s" % [i + 1, WorkerService.ROLE_NAMES[role], "\nUNPAID" if unpaid else ""]
 	_update_board()
 
 
@@ -135,7 +140,7 @@ func _make_bear(index: int) -> Dictionary:
 	bear.add_child(vest)
 	add_child(body)
 	body.visible = false
-	return {"body": body, "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.25, 0.0))}
+	return {"body": body, "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
 
 
 func _build_board(at: Vector3) -> void:
@@ -154,24 +159,28 @@ func _build_board(at: Vector3) -> void:
 		post_mesh.size = Vector3(0.1, 1.6, 0.1)
 		post.mesh = post_mesh
 		post.material_override = AutomationModels.material("dark")
-		post.position = Vector3(x, 0.8, 0.0)
+		post.position = Vector3(x, 0.8, -0.09)  # behind the board, never over its text
 		model.add_child(post)
 	var panel: MeshInstance3D = MeshInstance3D.new()
 	var panel_mesh: BoxMesh = BoxMesh.new()
 	panel_mesh.size = Vector3(1.4, 0.8, 0.06)
 	panel.mesh = panel_mesh
-	panel.material_override = AutomationModels.material("hopper")
+	panel.material_override = ShapeKit.mat(Color(0.1, 0.2, 0.32), 0.8)
 	panel.position = Vector3(0.0, 1.25, 0.0)
 	model.add_child(panel)
-	_board_sign = AutomationModels.sign(_board, Vector3(0.0, 2.5, 0.0))
+	_board_panel = panel
+	_board_title = ShapeKit.label(model, "BEAR WORKERS", 40, panel.position)
+	_board_sign = ShapeKit.label(model, "", 28, panel.position)
+	_board_sign.modulate = UiStyle.config().white
 	add_child(_board)
 	_board.global_position = at
 
 
 func _update_board() -> void:
 	var locked: bool = not _workers.hire_unlocked()
-	_board_sign.text = "BEAR WORKERS\n%s\nwage %s a day each" % [
-		("build %d igloos in Bearville (%d/%d)" % [_workers.config.igloos_needed,
-				mini(_workers.igloos_built(), _workers.config.igloos_needed), _workers.config.igloos_needed]) if locked else "E: hire a bear (%s)" % Format.money(_workers.next_cost()),
+	var needed: int = _workers.config.igloos_needed
+	_board_sign.text = "%s\nwage %s a day each\nPress E for your bears" % [
+		("build %d igloos in Bearville (%d/%d)" % [needed, mini(_workers.igloos_built(), needed), needed]) if locked else "next bear %s" % Format.money(_workers.next_cost()),
 		Format.money(_workers.config.daily_fee)]
-	_board.prompt = "E: hire a bear from Bearville for %s (then right-click it to give it a job)" % Format.money(_workers.next_cost())
+	UiStyle.fit_board_pair(_board_title, _board_sign, _board_panel)
+	_board.prompt = "Press E to see your bears, hire more and give them jobs"

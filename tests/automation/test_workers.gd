@@ -1,5 +1,5 @@
 extends TestCase
-## Bear workers and depth milestones: hiring needs depth and money and
+## Bear workers and depth milestones: hiring needs 3 igloos in Bearville and money and
 ## doubles in price, wages are paid each day, diggers bore the nearest
 ## sector, haulers empty robot bins, operators raise block prices, and
 ## upgrades with a min_depth wait for the milestone. See DECISIONS "Bear workers".
@@ -32,12 +32,27 @@ func _role(index: int) -> int:
 	return role
 
 
-func test_hiring_needs_depth_and_money_and_doubles() -> void:
+## Builds Bearville until it has the igloos bears need (host cheat path).
+func _build_igloos() -> void:
+	var village: VillageService = GameSession.village
+	while not workers.hire_unlocked() and not village.waits_for_deeper_ice() and not village.is_complete():
+		village.host_add_sale(village.needed(), 1)  # Firn ice: Snowpack only builds 2
+
+
+func test_hiring_needs_igloos_and_money_and_doubles() -> void:
 	GameSession.economy.host_add_money(10000, &"test")
 	workers.request_hire()
-	check_eq(workers.bears.size(), 0, "no bears before digging 3 m")
-	milestones.host_reach(3.5)
-	check_eq(milestones.reached, 1, "first milestone reached")
+	check_eq(workers.bears.size(), 0, "no bears before Bearville has igloos")
+	milestones.host_reach(8.0)
+	workers.request_hire()
+	check_eq(workers.bears.size(), 0, "digging deep is not enough")
+	var village: VillageService = GameSession.village
+	while workers.igloos_built() < 2 and not village.waits_for_deeper_ice():
+		village.host_add_sale(village.needed(), 1)  # Firn ice: Snowpack only builds 2
+	workers.request_hire()
+	check_eq(workers.bears.size(), 0, "2 igloos are not enough")
+	_build_igloos()
+	check_eq(workers.igloos_built(), 3, "3 igloos built")
 	var money: int = GameSession.economy.get_money()
 	workers.request_hire()
 	check_eq(workers.bears.size(), 1, "hired")
@@ -49,7 +64,7 @@ func test_hiring_needs_depth_and_money_and_doubles() -> void:
 
 
 func test_wages_are_paid_each_day_or_the_bear_stops() -> void:
-	milestones.host_reach(3.5)
+	_build_igloos()
 	GameSession.economy.host_add_money(550, &"test")
 	workers.request_hire()
 	check_eq(GameSession.economy.get_money(), 50, "money left for one wage")
@@ -63,7 +78,7 @@ func test_wages_are_paid_each_day_or_the_bear_stops() -> void:
 
 
 func test_digger_bores_the_nearest_sector_and_sells_without_a_hopper() -> void:
-	milestones.host_reach(3.5)
+	_build_igloos()
 	GameSession.economy.host_add_money(500, &"test")
 	workers.request_hire()
 	workers.request_assign(0, WorkerService.Role.DIGGER)
@@ -78,7 +93,7 @@ func test_digger_bores_the_nearest_sector_and_sells_without_a_hopper() -> void:
 
 
 func test_hauler_empties_robot_bins_and_operator_raises_block_price() -> void:
-	milestones.host_reach(3.5)
+	_build_igloos()
 	GameSession.upgrades.host_unlock(&"ice_robot")
 	var robots: RobotService = GameSession.robots
 	var terrain: PitTerrain = GameSession.ice.block as PitTerrain

@@ -33,6 +33,9 @@ func bind(workers: WorkerService, robots: RobotService, hopper: HopperService, c
 	conveyor.line_changed.connect(_refresh)
 	_board.interacted.connect(workers.request_hire)
 	GameSession.economy.money_changed.connect(func(_t: int, _d: int, _r: StringName) -> void: _update_board())
+	if GameSession.village != null:
+		GameSession.village.building_added.connect(func(_i: int, _g: int, _l: bool) -> void: _update_board())
+		GameSession.village.reset.connect(_update_board)
 	_refresh()
 
 
@@ -166,8 +169,9 @@ func _build_board(at: Vector3) -> void:
 
 
 func _update_board() -> void:
-	var locked: bool = GameSession.milestones != null and GameSession.milestones.depth_reached() < _workers.config.min_depth
+	var locked: bool = not _workers.hire_unlocked()
 	_board_sign.text = "BEAR WORKERS\n%s\nwage %s a day each" % [
-		("dig %.0f m deep to hire" % _workers.config.min_depth) if locked else "E: hire a bear (%s)" % Format.money(_workers.next_cost()),
+		("build %d igloos in Bearville (%d/%d)" % [_workers.config.igloos_needed,
+				mini(_workers.igloos_built(), _workers.config.igloos_needed), _workers.config.igloos_needed]) if locked else "E: hire a bear (%s)" % Format.money(_workers.next_cost()),
 		Format.money(_workers.config.daily_fee)]
 	_board.prompt = "E: hire a bear from Bearville for %s (then right-click it to give it a job)" % Format.money(_workers.next_cost())

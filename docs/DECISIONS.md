@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-15: Bears unlock with 3 igloos in Bearville, not at 3 m deep (Avery)
+- **Decision:** hiring bear workers needs 3 igloos (or big igloos) built in Bearville (`WorkerConfig.igloos_needed`, `igloo_kinds`), instead of the 3 m depth milestone. The bears come from Bearville, so the town has to exist first.
+- **Why:** Avery thought it makes more sense. Bearville's caps mean the third igloo needs Firn ice, so the timing stays about the same as before.
+- **Kept:** the 3 m milestone still celebrates reaching the Firn, but unlocks nothing. The job board shows "build 3 igloos in Bearville (n/3)". The `bear_hire` cheat builds the igloos it needs.
+
 ## 2026-12-14: Bear workers and pit depth milestones (Avery)
 - **Bears alongside robots** (Avery: keep the robot). Hire at the job board on the camp deck: $500, doubling for each bear you have, $50 a day each. A "day" is 20 minutes of play, since the game only runs while you play (Avery: no offline progress). A bear that can't be paid stops until the next pay day instead of quitting, so a short run of bad luck isn't punished hard.
 - **Right-click a bear to give it a job** (Avery): Digger (bores the nearest free sector, 4 L/s and 1.8 m wide vs the robot's 10 L/s and 1.4 m, same ice shell around finds), Hauler (empties robot bins so robots keep digging without a hopper), Conveyor operator (+0.25x block price, up to 2), Artist listed as coming later. The menu is a plain placeholder until the UI pass.

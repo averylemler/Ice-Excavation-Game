@@ -48,6 +48,16 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	day_left = config.day_seconds
 
 
+## Igloos built in Bearville so far (hiring waits for config.igloos_needed).
+func igloos_built() -> int:
+	return GameSession.village.count_built(config.igloo_kinds) if GameSession.village != null else 0
+
+
+## True once Bearville has enough igloos for bears to come and work.
+func hire_unlocked() -> bool:
+	return igloos_built() >= config.igloos_needed
+
+
 ## What the next bear costs to hire.
 func next_cost() -> int:
 	return roundi(config.hire_cost * pow(config.cost_growth, bears.size()))
@@ -137,7 +147,8 @@ func load_snapshot(data: Dictionary) -> void:
 ## Lines for the debug overlay's "Bear workers" panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray(["bears %d / %d, next hire %s, pay day in %.0f s ($%d)" % [
-		bears.size(), config.max_bears, Format.money(next_cost()), day_left, config.daily_fee * bears.size()]])
+		bears.size(), config.max_bears, Format.money(next_cost()), day_left, config.daily_fee * bears.size()],
+		"igloos in Bearville %d / %d needed to hire" % [igloos_built(), config.igloos_needed]])
 	for i: int in bears.size():
 		var bear: Dictionary = bears[i]
 		var unpaid: bool = bear["unpaid"]
@@ -167,8 +178,9 @@ func _rpc_dismiss(index: int) -> void:
 
 ## HOST ONLY.
 func _apply_hire(peer_id: int) -> void:
-	if GameSession.milestones != null and GameSession.milestones.depth_reached() < config.min_depth:
-		Net.notify_peer(peer_id, "Bears only come once you have dug %.0f m deep." % config.min_depth)
+	if not hire_unlocked():
+		Net.notify_peer(peer_id, "Bears only come once %d igloos stand in Bearville (%d built)." % [
+				config.igloos_needed, igloos_built()])
 		return
 	if bears.size() >= config.max_bears:
 		Net.notify_peer(peer_id, "You have all %d bears Bearville can spare." % config.max_bears)

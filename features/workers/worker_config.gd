@@ -11,8 +11,10 @@ extends Resource
 ## day_seconds of play time (the game only runs while you play).
 @export var daily_fee: int = 50
 @export var day_seconds: float = 1200.0
-## Hiring needs the team to have dug this deep in the pit (m, MilestoneService).
-@export var min_depth: float = 3.1
+## Hiring needs this many igloos built in Bearville first (Avery: 3 igloos,
+## VillageService). Big igloos count too.
+@export var igloos_needed: int = 3
+@export var igloo_kinds: Array[StringName] = [&"igloo", &"big_igloo"]
 
 @export_group("Digger")
 ## How a digging bear bores its sector: same numbers as an Ice Robot

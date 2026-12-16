@@ -16,6 +16,8 @@ signal ice_changed(area: AABB)
 @export var material: Material
 
 var volume: PitVolume = PitVolume.new()
+## Where the ice has been dug, for the ice shader (see PitDugMap).
+var dug_map: PitDugMap = PitDugMap.new()
 ## Pit-space point to mesh around first after a new pit or a load (the local
 ## player; set by the level). Vector3.INF = the camp.
 var mesh_focus: Vector3 = Vector3.INF
@@ -37,6 +39,8 @@ func _ready() -> void:
 	add_child(_surface)
 	_underside.make_bottom()
 	add_child(_underside)
+	dug_map.name = "DugMap"
+	add_child(dug_map)
 
 
 ## Makes a fresh, untouched pit. Finds are hollowed out afterwards by the level.
@@ -56,6 +60,7 @@ func build() -> void:
 	var mat: ShaderMaterial = material as ShaderMaterial
 	if mat != null:
 		mat.set_shader_parameter(&"top_y", volume.surface_y)
+	dug_map.bind(self)
 
 
 ## Raises the mounds of ice on the surface (PitMounds), when a pit is made.
@@ -123,6 +128,7 @@ func carve(op: CarveOp) -> IceCarveResult:
 ## calls rebuild_soon() once every find is in (IceService.reset_counters).
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
 	var result: IceCarveResult = volume.subtract_shape(center, reach, shape_distance)
+	dug_map.mark_initial(result.area)  # made with the pit: not "dug" ice
 	ice_changed.emit(result.area)
 	return result
 
@@ -219,7 +225,7 @@ func debug_lines() -> PackedStringArray:
 			last_carve_ms, last_frame_apply_ms, pending_rebuilds(), tris],
 		"buried hollows (drawn within %.0f m only): %d chunks, %d triangles" % [
 			config.buried_ice_draw_distance, buried, buried_tris],
-	])
+	]) + dug_map.debug_lines()
 
 
 func _process(_delta: float) -> void:

@@ -34,7 +34,8 @@
 //    texture). PitDugMap gives, per column, the depth of the shallowest dug
 //    run; the shader marches into the ice along the view and shows dug space
 //    it meets as a pale hollow, fading with the ice in between (dug_see_range)
-//    and with depth. Find hollows and hidden caves are not in the map.
+//    and with depth. Dug space inside a mound is in the map too (above the
+//    flat top: negative depth). Find hollows and hidden caves are not.
 // Every number is a uniform, tweakable in features/ice/ice_material.tres.
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back;

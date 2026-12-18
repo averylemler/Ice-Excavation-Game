@@ -221,7 +221,7 @@ func _apply_collapse(feet: Vector3) -> void:
 		var lost: float = inventory.get_litres(peer) * config.pack_lost
 		if lost > 0.0:
 			inventory.host_remove_ice(peer, lost)
-		Net.notify_peer(peer, "Cave-in! You dug yourself out and scrambled back to camp, losing %.0f L of ice." % lost)
+		Net.notify_peer(peer, "Cave-in! You dug yourself out and scrambled back to camp, losing %s of ice." % IceWeight.tag(lost))
 		_on_caught_applied(peer)
 		_on_caught_applied_remote.rpc(peer)
 

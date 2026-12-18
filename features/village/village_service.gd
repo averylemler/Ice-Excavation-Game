@@ -96,16 +96,30 @@ func grade_needed() -> int:
 	return -1
 
 
-## How much of the next building is up (0..1). While it waits for deeper ice
-## it stops at its last stage.
+## How much of the next building is paid for (0..1). While it waits for
+## deeper ice it stops at VillageConfig.waiting_fraction.
 func next_fraction() -> float:
 	if is_complete():
 		return 0.0
 	var fraction: float = clampf(toward / needed(), 0.0, 1.0)
 	if waits_for_deeper_ice():
-		var stages: int = maxi(config.build_stages, 1)
-		fraction = minf(fraction, float(stages - 1) / float(stages))
+		fraction = minf(fraction, config.waiting_fraction)
 	return fraction
+
+
+## Litres of ice the bear stores up before it rides over to build
+## (VillageConfig.trip_lbs).
+func trip_litres() -> float:
+	return maxf(IceWeight.litres_from_lbs(config.trip_lbs), 0.001)
+
+
+## How much of the next building the bear should have built (0..1): only
+## whole trips' worth of ice (trip_litres), so it rides over every 1000 lbs.
+func built_fraction() -> float:
+	if is_complete():
+		return 0.0
+	var trips: float = floorf(toward / trip_litres() + 0.0001)
+	return minf(trips * trip_litres() / needed(), next_fraction())
 
 
 ## How many finished buildings are one of `kinds` (e.g. igloos; WorkerService).

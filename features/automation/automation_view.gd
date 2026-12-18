@@ -147,8 +147,8 @@ func _on_robots_changed() -> void:
 			_show_body(body, true)
 		var bin: float = robot["bin"]
 		var status: String = _robots.status_text(i)
-		(nodes["sign"] as SignTag).text = "ICE ROBOT %d\n%s\nbin %.0f / %.0f L" % [i + 1, status, bin, _robots.config.bin_capacity]
-		body.prompt = "E: empty the robot's bin into your pack (%.0f L)   G: pick the robot up" % bin
+		(nodes["sign"] as SignTag).text = "ICE ROBOT %d\n%s\nbin %s" % [i + 1, status, IceWeight.of(bin, _robots.config.bin_capacity)]
+		body.prompt = "E: empty the robot's bin into your pack (%s)   G: pick the robot up" % IceWeight.text(bin)
 		var barrel: Node3D = (nodes["model"] as Node3D).get_node("Barrel")
 		if _hopper.placed:
 			var aim: Vector3 = hopper_mouth() - barrel.global_position
@@ -198,7 +198,7 @@ func _on_hopper_changed() -> void:
 	fill.scale = Vector3(lerpf(0.4, 1.0, share), maxf(share, 0.01), lerpf(0.4, 1.0, share))
 	fill.position.y = 1.6 + share * 0.5
 	var to_store: bool = _hopper.mode == HopperService.Mode.STORE
-	_hopper_sign.text = "HOPPER\n%.0f / %.0f L\nsends ice to: %s" % [_hopper.litres, _hopper.config.hopper_capacity,
+	_hopper_sign.text = "HOPPER\n%s\nsends ice to: %s" % [IceWeight.of(_hopper.litres, _hopper.config.hopper_capacity),
 			"THE STORE" if to_store else "CONVEYOR LINE"]
 	_hopper_body.prompt = "E: send the ice to the %s" % ("conveyor line" if to_store else "store instead")
 	_on_robots_changed()  # aim the launchers
@@ -233,9 +233,9 @@ func _on_line_changed() -> void:
 
 func _update_compactor_sign() -> void:
 	var linked: bool = _conveyor.is_connected_to(_hopper)
-	_compactor_sign.text = "BLOCK COMPACTOR\n%.0f / %.0f L\n%s" % [_conveyor.compactor_litres, _conveyor.config.block_litres,
+	_compactor_sign.text = "BLOCK COMPACTOR\n%s\n%s" % [IceWeight.of(_conveyor.compactor_litres, _conveyor.config.block_litres),
 			"line connected" if linked else "lay belts from the hopper to here (N)"]
-	_compactor_body.prompt = "Block Compactor: %.0f / %.0f L for the next block" % [_conveyor.compactor_litres, _conveyor.config.block_litres]
+	_compactor_body.prompt = "Block Compactor: %s for the next block" % IceWeight.of(_conveyor.compactor_litres, _conveyor.config.block_litres)
 
 
 func _on_load_released(amount: float, seconds: float) -> void:

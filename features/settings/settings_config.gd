@@ -10,3 +10,11 @@ extends Resource
 @export var default_volume: float = 0.8
 ## Mouse sensitivity multiplier range (1 = PlayerConfig.mouse_sensitivity).
 @export var sensitivity_range: Vector2 = Vector2(0.25, 3.0)
+
+@export_group("Ice weight")
+## Unit for ice weights on first start: 0 = pounds, 1 = kilograms (Avery).
+@export var default_weight_unit: int = 0
+## Kilograms one litre of ice weighs (the game measures ice in litres inside).
+@export var ice_kg_per_litre: float = 0.917
+## Pounds in one kilogram.
+@export var lbs_per_kg: float = 2.20462

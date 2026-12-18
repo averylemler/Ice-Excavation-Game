@@ -2,8 +2,8 @@ class_name VillageView
 extends Node3D
 ## Shows Bearville from VillageService: one VillageBuilding per
 ## building in its ice colour, the zipline from the camp deck, the village
-## sign, and the polar bear, who rides over to build each stage of the next
-## building once it is paid for (BearTrip), so it rises every few sales. Buildings from
+## sign, and the polar bear, who rides over to build more of the next
+## building every 1000 lbs of ice sold (BearTrip), so it rises every few sales. Buildings from
 ## a save or a join appear at once.
 ## READ-ONLY view: listens to VillageService; changes no game state.
 
@@ -107,8 +107,8 @@ func _on_building_added(index: int, grade: int, loaded: bool) -> void:
 		_next_trip()
 
 
-# A sale paid for more of the next building: once a whole stage is paid,
-# the bear goes to build it.
+# A sale paid for more of the next building: once another trip's worth of
+# ice is stored (VillageConfig.trip_lbs), the bear goes to build with it.
 func _on_progress_changed(_toward: float, _needed: float, loaded: bool) -> void:
 	var index: int = _service.buildings.size()
 	if _service.is_complete() or _target(index) <= 0.0:
@@ -144,14 +144,13 @@ func _glow(grade: int) -> float:
 
 
 # How much of building `index` the bear should have built (0..1): whole
-# stages paid for (VillageConfig.build_stages).
+# trips' worth of ice (VillageService.built_fraction).
 func _target(index: int) -> float:
 	if index < _service.buildings.size():
 		return 1.0
 	if index > _service.buildings.size():
 		return 0.0
-	var stages: int = maxi(_config.build_stages, 1)
-	return floorf(_service.next_fraction() * stages) / stages
+	return _service.built_fraction()
 
 
 # The first building with blocks paid for but not built yet, or -1.

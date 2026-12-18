@@ -116,6 +116,7 @@ func floor_height(x: float, z: float, top: float) -> float:
 	return -1.0
 
 
+## Overrides IceTerrain.carve().
 func carve(op: CarveOp) -> IceCarveResult:
 	var t0: int = Time.get_ticks_usec()
 	var result: IceCarveResult = volume.carve(op, ice_config.loose_piece_max_litres, ice_config.loose_search_margin_cells)
@@ -133,18 +134,22 @@ func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> 
 	return result
 
 
+## Overrides IceTerrain.sample().
 func sample(p: Vector3) -> float:
 	return volume.sample(p)
 
 
+## Overrides IceTerrain.cell_size().
 func cell_size() -> float:
 	return volume.cell_size
 
 
+## Overrides IceTerrain.min_chip_radius().
 func min_chip_radius() -> float:
 	return volume.cell_size * ice_config.min_chip_radius_cells
 
 
+## Overrides IceTerrain.blocked_message().
 func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
 	if result.blocked_points == 0:
 		return ""
@@ -190,10 +195,12 @@ func rebuild_soon() -> void:
 	ice_changed.emit(AABB(Vector3.ZERO, Vector3(volume.points) * volume.cell_size))
 
 
+## Overrides IceTerrain.to_bytes().
 func to_bytes() -> PackedByteArray:
 	return PitVolumeCodec.encode(volume)
 
 
+## Overrides IceTerrain.load_bytes().
 func load_bytes(data: PackedByteArray) -> bool:
 	_queue.clear()
 	_finished.clear()
@@ -208,6 +215,7 @@ func pending_rebuilds() -> int:
 	return _queue.pending() + _finished.size()
 
 
+## Overrides IceTerrain.debug_lines().
 func debug_lines() -> PackedStringArray:
 	var tris: int = 0
 	var buried: int = 0

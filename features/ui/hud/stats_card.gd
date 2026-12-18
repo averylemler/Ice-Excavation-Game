@@ -49,7 +49,7 @@ func set_money(text: String) -> void:
 
 ## Shows the pack: `litres` of `capacity`.
 func set_pack(litres: float, capacity: float) -> void:
-	_pack.text = "Pack  %.0f / %.0f L" % [litres, capacity]
+	_pack.text = "Pack  %s" % IceWeight.of(litres, capacity)
 	_pack_bar.max_value = maxf(capacity, 1.0)
 	_pack_bar.value = litres
 	var full: bool = capacity > 0.0 and litres >= capacity - 0.01

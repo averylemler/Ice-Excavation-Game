@@ -62,6 +62,7 @@ func rebuild_soon() -> void:
 	rebuild_all_now()
 
 
+## Terrain bytes for the save (empty: this terrain is rebuilt, not saved).
 func to_bytes() -> PackedByteArray:
 	return PackedByteArray()
 

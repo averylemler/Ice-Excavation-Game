@@ -13,10 +13,12 @@ func _init(make_peer: Callable) -> void:
 	_make_peer = make_peer
 
 
+## Overrides NetBackend.get_backend_name().
 func get_backend_name() -> String:
 	return "steam"
 
 
+## Overrides NetBackend.create_host_peer().
 func create_host_peer() -> MultiplayerPeer:
 	var peer: MultiplayerPeer = _make_peer.call() as MultiplayerPeer
 	if peer == null:
@@ -29,6 +31,7 @@ func create_host_peer() -> MultiplayerPeer:
 	return peer
 
 
+## Overrides NetBackend.create_client_peer().
 func create_client_peer(address: String) -> MultiplayerPeer:
 	var peer: MultiplayerPeer = _make_peer.call() as MultiplayerPeer
 	if peer == null or not address.is_valid_int():

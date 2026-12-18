@@ -42,3 +42,6 @@ presets = Array[ExtResource("2")]([SubResource("low"), SubResource("medium"), Su
 default_quality = 2
 default_volume = 0.8
 sensitivity_range = Vector2(0.25, 3)
+default_weight_unit = 0
+ice_kg_per_litre = 0.917
+lbs_per_kg = 2.20462

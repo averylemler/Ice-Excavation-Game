@@ -1,6 +1,6 @@
 # Settings
 
-The player's own settings: master volume, mouse sensitivity and graphics level (Low, Medium, High). Kept in `user://settings.cfg` on this PC only. They are never saved with a pit or sent to other players.
+The player's own settings: master volume, mouse sensitivity, graphics level (Low, Medium, High) and the unit ice is shown in (pounds by default, or kilograms; `core/ice_weight.gd` converts the game's litres for display). Kept in `user://settings.cfg` on this PC only. They are never saved with a pit or sent to other players.
 
 | File | Job |
 |---|---|

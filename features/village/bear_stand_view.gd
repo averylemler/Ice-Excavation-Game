@@ -43,6 +43,7 @@ func bind(village: VillageService, economy: EconomyService, upgrades: UpgradeSer
 	village.best_grade_changed.connect(func(_g: int) -> void: _refresh())
 	village.reset.connect(_refresh)
 	upgrades.stats_changed.connect(_refresh)
+	GameSettings.current().changed.connect(_refresh)  # lbs / kg
 	_refresh()
 
 
@@ -61,7 +62,8 @@ func _refresh() -> void:
 	var base: float = _economy.get_price_per_litre()
 	for i: int in _village.layer_count():
 		if i <= _village.best_grade + 1:
-			lines.append("%s  %s/L" % [_village.grade_name(i), Format.money_cents(base * _village.layer_value(i))])
+			lines.append("%s  %s/%s" % [_village.grade_name(i),
+					Format.money_cents(IceWeight.price_per_unit(base * _village.layer_value(i))), IceWeight.per_unit_name()])
 		else:
 			lines.append("???")
 	_prices.text = "\n".join(lines)
@@ -70,7 +72,7 @@ func _refresh() -> void:
 		_progress.text = "Bearville is finished!"
 	else:
 		var kind: String = String(_village.kind_of(_village.buildings.size())).replace("_", " ")
-		_progress.text = "Next %s: %d / %d L of ice" % [kind, roundi(_village.toward), roundi(_village.needed())]
+		_progress.text = "Next %s: %s of ice" % [kind, IceWeight.of(_village.toward, _village.needed())]
 		if _village.waits_for_deeper_ice():
 			_progress.text = "Next %s: the bear needs %s to finish it" % [kind, _village.grade_name(_village.grade_needed())]
 	_blocks_mat.albedo_color = _village.grade_color(maxi(_village.best_grade, 0))

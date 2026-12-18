@@ -303,7 +303,7 @@ Nothing else may be an autoload without updating this table.
 | Jackets (stat `cold_drain`) | `data/upgrades/insulated_jacket.tres`, `expedition_parka.tres` | done |
 | Tests for caves, cave-ins, beams and cold; screenshots | `tests/caves/test_caves.gd`; `tools/hazard_shots.gd`, `hazard_shot_steps.gd` | done |
 | Dark pit: the ice hides what's a few metres behind it, sunlight fades with depth (ice shader pass 4) | `features/ice/ice.gdshader` (`see_range`, opaque `ALPHA`), numbers `features/ice/ice_material.tres` | done |
-| Dug ice stays visible through the ice (shallow tunnels and pockets you dug, not find hollows or caves): a top-down map of dug runs the ice shader marches into (pass 5) | `features/pit/pit_dug_map.gd` (`PitTerrain.dug_map`, `mark_initial` from `subtract_shape`), numbers `dug_map_*` in `data/pit/pit_config.tres` and `dug_*` in the shader; test `tests/pit/test_pit_dug_map.gd`; F3 "Ice" panel line | done |
+| Dug ice stays visible through the ice (shallow tunnels and pockets you dug, also inside mounds; not find hollows or caves): a top-down map of dug runs the ice shader marches into (pass 5) | `features/pit/pit_dug_map.gd` (`PitTerrain.dug_map`, `mark_initial` from `subtract_shape`), numbers `dug_map_*` in `data/pit/pit_config.tres` and `dug_*` in the shader; test `tests/pit/test_pit_dug_map.gd`; F3 "Ice" panel line | done |
 | Headlamp: faint glow around you below 1 m, a beam once the team owns a lamp (section 6.28) | `features/headlamp/headlamp.gd` (on the local player's camera, made by `levels/pit_site_hazards.gd`), numbers `data/headlamp/headlamp_config.tres`; cheats `headlamp_cheats.gd`; F3 "Headlamp" | done |
 | Lamp upgrades (stat `headlamp`): Headlamp, Miner's Lamp | `data/upgrades/pit/headlamp_1.tres`, `headlamp_2.tres` | done |
 | Day and night cycle (12 min day, 12 min night; a day starts at sunrise; section 6.29) | clock `features/daynight/day_night_service.gd` (`GameSession.day_night`, save section `day_night`), look `day_night_look.gd` + `day_night_view.gd` (sun, moon, sky, fog, camp lanterns), HUD clock `day_clock.gd`, numbers `data/daynight/day_night_config.tres`; wired by `levels/pit_site_expedition.gd`; cheats `day_night_cheats.gd`; F3 "Day / night"; tests `tests/daynight/test_day_night.gd`; screenshots `tools/daynight_shots.gd` | done |
@@ -652,6 +652,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-18 | Dug space inside a mound shows through the mound's ice too (`PitDugMap` scans from the mound's top, BUGS B-026) |
 | 2026-12-15 | UI pass (Avery): Lilita One + Quicksand, shared style and menu theme, stats card, keycap prompts, changing hints, F1 / Settings controls list, B build menu, icon hotbar, bear list, signs that fit and show when close (section 6.9, map rows under "UI pass") |
 | 2026-12-15 | Day and night cycle: 12 min day, 12 min night, moving sun, moon, camp lanterns, HUD clock, bears paid at sunrise (section 6.29) |
 | 2026-12-15 | Dug ice under the surface shows through the ice again, fading with depth (`PitDugMap`, ice shader pass 5) |

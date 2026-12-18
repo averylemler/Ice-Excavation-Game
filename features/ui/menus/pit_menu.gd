@@ -89,7 +89,7 @@ func _fill_pit() -> void:
 	var pit: PitService = GameSession.pit
 	var specs: SpecimenService = GameSession.specimen
 	_label(_pit_tab, "The open pit (%s)" % GameSession.pit.size_name(), 24)
-	# First, not after the long find list, so it shows without scrolling (BUGS B-026).
+	# First, not after the long find list, so it shows without scrolling (BUGS B-027).
 	_button(_pit_tab, "Get unstuck (back to camp)", func() -> void:
 		unstuck_requested.emit()
 		close())

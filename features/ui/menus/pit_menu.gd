@@ -89,6 +89,10 @@ func _fill_pit() -> void:
 	var pit: PitService = GameSession.pit
 	var specs: SpecimenService = GameSession.specimen
 	_label(_pit_tab, "The open pit (%s)" % GameSession.pit.size_name(), 24)
+	# First, not after the long find list, so it shows without scrolling (BUGS B-027).
+	_button(_pit_tab, "Get unstuck (back to camp)", func() -> void:
+		unstuck_requested.emit()
+		close())
 	_label(_pit_tab, "Freed %d of %d finds. Deeper layers need better tools and pay more." % [
 		specs.freed_count(), specs.finds.size()], 16)
 	for index: int in pit.config.layers.size():
@@ -108,9 +112,6 @@ func _fill_pit() -> void:
 			elif specs.is_discovered(i):
 				text = "      %s: uncovered %.0f %%" % [def.display_name, specs.finds[i].get_exposure() * 100.0]
 			_label(_pit_tab, text, 15)
-	_button(_pit_tab, "Get unstuck (back to camp)", func() -> void:
-		unstuck_requested.emit()
-		close())
 	if not _confirm_new_pit:
 		_button(_pit_tab, "Restart this pit (new ice, finds in new places, same expedition)", _on_new_pit_pressed)
 	else:

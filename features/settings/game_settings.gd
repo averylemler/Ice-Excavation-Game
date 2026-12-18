@@ -1,6 +1,7 @@
 class_name GameSettings
 extends RefCounted
-## The player's own settings (volume, mouse sensitivity, graphics level),
+## The player's own settings (volume, mouse sensitivity, graphics level,
+## pounds or kilograms for ice),
 ## kept in user://settings.cfg on this PC only (never saved with a pit or sent
 ## to other players). One shared instance: GameSettings.current().
 ## Changing a value saves it and emits `changed`; levels listen and apply the
@@ -19,6 +20,8 @@ static var path: String = "user://settings.cfg"
 var volume: float = 0.8
 var sensitivity: float = 1.0
 var quality: int = 1
+## Unit ice weights are shown in (IceWeight.LBS or IceWeight.KG).
+var weight_unit: int = 0
 
 
 ## The shared settings, loaded from disk the first time.
@@ -35,6 +38,7 @@ func load_file() -> void:
 	volume = CONFIG.default_volume
 	sensitivity = 1.0
 	quality = CONFIG.default_quality
+	weight_unit = CONFIG.default_weight_unit
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(path) == OK:
 		var v: float = file.get_value(SECTION, "volume", volume)
@@ -43,6 +47,8 @@ func load_file() -> void:
 		volume = clampf(v, 0.0, 1.0)
 		sensitivity = clampf(sens, CONFIG.sensitivity_range.x, CONFIG.sensitivity_range.y)
 		quality = clampi(q, 0, CONFIG.presets.size() - 1)
+		var unit: int = file.get_value(SECTION, "weight_unit", weight_unit)
+		weight_unit = clampi(unit, 0, 1)
 
 
 ## Sets master volume (0..1).
@@ -61,6 +67,12 @@ func set_sensitivity(value: float) -> void:
 ## Sets the graphics level (index into SettingsConfig.presets).
 func set_quality(index: int) -> void:
 	quality = clampi(index, 0, CONFIG.presets.size() - 1)
+	_save()
+
+
+## Sets the unit ice weights are shown in (IceWeight.LBS or IceWeight.KG).
+func set_weight_unit(unit: int) -> void:
+	weight_unit = clampi(unit, 0, 1)
 	_save()
 
 
@@ -96,7 +108,8 @@ func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"graphics %s: render %.0f %%, msaa %d, shadows %s, ssao %s, ice detail %d" % [p.display_name,
 			p.render_scale * 100.0, p.msaa, p.shadows, p.ssao, p.ice_detail],
-		"volume %.0f %%, mouse sensitivity %.2fx" % [volume * 100.0, sensitivity],
+		"volume %.0f %%, mouse sensitivity %.2fx, ice in %s" % [volume * 100.0, sensitivity,
+			"kg" if weight_unit == 1 else "lbs"],
 		"FPS %d" % Engine.get_frames_per_second(),
 	])
 
@@ -106,5 +119,6 @@ func _save() -> void:
 	file.set_value(SECTION, "volume", volume)
 	file.set_value(SECTION, "sensitivity", sensitivity)
 	file.set_value(SECTION, "quality", quality)
+	file.set_value(SECTION, "weight_unit", weight_unit)
 	file.save(path)
 	changed.emit()

@@ -113,7 +113,7 @@ func _apply_sell(peer_id: int) -> void:
 	GameSession.inventory.host_remove_ice(peer_id, sold_litres)
 	_change_money(dollars, &"sell")
 	ice_sold.emit(dollars, sold_litres, best_rate)
-	Net.notify_peer(peer_id, "The polar bear bought %.0f L of ice for $%d" % [sold_litres, dollars])
+	Net.notify_peer(peer_id, "The polar bear bought %s of ice for $%d" % [IceWeight.tag(sold_litres), dollars])
 	Log.info(&"economy", "Peer %d sold %.2f L for $%d" % [peer_id, sold_litres, dollars])
 
 

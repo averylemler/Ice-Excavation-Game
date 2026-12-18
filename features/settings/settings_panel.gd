@@ -1,12 +1,14 @@
 class_name SettingsPanel
 extends VBoxContainer
-## Settings controls (volume, mouse sensitivity, graphics level), used by the
+## Settings controls (volume, mouse sensitivity, graphics level, ice weight
+## unit), used by the
 ## title screen and the pit menu's Settings tab, and a Controls button that
 ## shows every key (ControlsList). Writes to GameSettings only.
 
 var _volume: HSlider = HSlider.new()
 var _sensitivity: HSlider = HSlider.new()
 var _quality: OptionButton = OptionButton.new()
+var _weight_unit: OptionButton = OptionButton.new()
 var _volume_label: Label = Label.new()
 var _sensitivity_label: Label = Label.new()
 
@@ -42,6 +44,14 @@ func _ready() -> void:
 	hint.text = "Lower graphics if the game lags deep in the pit."
 	hint.modulate = Color(1, 1, 1, 0.6)
 	add_child(hint)
+	var weight: Label = Label.new()
+	weight.text = "Ice weight"
+	add_child(weight)
+	_weight_unit.add_item("Pounds (lbs)", IceWeight.LBS)
+	_weight_unit.add_item("Kilograms (kg)", IceWeight.KG)
+	_weight_unit.selected = _weight_unit.get_item_index(settings.weight_unit)
+	_weight_unit.item_selected.connect(func(i: int) -> void: settings.set_weight_unit(_weight_unit.get_item_id(i)))
+	add_child(_weight_unit)
 	add_child(HSeparator.new())
 	var controls: ControlsList = ControlsList.new()
 	controls.visible = false

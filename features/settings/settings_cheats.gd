@@ -16,3 +16,9 @@ static func register(console: CheatConsole) -> void:
 			if not args.is_empty():
 				settings.set_volume(args[0].to_float() / 100.0)
 			return "volume %.0f %%" % (settings.volume * 100.0))
+	console.register(&"ice_unit", "ice_unit <lbs|kg>: show ice in pounds or kilograms",
+		func(args: PackedStringArray) -> String:
+			var settings: GameSettings = GameSettings.current()
+			if not args.is_empty():
+				settings.set_weight_unit(IceWeight.KG if args[0].to_lower().begins_with("k") else IceWeight.LBS)
+			return "ice shown in %s (a 240 L pack is %s)" % [IceWeight.unit_name(), IceWeight.text(240.0)])

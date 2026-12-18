@@ -22,10 +22,14 @@ extends Resource
 ## buildings (each once, at its own spot): fire_pit, town_square, ice_tower,
 ## lodge, great_hall.
 @export var plan: Array[StringName] = []
-## Each building goes up in this many stages: the bear rides over to build
-## once a whole stage is paid for, so every few sales, not after each one
-## (Avery).
-@export var build_stages: int = 4
+## The bear rides over to build once it has this many pounds of ice stored
+## toward the next building (Avery: 1000 lbs), so every few sales, not after
+## each one, and not only after a whole stage of a big building. It also goes
+## whenever a building is paid off.
+@export var trip_lbs: float = 1000.0
+## While the next building waits for deeper ice, the bear builds it no
+## further than this share (0..1), so it can't look finished.
+@export var waiting_fraction: float = 0.75
 ## A bear family moves in next to every Nth home (1 = every home).
 @export var family_every: int = 3
 

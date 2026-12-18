@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	if bucket_phase == Phase.UP:
 		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres)
 		for peer: int in Net.get_peers():
-			Net.notify_peer(peer, "The bucket lift sold %.0f L of ice for $%d" % [bucket_litres, dollars])
+			Net.notify_peer(peer, "The bucket lift sold %s of ice for $%d" % [IceWeight.tag(bucket_litres), dollars])
 		_set_bucket(0.0, 0.0, Phase.DOWN, trip_seconds())
 	else:
 		_set_bucket(0.0, 0.0, Phase.BOTTOM, 0.0)
@@ -59,6 +59,7 @@ func has_lift() -> bool:
 	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.lift_upgrade)
 
 
+## True once the Ice Compactor upgrade is bought.
 func has_compactor() -> bool:
 	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.compactor_upgrade)
 
@@ -213,7 +214,7 @@ func _apply_load_bucket(peer_id: int) -> void:
 	GameSession.inventory.host_remove_ice(peer_id, take)
 	_bucket_value = value
 	_set_bucket(take, value, Phase.UP, trip_seconds())
-	Net.notify_peer(peer_id, "Bucket loaded with %.0f L. Up it goes!" % take)
+	Net.notify_peer(peer_id, "Bucket loaded with %s. Up it goes!" % IceWeight.tag(take))
 
 
 ## HOST ONLY.
@@ -231,7 +232,7 @@ func _apply_compact(peer_id: int) -> void:
 		return
 	var freed: float = GameSession.inventory.host_compact(peer_id, config.compact_ratio)
 	if freed > 0.01:
-		Net.notify_peer(peer_id, "Compacted your ice: %.0f L of space freed." % freed)
+		Net.notify_peer(peer_id, "Compacted your ice: %s of space freed." % IceWeight.tag(freed))
 	else:
 		Net.notify_peer(peer_id, "Nothing to compact. Chip some fresh ice first.")
 

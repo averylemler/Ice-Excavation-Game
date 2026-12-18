@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
+- **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).
+- **Inside, the game still counts litres.** Carving, packs, saves, prices and network messages all stay in litres; only text is converted (`core/ice_weight.gd`, `IceWeight`), at 0.917 kg per litre of ice (`data/settings/settings_config.tres`). So no save, upgrade or balance number had to change, and switching units is instant. Debug overlay lines stay in litres (for us, not players).
+- **Messages from the host** (`Net.notify_peer`) carry `IceWeight.tag(litres)` and the reader's HUD turns it into their own unit, so in co-op each friend sees their own setting.
+- **Bear trips:** the bear rides over to build once it has 1000 lbs of ice stored toward the next building (`VillageConfig.trip_lbs`, Avery), and when a building is paid off. Before, it went every quarter of a building (`build_stages` 4), which grew with every building (about 900 lbs a trip by the 10th building, much more later). A building waiting for deeper ice stops at `waiting_fraction` (75 %). The building costs are unchanged.
+- **Alternative:** convert everything to kilograms inside. Rejected: it touches every config and save for no gameplay change.
+
 ## 2026-12-15: Bears unlock with 3 igloos in Bearville, not at 3 m deep (Avery)
 - **Decision:** hiring bear workers needs 3 igloos (or big igloos) built in Bearville (`WorkerConfig.igloos_needed`, `igloo_kinds`), instead of the 3 m depth milestone. The bears come from Bearville, so the town has to exist first.
 - **Why:** Avery thought it makes more sense. Bearville's caps mean the third igloo needs Firn ice, so the timing stays about the same as before.

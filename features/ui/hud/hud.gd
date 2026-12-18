@@ -36,6 +36,7 @@ func bind_services() -> void:
 		show_message("You hit something frozen in the ice: %s!" % def.display_name))
 	GameSession.specimen.specimen_freed.connect(_on_freed)
 	GameSession.upgrades.stats_changed.connect(_refresh_pack)
+	GameSettings.current().changed.connect(_refresh_pack)  # lbs / kg
 	Net.notification_received.connect(show_message)
 	_set_money(GameSession.economy.get_money())
 	_refresh_pack()
@@ -60,7 +61,7 @@ func shown_hints() -> String:
 
 ## Shows a short message in the middle of the screen.
 func show_message(text: String) -> void:
-	_message.text = text
+	_message.text = IceWeight.expand(text)  # ice amounts from the host, in this PC's unit
 	_message.modulate.a = 1.0
 	if _message_tween != null:
 		_message_tween.kill()

@@ -165,7 +165,7 @@ func _build_collision() -> void:
 	for mi: MeshInstance3D in SpecimenShape.shape_meshes(self):
 		var col: CollisionShape3D = CollisionShape3D.new()
 		col.shape = _simple_shape(mi.mesh)
-		col.transform = SpecimenShape._relative_transform(self, mi)
+		col.transform = SpecimenShape.relative_transform(self, mi)
 		body.add_child(col)
 
 

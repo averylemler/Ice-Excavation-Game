@@ -25,10 +25,12 @@ static func extend_timeout(multiplayer_peer: MultiplayerPeer, peer_id: int) -> v
 		packet_peer.set_timeout(TIMEOUT_LIMIT, TIMEOUT_MIN_MS, TIMEOUT_MAX_MS)
 
 
+## Overrides NetBackend.get_backend_name().
 func get_backend_name() -> String:
 	return "enet"
 
 
+## Overrides NetBackend.create_host_peer().
 func create_host_peer() -> MultiplayerPeer:
 	var peer: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
 	var err: Error = peer.create_server(DEFAULT_PORT, MAX_CLIENTS)
@@ -38,6 +40,7 @@ func create_host_peer() -> MultiplayerPeer:
 	return peer
 
 
+## Overrides NetBackend.create_client_peer().
 func create_client_peer(address: String) -> MultiplayerPeer:
 	var peer: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
 	var err: Error = peer.create_client(address, DEFAULT_PORT)

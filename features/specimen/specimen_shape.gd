@@ -35,7 +35,7 @@ static func shape_meshes(root: Node) -> Array[MeshInstance3D]:
 func build_from(root: Node3D) -> void:
 	for mi: MeshInstance3D in shape_meshes(root):
 		var xf: Transform3D = root.global_transform.affine_inverse() * mi.global_transform \
-				if root.is_inside_tree() else _relative_transform(root, mi)
+				if root.is_inside_tree() else relative_transform(root, mi)
 		_add(mi.mesh, xf)
 
 
@@ -163,7 +163,8 @@ func _add(mesh: Mesh, xf: Transform3D) -> void:
 	_transforms.append(xf)
 
 
-static func _relative_transform(root: Node3D, node: Node3D) -> Transform3D:
+## Transform of `node` relative to `root`, also when they are not in the tree yet.
+static func relative_transform(root: Node3D, node: Node3D) -> Transform3D:
 	var xf: Transform3D = Transform3D.IDENTITY
 	var n: Node = node
 	while n != null and n != root:

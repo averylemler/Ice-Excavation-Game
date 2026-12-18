@@ -48,3 +48,20 @@ func test_a_tunnel_under_the_surface_is_in_the_map() -> void:
 	await tree.create_timer(0.5).timeout
 	var pocket: Vector2 = terrain.dug_map.column_at(c.x, c.y + 2.0)
 	check(pocket.x > 1.3 and pocket.x < 2.1, "pocket 2 m down shows (%.2f)" % pocket.x)
+
+
+func test_a_tunnel_inside_a_mound_is_in_the_map() -> void:
+	# BUGS B-026: dug space above the flat surface (inside a mound) was left out.
+	var sy: float = terrain.surface_y()
+	var mound: AABB = GameSession.pit.mounds[0]
+	var c: Vector3 = mound.get_center()
+	check(PitMounds.height_at(c.x + 0.3, c.z, mound) > 0.9, "the mound is tall enough for the test")
+	var seed: int = 1
+	for i: int in 8:
+		GameSession.ice.host_carve_exact(CarveOp.create(Vector3(c.x - 0.4 + i * 0.2, sy + 0.4, c.z), 0.25, 0.3, seed))
+		seed += 1
+	await wait_frames(2)
+	terrain.dug_map.rebuild_now()
+	var run: Vector2 = terrain.dug_map.column_at(c.x + 0.3, c.z)
+	check(run.x < -0.3 and run.x > -0.9, "tunnel top about 0.6 m above the flat surface (%.2f)" % run.x)
+	check(run.y > run.x and run.y < 0.1, "tunnel bottom below its top, above the surface (%.2f)" % run.y)

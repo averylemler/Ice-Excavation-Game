@@ -5,9 +5,12 @@ extends Node
 ## what's more than a few metres behind it (ice shader pass 4), and dug
 ## spaces under the ice are transparent ice too, which the shader can't see
 ## through. So for every column (dug_map_cells grid cells wide) this keeps
-## the shallowest run of dug air below the original surface: B = 1 where a
-## column has one, R and G = depth (m) of its top and bottom times B (so
-## linear filtering in the shader gives soft edges). The shader
+## the shallowest run of dug air below the original top of the ice (the
+## flat surface, or a mound's top where a mound stands): B = 1 where a
+## column has one, R and G = depth (m) below the flat surface of its top and
+## bottom times B (so linear filtering in the shader gives soft edges).
+## Inside a mound the depths are negative (BUGS B-026: a tunnel dug into a
+## mound didn't show through the mound's ice). The shader
 ## marches into the ice along the view and shows dug space it meets, fading
 ## with the ice in between and with depth.
 ## Air made when the pit was made (find hollows and hidden caves, through
@@ -24,6 +27,8 @@ var _texture: ImageTexture = null
 ## Sample points that were air when the pit was made: group (4x4x4 samples)
 ## -> one byte per sample.
 var _initial: Dictionary[Vector3i, PackedByteArray] = {}
+## Sample rows the scan may start above the flat surface (the tallest mound).
+var _rows_above: int = 0
 var _dirty_cols: Dictionary[Vector2i, bool] = {}
 var _all_dirty: bool = false
 var _upload_wait: float = 0.0
@@ -39,6 +44,8 @@ func bind(terrain: PitTerrain) -> void:
 	_cells = maxi(1, terrain.config.dug_map_cells)
 	var v: PitVolume = terrain.volume
 	_cols = Vector2i(ceili(float(v.points.x) / _cells), ceili(float(v.points.z) / _cells))
+	var room: int = (v.points.y - 1 - _top_row(v)) / _cells
+	_rows_above = mini(ceili(terrain.config.mound_height.y / (v.cell_size * _cells)) + 1, maxi(room, 0))
 	_data = PackedFloat32Array()
 	_data.resize(_cols.x * _cols.y * 3)
 	_data.fill(0.0)
@@ -63,7 +70,7 @@ func mark_initial(area: AABB) -> void:
 	var lo: Vector2i = Vector2i(floori(area.position.x / step), floori(area.position.z / step)).max(Vector2i.ZERO)
 	var hi: Vector2i = Vector2i(floori(area.end.x / step), floori(area.end.z / step)).min(_cols - Vector2i.ONE)
 	var top_row: int = _top_row(v)
-	var r_lo: int = maxi(0, floori((v.surface_y - area.end.y) / step))
+	var r_lo: int = maxi(-_rows_above, floori((v.surface_y - area.end.y) / step))
 	var r_hi: int = ceili((v.surface_y - area.position.y) / step)
 	for cz: int in range(lo.y, hi.y + 1):
 		for cx: int in range(lo.x, hi.x + 1):
@@ -74,17 +81,18 @@ func mark_initial(area: AABB) -> void:
 				if y < 0:
 					break
 				if v.get_point(x, y, z) > 0.0:
-					var g: Vector3i = Vector3i(cx >> 2, r >> 2, cz >> 2)
+					var g: Vector3i = Vector3i(cx >> 2, (r + _rows_above) >> 2, cz >> 2)
 					if not _initial.has(g):
 						var bytes: PackedByteArray = PackedByteArray()
 						bytes.resize(64)
 						_initial[g] = bytes
-					_initial[g][(cx & 3) + 4 * ((r & 3) + 4 * (cz & 3))] = 1
+					_initial[g][(cx & 3) + 4 * (((r + _rows_above) & 3) + 4 * (cz & 3))] = 1
 	_all_dirty = true
 
 
-## Depth of the top and bottom of the shallowest dug run in the column at
-## pit-space (x, z): Vector2(-1, -1) if nothing is dug there. For tests.
+## Depth below the flat surface of the top and bottom of the shallowest dug
+## run in the column at pit-space (x, z) (negative inside a mound):
+## Vector2(-1, -1) if nothing is dug there. For tests.
 func column_at(x: float, z: float) -> Vector2:
 	var c: Vector2i = Vector2i(floori(x / (_terrain.volume.cell_size * _cells)), floori(z / (_terrain.volume.cell_size * _cells)))
 	if c.x < 0 or c.y < 0 or c.x >= _cols.x or c.y >= _cols.y:
@@ -170,46 +178,61 @@ func _columns_with_changes() -> Array[Vector2i]:
 
 
 # Finds the shallowest run of dug air in one column, scanning down from the
-# surface one map step (sample row) at a time, skipping chunks nobody changed.
+# original top of the ice (a mound's top, else the flat surface) one map step
+# (sample row) at a time, skipping chunks nobody changed.
 func _scan(col: Vector2i) -> void:
 	var v: PitVolume = _terrain.volume
 	var x: int = _sample_x(v, col.x)
 	var z: int = _sample_x(v, col.y, true)
 	var top_row: int = _top_row(v)
-	var top: float = -1.0
-	var bottom: float = -1.0
-	var r: int = 0
+	var mound_h: float = _mound_height(v, x, z)
+	var top: float = 0.0
+	var bottom: float = 0.0
+	var found: bool = false
+	var r: int = -mini(ceili(mound_h / (v.cell_size * _cells)), _rows_above)
 	var floor_row: int = v.floor_row()
 	while top_row - r * _cells > floor_row:
 		var y: int = top_row - r * _cells
 		var key: Vector3i = Vector3i(x / v.chunk_cells, y / v.chunk_cells, z / v.chunk_cells)
 		if not v.is_changed(key):
-			if top >= 0.0:
+			if found:
 				break  # untouched ice ends the run
 			# Skip the rest of the chunk: the next sample row below it.
 			r = maxi(r + 1, ceili(float(top_row - key.y * v.chunk_cells + 1) / _cells))
 			continue
-		if _is_dug(v, x, y, z, col, r):
+		if _is_dug(v, x, y, z, col, r, mound_h):
 			var depth: float = v.surface_y - y * v.cell_size
-			if top < 0.0:
+			if not found:
 				top = depth
+				found = true
 			bottom = depth
-		elif top >= 0.0:
+		elif found:
 			break
 		r += 1
 	var i: int = (col.x + col.y * _cols.x) * 3
-	var has: bool = top >= 0.0
-	_data[i] = top if has else 0.0
-	_data[i + 1] = bottom + v.cell_size * _cells * 0.5 if has else 0.0
-	_data[i + 2] = 1.0 if has else 0.0
+	_data[i] = top if found else 0.0
+	_data[i + 1] = bottom + v.cell_size * _cells * 0.5 if found else 0.0
+	_data[i + 2] = 1.0 if found else 0.0
 
 
-# Air now, ice originally, and not air from when the pit was made.
-func _is_dug(v: PitVolume, x: int, y: int, z: int, col: Vector2i, r: int) -> bool:
-	if v.get_point(x, y, z) <= 0.0 or v.rules.original(x, y, z) > 0.0:
+# Air now, ice originally (the flat ice, or a mound of mound_h m above it),
+# and not air from when the pit was made.
+func _is_dug(v: PitVolume, x: int, y: int, z: int, col: Vector2i, r: int, mound_h: float) -> bool:
+	if v.get_point(x, y, z) <= 0.0:
 		return false
-	var bytes: PackedByteArray = _initial.get(Vector3i(col.x >> 2, r >> 2, col.y >> 2), PackedByteArray())
-	return bytes.is_empty() or bytes[(col.x & 3) + 4 * ((r & 3) + 4 * (col.y & 3))] == 0
+	if v.rules.original(x, y, z) > 0.0 and y * v.cell_size >= v.surface_y + mound_h:
+		return false
+	var row: int = r + _rows_above
+	var bytes: PackedByteArray = _initial.get(Vector3i(col.x >> 2, row >> 2, col.y >> 2), PackedByteArray())
+	return bytes.is_empty() or bytes[(col.x & 3) + 4 * ((row & 3) + 4 * (col.y & 3))] == 0
+
+
+# Height (m) of the mound standing on grid column (x, z), 0 if none.
+func _mound_height(v: PitVolume, x: int, z: int) -> float:
+	var h: float = 0.0
+	for mound: AABB in v.rules.mounds:
+		h = maxf(h, PitMounds.height_at(x * v.cell_size, z * v.cell_size, mound))
+	return h
 
 
 # Grid row of the first sample row (the original surface).

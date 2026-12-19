@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-19: Window stretch mode canvas_items, aspect expand (Avery)
+- **Decision:** `display/window/stretch/mode = canvas_items`, `aspect = expand`, base size 1600 x 900. In a bigger or fullscreen window the UI scales up with the window height and the 3D view fills the whole window (wider screens just see more to the sides).
+- **Why:** with no stretch mode the UI stayed at 1600 x 900 pixel sizes, tiny on a big screen; Avery asked for the game to fill a fullscreen window.
+- **Rejected:** `viewport` mode (renders 3D at 1600 x 900 and blurs it up); `keep` aspect (black bars on non-16:9 screens).
+
 ## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
 - **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).
 - **Inside, the game still counts litres.** Carving, packs, saves, prices and network messages all stay in litres; only text is converted (`core/ice_weight.gd`, `IceWeight`), at 0.917 kg per litre of ice (`data/settings/settings_config.tres`). So no save, upgrade or balance number had to change, and switching units is instant. Debug overlay lines stay in litres (for us, not players).

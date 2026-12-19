@@ -100,7 +100,8 @@ func _upgrade_node(row: HBoxContainer, def: UpgradeDefinition, text: String) -> 
 func _row(title: String) -> HBoxContainer:
 	var label: Label = Label.new()
 	label.text = title
-	label.add_theme_font_size_override("font_size", 18)
+	label.theme_type_variation = &"TitleLabel"  # line names in the title font (Avery)
+	label.add_theme_font_size_override("font_size", 20)
 	_rows.add_child(label)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -125,7 +126,8 @@ func _node(row: HBoxContainer, title: String, text: String, status: String, colo
 	var box: VBoxContainer = VBoxContainer.new()
 	var name_label: Label = Label.new()
 	name_label.text = title
-	name_label.add_theme_font_size_override("font_size", 16)
+	name_label.theme_type_variation = &"TitleLabel"  # upgrade names in the title font (Avery)
+	name_label.add_theme_font_size_override("font_size", 17)
 	box.add_child(name_label)
 	var info: Label = Label.new()
 	info.text = text

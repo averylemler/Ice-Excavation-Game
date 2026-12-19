@@ -99,8 +99,9 @@ func _fill_pit() -> void:
 		var layer: PitLayer = pit.config.layers[index]
 		var top: float = pit.config.depth() - pit.config.layer_top(index)
 		var tool: ToolDefinition = ToolCatalog.get_tier(layer.min_tool_tier)
-		_label(_pit_tab, "%d. %s   %.0f to %.0f m deep   needs %s   ice worth x%.0f" % [index + 1, layer.display_name,
-			top, top + layer.thickness, tool.display_name if tool != null else "?", layer.value_multiplier], 18)
+		_label(_pit_tab, "%d. %s" % [index + 1, layer.display_name], 20)  # layer names in the title font (Avery)
+		_label(_pit_tab, "%.0f to %.0f m deep   ·   needs %s   ·   ice worth x%.0f" % [
+			top, top + layer.thickness, tool.display_name if tool != null else "?", layer.value_multiplier], 16)
 		for i: int in pit.layout.size():
 			var layer_of_find: int = pit.layout[i]["layer"]
 			if layer_of_find != index or i >= specs.finds.size():

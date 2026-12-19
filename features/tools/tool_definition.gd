@@ -54,11 +54,23 @@ enum Motion { STAB, SWING, POWER, SAW }
 ## What melt water is worth, as a fraction of the same ice chipped out.
 ## Water is only kept with the Water Canister upgrade (StatIds.WATER_CANISTER).
 @export_range(0.0, 1.0) var water_value_ratio: float = 0.2
+@export_group("Saw")
+## Saws (hand saw, chainsaw): > 0 means the tool does not chip. The player
+## holds the button and drags to draw a line on the ice, and on release the
+## saw cuts a groove this many metres deep along it (features/sawing).
+@export var saw_depth: float = 0.0
+## Metres of drawn line the saw cuts per second.
+@export var saw_speed: float = 0.5
 @export_group("Feel")
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0
 ## First-person animation (ToolView). Heat tools always hum.
 @export var motion: Motion = Motion.STAB
+
+
+## True for saws: they cut drawn lines instead of chipping.
+func cuts_lines() -> bool:
+	return saw_depth > 0.0
 
 
 ## Rough volume of one chip in cubic metres (ball or capsule, before

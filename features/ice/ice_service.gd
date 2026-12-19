@@ -83,6 +83,14 @@ func host_machine_carve(op: CarveOp) -> IceCarveResult:
 	return _broadcast(op, 0)
 
 
+## Every PC: tells everyone listening to carve_applied (finds, effects,
+## milestones) about ice another system cut, one op per groove of a saw
+## line (SawService._on_saw_applied). Changes no ice itself.
+func announce_carve(op: CarveOp, result: IceCarveResult, peer_id: int) -> void:
+	total_carves += 1
+	carve_applied.emit(op, result, peer_id)
+
+
 ## Lines for the debug overlay's ice panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = block.debug_lines()

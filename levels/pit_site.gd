@@ -57,6 +57,7 @@ var _stuck_guard: PitStuckGuard = PitStuckGuard.new()
 var _hazards: PitSiteHazards = PitSiteHazards.new()  # caves, cave-ins, cold
 var _automation: PitSiteAutomation = PitSiteAutomation.new()  # ice robots, hopper, conveyor line
 var _ui: PitSiteUi = PitSiteUi.new()  # build menu, hints
+var _sawing: PitSiteSawing = PitSiteSawing.new()  # saw lines, ice blocks
 
 
 func _ready() -> void:
@@ -79,6 +80,8 @@ func _ready() -> void:
 	_hazards.setup(self, _terrain, _spawn_point, _hud.show_message)  # after _build_pit: caves are carved into its ice
 	add_child(_automation)
 	_automation.setup(self, _terrain, _overlay, _console, _hud.show_message)  # after _build_pit: finds get ice shells
+	add_child(_sawing)
+	_sawing.setup($Services, _terrain, _pit, _hud.show_message)
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	add_child(_chamber_site)
@@ -252,6 +255,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_hazards.set_player(player)
 	_automation.set_player(player)
 	_ui.set_player(player)
+	_sawing.set_player(player)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
@@ -269,6 +273,7 @@ func _register_debug() -> void:
 			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
 	_overlay.register_panel("Stuck guard", _stuck_guard.debug_lines)
 	_hazards.register_debug(_overlay, _console)
+	_sawing.register_debug(_overlay, _console)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

@@ -108,6 +108,7 @@ res://
 │  ├─ village/                ← VillageConfig (building pace, ice colours)
 │  ├─ museum/                 ← MuseumConfig (halls, stands, labels)
 │  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
+│  ├─ sawing/                 ← SawConfig (groove width, block search, carry limit, block price bonus)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
@@ -135,6 +136,7 @@ res://
 │  ├─ cold/                   ← deep cold (warmth)
 │  ├─ headlamp/               ← the player's lights deep in the pit
 │  ├─ daynight/               ← the day and night cycle (clock, sky, lanterns)
+│  ├─ sawing/                 ← saws cut drawn lines; the ice blocks they cut free
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -149,7 +151,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -204,6 +206,14 @@ Nothing else may be an autoload without updating this table.
 | "Gentle / rough on finds" and "cuts down to ..." lines on tools in the tech tree | `ToolDefinition.find_safety()` (thresholds `data/tools_safety.tres`, class `features/tools/tool_safety_config.gd`), `features/ui/shop/tech_tree_view.gd` (`_tool_text`) | done |
 | Tool bar scrolls with the held tool when there are more than 11 | `features/ui/hud/tool_bar.gd` (`MAX_SHOWN`) | done |
 | Heat tools (hair dryer, heat gun, blowtorch, steam lance, thermal lance): smooth melt, never auto-equipped, own tech tree row; melt water kept only with the Water Canister | `melts` / `water_value_ratio` in `data/tools/hair_dryer.tres`, `heat_gun.tres`; water rule in `features/ice/ice_service.gd` (`_apply_carve`, `has_water_canister`); `data/upgrades/water_canister.tres` (stat `water_canister`); steam + hiss in `features/ice/ice_debris.gd`; tests `tests/tools/test_heat_tools.gd` | done |
+| **Saw lines and ice blocks** (section 6.30, Avery 2026-12-19) | | |
+| Saws (hand saw, chainsaw) draw a line instead of chipping: hold the tool button and drag across the ice, let go, the saw works along it at `saw_speed`, then cuts | line drawing, preview ribbon, progress `features/sawing/saw_drawer.gd` (on the local player, made by `levels/pit_site_sawing.gd`); `ToolDefinition.saw_depth` / `saw_speed` / `cuts_lines()` in `data/tools/hand_saw.tres`, `chainsaw.tres`; `ToolUser` doesn't chip with saws (`tool_user.gd` `_process`) | done |
+| Host check and cut of a saw line, on every PC the same | `features/sawing/saw_service.gd` (`request_saw_line` -> `_apply_saw_line` -> `_on_saw_applied`), line math `saw_line.gd` (`simplify`, `into_from`, `bottom_of`, `slots`), groove shape `features/ice/saw_slot.gd` (`SawSlot`) | done |
+| Grooves cut into the pit, and the blocks they set free (walled in by grooves down to the cut's bottom, "levered off" there; not near finds, rock or too-hard ice) | `PitTerrain.saw_line()`, `PitVolume.cut_shape()` / `store_region()`, `features/pit/pit_block_finder.gd` (`PitBlockFinder.take`), `PitCutShape.for_box()`; piece copy `features/ice/ice_pieces.gd` | done |
+| Ice blocks: their grid, splitting after a cut or chip, dropping onto what is below, pick up (E) when light enough, chip with any tool, save section `ice_blocks` | `features/sawing/ice_block_service.gd` (`GameSession.blocks`), `ice_block.gd`, `ice_block_grid.gd`; drawn by `ice_block_view.gd`; chips routed by `ToolUser._swing` (meta `ice_block_id`) | done |
+| Saw numbers (groove width, how far to look for blocks, carry limit 20 L = 40 lbs, sawn blocks sell for 1.25x) | `data/sawing/saw_config.tres` (class `features/sawing/saw_config.gd`) | done |
+| Finds hurt by a saw groove (damage checked over the whole groove) | `CarveOp.sweep` / `axis_points()`, sent through `IceService.announce_carve()` by `SawService` | done |
+| Saw debug panel, cheats, screenshots, tests | F3 "Saw"; cheats `saw_square`, `saw_split`, `blocks_list` in `features/sawing/saw_cheats.gd`; `tools/saw_shots.gd`; `tests/sawing/test_sawing.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
 | Loose ice pieces auto-collected | `features/ice/ice_volume.gd` (`remove_loose_pieces`), limits in `data/ice_config.tres` | done |
@@ -621,6 +631,10 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** the time of day (Avery: 12 minutes of day, then 12 minutes of night). The host owns one number, `elapsed` (seconds of play since the first sunrise of the save); every PC advances its own copy each frame and the host sends its time every 10 s, so the clocks stay together without a message per frame. A day starts at sunrise ("Day 3" = the third sunrise); a new game starts a minute after sunrise. Light changes over 2 minutes of twilight around sunset and sunrise. **Look:** each expedition site's sky, fog and sun are the daytime look; the sun swings across the sky (as high as the site's sun at noon, low and orange at the ends), and at night a dim blue moon stands opposite it, the sky and fog go dark blue, the glow inside the ice dims (`sky_light`) and four lanterns light the camp. The Headlamp's lights come on anywhere when it is dark. **Gameplay:** bears are paid at sunrise (section 6.26). Nothing else changes at night yet. **Flow:** cheats -> `request_set_time` / `request_set_speed` -> host `_apply_*` -> `_on_time_applied` on every PC; a jump fires no sunrise (no double pay). **Files:** see `features/daynight/README.md`. **Save:** section `day_night` (older saves start on a fresh morning). **Debug:** F3 "Day / night"; cheats `time <dawn|noon|dusk|night|midnight|seconds>`, `time_speed <x>`.
 
+### 6.30 Saw lines and ice blocks
+
+**Responsibility:** saws cut where the player draws (Avery 2026-12-19: "the player must cut large chunks into smaller pieces to be able to sell them"). **How it works:** with a saw held, `SawDrawer` adds the point under the crosshair every 4 cm while the tool button is held (one target only: the pit or one block), shows the line on the ice, and on release plays saw strokes for `length / saw_speed` seconds before calling `SawService.request_saw_line`. The host checks the tool, length and speed, straightens the line (`SawLine.simplify`) and sends it to every PC. Each straight piece becomes a groove (`SawSlot`, 9 cm wide, from just above the line to one flat bottom `saw_depth` below the line's average depth, straight into the average surface). In the pit, `PitBlockFinder` then looks up to 1.2 m around the cut, only between the surface and the cut's bottom: any piece of ice touching the grooves that is walled in on every side is taken out and becomes an `IceBlock` (its own small grid in pit space), as if levered off its bed. Pieces stay in the pit if they reach the search box's edge, rock, a camp post, ice too hard for the saw or the soft ice around a find. Blocks drop straight down onto the pit or another block. A block up to `carry_max_litres` (20 L, 40 lbs) is picked up with E into the pack at 1.25x the value of chipped ice; a bigger one says "Too heavy to carry" and must be sawn (or chipped) smaller; every cut or chip splits a block into its separate pieces with new ids. The groove itself is sawdust (lost); pieces up to 3 L go into the pack as crumbs. **Flow:** `SawService.request_saw_line` -> `_apply_saw_line` -> `_on_saw_applied` (every PC: same grooves, same blocks, same ids); `IceBlockService.request_pick_up` / `request_chip` -> `_apply_*` -> `_on_removed_applied` / `_on_chip_applied`. Grooves are announced to finds and effects through `IceService.announce_carve` as beam ops with a `sweep`. **Files:** see `features/sawing/README.md`. **Save:** section `ice_blocks` (older saves: none). **Debug:** F3 "Saw" (lines cut, last cut's time, blocks, drawer state); cheats `saw_square [side] [tool]`, `saw_split <id> [tool]`, `blocks_list`.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -652,6 +666,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Saws cut drawn lines; closed shapes pop out as ice blocks that must be sawn under 40 lbs to carry and sell (section 6.30) |
 | 2026-12-18 | Dug space inside a mound shows through the mound's ice too (`PitDugMap` scans from the mound's top, BUGS B-026) |
 | 2026-12-15 | UI pass (Avery): Lilita One + Quicksand, shared style and menu theme, stats card, keycap prompts, changing hints, F1 / Settings controls list, B build menu, icon hotbar, bear list, signs that fit and show when close (section 6.9, map rows under "UI pass") |
 | 2026-12-15 | Day and night cycle: 12 min day, 12 min night, moving sun, moon, camp lanterns, HUD clock, bears paid at sunrise (section 6.29) |

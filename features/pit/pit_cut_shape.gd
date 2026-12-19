@@ -49,6 +49,15 @@ static func for_distance(p_center: Vector3, p_distance: Callable, reach: float) 
 	return shape
 
 
+## Any true distance function held inside `box` (a saw groove).
+static func for_box(box: AABB, p_distance: Callable) -> PitCutShape:
+	var shape: PitCutShape = PitCutShape.new()
+	shape.distance = p_distance
+	shape.center = box.get_center()
+	shape.half_extent = box.size * 0.5
+	return shape
+
+
 ## Cuts the shape out of region points b_lo..b_hi (grid coords; region starts
 ## at grid `origin`). Values are clamped to +-limit. Returns the occupancy
 ## removed and counts protected points in result.blocked_points.

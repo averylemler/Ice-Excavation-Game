@@ -125,6 +125,30 @@ func carve(op: CarveOp) -> IceCarveResult:
 	return result
 
 
+## Saws a line into the pit (every PC, same result): cuts each groove with a
+## tool of `tier`, then takes out the pieces it set free (PitBlockFinder).
+## Returns {"cut": IceCarveResult (the grooves, area = everything changed),
+## "pieces": Array[Dictionary] (pit space)}.
+func saw_line(slots: Array[SawSlot], into: Vector3, bottom: float, tier: int, margin: float,
+		max_litres: float) -> Dictionary:
+	var t0: int = Time.get_ticks_usec()
+	var cut: IceCarveResult = IceCarveResult.new()
+	var area: AABB = slots[0].bounds()
+	for slot: SawSlot in slots:
+		var r: IceCarveResult = volume.cut_shape(slot.bounds().grow(volume.cell_size), slot.distance, tier)
+		cut.litres += r.litres
+		cut.value_litres += r.value_litres
+		cut.blocked_points += r.blocked_points
+		area = area.merge(r.area)
+		_mark_dirty(r)
+	var found: Dictionary = PitBlockFinder.take(volume, slots, into, bottom, margin, tier, max_litres)
+	var taken: IceCarveResult = found["result"]
+	_mark_dirty(taken)
+	cut.area = area.merge(taken.area) if not (found["pieces"] as Array).is_empty() else area
+	last_carve_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	return {"cut": cut, "pieces": found["pieces"]}
+
+
 ## Hollows a find out when a pit is made. Not meshed right away: the level
 ## calls rebuild_soon() once every find is in (IceService.reset_counters).
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:

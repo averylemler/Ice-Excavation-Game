@@ -14,7 +14,7 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 | Key | Does |
 |---|---|
 | W A S D / Space / Shift | Move / jump / sprint. Low steps are walked up; hold Space against a chest-high ledge to climb it |
-| Mouse, left click (hold) | Look, chip ice |
+| Mouse, left click (hold) | Look, chip ice. Saws (Hand Saw, Chainsaw): hold and drag to draw a line on the ice, let go to saw along it. A closed shape pops out as a block; E picks up blocks under 40 lbs, heavier ones must be sawn smaller |
 | Mouse wheel, Q, or 1-9 | Switch tool. You keep every tool you buy: big ones for bulk ice, the toothpick for crevices next to the find |
 | Tab | Dig menu: progress, Next dig, Get unstuck, replay levels, compendium, Co-op |
 | E | Sell at the brown crate, open the shop at the blue table |

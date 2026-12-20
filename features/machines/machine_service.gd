@@ -83,7 +83,7 @@ func player_ladder_count() -> int:
 
 ## HOST ONLY. A hauler bear stands a ladder `height` m tall at `foot` (world)
 ## so it can climb down to a digger. Replaces a bear ladder already within
-## 1 m of it. False if all max_bear_ladders are up.
+## 1 m of it that reaches up to the same place. False if all max_bear_ladders are up.
 func host_place_bear_ladder(foot: Vector3, yaw: float, height: float) -> bool:
 	assert(Net.is_host())
 	return _apply_place_bear_ladder(foot, yaw, height)
@@ -213,8 +213,9 @@ func _apply_place_bear_ladder(foot: Vector3, yaw: float, height: float) -> bool:
 		if not list[i].get("bear", false):
 			continue
 		var at: Vector3 = list[i]["pos"]
-		if Vector2(at.x - foot.x, at.z - foot.z).length() < 1.0:
-			list.remove_at(i)
+		var old_top: float = at.y + (list[i]["height"] as float)
+		if Vector2(at.x - foot.x, at.z - foot.z).length() < 1.0 and absf(old_top - (foot.y + height)) < 1.0:
+			list.remove_at(i)  # a longer ladder up to the same place (a staircase's ladders stay)
 		else:
 			bear_count += 1
 	if bear_count >= config.max_bear_ladders:

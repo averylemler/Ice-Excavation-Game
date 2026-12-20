@@ -18,6 +18,12 @@ extends Node
 signal trips_changed()
 
 const LOOK_SECONDS: float = 0.5
+## Sources a hauler tries to find a way to before waiting for the next look.
+const MAX_TRIES: int = 3
+## A source no hauler could find a way to is left alone this long (s).
+const UNREACHABLE_SECONDS: float = 10.0
+## Added to a stopped source's litres so it is fetched first.
+const FULL_FIRST: float = 1.0e6
 
 ## Where a trip's ice comes from.
 enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS }
@@ -33,6 +39,7 @@ var _workers: WorkerService = null
 var _terrain: PitTerrain = null
 var _robots: RobotService = null
 var _look: float = 0.0  # host
+var _unreachable: Dictionary[Vector2i, float] = {}  # host: (kind, index) -> seconds until tried again
 
 
 ## The service, ice and robots haulers fetch from. Called by WorkerService.
@@ -90,6 +97,10 @@ func _process(delta: float) -> void:
 	if not Net.is_host() or _terrain == null or trips.size() != _workers.bears.size():
 		return
 	_look -= delta
+	for key: Vector2i in _unreachable.keys():
+		_unreachable[key] -= delta
+		if _unreachable[key] <= 0.0:
+			_unreachable.erase(key)
 	var look: bool = _look <= 0.0
 	if look:
 		_look = LOOK_SECONDS
@@ -113,38 +124,44 @@ func _process(delta: float) -> void:
 			_apply_deliver(i)
 
 
-## HOST ONLY. Hauler `index` sets out for the source with the most ice not
-## already being fetched, if one has min_trip_litres.
+## HOST ONLY. Hauler `index` sets out for a source with min_trip_litres not
+## already being fetched: first one that stopped because it is full (a
+## digger's pile, a robot's bin), then the one with the most ice. A source
+## it can't reach through open air (WorkerPaths) is skipped this time.
 func _apply_start(index: int) -> void:
-	var best: Array = [-1, 0, _workers.config.min_trip_litres - 0.01]  # kind, index, litres
 	var to_hopper: bool = _workers.hauls_to_hopper(index)
+	var options: Array[Array] = []  # [score, kind, index]
 	for i: int in _workers.bears.size():
 		var role: int = _workers.bears[i]["role"]
 		if role == WorkerService.Role.DIGGER:
 			var pile: float = _workers.bears[i]["pile"]
-			_consider(best, Kind.DIGGER, i, pile)
+			_consider(options, Kind.DIGGER, i, pile, pile >= _workers.config.pile_litres)
 	for k: int in _robots.robots.size():
 		var bin: float = _robots.robots[k]["bin"]
-		_consider(best, Kind.ROBOT, k, bin)
+		_consider(options, Kind.ROBOT, k, bin, bin >= _robots.config.bin_capacity)
 	var hopper: HopperService = GameSession.hopper
 	if hopper != null and hopper.placed and not to_hopper and not hopper.feeds_line():
-		_consider(best, Kind.HOPPER, 0, hopper.litres)
+		_consider(options, Kind.HOPPER, 0, hopper.litres, false)
 	var conveyor: ConveyorService = GameSession.conveyor
 	if conveyor != null and conveyor.compactor_placed and not conveyor.blocks_ride_to_store():
-		_consider(best, Kind.BLOCKS, 0, conveyor.blocks_litres())
-	var kind: int = best[0]
-	var src: int = best[1]
-	if kind < 0:
-		return
-	var drop_in_hopper: bool = to_hopper and (kind == Kind.DIGGER or kind == Kind.ROBOT)
-	var drop: Vector3 = _workers.drop_world(index) if drop_in_hopper else _workers.shop_world()
+		_consider(options, Kind.BLOCKS, 0, conveyor.blocks_litres(), false)
+	options.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) > (b[0] as float))
 	var machines: MachineService = GameSession.machines
 	var ladders: Array[Dictionary] = machines.ladders if machines != null else ([] as Array[Dictionary])
-	var path: Dictionary = _workers.paths.find(drop, _pickup_world(kind, src), ladders)
-	var list: Array[Dictionary] = trips.duplicate(true)
-	list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
-		"hopper": drop_in_hopper, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
-	_set_trips(list)
+	for option: Array in options.slice(0, MAX_TRIES):
+		var kind: int = option[1]
+		var src: int = option[2]
+		var drop_in_hopper: bool = to_hopper and (kind == Kind.DIGGER or kind == Kind.ROBOT)
+		var drop: Vector3 = _workers.drop_world(index) if drop_in_hopper else _workers.shop_world()
+		var path: Dictionary = _workers.paths.find(drop, _pickup_world(kind, src), ladders)
+		if not path["found"]:
+			_unreachable[Vector2i(kind, src)] = UNREACHABLE_SECONDS
+			continue
+		var list: Array[Dictionary] = trips.duplicate(true)
+		list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
+			"hopper": drop_in_hopper, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
+		_set_trips(list)
+		return
 
 
 ## HOST ONLY. The hauler stands each new ladder on its way out when it gets there.
@@ -154,15 +171,7 @@ func _apply_ladders(index: int) -> void:
 	var path: PackedVector3Array = now["path"]
 	var out: float = WorkerHaul.path_seconds(_workers.config, path)
 	var reached: int = WorkerHaul.climbs_reached(_workers.config, now, minf(t, out))
-	var climbs: Array = now["climbs"]
-	while (now["placed"] as int) < reached:
-		var climb: Dictionary = climbs[now["placed"]]
-		now["placed"] = (now["placed"] as int) + 1
-		var foot: Vector3 = climb["foot"]
-		var yaw: float = climb["yaw"]
-		var height: float = climb["height"]
-		if climb["new"] and GameSession.machines != null:
-			GameSession.machines.host_place_bear_ladder(foot, yaw, height)
+	_workers.builds.host_stand_ladders(now, reached)
 
 
 ## HOST ONLY. The hauler loads up at the source.
@@ -205,13 +214,12 @@ func _apply_deliver(index: int) -> void:
 	_set_trips(list)
 
 
-# Keeps the source with the most litres left after other trips to it.
-func _consider(best: Array, kind: int, index: int, litres: float) -> void:
+# Adds the source to `options` if it has min_trip_litres left after other
+# trips to it, scored by litres; a `full` (stopped) one goes first.
+func _consider(options: Array[Array], kind: int, index: int, litres: float, full: bool) -> void:
 	var left: float = litres - _fetching(kind, index)
-	if left > (best[2] as float):
-		best[0] = kind
-		best[1] = index
-		best[2] = left
+	if left >= _workers.config.min_trip_litres and not _unreachable.has(Vector2i(kind, index)):
+		options.append([left + (FULL_FIRST if full else 0.0), kind, index])
 
 
 # Where a hauler picks up from source (`kind`, `index`) (world).

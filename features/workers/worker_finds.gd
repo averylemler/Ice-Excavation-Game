@@ -30,7 +30,9 @@ static func nearest(specimens: SpecimenService, terrain: PitTerrain, pit: PitCon
 
 
 ## The columns that dig out `find`: [{"spot": Vector2, "from": float, "to":
-## float}] (pit space, from > to), the shaft first. `shell` is the ice left
+## float}] (pit space, from > to), the shaft first: a staircase of ladders
+## (WorkerStairs), one column per stage, each also with "stair": int (its
+## stage), "centre": Vector2 and "top": float (the staircase's). `shell` is the ice left
 ## around the find (AutomationConfig.find_shell), `toward` (world) the side
 ## the shaft goes (the camp).
 static func plan(find: Specimen, terrain: PitTerrain, pit: PitConfig, config: WorkerConfig, shell: float,
@@ -43,14 +45,38 @@ static func plan(find: Specimen, terrain: PitTerrain, pit: PitConfig, config: Wo
 	var dir: Vector2 = (Vector2(local.x, local.z) - centre)
 	dir = dir.normalized() if dir.length() > 0.01 else Vector2(1.0, 0.0)
 	var bottom: float = box.position.y + 0.1
-	var shaft: Vector2 = centre + dir * (maxf(half.x, half.y) + r + 0.1)
-	var columns: Array[Dictionary] = [{"spot": shaft, "from": RobotBore.start_y(terrain, shaft), "to": bottom}]
+	var shaft: Vector2 = centre + dir * (maxf(half.x, half.y) + r + config.stair_shift + 0.1)
+	var top: float = RobotBore.start_y(terrain, shaft)
+	var columns: Array[Dictionary] = []
+	var stage: int = 0
+	while WorkerStairs.stage_top(config, top, stage) > bottom:
+		columns.append({"spot": WorkerStairs.stage_spot(config, shaft, stage), "from": WorkerStairs.stage_top(config, top, stage),
+			"to": maxf(WorkerStairs.stage_top(config, top, stage + 1), bottom), "stair": stage, "centre": shaft, "top": top})
+		stage += 1
+	if columns.is_empty():
+		columns.append({"spot": shaft, "from": top, "to": bottom, "stair": 0, "centre": shaft, "top": top})
 	var ring: Vector2 = half + Vector2(r, r) * 0.8
 	for side: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1),
 			Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 		var spot: Vector2 = centre + side * ring
-		if spot.distance_to(shaft) < r * 1.2 or PitOutline.distance(pit, spot.x, spot.y) > -0.5:
+		if spot.distance_to(shaft) < r * 1.2 + config.stair_shift or PitOutline.distance(pit, spot.x, spot.y) > -0.5:
 			continue
 		columns.append({"spot": spot, "from": box.end.y + config.find_headroom, "to": bottom})
 	columns.append({"spot": centre, "from": box.end.y + config.find_headroom + r, "to": box.end.y})
 	return columns
+
+
+## Where a digger on column `col` of `plan` at pit height `dig_y` stands
+## and haulers meet it (pit space): in the stage of its staircase it is
+## digging (or walking to), else at the bottom of the staircase.
+static func stand_at(plan: Array, col: int, dig_y: float) -> Vector3:
+	var at: Dictionary = plan[col]
+	if at.has("stair"):
+		var spot: Vector2 = at["spot"]
+		return Vector3(spot.x, dig_y, spot.y)
+	var last: Dictionary = plan[0]
+	for column: Dictionary in plan:
+		if column.has("stair"):
+			last = column
+	var bottom: Vector2 = last["spot"]
+	return Vector3(bottom.x, last["to"] as float, bottom.y)

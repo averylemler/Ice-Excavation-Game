@@ -3,7 +3,7 @@ extends Node3D
 ## Shows Bearville from VillageService: one VillageBuilding per
 ## building in its ice colour, the zipline from the camp deck, the village
 ## sign, and the polar bear, who rides over to build more of the next
-## building every 1000 lbs of ice sold (BearTrip), so it rises every few sales. Buildings from
+## building every 500 lbs of ice sold (BearTrip), so it rises every few sales. Buildings from
 ## a save or a join appear at once.
 ## READ-ONLY view: listens to VillageService; changes no game state.
 

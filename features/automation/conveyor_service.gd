@@ -213,8 +213,8 @@ func _apply_press(amount: float, value: float) -> void:
 		var share: float = _compactor_value * config.block_litres / fill
 		_compactor_value -= share
 		fill -= config.block_litres
-		var dollars: int = GameSession.economy.host_sell_ice(share * (config.block_value_multiplier + extra_multiplier),
-				&"ice_block", config.block_litres)
+		var dollars: int = GameSession.economy.host_sell_ice(share, &"ice_block", config.block_litres,
+				config.block_value_multiplier + extra_multiplier)
 		block_dollars += dollars
 		blocks_pressed += 1
 		block_pressed.emit(dollars)

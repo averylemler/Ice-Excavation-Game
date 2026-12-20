@@ -43,6 +43,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _look(Vector3.UP * 7.0 - dir * 2.0, centre, "v02_town_from_camp")
 	await _look(centre + dir * 26.0 + Vector3.UP * 20.0 + side * 8.0, centre, "v03_town_wide")
 	await _look(centre - dir * 7.0 + Vector3.UP * 3.5 + side * 2.0, centre + Vector3.UP * 0.5, "v04_square_and_fire")
+	await _look(centre + Vector3.UP * 55.0 - dir * 6.0, centre, "v08_town_overhead")
 	var lodge: Vector3 = layout.plot(GameSession.village.config.plan.find(&"lodge"))
 	await _look(centre + Vector3.UP * 2.5 - side * 1.5, lodge + Vector3.UP * 1.5, "v05_lodge_and_tower")
 	var museum: Museum = level.get_node("Museum") as Museum

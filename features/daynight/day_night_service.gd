@@ -92,6 +92,16 @@ func seconds_to_change() -> float:
 	return config.day_seconds - t if t < config.day_seconds else cycle_seconds() - t
 
 
+## HOST ONLY. Everyone slept through the night (SleepService): the clock
+## jumps to the next sunrise and that sunrise fires as a fresh one on every
+## PC (a new day: bears are paid). Called from SleepService._apply_sleep.
+func host_skip_to_sunrise() -> void:
+	assert(Net.is_host(), "host_skip_to_sunrise runs on the host")
+	var target: float = day() * cycle_seconds()
+	_on_skip_applied(target)
+	_on_skip_applied_remote.rpc(target)
+
+
 ## Asks to jump the clock to `t` seconds after sunrise of the current day
 ## (cheat `time`). The host moves it; no day is skipped or paid.
 func request_set_time(t: float) -> void:
@@ -185,6 +195,20 @@ func _apply_set_speed(p_speed: float) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _on_time_applied_remote(p_elapsed: float, p_speed: float) -> void:
 	_on_time_applied(p_elapsed, p_speed)
+
+
+## Host -> other peers: everyone slept until sunrise.
+@rpc("authority", "call_remote", "reliable")
+func _on_skip_applied_remote(target: float) -> void:
+	_on_skip_applied(target)
+
+
+## Every PC: jump to just before `target` (the next sunrise) quietly, then
+## step over it so the sunrise fires as fresh.
+func _on_skip_applied(target: float) -> void:
+	_set_elapsed(target - config.sync_seconds * 0.01)
+	elapsed = target
+	_check_crossings(true)
 
 
 ## Every PC: take this time. A small correction (a regular sync) still lets

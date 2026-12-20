@@ -15,8 +15,10 @@ extends Node
 signal warned(peer_id: int, spot: Vector3)
 ## Every PC: rubble came down at `spot` (world).
 signal collapsed(spot: Vector3)
-## Every PC: `peer_id` was caught under the rubble (their PC sends them to camp).
-signal caught(peer_id: int)
+## Every PC: `peer_id` was caught under the rubble and died: cause &"crushed"
+## (the ice fell right on them) or &"suffocated" (buried in it). Their own
+## PC ends their game (PitSiteSurvival).
+signal caught(peer_id: int, cause: StringName)
 ## Every PC: the list of standing beams changed.
 signal beams_changed()
 
@@ -221,9 +223,12 @@ func _apply_collapse(feet: Vector3) -> void:
 		var lost: float = inventory.get_litres(peer) * config.pack_lost
 		if lost > 0.0:
 			inventory.host_remove_ice(peer, lost)
-		Net.notify_peer(peer, "Cave-in! You dug yourself out and scrambled back to camp, losing %s of ice." % IceWeight.tag(lost))
-		_on_caught_applied(peer)
-		_on_caught_applied_remote.rpc(peer)
+			if Net.is_online():  # alone, the game is over anyway
+				Net.notify_peer(peer, "The cave-in buried %s of your ice." % IceWeight.tag(lost))
+		var cause: StringName = &"crushed" if player.global_position.distance_to(feet) <= config.crush_radius \
+				else &"suffocated"
+		_on_caught_applied(peer, cause)
+		_on_caught_applied_remote.rpc(peer, cause)
 
 
 ## Host -> other peers.
@@ -246,8 +251,8 @@ func _on_collapse_applied_remote(feet: Vector3) -> void:
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_caught_applied_remote(peer_id: int) -> void:
-	_on_caught_applied(peer_id)
+func _on_caught_applied_remote(peer_id: int, cause: StringName) -> void:
+	_on_caught_applied(peer_id, cause)
 
 
 ## Every PC: store the beam list.
@@ -275,9 +280,9 @@ func _on_collapse_applied(feet: Vector3) -> void:
 	collapsed.emit(feet)
 
 
-## Every PC: someone was caught (their own PC moves them to camp).
-func _on_caught_applied(peer_id: int) -> void:
-	caught.emit(peer_id)
+## Every PC: someone was caught and died (their own PC ends their game).
+func _on_caught_applied(peer_id: int, cause: StringName) -> void:
+	caught.emit(peer_id, cause)
 
 
 # Near a find's soft zone: rubble there would fill the find's hollow.

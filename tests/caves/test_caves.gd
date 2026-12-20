@@ -95,7 +95,12 @@ func test_cave_in_and_support_beams() -> void:
 	service.config.warning_seconds = 3.0
 	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
 	check(terrain.sample(terrain.to_local(feet + Vector3.UP)) < 0.0, "rubble fills the spot")
-	check(player.global_position.y > -1.0, "the caught player is back at camp")
+	var death: PlayerDeath = (level.get_node("Survival") as PitSiteSurvival).death
+	check(death.dead, "the caught player died")
+	check(death.cause == &"crushed" or death.cause == &"suffocated", "crushed or buried (%s)" % death.cause)
+	check(SaveService.saves_held(), "saves are held after dying")
+	tree.paused = false
+	SaveService.hold_saves(false)  # the rest of the test saves
 	check_near(GameSession.inventory.get_litres(Net.local_peer_id()), 20.0, 0.5, "half the pack lost")
 	# Support beams
 	console.execute("cave_goto %d" % index)

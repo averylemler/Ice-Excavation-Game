@@ -13,3 +13,6 @@ chilly_below = 30.0
 slowest_speed = 0.55
 freeze_seconds = 6.0
 warmth_after_freeze = 60.0
+night_drain = 0.4
+night_proof_upgrades = Array[StringName]([&"insulated_jacket", &"expedition_parka"])
+shelter_radius = 2.2

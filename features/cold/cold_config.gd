@@ -21,3 +21,14 @@ extends Resource
 @export var freeze_seconds: float = 6.0
 ## Warmth after hurrying back to camp.
 @export var warmth_after_freeze: float = 60.0
+
+@export_group("Night")
+## Warmth lost per second at night by a player without a jacket, anywhere
+## outside the tent (Avery: nights are deadly without a jacket). Added to
+## the deep cold.
+@export var night_drain: float = 0.4
+## Owning any of these upgrades makes the night safe (no night drain).
+@export var night_proof_upgrades: Array[StringName] = [&"insulated_jacket", &"expedition_parka"]
+## Inside this distance (m, flat) of the tent's sleeping bag it is warm: no
+## night drain and warmth comes back.
+@export var shelter_radius: float = 2.2

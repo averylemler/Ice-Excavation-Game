@@ -17,3 +17,4 @@ description = "Six timber beams. Press B and pick Support beam to stand one up u
 cost = 1500
 requires = &"tool_ice_pick"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"survival"

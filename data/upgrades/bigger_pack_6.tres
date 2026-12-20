@@ -17,3 +17,4 @@ description = "Double your pack again."
 cost = 500000
 requires = &"bigger_pack_5"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"pack"

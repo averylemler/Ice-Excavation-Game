@@ -170,7 +170,7 @@ func _apply_pickup(index: int) -> void:
 	var list: Array[Dictionary] = trips.duplicate(true)
 	var kind: int = list[index]["kind"]
 	var src: int = list[index]["index"]
-	var amount: float = _workers.config.haul_litres
+	var amount: float = _workers.upgrade(StatIds.BEAR_HAUL, _workers.config.haul_litres)
 	var taken: Vector2 = Vector2.ZERO
 	match kind:
 		Kind.DIGGER:
@@ -233,7 +233,7 @@ func _fetching(kind: int, index: int) -> float:
 	var total: float = 0.0
 	for now: Dictionary in trips:
 		if not now.is_empty() and (now["kind"] as int) == kind and (now["index"] as int) == index and not now["picked"]:
-			total += _workers.config.haul_litres
+			total += _workers.upgrade(StatIds.BEAR_HAUL, _workers.config.haul_litres)
 	return total
 
 

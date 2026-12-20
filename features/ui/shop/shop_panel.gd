@@ -1,22 +1,34 @@
 class_name ShopPanel
 extends CanvasLayer
-## The upgrade shop screen, opened from the shop table. "Shop" tab lists the
-## next step of each upgrade line; "Tech tree" tab (TechTreeView) shows every
-## step, past and future. Buy calls UpgradeService.request_buy(). READ-ONLY otherwise.
+## The upgrade shop screen, opened from the shop table: a tech tree (Avery:
+## "upgrades in the form of a tech tree instead of a list"). Categories down
+## the left (data/tech_tree/tech_tree_config.tres), the picked category's tree
+## in the middle (TechTreeView), the picked upgrade and its Buy button on the
+## right (TechDetailPanel). READ-ONLY: Buy calls UpgradeService.request_buy().
 
 ## Emitted when the shop opens or closes (the level pauses player input).
 signal toggled(is_open: bool)
 
 var _panel: PanelContainer = PanelContainer.new()
-var _list: VBoxContainer = VBoxContainer.new()
 var _money: Label = Label.new()
+var _categories: VBoxContainer = VBoxContainer.new()
+var _category_group: ButtonGroup = ButtonGroup.new()
+var _title: Label = Label.new()
+var _blurb: Label = Label.new()
+var _scroll: ScrollContainer = ScrollContainer.new()
 var _tree: TechTreeView = TechTreeView.new()
+var _detail: TechDetailPanel = TechDetailPanel.new()
+var _category_id: StringName = &""
+var _selected_id: StringName = &""
 
 
 func _ready() -> void:
 	layer = 20
 	_build()
 	_panel.visible = false
+	_tree.card_selected.connect(func(def: UpgradeDefinition) -> void:
+		_selected_id = def.id
+		_detail.show_upgrade(def))
 
 
 ## Connects to services. Called by the level.
@@ -43,6 +55,25 @@ func is_open() -> bool:
 	return _panel.visible
 
 
+## Shows category `category_id` (a TechCategory id) and picks its first upgrade
+## worth buying. Used by the category buttons and by screenshot tools.
+func show_category(category_id: StringName) -> void:
+	_category_id = category_id
+	_selected_id = &""
+	_refresh()
+	_scroll.scroll_horizontal = 0
+	_scroll.scroll_vertical = 0
+
+
+## Picks upgrade `upgrade_id` (opens its category). Used by screenshot tools.
+func select_upgrade(upgrade_id: StringName) -> void:
+	var def: UpgradeDefinition = GameSession.upgrades.get_definition(upgrade_id)
+	if def != null:
+		_category_id = def.category
+		_selected_id = upgrade_id
+		_refresh()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _panel.visible and (event.is_action_pressed(InputActions.TOGGLE_MOUSE) or event.is_action_pressed(InputActions.INTERACT)):
 		close()
@@ -50,78 +81,122 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	if not GameSession.is_active():
+	if not GameSession.is_active() or not _panel.visible:
 		return
-	if not _panel.visible:
-		return
+	var up: UpgradeService = GameSession.upgrades
 	_money.text = "Team money: %s" % Format.money(GameSession.economy.get_money())
-	_tree.refresh()
-	for child: Node in _list.get_children():
+	var category: TechCategory = _current_category()
+	if category == null:
+		return
+	_category_id = category.id
+	_fill_categories()
+	_title.text = category.display_name
+	_title.add_theme_color_override("font_color", category.color)
+	_blurb.text = category.blurb
+	_tree.show_category(category, _selected_id)
+	var picked: UpgradeDefinition = up.get_definition(_selected_id)
+	if picked == null or picked.category != category.id:
+		picked = _tree.first_interesting()
+		_selected_id = picked.id if picked != null else &""
+		var card: TechNodeCard = _tree.get_card(_selected_id)
+		if card != null:
+			card.button_pressed = true
+	_detail.show_upgrade(picked)
+
+
+func _current_category() -> TechCategory:
+	var categories: Array[TechCategory] = GameSession.upgrades.tech_tree.categories
+	for category: TechCategory in categories:
+		if category.id == _category_id:
+			return category
+	return categories[0] if not categories.is_empty() else null
+
+
+# One button per category: its name, how many of its upgrades you own, and a
+# dot when one can be bought right now.
+func _fill_categories() -> void:
+	for child: Node in _categories.get_children():
+		_categories.remove_child(child)
 		child.queue_free()
-	var owned_names: PackedStringArray = PackedStringArray()
-	for def: UpgradeDefinition in GameSession.upgrades.get_all_definitions():
-		if GameSession.upgrades.is_owned(def.id):
-			owned_names.append(def.display_name)
-			continue
-		if def.requires != &"" and not GameSession.upgrades.is_owned(def.requires):
-			continue  # only the next step of each upgrade line is shown
-		var row: HBoxContainer = HBoxContainer.new()
-		var text: VBoxContainer = VBoxContainer.new()
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.add_theme_constant_override("separation", 0)
-		var name_label: Label = UiStyle.new_label("%s  (%s)" % [def.display_name, Format.money(def.cost)],
-				UiStyle.config().text_size + 2, UiStyle.config().cream, true)  # upgrade names in the title font (Avery)
-		name_label.add_theme_constant_override("outline_size", 0)
-		text.add_child(name_label)
-		var info: Label = Label.new()
-		info.text = def.description
-		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.add_child(info)
-		row.add_child(text)
-		var buy: Button = Button.new()
-		var deep_enough: bool = GameSession.upgrades.depth_allows(def)
-		buy.text = "Buy" if deep_enough else "Dig %.0f m" % def.min_depth
-		buy.disabled = GameSession.economy.get_money() < def.cost or not deep_enough
-		buy.custom_minimum_size = Vector2(90, 40)
-		buy.pressed.connect(GameSession.upgrades.request_buy.bind(def.id))
-		row.add_child(buy)
-		_list.add_child(row)
-	var owned: Label = Label.new()
-	owned.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	owned.modulate = Color(1, 1, 1, 0.65)
-	owned.text = "Owned: " + (", ".join(owned_names) if not owned_names.is_empty() else "nothing yet")
-	_list.add_child(owned)
+	var up: UpgradeService = GameSession.upgrades
+	for category: TechCategory in up.tech_tree.categories:
+		var defs: Array[UpgradeDefinition] = up.get_category_definitions(category.id)
+		var owned: int = 0
+		var ready: bool = false
+		for def: UpgradeDefinition in defs:
+			owned += 1 if up.is_owned(def.id) else 0
+			ready = ready or TechTreeView.state_of(def) == TechNodeCard.State.READY
+		var button: Button = Button.new()
+		button.toggle_mode = true
+		button.button_group = _category_group
+		button.focus_mode = Control.FOCUS_NONE
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(0, 40)
+		button.text = "%s%s   %d/%d" % ["• " if ready else "", category.display_name, owned, defs.size()]
+		button.add_theme_font_override("font", UiStyle.config().title_font)
+		button.add_theme_font_size_override("font_size", 17)
+		button.add_theme_color_override("font_color", category.color.lerp(Color.WHITE, 0.25))
+		var box: StyleBoxFlat = UiStyle.panel_box(Color(0.08, 0.14, 0.22, 0.9), category.color.darkened(0.45), 10)
+		box.border_width_left = 6
+		box.set_corner_radius_all(8)
+		button.add_theme_stylebox_override("normal", box)
+		var on: StyleBoxFlat = box.duplicate() as StyleBoxFlat
+		on.bg_color = category.color.darkened(0.65)
+		on.border_color = category.color
+		button.add_theme_stylebox_override("pressed", on)
+		button.add_theme_stylebox_override("hover_pressed", on)
+		button.button_pressed = category.id == _category_id
+		button.pressed.connect(show_category.bind(category.id))
+		_categories.add_child(button)
 
 
 func _build() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.custom_minimum_size = Vector2(900, 600)
+	_panel.custom_minimum_size = Vector2(1480, 820)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.1, 0.16, 0.95)
+	style.bg_color = Color(0.06, 0.1, 0.16, 0.96)
 	style.set_corner_radius_all(8)
 	style.set_content_margin_all(16)
 	_panel.add_theme_stylebox_override("panel", style)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
+	var top: HBoxContainer = HBoxContainer.new()
 	var title: Label = Label.new()
-	title.text = "Tool Shop"
+	title.text = "Tech Tree"
 	title.theme_type_variation = &"TitleLabel"
 	title.add_theme_font_size_override("font_size", 32)
-	box.add_child(title)
-	box.add_child(_money)
-	var tabs: TabContainer = TabContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 430)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.name = "Shop"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
-	tabs.add_child(scroll)
-	_tree.name = "Tech tree"
-	tabs.add_child(_tree)
-	box.add_child(tabs)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	UiStyle.text(_money, 22, UiStyle.config().cream, true, 0)
+	_money.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(_money)
+	box.add_child(top)
+	var middle: HBoxContainer = HBoxContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	middle.add_theme_constant_override("separation", 14)
+	_categories.custom_minimum_size = Vector2(230, 0)
+	_categories.add_theme_constant_override("separation", 6)
+	middle.add_child(_categories)
+	var center: VBoxContainer = VBoxContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.add_theme_constant_override("separation", 2)
+	UiStyle.text(_title, 26, UiStyle.config().cream, true, 0)
+	center.add_child(_title)
+	UiStyle.text(_blurb, 15, UiStyle.config().muted, false, 0)
+	center.add_child(_blurb)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var spacer: MarginContainer = MarginContainer.new()
+	spacer.add_theme_constant_override("margin_top", 12)
+	spacer.add_theme_constant_override("margin_left", 4)
+	spacer.add_child(_tree)
+	_scroll.add_child(spacer)
+	center.add_child(_scroll)
+	middle.add_child(center)
+	middle.add_child(_detail)
+	box.add_child(middle)
 	var close_btn: Button = Button.new()
 	close_btn.text = "Close (E / Esc)"
 	close_btn.pressed.connect(close)

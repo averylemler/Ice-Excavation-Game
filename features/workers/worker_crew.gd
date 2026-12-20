@@ -40,7 +40,17 @@ func hire_unlocked() -> bool:
 
 ## What the next bear costs to hire.
 func next_cost() -> int:
-	return roundi(config.hire_cost * pow(config.cost_growth, bears.size()))
+	return roundi(config.hire_cost * pow(config.cost_growth, bears.size()) * upgrade(StatIds.BEAR_HIRE_COST, 1.0))
+
+
+## Each bear's daily wage, with Bearville upgrades (StatIds.BEAR_WAGE).
+func wage() -> int:
+	return roundi(config.daily_fee * upgrade(StatIds.BEAR_WAGE, 1.0))
+
+
+## A stat after tech tree upgrades (Bears and Bearville), or `base` without them.
+func upgrade(stat: StringName, base: float) -> float:
+	return GameSession.upgrades.get_stat(stat, base) if GameSession.upgrades != null else base
 
 
 ## Bears with this role right now.
@@ -134,7 +144,7 @@ func _apply_hire(peer_id: int) -> void:
 	var list: Array[Dictionary] = bears.duplicate(true)
 	list.append(_bear(Role.IDLE, list.size() % 4))
 	_set_bears(list)
-	Net.notify_peer(peer_id, "A bear from Bearville joined the crew ($%d a day). Right-click it to give it a job." % config.daily_fee)
+	Net.notify_peer(peer_id, "A bear from Bearville joined the crew ($%d a day). Right-click it to give it a job." % wage())
 
 
 ## HOST ONLY.
@@ -185,7 +195,7 @@ func _apply_pay_day() -> void:
 	var list: Array[Dictionary] = bears.duplicate(true)
 	var short: int = 0
 	for bear: Dictionary in list:
-		var paid: bool = GameSession.economy.host_try_spend(config.daily_fee, &"bear_wage")
+		var paid: bool = GameSession.economy.host_try_spend(wage(), &"bear_wage")
 		bear["unpaid"] = not paid
 		if not paid:
 			short += 1

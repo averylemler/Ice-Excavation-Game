@@ -10,3 +10,5 @@ description = "New heat tool: a much bigger, hotter melt that works down to Anci
 cost = 12000
 requires = &"tool_hair_dryer"
 unlocks_tool = &"heat_gun"
+category = &"tools"
+branch = "Heat tools"

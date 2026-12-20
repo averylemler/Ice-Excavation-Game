@@ -9,3 +9,4 @@ display_name = "Rappel Hooks"
 description = "Four hooks and ropes. Stand at an edge, look over it and press H to hang a rope; slide down and zip back up three times faster than a ladder."
 cost = 6000
 requires = &"tool_steel_pickaxe"
+category = &"exploration"

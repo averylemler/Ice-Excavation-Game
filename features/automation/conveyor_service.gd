@@ -152,7 +152,7 @@ func _apply_press(amount: float, value: float) -> void:
 		var share: float = _compactor_value * config.block_litres / fill
 		_compactor_value -= share
 		fill -= config.block_litres
-		var worth: float = share * (config.block_value_multiplier + extra_multiplier)
+		var worth: float = share * (_block_multiplier() + extra_multiplier)
 		var dollars: int = int(WalletState.sell_value(worth, GameSession.economy.get_price_per_litre()).x)
 		blocks_pressed += 1
 		block_dollars += dollars
@@ -242,3 +242,10 @@ func _on_block_remote(dollars: int) -> void:
 func _on_fill_applied(fill: float) -> void:
 	compactor_litres = fill
 	compactor_filled.emit(fill)
+
+
+# The compactor's price multiplier with Production upgrades (StatIds.BLOCK_PRICE).
+func _block_multiplier() -> float:
+	if GameSession.upgrades == null:
+		return config.block_value_multiplier
+	return GameSession.upgrades.get_stat(StatIds.BLOCK_PRICE, config.block_value_multiplier)

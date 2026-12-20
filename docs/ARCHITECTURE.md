@@ -111,6 +111,7 @@ res://
 │  ├─ sawing/                 ← SawConfig (groove width, block search, carry limit, block price bonus)
 │  ├─ survival/               ← SurvivalConfig (sleeping bag, when you may sleep, fades)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
+│  ├─ tech_tree/              ← TechTreeConfig (the shop's 10 tech tree categories, card sizes)
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
 │  ├─ ice/
@@ -265,7 +266,8 @@ Nothing else may be an autoload without updating this table.
 | UI debug panel, cheats, screenshots, tests | F3 "UI" and cheats `ui_build`, `ui_controls`, `ui_hints` in `levels/pit_site_ui.gd`; `tools/ui_shots.gd`; `tests/ui/test_ui_pass.gd` | done |
 | "Dig here" sign placement | `levels/pit_site_ui.gd` (`place_dig_here_sign`, was in `pit_site.gd`) | done |
 | Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
-| Shop tech tree tab (every upgrade line, owned / next / locked / coming later) | `features/ui/shop/tech_tree_view.gd`; future tools are `data/tools/*.tres` with `coming_later = true` (`ToolCatalog.get_coming_later()`) | done |
+| Shop tech tree (Avery: upgrades as a tree, not a list): 10 categories down the left (Tools, Pack, Skills, Automation with Bears and Robots paths, Production, Survival, Exploration, Bearville, Museum, Trade), cards joined by lines, details and Buy on the right | `features/ui/shop/shop_panel.gd` (screen), `tech_tree_view.gd` (one category's cards and lines), `tech_node_card.gd` (a card), `tech_detail_panel.gd` (picked upgrade, Buy); layout math `features/upgrades/tech_tree_layout.gd`; categories and card sizes `data/tech_tree/tech_tree_config.tres` (`TechTreeConfig`, `TechCategory`); each upgrade's `category` / `branch` in its `.tres`; cheat `unlock_category <id>`; screenshots `tools/tech_tree_shots.gd`. "Coming later" tools are no longer shown | done |
+| Tech tree upgrades for bears, robots, blocks, Bearville and the museum (stats `bear_dig_speed`, `bear_haul`, `bear_hire_cost`, `bear_wage`, `robot_dig_speed`, `block_price`, `build_cost`, `find_bonus`) | `data/upgrades/automation/bear_*.tres`, `robot_*.tres`, `hydraulic_press.tres`, `block_polisher.tres`; `data/upgrades/recruiting_posters.tres`, `fish_market.tres`, `builder_sleds.tres`, `ice_quarry_carts.tres`, `owls_appraisal.tres`, `display_cases.tres`, `grand_opening.tres`; read in `WorkerService` (`next_cost`, `wage`, dig, haul), `RobotService._upgrade_speed`, `ConveyorService._block_multiplier`, `VillageService.needed`, `SpecimenService._find_bonus` | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Debug overlay (one label per panel, laid out again only when its text changes: B-028) and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd`; every panel and cheat of the pit level registered by `levels/pit_site_debug.gd` (`PitSiteDebug`, was `level_common.gd`) | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
@@ -455,11 +457,11 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** what can be bought, what's owned, and computing final stats (base tool stats + upgrade modifiers).
 
-**Files:** `upgrade_definition.gd` (Resource: id, cost, requirement, list of stat modifiers), `upgrade_service.gd` (`request_buy`, which asks EconomyService to spend first), `stat_block.gd` (pure function: base stats + modifiers -> final stats), `data/upgrades/*.tres`.
+**Files:** `upgrade_definition.gd` (Resource: id, cost, requirement, list of stat modifiers, tech tree `category` and `branch`), `tech_category.gd` + `tech_tree_config.gd` (`data/tech_tree/tech_tree_config.tres`: the 10 categories and card sizes), `tech_tree_layout.gd` (pure math: card grid per category, unit-tested), `upgrade_service.gd` (`request_buy`, which asks EconomyService to spend first), `stat_block.gd` (pure function: base stats + modifiers -> final stats), `data/upgrades/*.tres`.
 
 **Signals:** `upgrade_purchased(upgrade_id: StringName)`, `stats_changed()`, `tools_changed()`.
 
-**Debug:** overlay lists owned upgrades and final stats; cheat `unlock_upgrade <id>`; `stat_block.gd` is fully unit-tested since it is pure math.
+**Debug:** overlay lists owned upgrades and final stats; cheats `unlock_upgrade <id>`, `unlock_category <id>`; the overlay also lists owned / total per tech tree category; `stat_block.gd` is fully unit-tested since it is pure math.
 
 ### 6.7 Player
 

@@ -9,3 +9,5 @@ display_name = "Ice Robot"
 description = "A digging robot. Press G on the ice in the pit and it bores straight down, all the way to the bottom, while you play. It leaves a shell of ice around every find, so freeing finds is still your job. When its bin is full, press E on it to empty it, or buy the Hopper."
 cost = 3000
 requires = &""
+category = &"automation"
+branch = "Robots"

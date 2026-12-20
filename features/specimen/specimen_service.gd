@@ -188,7 +188,7 @@ func _apply_hit(index: int, op: CarveOp, by_peer: int) -> void:
 				Net.notify_peer(peer, "WARNING: the %s is badly damaged (%.0f %%)! Use gentle hits." % [
 					def.display_name.to_lower(), new_condition])
 	if find.get_exposure() >= def.freed_threshold:
-		var bonus: int = roundi(def.base_bonus * new_condition / 100.0)
+		var bonus: int = roundi(def.base_bonus * new_condition / 100.0 * _find_bonus())
 		GameSession.economy.host_add_money(bonus, &"specimen_bonus")
 		_set_state(index, new_condition, true, bonus)
 		Log.info(&"specimen", "%s freed at %.1f %% condition, bonus $%d" % [def.id, new_condition, bonus])
@@ -224,3 +224,8 @@ func _on_state_applied(index: int, new_condition: float, new_freed: bool, bonus:
 		condition_changed.emit(condition)
 	if just_freed and bonus >= 0:
 		specimen_freed.emit(def, new_condition, bonus)
+
+
+# Museum upgrades: the owl pays more for every find (StatIds.FIND_BONUS).
+func _find_bonus() -> float:
+	return GameSession.upgrades.get_stat(StatIds.FIND_BONUS, 1.0) if GameSession.upgrades != null else 1.0

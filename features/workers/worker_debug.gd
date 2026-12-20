@@ -5,7 +5,7 @@ class_name WorkerDebug
 ## Lines about every bear, its job and the dig marks.
 static func lines(workers: WorkerService) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray(["bears %d / %d, next hire %s, pay day in %.0f s ($%d)" % [
-		workers.bears.size(), workers.config.max_bears, Format.money(workers.next_cost()), workers.day_left, workers.config.daily_fee * workers.bears.size()],
+		workers.bears.size(), workers.config.max_bears, Format.money(workers.next_cost()), workers.day_left, workers.wage() * workers.bears.size()],
 		"igloos in Bearville %d / %d needed to hire" % [workers.igloos_built(), workers.config.igloos_needed]])
 	for i: int in workers.bears.size():
 		var bear: Dictionary = workers.bears[i]

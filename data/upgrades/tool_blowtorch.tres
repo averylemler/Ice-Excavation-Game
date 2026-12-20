@@ -10,3 +10,5 @@ description = "New heat tool: a wide, shallow melt that works down to Black Ice.
 cost = 50000
 requires = &"tool_heat_gun"
 unlocks_tool = &"blowtorch"
+category = &"tools"
+branch = "Heat tools"

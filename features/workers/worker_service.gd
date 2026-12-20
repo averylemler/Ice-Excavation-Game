@@ -192,7 +192,7 @@ func _apply_dig(index: int, delta: float) -> void:
 	var dig: AutomationConfig = config.dig
 	var dig_y: float = bear["dig_y"]
 	var layer: PitLayer = _pit.layers[_terrain.layer_index_at(dig_y - dig.bite_depth * 0.5)]
-	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta
+	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta * upgrade(StatIds.BEAR_DIG_SPEED, 1.0)
 	if _progress[index] < RobotBore.bite_litres(dig):
 		return
 	_progress[index] = 0.0

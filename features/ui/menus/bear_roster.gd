@@ -129,7 +129,7 @@ func _update_hire() -> void:
 	_hire.disabled = locked or GameSession.economy.get_money() < cost
 	_hire.text = ("Build %d igloos in Bearville to hire (%d/%d)" % [needed, mini(_workers.igloos_built(), needed), needed]) if locked else "Hire a bear  %s" % Format.money(cost)
 	_summary.text = "%d bear%s   ·   wage %s a day each   ·   pick a job icon to change a bear's job" % [
-		_workers.bears.size(), "" if _workers.bears.size() == 1 else "s", Format.money(_workers.config.daily_fee)]
+		_workers.bears.size(), "" if _workers.bears.size() == 1 else "s", Format.money(_workers.wage())]
 
 
 func _row(index: int) -> PanelContainer:

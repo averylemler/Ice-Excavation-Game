@@ -10,3 +10,5 @@ description = "New tool: Drills a narrow hole 70 cm deep in one go. The quick wa
 cost = 4500
 requires = &"tool_steel_pickaxe"
 unlocks_tool = &"ice_auger"
+category = &"tools"
+branch = "Digging tools"

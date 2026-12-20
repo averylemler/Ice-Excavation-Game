@@ -9,3 +9,5 @@ display_name = "Hopper"
 description = "A catcher you stand beside the pit (V). Your robots launch their ice up into it in a high arc. It sells what it catches to the store by itself, or (with Conveyor Belts) feeds a conveyor line. E on it switches."
 cost = 3000
 requires = &"ice_robot"
+category = &"automation"
+branch = "Robots"

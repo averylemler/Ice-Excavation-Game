@@ -10,3 +10,5 @@ description = "New heat tool: a huge 2 m melting beam that cuts even Primordial 
 cost = 900000
 requires = &"tool_steam_lance"
 unlocks_tool = &"thermal_lance"
+category = &"tools"
+branch = "Heat tools"

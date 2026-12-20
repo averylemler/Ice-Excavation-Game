@@ -10,3 +10,5 @@ description = "New tool: Saws clean, smooth blocks out of the ice. More ice per 
 cost = 1100
 requires = &"tool_ice_pick"
 unlocks_tool = &"hand_saw"
+category = &"tools"
+branch = "Digging tools"

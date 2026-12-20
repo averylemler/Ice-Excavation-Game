@@ -54,6 +54,6 @@ func refresh() -> void:
 	var needed: int = _workers.config.igloos_needed
 	_sign.text = "%s\nwage %s a day each\nPress E for your bears" % [
 		("build %d igloos in Bearville (%d/%d)" % [needed, mini(_workers.igloos_built(), needed), needed]) if locked else "next bear %s" % Format.money(_workers.next_cost()),
-		Format.money(_workers.config.daily_fee)]
+		Format.money(_workers.wage())]
 	UiStyle.fit_board_pair(_title, _sign, _panel)
 	prompt = "Press E to see your bears, hire more and give them jobs"

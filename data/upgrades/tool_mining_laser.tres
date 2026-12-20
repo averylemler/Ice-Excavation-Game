@@ -10,3 +10,5 @@ description = "New tool: Cuts a 2 m beam from up to 8 m away, through every laye
 cost = 4000000
 requires = &"tool_plasma_cutter"
 unlocks_tool = &"mining_laser"
+category = &"tools"
+branch = "Digging tools"

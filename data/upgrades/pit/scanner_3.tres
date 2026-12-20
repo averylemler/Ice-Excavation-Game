@@ -9,3 +9,4 @@ display_name = "Find Scanner III"
 description = "Deep scanner: sees every find in the pit."
 cost = 60000
 requires = &"scanner_2"
+category = &"exploration"

@@ -200,6 +200,8 @@ func test_conveyor_line_feeds_the_block_compactor_for_more_money() -> void:
 	var inventory: InventoryService = GameSession.inventory
 	conveyor.request_take_blocks()
 	check(inventory.get_litres(Net.local_peer_id()) > 0.0, "E on the compactor puts blocks in your pack")
+	var rate: float = inventory.get_best_rate(Net.local_peer_id())
+	check(rate < conveyor.config.block_value_multiplier * 0.99, "blocks tell Bearville their real ice layer, not the price bonus (%.2f)" % rate)
 
 
 func test_a_belt_can_run_over_the_boardwalk_to_the_bear_shop() -> void:

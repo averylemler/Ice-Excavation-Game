@@ -172,7 +172,14 @@ func _apply_press(amount: float, value: float) -> void:
 
 ## HOST ONLY. Ice (or a block) rode a belt to the bear shop, which buys it.
 func _apply_store_sale(amount: float, value: float, block: bool) -> void:
-	GameSession.economy.host_sell_ice(value, &"ice_block" if block else &"belt_store", amount)
+	GameSession.economy.host_sell_ice(value, &"ice_block" if block else &"belt_store", amount,
+		block_layer_rate(amount, value) if block else -1.0)
+
+
+## The ice layer's value per litre in blocks of `litres` worth `value`
+## (their price multiplier taken out), so Bearville sees the ice it was.
+func block_layer_rate(litres: float, value: float) -> float:
+	return value / litres / maxf(config.block_value_multiplier + extra_multiplier, 0.01) if litres > 0.0 else -1.0
 
 
 ## HOST ONLY. The only place blocks leave the compactor's stock.
@@ -197,7 +204,7 @@ func _apply_take_blocks_into_pack(peer_id: int) -> void:
 		Net.notify_peer(peer_id, "Your pack is full. Sell it to the polar bear first.")
 		return
 	var taken: Vector2 = _apply_take_blocks(room)
-	inventory.host_add_ice(peer_id, taken.x, taken.y)
+	inventory.host_add_ice(peer_id, taken.x, taken.y, block_layer_rate(taken.x, taken.y))
 
 
 func _set_stock(stock: float) -> void:

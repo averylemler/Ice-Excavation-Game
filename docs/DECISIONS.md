@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-19: Ice around sealed pockets is not drawn (lag fix, BUGS B-028)
+- **Decision:** while the camera is in the open air, the pit draws only chunks whose air connects to the open air (`PitAirMap`). Pockets nobody has opened (find hollows, hidden caves, a tunnel a cave-in sealed) are skipped, whatever made them and however far away they are.
+- **Why it can't change the look:** the ice is opaque to other ice (ice shader pass 4: the view through comes only from the opaque scene), so ice behind ice is always painted over. Finds, rock and machines are not ice and are still drawn.
+- **Safe side:** air is joined in blocks of 4 cells that overlap by a grid point and count as air if any point is air, so pockets can only merge, never split; chunks changed since the last pass are drawn; inside a pocket or the ice everything is drawn. The pass runs on a worker thread (about 0.2 s after a dig, 2 s once for a new pit, during which everything is drawn).
+- **Alternatives tried:** (1) Godot occlusion culling with each chunk's walk mesh as an occluder: cut draw calls a further 50 %, but it also hides opaque things behind thin ice (a ladder, a robot, a friend in a tunnel), which the ice shows through within a few metres. Not used; finds could opt out, but everything else would need to as well. (2) Drawing ice front to back (sorting offsets) so hidden ice fails the depth test: within run-to-run noise in the software-GPU test, and needs updating every frame. (3) The B-018 distance limit for buried hollows stays: it also covers hollows next to open air (in the same block).
+
 ## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
 - **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).
 - **Inside, the game still counts litres.** Carving, packs, saves, prices and network messages all stay in litres; only text is converted (`core/ice_weight.gd`, `IceWeight`), at 0.917 kg per litre of ice (`data/settings/settings_config.tres`). So no save, upgrade or balance number had to change, and switching units is instant. Debug overlay lines stay in litres (for us, not players).

@@ -73,6 +73,18 @@ func set_draw_distance(metres: float) -> void:
 			if metres > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 
+## Shows or hides the mesh only (collision stays): PitAirMap hides ice
+## around sealed pockets the camera can't see (BUGS B-028).
+func set_drawn(on: bool) -> void:
+	if _mesh_instance.visible != on:
+		_mesh_instance.visible = on
+
+
+## True if the mesh is drawn (see set_drawn).
+func is_drawn() -> bool:
+	return _mesh_instance.visible
+
+
 ## True if the mesh is only drawn near the camera (set_draw_distance > 0).
 func is_distance_limited() -> bool:
 	return _mesh_instance.visibility_range_end > 0.0

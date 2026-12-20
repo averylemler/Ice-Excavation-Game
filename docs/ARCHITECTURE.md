@@ -216,6 +216,7 @@ Nothing else may be an autoload without updating this table.
 | Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
 | Ice material / shader (absorption tint, bubbles, cracks, frost on cuts, darker and bluer with depth, darker creases, own `light()` so the sun fades with depth) | `features/ice/ice.gdshader`, tunables in `ice_material.tres`, `top_y` set in `PitTerrain.build()`, crease value (vertex colour blue) from `IceMesher._openness` | done (third pass) |
 | Buried find hollows drawn only near the camera (lag fix, B-018) | `PitMeshQueue.is_buried`, `PitTerrain._apply_result`, `IceChunk.set_draw_distance`, `buried_ice_draw_distance` in `data/pit/pit_config.tres` | done |
+| Sealed pockets not drawn (lag fix, B-028): ice whose air can't be reached from the camera's air (a find's hollow nobody dug to, a hidden cave, a tunnel a cave-in closed) is hidden while the camera is in the open air; joined into pockets on a worker thread | `features/pit/pit_air_map.gd` (`PitTerrain.air_map`, `is_drawn`), worker pass `pit_air_pass.gd`, applied by `PitTerrain._apply_drawn` / `IceChunk.set_drawn`; numbers `air_block_cells`, `air_map_updates_per_second` in `data/pit/pit_config.tres`; cheat `pit_sealed on/off` (`pit_cheats.gd`); F3 "Ice" panel line; tests `tests/pit/test_pit_sealed.gd`; dev tool `tools/lag_probe.gd` (+ `lag_probe_steps.gd`: Avery's pit, frame and draw costs from a room 4 m down) | done |
 | Dev tool: screenshots of holes of different depths, a bowl and a deep shaft (judge the ice look), optional frame times (`perf`) | `tools/ice_look.gd`, `tools/ice_look_steps.gd` | done |
 | Scenery (mountains, camp, heater, flags, drifts, falling snow) | `levels/props/dig_site_props.tscn` (used by the pit) | done (placeholder art) |
 | Tool shop looks + sign | `levels/props/shop_table_model.tscn` | done (placeholder art) |
@@ -252,7 +253,7 @@ Nothing else may be an autoload without updating this table.
 | Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
 | Shop tech tree tab (every upgrade line, owned / next / locked / coming later) | `features/ui/shop/tech_tree_view.gd`; future tools are `data/tools/*.tres` with `coming_later = true` (`ToolCatalog.get_coming_later()`) | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
-| Debug overlay and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd`; every panel and cheat of the pit level registered by `levels/pit_site_debug.gd` (`PitSiteDebug`, was `level_common.gd`) | done |
+| Debug overlay (one label per panel, laid out again only when its text changes: B-028) and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd`; every panel and cheat of the pit level registered by `levels/pit_site_debug.gd` (`PitSiteDebug`, was `level_common.gd`) | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
 | Unit tests for the pack, rumor letters and Find Scanner (no level needed) | `tests/inventory/test_inventory.gd`, `tests/rumors/test_rumors.gd`, `tests/scanner/test_scanner.gd` | done |
 | **Open pit** (section 6.12; the whole game since 2026-12-07) | | |

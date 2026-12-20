@@ -17,6 +17,7 @@ floor_leave = 0.4
 bin_capacity = 400.0
 rim_margin = 0.4
 place_reach = 30.0
+sign_height = 2.3
 chunk_litres = 25.0
 launch_seconds = 1.2
 flight_base_seconds = 1.2

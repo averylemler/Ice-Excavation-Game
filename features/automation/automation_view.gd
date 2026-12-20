@@ -147,7 +147,9 @@ func _on_robots_changed() -> void:
 			_show_body(body, true)
 		var bin: float = robot["bin"]
 		var status: String = _robots.status_text(i)
-		(nodes["sign"] as SignTag).text = "ICE ROBOT %d\n%s\nbin %s" % [i + 1, status, IceWeight.of(bin, _robots.config.bin_capacity)]
+		var tag: SignTag = nodes["sign"]
+		tag.text = "ICE ROBOT %d\n%s\nbin %s" % [i + 1, status, IceWeight.of(bin, _robots.config.bin_capacity)]
+		tag.position.y = _robots.config.sign_height + tag.backing_size().y * 0.5
 		body.prompt = "E: empty the robot's bin into your pack (%s)   G: pick the robot up" % IceWeight.text(bin)
 		var barrel: Node3D = (nodes["model"] as Node3D).get_node("Barrel")
 		if _hopper.placed:
@@ -169,7 +171,7 @@ func _make_robot(index: int) -> Dictionary:
 	var cable: MeshInstance3D = AutomationModels.strut(self, 0.025, AutomationModels.material("dark"))
 	cable.top_level = true
 	return {"body": body, "model": model, "tripod": tripod, "cable": cable,
-		"sign": AutomationModels.sign(body, Vector3(0.0, 2.2, 0.0))}
+		"sign": AutomationModels.sign(tripod, Vector3(0.0, _robots.config.sign_height, 0.0))}
 
 
 func _on_launched(index: int, amount: float, seconds: float) -> void:

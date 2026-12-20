@@ -116,6 +116,24 @@ func test_robot_digs_around_a_find_and_leaves_its_shell() -> void:
 	check(terrain.sample(below) > 0.0, "the bore goes on under the find")
 
 
+func test_robot_sign_stays_above_the_tripod_at_the_surface() -> void:
+	# B-028: the sign sat inside the tripod (its legs covered the text) and
+	# rode down the bore with the robot, out of sight.
+	GameSession.upgrades.host_unlock(&"ice_robot")
+	robots.request_place(_from_centre(-4.0))
+	await wait_frames(2)
+	var view: AutomationView = level.find_children("*", "AutomationView", true, false)[0] as AutomationView
+	var tripod: Node3D = view.find_child("RobotTripod1", false, false) as Node3D
+	var tag: SignTag = tripod.find_children("*", "SignTag", false, false)[0] as SignTag
+	var start: float = tag.global_position.y
+	var bottom: float = start - tag.backing_size().y * 0.5 - tripod.global_position.y
+	check(bottom > 2.07, "the sign's bottom edge (%.2f m) is above the tripod's top" % bottom)
+	robots.host_dig_now(30)
+	await wait_frames(2)
+	check(_rf("dig_y") < _rf("top") - 4.0, "the robot dug over 4 m down")
+	check_near(tag.global_position.y, start, 0.01, "the sign stayed up at the surface")
+
+
 func test_hopper_stands_outside_the_rim_and_sells_launched_ice() -> void:
 	_unlock_all()
 	hopper.request_place(_from_centre(-3.0), 0.0)

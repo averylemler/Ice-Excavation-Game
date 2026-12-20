@@ -33,6 +33,11 @@ extends Resource
 @export var rim_margin: float = 0.4
 ## Placing reaches this far (m) from your eyes.
 @export var place_reach: float = 30.0
+## The robot's sign hangs on its tripod with its bottom edge this high (m)
+## above where the robot started, clear of the tripod's top, so the frame
+## never covers it and it stays up at the surface while the robot digs
+## down (Avery).
+@export var sign_height: float = 2.3
 
 @export_group("Launching")
 ## A robot throws its ice to the hopper in chunks of up to this many litres,

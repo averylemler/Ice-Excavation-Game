@@ -52,7 +52,7 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	_shop = shop
 	day_left = config.day_seconds
 	marks.setup(self, terrain, pit, robots)
-	haulers.setup(self, terrain, robots)
+	haulers.setup(self, terrain, robots, pit)
 
 
 ## Where hauler bears hand their ice in: in front of the bear shop (world).

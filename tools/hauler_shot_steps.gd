@@ -47,7 +47,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var shop: Vector3 = trip["shop"]
 	var top: Vector3 = trip["top"]
 	var bottom: Vector3 = trip["bottom"]
-	var walk: float = WorkerHaul.walk_seconds(workers.config, shop, top)
+	var walk: float = WorkerHaul.walk_seconds(workers.config, shop, trip)
 	var climb: float = WorkerHaul.climb_seconds(workers.config, top, bottom)
 	_step(haulers, 0, walk + 0.1)
 	await _frames(3)

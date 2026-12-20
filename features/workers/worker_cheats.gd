@@ -51,3 +51,14 @@ static func register(console: CheatConsole, workers: WorkerService, milestones: 
 				return "usage: bear_haul_to <bear> <shop|hopper>"
 			workers.request_haul_to(int(args[0]) - 1, args[1].to_lower() == "hopper")
 			return "asked")
+	console.register(&"bear_route", "bear_route <x> <z>: the route a hauler would walk from the bear shop to there, m from the camp centre",
+		func(args: PackedStringArray) -> String:
+			var terrain: PitTerrain = workers.terrain()
+			if args.size() < 2 or terrain == null:
+				return "usage: bear_route <x> <z>"
+			var camp: Vector2 = GameSession.pit.config.camp_center
+			var spot: Vector2 = camp + Vector2(float(args[0]), float(args[1]))
+			var goal: Vector3 = terrain.to_global(Vector3(spot.x, RobotBore.start_y(terrain, spot), spot.y))
+			var path: PackedVector3Array = workers.haulers.route(workers.shop_world(), goal, 0.5)
+			return "%d corners, %.1f m, %d squares searched: %s" % [path.size() - 2, WorkerPath.length(path),
+				workers.haulers.last_path_cells, path])

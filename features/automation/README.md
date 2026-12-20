@@ -8,9 +8,10 @@ Ice Robots, the Hopper and the conveyor line (Avery). Section 6.25.
 | `hopper_service.gd` | Host: the hopper beside the pit catches launched ice (it lands after its flight time). STORE mode sells it every few seconds; LINE mode puts it on the conveyor line in loads. When full, robots stop launching. Save section `hopper` |
 | `conveyor_service.gd` | Host: belts laid anywhere on the snow outside the rim, and the Block Compactor. Belts that join from the hopper to the compactor make the line; loads ride it and the compactor presses blocks that sell for 1.6x. Save section `conveyor` |
 | `robot_bore.gd` | Pure math: dig speed per layer, the bite's cut (`CarveOp.ROBOT_TIER`), where a robot may stand, start and bottom heights |
-| `automation_line.gd` | Pure math: traces the belts from the hopper to the compactor (belts laid either way round join), snapping, points along the line |
+| `automation_line.gd` | Pure math: traces the belts from the hopper to the compactor (belts laid either way round join), which way ice rides each belt (`flow`), snapping, points along the line |
+| `belt_arrows.gd` | The arrows on a belt: point and slide the way the ice rides. Green and sliding on the line from the hopper, still and orange on a loose belt (first click to second) |
 | `automation_view.gd`, `automation_models.gd` | Robots (sinking with their bore, tripod and cable at the surface), flying ice chunks, hopper fill, belts with riding loads, compactor and its blocks. Placeholder shapes. Read-only, calls `request_*` |
-| `automation_placer.gd` | On the local player: G robot (place / pick up), V hopper, N belt (press at each end, N on a belt picks it up), M Block Compactor |
+| `automation_placer.gd` | On the local player: G robot (place / pick up), V hopper, N belt (press at the start, then the end; a green post marks the start and a see-through belt with arrows shows the way, red if the length is wrong; N on a belt picks it up), M Block Compactor |
 | `automation_config.gd` (+ `data/automation/automation_config.tres`) | Every number: bore size, speed, find shell, bin, chunk size, flight time, hopper size, belt lengths and speed, block size and price |
 | `automation_cheats.gd` | `give_automation`, `robot_here`, `robot_dig <n>`, `robot_speed <x>`, `hopper_here`, `hopper_mode`, `belts_clear`, `line_status` |
 

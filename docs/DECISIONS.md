@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-20: Belt arrows show the real flow, not the click order (Avery)
+- **Decision:** a belt that is part of the line from the hopper draws its arrows the way the ice really rides (away from the hopper), even if it was laid the other way round; those arrows are bright green and slide at the belt speed. A belt not joined to the line has still, orange arrows from its first click to its second, which is the way it will run once it is joined from that end. `AutomationLine.flow` works this out from the traced line, so the view and the rules can't disagree.
+- **Why:** the line trace already lets belts join either way round (DECISIONS "Pit automation"), so the click order alone can lie about where ice goes. Colour plus motion also shows at a glance which belts are hooked up.
+- **Alternative:** make belts one-way (ice only rides a to b) so click order is the truth. Rejected: it would break lines people have already laid and saved.
+
 ## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
 - **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).
 - **Inside, the game still counts litres.** Carving, packs, saves, prices and network messages all stay in litres; only text is converted (`core/ice_weight.gd`, `IceWeight`), at 0.917 kg per litre of ice (`data/settings/settings_config.tres`). So no save, upgrade or balance number had to change, and switching units is instant. Debug overlay lines stay in litres (for us, not players).

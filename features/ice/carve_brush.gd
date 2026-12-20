@@ -35,3 +35,16 @@ func distance(p: Vector3) -> float:
 	var dir: Vector3 = offset / dist
 	var wobble: float = _noise.get_noise_3dv(dir)  # roughly -1..1
 	return dist - _op.radius * (1.0 + _op.roughness * wobble)
+
+
+## The new value of a grid point that is `old` before a chip and `cut` (minus
+## the chip's distance) inside it: max(old, cut), rounded over `k` metres where
+## the two are close, so the crease between this chip and the dug surface
+## next to it becomes a smooth fillet. Never less than max(old, cut), so a
+## blend only ever removes ice. k <= 0 = plain max (hard edges).
+static func blend_max(old: float, cut: float, k: float) -> float:
+	var hard: float = maxf(old, cut)
+	if k <= 0.0:
+		return hard
+	var h: float = maxf(k - absf(old - cut), 0.0) / k
+	return hard + h * h * k * 0.25

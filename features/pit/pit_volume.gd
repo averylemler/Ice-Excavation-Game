@@ -150,8 +150,9 @@ func extract(lo: Vector3i, hi: Vector3i) -> PitRegion:
 ## Carves one chip (tool tier in op.tier). Small loose pieces it breaks free
 ## are collected too, like IceVolume.carve().
 func carve(op: CarveOp, loose_max_litres: float, loose_margin_cells: int) -> IceCarveResult:
-	var shape: PitCutShape = PitCutShape.for_chip(op)
-	return _cut(shape, shape.outer_radius + cell_size, op.tier, loose_max_litres, loose_margin_cells)
+	var shape: PitCutShape = PitCutShape.for_chip(op, clampf(op.blend, 0.0, _limit))
+	return _cut(shape, shape.outer_radius + cell_size, op.tier, loose_max_litres, loose_margin_cells,
+			op.smooth_passes)
 
 
 ## Removes any shape given as a signed-distance function (a find's own space).
@@ -219,7 +220,9 @@ func _original(y: int) -> float:
 
 
 # Cuts `shape` (reaching `reach` from its centre) out of the stored points.
-func _cut(shape: PitCutShape, reach: float, tier: int, loose_max: float, margin: int) -> IceCarveResult:
+# smooth_passes > 0 wears down fins and spikes around it afterwards (IceVolume.smooth_bumps).
+func _cut(shape: PitCutShape, reach: float, tier: int, loose_max: float, margin: int,
+		smooth_passes: int = 0) -> IceCarveResult:
 	var result: IceCarveResult = IceCarveResult.new()
 	var b_lo: Vector3i = Vector3i(((shape.center - Vector3.ONE * reach) / cell_size).floor())
 	var b_hi: Vector3i = Vector3i(((shape.center + Vector3.ONE * reach) / cell_size).ceil())
@@ -230,8 +233,12 @@ func _cut(shape: PitCutShape, reach: float, tier: int, loose_max: float, margin:
 	result.area = AABB(point_position(lo), point_position(hi) - point_position(lo)).grow(cell_size)
 	var region: PitRegion = extract(lo, hi)
 	var before: PackedFloat32Array = region.values.duplicate()
+	if smooth_passes > 0:
+		shape.smooth_band = IceVolume.SMOOTH_BAND_CELLS * cell_size
 	var chip_occupancy: float = shape.cut(region, lo, b_lo.clamp(lo, hi), b_hi.clamp(lo, hi), cell_size,
 			_limit, rules, tier, result)
+	if smooth_passes > 0:
+		region.smooth_bumps(shape.near_surface, smooth_passes)  # only points the cut was allowed to change
 	if loose_max > 0.0:
 		var loose: IceCarveResult = IceCarveResult.new()
 		loose.max_point = region.points - Vector3i.ONE

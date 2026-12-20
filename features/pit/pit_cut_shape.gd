@@ -17,13 +17,23 @@ var center: Vector3 = Vector3.ZERO
 ## and beyond which none is. Negative = not a chip (use the 1-Lipschitz rule).
 var inner_radius: float = -1.0
 var outer_radius: float = -1.0
+## Chips only: how far the chip's edges are rounded into dug ice next to it
+## (metres, see CarveBrush.blend_max). Points more than `limit` outside the
+## chip are still skipped: a blend there could only touch ice deep below the
+## surface, which never shows.
+var blend: float = 0.0
+## When > 0, cut() notes in near_surface the region index of every changed
+## point that ends up this close to the surface (for IceVolume.smooth_bumps).
+var smooth_band: float = 0.0
+var near_surface: PackedInt32Array = PackedInt32Array()
 
 # Keeps a chip's brush alive (a Callable alone does not hold a RefCounted).
 var _brush: CarveBrush = null
 
 
-## A tool chip: a noisy sphere between radius*(1-roughness) and radius*(1+roughness).
-static func for_chip(op: CarveOp) -> PitCutShape:
+## A tool chip: a noisy sphere between radius*(1-roughness) and radius*(1+roughness),
+## its edges rounded over p_blend metres.
+static func for_chip(op: CarveOp, p_blend: float = 0.0) -> PitCutShape:
 	var brush: CarveBrush = CarveBrush.new()
 	brush.setup(op)
 	var shape: PitCutShape = PitCutShape.new()
@@ -32,6 +42,7 @@ static func for_chip(op: CarveOp) -> PitCutShape:
 	shape.center = op.center
 	shape.inner_radius = op.radius * (1.0 - op.roughness)
 	shape.outer_radius = brush.max_reach()
+	shape.blend = p_blend
 	return shape
 
 
@@ -84,7 +95,15 @@ func _cut_block(region: PitRegion, origin: Vector3i, lo: Vector3i, hi: Vector3i,
 				if old >= limit:
 					continue
 				var p: Vector3 = Vector3(x, y, z) * cell_size
-				var cut_to: float = limit if solid else -distance.call(p)
+				var cut_to: float = limit
+				if not solid:
+					# Blending only matters next to dug ice; deep solid ice gets the plain cut.
+					var k: float = blend if old > -limit else 0.0
+					if inner_radius >= 0.0 and outer_radius - p.distance_to(center) <= old - k:
+						continue  # too far outside the chip to change (skips the noise)
+					cut_to = -(distance.call(p) as float)
+					if k > 0.0:
+						cut_to = CarveBrush.blend_max(old, cut_to, k)
 				if cut_to <= old:
 					continue
 				if rules != null and rules.is_protected(Vector3i(x, y, z), p, tier):
@@ -93,6 +112,8 @@ func _cut_block(region: PitRegion, origin: Vector3i, lo: Vector3i, hi: Vector3i,
 				var new_value: float = minf(cut_to, limit)
 				region.values[idx] = new_value
 				removed += _occupancy(old, cell_size) - _occupancy(new_value, cell_size)
+				if new_value < smooth_band and new_value > -smooth_band and region.is_inner_point(idx):
+					near_surface.append(idx)
 	return removed
 
 

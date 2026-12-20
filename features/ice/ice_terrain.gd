@@ -37,6 +37,16 @@ func min_chip_radius() -> float:
 	return 0.0
 
 
+## How far (m) a chip of this radius rounds off the dug ice it meets (CarveOp.blend).
+func chip_blend(_radius: float) -> float:
+	return 0.0
+
+
+## Passes of fin-and-spike smoothing after each chip (CarveOp.smooth_passes).
+func chip_smooth_passes() -> int:
+	return 0
+
+
 ## Why a carve with this op removed nothing (e.g. "too hard"), or "" if it was not blocked.
 func blocked_message(_op: CarveOp, _result: IceCarveResult) -> String:
 	return ""

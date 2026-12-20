@@ -10,6 +10,8 @@ extends RefCounted
 ## Grid values are clamped to +/- this many cells (keeps numbers tidy).
 const CLAMP_CELLS: float = 3.0
 const LITRES_PER_CUBIC_METRE: float = 1000.0
+## smooth_bumps() only touches points this close to the surface (in cells).
+const SMOOTH_BAND_CELLS: float = 1.5
 
 var block_size: Vector3 = Vector3.ONE
 var cell_size: float = 0.04
@@ -95,7 +97,12 @@ func sample(p: Vector3) -> float:
 func carve(op: CarveOp, loose_max_litres: float = 0.0, loose_margin_cells: int = 3) -> IceCarveResult:
 	var brush: CarveBrush = CarveBrush.new()
 	brush.setup(op)
-	var result: IceCarveResult = _subtract(op.center, brush.max_reach() + cell_size, brush.distance)
+	var k: float = blend_width(op)
+	var near: PackedInt32Array = PackedInt32Array()
+	var band: float = SMOOTH_BAND_CELLS * cell_size if op.smooth_passes > 0 else 0.0
+	var result: IceCarveResult = _subtract(op.center, brush.max_reach() + cell_size, brush.distance, k, band, near)
+	if op.smooth_passes > 0:
+		result.litres += smooth_bumps(near, op.smooth_passes)
 	if loose_max_litres > 0.0:
 		var margin: Vector3i = Vector3i.ONE * loose_margin_cells
 		result.min_point = (result.min_point - margin).max(Vector3i.ZERO)
@@ -176,6 +183,45 @@ func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> 
 	return _subtract(center, reach, shape_distance)
 
 
+## Wears down ice that sticks out into the air (fins, spikes, sharp ridges
+## between chips): each pass moves every listed point (flat indices, none on
+## the grid's outer faces) towards the average of its 6 neighbours, but only
+## ever towards air. Flat or hollow surfaces stay as they are, so repeating it
+## never digs further on its own. Visits points in list order, the same on
+## every PC. Returns the litres worn away.
+func smooth_bumps(indices: PackedInt32Array, passes: int) -> float:
+	var limit: float = CLAMP_CELLS * cell_size
+	var sx: int = points.x
+	var sxy: int = points.x * points.y
+	var removed: float = 0.0
+	for pass_i: int in passes:
+		for i: int in indices:
+			var v: float = values[i]
+			var avg: float = (values[i - 1] + values[i + 1] + values[i - sx] + values[i + sx]
+					+ values[i - sxy] + values[i + sxy]) / 6.0
+			if avg <= v:
+				continue
+			var new_value: float = minf(avg, limit)
+			values[i] = new_value
+			removed += _occupancy(v) - _occupancy(new_value)
+	return removed * _litres_per_point()
+
+
+## True if flat index i is not on the grid's outer faces (has all 6 neighbours).
+func is_inner_point(i: int) -> bool:
+	var x: int = i % points.x
+	var y: int = (i / points.x) % points.y
+	var z: int = i / (points.x * points.y)
+	return x > 0 and y > 0 and z > 0 and x < points.x - 1 and y < points.y - 1 and z < points.z - 1
+
+
+## How far a chip's edges are rounded into the dug ice around it (op.blend,
+## capped at the stored distance range: beyond it values are clamped, so a
+## wider blend would also round off untouched ice).
+func blend_width(op: CarveOp) -> float:
+	return clampf(op.blend, 0.0, CLAMP_CELLS * cell_size)
+
+
 ## A cheap read-only copy for worker threads. The values array is shared
 ## copy-on-write, so later carves on the original never touch the copy.
 func snapshot() -> IceVolume:
@@ -211,7 +257,10 @@ func from_bytes(data: PackedByteArray) -> bool:
 	return true
 
 
-func _subtract(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
+# blend > 0 rounds the creases where the shape meets dug ice (CarveBrush.blend_max).
+# Changed points that end within `band` of the surface are added to `near`.
+func _subtract(center: Vector3, reach: float, shape_distance: Callable, blend: float = 0.0,
+		band: float = 0.0, near: PackedInt32Array = PackedInt32Array()) -> IceCarveResult:
 	var result: IceCarveResult = IceCarveResult.new()
 	var lo: Vector3i = Vector3i(((center - Vector3.ONE * reach - origin) / cell_size).floor())
 	var hi: Vector3i = Vector3i(((center + Vector3.ONE * reach - origin) / cell_size).ceil())
@@ -229,11 +278,13 @@ func _subtract(center: Vector3, reach: float, shape_distance: Callable) -> IceCa
 				if old >= limit:
 					continue  # already air, nothing to remove
 				var shape_d: float = shape_distance.call(point_position(x, y, z))
-				var cut: float = -shape_d
+				var cut: float = CarveBrush.blend_max(old, -shape_d, blend if old > -limit else 0.0)
 				if cut > old:
 					var new_value: float = minf(cut, limit)
 					values[idx] = new_value
 					removed += _occupancy(old) - _occupancy(new_value)
+					if new_value < band and new_value > -band and is_inner_point(idx):
+						near.append(idx)
 	result.litres = removed * _litres_per_point()
 	return result
 

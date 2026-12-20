@@ -22,6 +22,13 @@ var damage_radius: float = 0.03
 var tier: int = ANY_TIER
 ## True when a heat tool made it: a smooth melt (steam, no chips). Cosmetic only.
 var melt: bool = false
+## How far (m) the chip blends into the ice already dug around it: where two
+## chips meet, the sharp ridge between them is rounded off instead of left as
+## a spike. 0 = hard edges (old saves, cheats). See CarveBrush.blend_max().
+var blend: float = 0.0
+## Passes of "melt the sticking-out bits" after the chip (IceVolume.smooth_bumps):
+## thin fins and spikes left between chips are worn down. 0 = none.
+var smooth_passes: int = 0
 
 
 ## Builds an op from its fields.
@@ -39,7 +46,7 @@ static func create(p_center: Vector3, p_radius: float, p_roughness: float, p_see
 
 ## Serialises for RPC and save files.
 func to_dict() -> Dictionary:
-	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier, "m": melt}
+	return {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier, "m": melt, "b": blend, "p": smooth_passes}
 
 
 ## Rebuilds an op sent by to_dict().
@@ -53,6 +60,8 @@ static func from_dict(data: Dictionary) -> CarveOp:
 	var op: CarveOp = create(c, r, o, s, i, d)
 	op.tier = data.get("t", ANY_TIER)
 	op.melt = data.get("m", false)
+	op.blend = data.get("b", 0.0)
+	op.smooth_passes = data.get("p", 0)
 	return op
 
 

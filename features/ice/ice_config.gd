@@ -15,6 +15,13 @@ extends Resource
 ## Smallest chip radius, in cells. Tiny tools (toothpick) are raised to this
 ## on blocks with big cells, because smaller chips would not show.
 @export var min_chip_radius_cells: float = 0.75
+## How much each chip rounds off the edges where it meets ice already dug,
+## as a share of the chip radius (0 = sharp ridges and spikes between chips,
+## the old look). Capped at 3 cells by the ice grid. See DECISIONS "Smooth digging".
+@export_range(0.0, 2.0) var carve_blend_ratio: float = 1.0
+## After each chip, this many passes wear down thin fins and spikes of ice
+## sticking out around it (0 = off). Each pass costs a little carve time.
+@export_range(0, 4) var carve_smooth_passes: int = 2
 @export_group("Loose pieces")
 ## Free-floating pieces up to this size are collected into the pack
 ## automatically. Bigger free pieces stay (to be broken up by the player).

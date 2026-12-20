@@ -2,6 +2,15 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-20: Smooth digging (Avery: "dug out ice is too sharp, difficult to walk through")
+- **Decision:** two kinds of smoothing, each a number in `data/ice_config.tres`:
+  1. `carve_blend_ratio` (1.0): each chip blends into the dug ice next to it over `blend = radius x ratio` metres (capped at 3 cells), a smooth max instead of a hard one, so the ridge where two chips meet is rounded off.
+  2. `carve_smooth_passes` (2): after a chip, the points it changed near the surface are moved towards the average of their neighbours, only ever towards air. Thin fins and spikes wear away; flat and hollow surfaces don't change, so it never digs on its own.
+- **Sync and saves:** both change the ice, so the host puts `blend` and `smooth_passes` in every `CarveOp` (sent as `b`, `p`); every PC cuts the same. Old ops and saves without them carve with hard edges. Hard layers, the rock skin and camp posts stay protected: smoothing only touches points the chip itself was allowed to change.
+- **Measured** with `tools/screenshot_tunnel.gd` (a scripted 3.5 m steel pickaxe tunnel at 3.8 m depth, about 900 swings): the player walks 3 m into the smooth tunnel (1 m into the old one, stopped by a ridge). Chip cost goes up about 10 % (plasma cutter about 24 ms instead of 21 on the cloud machine, which varies 20 to 37 ms run to run).
+- **Trade-off:** rounding the ridges removes the ice that formed them, so in a tunnel each swing removes about 1.8x as much ice as before (about +45 % in a random block test). Digging is faster and the pack fills sooner. Ask Avery whether to keep the faster digging or win it back (smaller chips, cheaper ice).
+- **Rejected:** relaxing the mesh vertices (no extra ice, but each vertex may only move within its 6 cm cell, too little for the big ridges, and new ice took about 5x longer to appear: 0.4 s to 2.7 s after a burst of jackhammering); lower tool roughness (0.25 to 0.12 made no visible difference; the ridges come from chips meeting, not from each chip's lumps); a global blur of the ice (would also round untouched ice and finds' hollows).
+
 ## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now
 - **Decision:** internet co-op uses Steam lobbies (friends-only, 4 players) and GodotSteam's `SteamMultiplayerPeer`, from the GodotSteam 4.24 GDExtension plugin (free, MIT, installed from the editor's AssetLib). Until Avery has a Steam App ID we use Valve's free test app 480 ("Spacewar"); the ID lives only in `data/steam_config.tres`.
 - **Why:** Steam relays the connection, so nobody opens router ports, and invites go through the Steam overlay and friends list players already know. The plugin version doesn't need a custom Godot editor build.

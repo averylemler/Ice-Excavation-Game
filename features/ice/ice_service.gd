@@ -112,6 +112,8 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 			stats[StatIds.SPECIMEN_IMPACT], radius * stats[StatIds.DAMAGE_CORE])
 	op.tier = tool.tier
 	op.melt = tool.melts
+	op.blend = block.chip_blend(radius)
+	op.smooth_passes = block.chip_smooth_passes()
 	_next_seed += 1
 	var result: IceCarveResult = _broadcast(op, peer_id)
 	if result.total_litres() > 0.0:

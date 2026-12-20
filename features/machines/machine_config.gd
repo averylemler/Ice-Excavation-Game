@@ -12,6 +12,9 @@ extends Resource
 @export var ladder_min_height: float = 1.5
 ## Ladders stand this far in front of the player who places them (m).
 @export var ladder_offset: float = 0.45
+## Ladders hauler bears stand in bores so they can reach a digger
+## (WorkerService). They don't count toward max_ladders.
+@export var max_bear_ladders: int = 10
 
 @export_group("Bucket lift")
 ## Shop upgrade that unlocks the lift (data/upgrades/pit/).

@@ -1,0 +1,104 @@
+class_name WorkerHaul
+## Timing for a bear walking a path (WorkerPaths): flat parts at walk_speed,
+## up and down ladders at climb_speed. Two kinds of walk use it:
+## - a hauler's trip (WorkerHaulers): out along "path", load for
+##   pickup_seconds, back the same way;
+## - a one-way walk (WorkerDiggers: to camp, guiding a player to a find).
+## A walk is {"path": PackedVector3Array (world), "t": float (seconds walked),
+## "climbs": Array (WorkerPaths), "placed": int (ladders already stood)}.
+## Host and every PC run the same timeline, so only the start and the big
+## steps are sent. Pure functions, no nodes. Must NOT change game state.
+
+## Which part of a hauler's trip `t` is in.
+enum Leg { OUT, PICK_UP, BACK, DONE }
+
+
+## Seconds from point `a` to `b`.
+static func step_seconds(config: WorkerConfig, a: Vector3, b: Vector3) -> float:
+	return Vector2(b.x - a.x, b.z - a.z).length() / config.walk_speed + absf(b.y - a.y) / config.climb_speed
+
+
+## Seconds to walk the whole of `path`.
+static func path_seconds(config: WorkerConfig, path: PackedVector3Array) -> float:
+	var total: float = 0.0
+	for i: int in range(1, path.size()):
+		total += step_seconds(config, path[i - 1], path[i])
+	return total
+
+
+## Seconds to reach point `index` of `path`.
+static func seconds_to(config: WorkerConfig, path: PackedVector3Array, index: int) -> float:
+	var total: float = 0.0
+	for i: int in range(1, mini(index + 1, path.size())):
+		total += step_seconds(config, path[i - 1], path[i])
+	return total
+
+
+## Where a bear `t` seconds along `path` is (world), and the index of the
+## point it walks toward, as [Vector3, int].
+static func along(config: WorkerConfig, path: PackedVector3Array, t: float) -> Array:
+	if path.is_empty():
+		return [Vector3.ZERO, 0]
+	var left: float = maxf(t, 0.0)
+	for i: int in range(1, path.size()):
+		var step: float = step_seconds(config, path[i - 1], path[i])
+		if left < step:
+			return [path[i - 1].lerp(path[i], left / step), i]
+		left -= step
+	return [path[path.size() - 1], path.size() - 1]
+
+
+## The leg of a hauler's trip at `t`.
+static func leg_at(config: WorkerConfig, trip: Dictionary, t: float) -> int:
+	var path: PackedVector3Array = trip["path"]
+	var out: float = path_seconds(config, path)
+	if t < out:
+		return Leg.OUT
+	if t < out + config.pickup_seconds:
+		return Leg.PICK_UP
+	if t < out * 2.0 + config.pickup_seconds:
+		return Leg.BACK
+	return Leg.DONE
+
+
+## Where a hauler `t` seconds into its trip is (world), the point it faces,
+## and whether it is on a ladder, as [Vector3, Vector3, bool].
+static func trip_pose(config: WorkerConfig, trip: Dictionary, t: float) -> Array:
+	var path: PackedVector3Array = trip["path"]
+	var out: float = path_seconds(config, path)
+	var back: float = t > out + config.pickup_seconds
+	var walked: float = out - (t - out - config.pickup_seconds) if back else minf(t, out)
+	var at: Array = along(config, path, walked)
+	var index: int = at[1]
+	var toward: Vector3 = path[index - 1] if back and index > 0 else path[index]
+	return [at[0], toward, _climbing(path, index)]
+
+
+## Where a bear on a one-way walk is at `t` (world), the point it faces and
+## whether it is on a ladder, as [Vector3, Vector3, bool].
+static func walk_pose(config: WorkerConfig, walk: Dictionary, t: float) -> Array:
+	var path: PackedVector3Array = walk["path"]
+	var at: Array = along(config, path, t)
+	var index: int = at[1]
+	return [at[0], path[index], _climbing(path, index)]
+
+
+## How many of the walk's ladders the bear has reached by `t` (the host
+## stands each when it gets there). Only on the way out for a trip.
+static func climbs_reached(config: WorkerConfig, walk: Dictionary, t: float) -> int:
+	var climbs: Array = walk["climbs"]
+	var path: PackedVector3Array = walk["path"]
+	var count: int = 0
+	for climb: Dictionary in climbs:
+		var point: int = climb["point"]
+		if t >= seconds_to(config, path, point):
+			count += 1
+	return count
+
+
+static func _climbing(path: PackedVector3Array, index: int) -> bool:
+	if index <= 0 or index >= path.size():
+		return false
+	var a: Vector3 = path[index - 1]
+	var b: Vector3 = path[index]
+	return absf(b.y - a.y) > Vector2(b.x - a.x, b.z - a.z).length() * 2.0

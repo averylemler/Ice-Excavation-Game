@@ -9,6 +9,8 @@ class_name AutomationLine
 ## plugs into it.
 const HOPPER_REACH: float = 1.6
 const COMPACTOR_REACH: float = 1.4
+## A belt end this close (m) to the bear shop's counter hands it the ice.
+const STORE_REACH: float = 1.8
 
 
 ## Follows the belts from the hopper at `hopper` (world) to the compactor at
@@ -16,7 +18,7 @@ const COMPACTOR_REACH: float = 1.4
 ## Returns {"points": PackedVector3Array (hopper, belt ends..., compactor if
 ## connected), "belts": Array[int] in order, "connected": bool, "length": float}.
 static func trace(hopper: Vector3, belts: Array[Dictionary], compactor: Vector3, has_compactor: bool,
-		tolerance: float) -> Dictionary:
+		tolerance: float, end_reach: float = COMPACTOR_REACH) -> Dictionary:
 	var points: PackedVector3Array = PackedVector3Array([hopper])
 	var order: Array[int] = []
 	var used: Dictionary[int, bool] = {}
@@ -24,7 +26,7 @@ static func trace(hopper: Vector3, belts: Array[Dictionary], compactor: Vector3,
 	var reach: float = HOPPER_REACH
 	var connected: bool = false
 	while true:
-		if has_compactor and not order.is_empty() and _flat(at, compactor) <= COMPACTOR_REACH:
+		if has_compactor and not order.is_empty() and _flat(at, compactor) <= end_reach:
 			connected = true
 			break
 		var best: int = -1
@@ -80,6 +82,29 @@ static func flow(belts: Array[Dictionary], line: Dictionary) -> Array[Dictionary
 		var reversed: bool = far.is_equal_approx(a) and not far.is_equal_approx(b)
 		result[index] = {"from": b if reversed else a, "to": a if reversed else b, "live": true}
 	return result
+
+
+## The conveyor lines for belts `belts` (Avery: a belt can run straight to
+## the store): "line" from the hopper at `hopper` (INF: not placed) to the
+## compactor, or else to the store at `store`, with "to_store"; and
+## "blocks" from the compactor to the store. Every PC traces the same.
+static func trace_all(hopper: Vector3, belts: Array[Dictionary], compactor: Vector3, has_compactor: bool,
+		store: Vector3, tolerance: float) -> Dictionary:
+	var none: Dictionary = {"points": PackedVector3Array(), "belts": [], "connected": false, "length": 0.0, "to_store": false}
+	var line: Dictionary = none.duplicate(true)
+	if hopper != Vector3.INF:
+		line = trace(hopper, belts, compactor, has_compactor, tolerance)
+		line["to_store"] = false
+		if not line["connected"] and store != Vector3.INF:
+			var to_store: Dictionary = trace(hopper, belts, store, true, tolerance, STORE_REACH)
+			if to_store["connected"]:
+				line = to_store
+				line["to_store"] = true
+	var blocks: Dictionary = none.duplicate(true)
+	if has_compactor and store != Vector3.INF:
+		blocks = trace(compactor, belts, store, true, tolerance, STORE_REACH)
+		blocks["to_store"] = true
+	return {"line": line, "blocks": blocks}
 
 
 ## The nearest belt end to `p` within `distance` (world), or `p` itself.

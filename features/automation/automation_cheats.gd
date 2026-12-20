@@ -37,16 +37,18 @@ static func register(console: CheatConsole, robots: RobotService, hopper: Hopper
 				return "no player"
 			placer.place_yard_machine(false)
 			return "hopper placed: %s" % hopper.placed)
-	console.register(&"hopper_mode", "Switch the Hopper between store and conveyor line",
+	console.register(&"hopper_take", "Fill your pack from the Hopper (same as E on it)",
 		func(_args: PackedStringArray) -> String:
-			hopper.request_toggle_mode()
-			return "mode: %s" % HopperService.Mode.keys()[hopper.mode])
+			hopper.request_take()
+			return "hopper holds %.0f L" % hopper.litres)
 	console.register(&"belts_clear", "Pick up every conveyor belt (host)",
 		func(_args: PackedStringArray) -> String:
 			for i: int in conveyor.belts.size():
 				conveyor.request_remove_belt(0)
 			return "belts cleared")
-	console.register(&"line_status", "Is the conveyor line connected from the hopper to the Block Compactor?",
+	console.register(&"line_status", "Is the conveyor line connected from the hopper to the Block Compactor or the shop?",
 		func(_args: PackedStringArray) -> String:
-			return "%s, %d belts in the line, %.1f m" % ["connected" if conveyor.is_connected_to(hopper) else "NOT connected",
-				(conveyor.line["belts"] as Array).size(), conveyor.line["length"]])
+			return "%s to the %s, %d belts in the line, %.1f m; blocks to the shop: %s" % [
+				"connected" if conveyor.is_connected_to(hopper) else "NOT connected",
+				"shop" if conveyor.line["to_store"] else "compactor",
+				(conveyor.line["belts"] as Array).size(), conveyor.line["length"], conveyor.blocks_ride_to_store()])

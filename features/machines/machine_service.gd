@@ -72,6 +72,23 @@ func request_place_ladder(foot: Vector3, yaw: float) -> void:
 		_rpc_place_ladder.rpc_id(Net.HOST_PEER_ID, foot, yaw)
 
 
+## Player ladders standing (bear ladders don't count toward max_ladders).
+func player_ladder_count() -> int:
+	var count: int = 0
+	for ladder: Dictionary in ladders:
+		if not ladder.get("bear", false):
+			count += 1
+	return count
+
+
+## HOST ONLY. A hauler bear stands a ladder `height` m tall at `foot` (world)
+## so it can climb down to a digger. Replaces a bear ladder already within
+## 1 m of it. False if all max_bear_ladders are up.
+func host_place_bear_ladder(foot: Vector3, yaw: float, height: float) -> bool:
+	assert(Net.is_host())
+	return _apply_place_bear_ladder(foot, yaw, height)
+
+
 ## Asks to take ladder `index` down. Anyone may call.
 func request_remove_ladder(index: int) -> void:
 	if Net.is_host():
@@ -136,7 +153,7 @@ func load_snapshot(data: Dictionary) -> void:
 ## Lines for the debug overlay's machines panel.
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
-		"ladders %d / %d" % [ladders.size(), config.max_ladders],
+		"ladders %d / %d (+%d by bears)" % [player_ladder_count(), config.max_ladders, ladders.size() - player_ladder_count()],
 		"lift %s: bucket %.0f L, phase %s, depth %.1f m, trip %.1f s" % [
 			"owned" if has_lift() else "not bought", bucket_litres, Phase.keys()[bucket_phase], bucket_depth, trip_seconds()],
 		"compactor %s %s" % ["owned" if has_compactor() else "not bought",
@@ -180,12 +197,31 @@ func _apply_place_ladder(peer_id: int, foot: Vector3, yaw: float) -> void:
 	if height < config.ladder_min_height:
 		Net.notify_peer(peer_id, "Ladders go down in the pit: stand at the bottom of a wall.")
 		return
-	if ladders.size() >= config.max_ladders:
+	if player_ladder_count() >= config.max_ladders:
 		Net.notify_peer(peer_id, "All %d ladders are in use. Press E on one to take it down." % config.max_ladders)
 		return
 	var list: Array[Dictionary] = ladders.duplicate(true)
 	list.append({"pos": foot, "yaw": yaw, "height": height})
 	_set_ladders(list)
+
+
+## HOST ONLY. The only place bear ladders go up.
+func _apply_place_bear_ladder(foot: Vector3, yaw: float, height: float) -> bool:
+	var list: Array[Dictionary] = ladders.duplicate(true)
+	var bear_count: int = 0
+	for i: int in range(list.size() - 1, -1, -1):
+		if not list[i].get("bear", false):
+			continue
+		var at: Vector3 = list[i]["pos"]
+		if Vector2(at.x - foot.x, at.z - foot.z).length() < 1.0:
+			list.remove_at(i)
+		else:
+			bear_count += 1
+	if bear_count >= config.max_bear_ladders:
+		return false
+	list.append({"pos": foot, "yaw": yaw, "height": height, "bear": true})
+	_set_ladders(list)
+	return true
 
 
 ## HOST ONLY.

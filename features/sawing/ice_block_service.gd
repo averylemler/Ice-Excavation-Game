@@ -2,9 +2,12 @@ class_name IceBlockService
 extends Node
 ## The loose blocks of ice that saw cuts set free (IceBlock, pit space).
 ## Blocks rest where they were cut, or drop onto the ice or block below.
-## A block up to SawConfig.carry_max_litres can be picked up into the pack
-## (worth block_value_multiplier more than chipped ice); bigger ones must be
-## sawn smaller first (SawService) or chipped down with any tool.
+## A freed block goes straight into the sawing player's pack when it fits
+## (SawService, Avery 2026-12-20); one that doesn't stays on the floor and
+## is picked up with E once the pack has room (worth block_value_multiplier
+## more than chipped ice). Blocks bigger than a whole pack must be sawn
+## smaller first (SawService) or chipped down with any tool. Dropping onto
+## what is below is IceBlockSettler's.
 ## Picking up and chipping follow request_* -> _apply_* (host) ->
 ## _on_*_applied (every PC). Saw cuts reach blocks only through SawService's
 ## _on_saw_applied (every PC), so every PC splits blocks the same way and
@@ -41,9 +44,15 @@ func get_block(id: int) -> IceBlock:
 	return blocks.get(id, null)
 
 
-## True if a block of `litres` can be picked up.
-func can_carry(litres: float) -> bool:
-	return litres <= config.carry_max_litres + 0.001
+## True if a block of `litres` fits in player `peer_id`'s pack right now.
+func can_carry(litres: float, peer_id: int) -> bool:
+	var inventory: InventoryService = GameSession.inventory
+	return litres <= inventory.get_capacity() - inventory.get_litres(peer_id) + 0.001
+
+
+## True if a block of `litres` fits in an empty pack (else it must be sawn smaller).
+func fits_a_pack(litres: float) -> bool:
+	return litres <= GameSession.inventory.get_capacity() + 0.001
 
 
 ## Asks to pick block `id` up into the pack. Anyone may call.
@@ -152,9 +161,9 @@ func debug_lines() -> PackedStringArray:
 	var heavy: int = 0
 	for block: IceBlock in blocks.values():
 		total += block.litres
-		heavy += 0 if can_carry(block.litres) else 1
-	return PackedStringArray(["blocks %d (%d too heavy), %.1f L in blocks, next id %d, carry max %.0f L" % [
-		blocks.size(), heavy, total, _next_id, config.carry_max_litres]])
+		heavy += 0 if fits_a_pack(block.litres) else 1
+	return PackedStringArray(["blocks %d (%d bigger than a pack), %.1f L in blocks, next id %d" % [
+		blocks.size(), heavy, total, _next_id]])
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -169,23 +178,32 @@ func _rpc_chip(id: int, hit_world: Vector3, aim_world: Vector3, tool_id: StringN
 		_apply_chip(multiplayer.get_remote_sender_id(), id, hit_world, aim_world, tool_id)
 
 
-## HOST ONLY. The only place a block goes into a pack.
+## HOST ONLY. A player pressed E on block `id`.
 func _apply_pick_up(peer_id: int, id: int) -> void:
 	var block: IceBlock = get_block(id)
 	if block == null:
 		return
-	if not can_carry(block.litres):
-		Net.notify_peer(peer_id, "Too heavy to carry (%s). Saw it into pieces under %s." % [
-			IceWeight.tag(block.litres), IceWeight.tag(config.carry_max_litres)])
-		return
-	var room: float = GameSession.inventory.get_capacity() - GameSession.inventory.get_litres(peer_id)
-	if room < block.litres:
-		Net.notify_peer(peer_id, "No room in your pack for this block. Sell your ice to the polar bear.")
-		return
+	if not fits_a_pack(block.litres):
+		Net.notify_peer(peer_id, "This block (%s) is bigger than your whole pack. Saw it into smaller pieces." % [
+			IceWeight.tag(block.litres)])
+	elif not host_collect(peer_id, id):
+		Net.notify_peer(peer_id, "No room in your pack for this block (%s). Sell your ice to the polar bear." % [
+			IceWeight.tag(block.litres)])
+
+
+## HOST ONLY (here and SawService._credit). The only place a block goes into
+## a pack: puts block `id` in player `peer_id`'s pack if it fits and removes
+## it on every PC. Returns false (nothing changes) if it doesn't fit.
+func host_collect(peer_id: int, id: int) -> bool:
+	assert(Net.is_host())
+	var block: IceBlock = get_block(id)
+	if block == null or not can_carry(block.litres, peer_id):
+		return false
 	GameSession.inventory.host_add_ice(peer_id, block.litres,
-			block.litres * block.value_per_litre * config.block_value_multiplier)
+			block.litres * block.value_per_litre * config.block_value_multiplier, block.value_per_litre)
 	_on_removed_applied(id)
 	_on_removed_applied_remote.rpc(id)
+	return true
 
 
 ## HOST ONLY. Validates a chip on a block and sends it to every PC.
@@ -255,46 +273,7 @@ func _split(block: IceBlock) -> Dictionary:
 	return out
 
 
-# Drops a block straight down onto the pit's ice or another block, whole
-# grid cells at a time (so it stays on the pit's grid). Returns true if it moved.
+# Drops a block onto the pit's ice or another block (IceBlockSettler).
+# Returns true if it moved.
 func _settle(block: IceBlock) -> bool:
-	var cell: float = block.grid.cell_size
-	var g: IceBlockGrid = block.grid
-	var bottoms: PackedVector3Array = PackedVector3Array()  # lowest ice point of each column
-	for z: int in g.points.z:
-		for x: int in g.points.x:
-			for y: int in g.points.y:
-				if g.values[g.index(x, y, z)] < 0.0:
-					bottoms.append(g.point_position(x, y, z))
-					break
-	if bottoms.is_empty():
-		return false
-	var others: Array[IceBlock] = []
-	var box: AABB = block.bounds()
-	for other: IceBlock in blocks.values():
-		var o: AABB = other.bounds()
-		if other != block and o.position.y < box.end.y and o.position.x <= box.end.x and o.end.x >= box.position.x \
-				and o.position.z <= box.end.z and o.end.z >= box.position.z:
-			others.append(other)
-	var drop: int = 0
-	while drop < config.max_drop_cells:
-		var down: Vector3 = Vector3.DOWN * cell * (drop + 1)
-		var blocked: bool = false
-		for p: Vector3 in bottoms:
-			var q: Vector3 = p + down
-			if q.y < 0.0 or _terrain.sample(q) < 0.0:
-				blocked = true
-				break
-			for other: IceBlock in others:
-				if other.solid_at(q):
-					blocked = true
-					break
-			if blocked:
-				break
-		if blocked:
-			break
-		drop += 1
-	if drop == 0:
-		return false
-	g.origin += Vector3.DOWN * cell * drop
-	return true
+	return IceBlockSettler.settle(block, blocks.values(), _terrain, config.max_drop_cells)

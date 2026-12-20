@@ -136,11 +136,12 @@ func carve(op: CarveOp) -> IceCarveResult:
 
 
 ## Saws a line into the pit (every PC, same result): cuts each groove with a
-## tool of `tier`, then takes out the pieces it set free (PitBlockFinder).
+## tool of `tier`, then takes out the pieces it set free (PitBlockFinder)
+## and scraps up to `sliver_cells` thick beside the grooves.
 ## Returns {"cut": IceCarveResult (the grooves, area = everything changed),
-## "pieces": Array[Dictionary] (pit space)}.
+## "pieces": Array[Dictionary] (pit space), "slivers": Vector2(litres, value)}.
 func saw_line(slots: Array[SawSlot], into: Vector3, bottom: float, tier: int, margin: float,
-		max_litres: float) -> Dictionary:
+		max_litres: float, sliver_cells: int = 0) -> Dictionary:
 	var t0: int = Time.get_ticks_usec()
 	var cut: IceCarveResult = IceCarveResult.new()
 	var area: AABB = slots[0].bounds()
@@ -151,12 +152,12 @@ func saw_line(slots: Array[SawSlot], into: Vector3, bottom: float, tier: int, ma
 		cut.blocked_points += r.blocked_points
 		area = area.merge(r.area)
 		_mark_dirty(r)
-	var found: Dictionary = PitBlockFinder.take(volume, slots, into, bottom, margin, tier, max_litres)
+	var found: Dictionary = PitBlockFinder.take(volume, slots, into, bottom, margin, tier, max_litres, sliver_cells)
 	var taken: IceCarveResult = found["result"]
 	_mark_dirty(taken)
 	cut.area = area.merge(taken.area) if not (found["pieces"] as Array).is_empty() else area
 	last_carve_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	return {"cut": cut, "pieces": found["pieces"]}
+	return {"cut": cut, "pieces": found["pieces"], "slivers": found["slivers"]}
 
 
 ## Hollows a find out when a pit is made. Not meshed right away: the level

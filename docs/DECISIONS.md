@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-20: Saw grid cuts pop every cell; freed blocks go straight into the pack (Avery)
+- **Ask (Avery):** "anytime a block is cut out and is free ... that block automatically goes into your pack", and the grid pattern (outline, strips, lines across) should be the natural way to saw; "it's leaving a spot of ice". Agreed in the project chat: every closed cell pops out at the saw's full depth, leftover scraps are cleaned up, freed blocks go into the pack, and blocks that don't fit stay on the floor for E (or a hauler).
+- **Decision:** (1) a cut's bottom is `saw_depth` below the median depth of the line as drawn (BUGS B-040), so every cut of one saw on one floor shares the same bottom and the cells come apart. (2) A line into the pit that ends within `end_snap` (15 cm) of an older groove or a hole is stretched to meet it. (3) Ice at most `sliver_cells` (2 cells, 12 cm) thick left between a cut and an older cut is swept into the pack with the crumbs (`PitSliverSweep`). (4) Every freed block that fits in the sawing player's pack goes straight in, smallest first, at the sawn block price. A block that doesn't fit stays on the floor and E puts it in the pack once there is room. The old 40 lbs carry limit is gone: the pack's room is the only limit, and a block bigger than a whole pack must be sawn smaller.
+- **Why the median:** a hand-drawn line crosses older grooves; the few points that dip into them must not move the floor. The surface the player drew on is what most points sit on.
+- **Not done yet:** hauler bears don't fetch blocks left on the floor yet; the bear threads own the hauler trips, and `IceBlockService.host_collect` is the call they would use.
+- **Alternatives:** keeping the 20 L carry limit (Avery asked for every freed block to go into the pack); trying several floor depths per piece (slower, and still wrong when the line's own floor is off).
 ## 2026-12-19: Window stretch mode canvas_items, aspect expand (Avery)
 - **Decision:** `display/window/stretch/mode = canvas_items`, `aspect = expand`, base size 1600 x 900. In a bigger or fullscreen window the UI scales up with the window height and the 3D view fills the whole window (wider screens just see more to the sides).
 - **Why:** with no stretch mode the UI stayed at 1600 x 900 pixel sizes, tiny on a big screen; Avery asked for the game to fill a fullscreen window.

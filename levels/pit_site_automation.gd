@@ -49,7 +49,7 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	hopper.setup(terrain, pit.config, conveyor)
 	conveyor.setup(hopper)
 	robots.setup(terrain, pit.config, hopper)
-	workers.setup(terrain, pit.config, robots, hopper, conveyor)
+	workers.setup(terrain, pit.config, robots, hopper, conveyor, level.get_node("%BearStand") as Node3D)
 	milestones.setup(GameSession.ice, pit.config.depth())
 	milestones.milestone_reached.connect(func(index: int) -> void:
 		show_message.call("Pit milestone! " + milestones.describe(index)))
@@ -99,7 +99,7 @@ func set_player(player: PlayerController) -> void:
 	var bears: WorkerPlacer = WorkerPlacer.new()
 	bears.name = "WorkerPlacer"
 	player.add_child(bears)
-	bears.bind(player)
+	bears.bind(player, workers)
 	bears.role_menu_requested.connect(roster.open)
 
 

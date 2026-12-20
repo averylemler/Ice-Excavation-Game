@@ -1,7 +1,7 @@
 extends TestCase
 ## Bear workers and depth milestones: hiring needs 3 igloos in Bearville and money and
 ## doubles in price, wages are paid each day, diggers bore the nearest
-## sector, haulers empty robot bins, operators raise block prices, and
+## sector, operators raise block prices (haulers: test_bear_hauling.gd), and
 ## upgrades with a min_depth wait for the milestone. See DECISIONS "Bear workers".
 
 var level: Node3D = null
@@ -92,27 +92,11 @@ func test_digger_bores_the_nearest_sector_and_sells_without_a_hopper() -> void:
 	check(GameSession.economy.get_money() > money, "the bear hauled its ice to the store")
 
 
-func test_hauler_empties_robot_bins_and_operator_raises_block_price() -> void:
+func test_operator_raises_block_price() -> void:
 	_build_igloos()
-	GameSession.upgrades.host_unlock(&"ice_robot")
-	var robots: RobotService = GameSession.robots
-	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
-	var pit: PitConfig = GameSession.pit.config
-	var c: Vector2 = PitOutline.centre(pit)
-	var r: float = PitOutline.radius_at(pit, PI) - 4.0
-	robots.request_place(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)))
-	robots.host_dig_now(6)
-	var bin: float = robots.robots[0]["bin"]
-	GameSession.economy.host_add_money(1500, &"test")
+	GameSession.economy.host_add_money(500, &"test")
 	workers.request_hire()
-	workers.request_hire()
-	workers.request_assign(0, WorkerService.Role.HAULER)
-	var money: int = GameSession.economy.get_money()
-	workers._apply_haul()
-	var after: float = robots.robots[0]["bin"]
-	check_near(bin - after, minf(bin, workers.config.haul_litres), 0.01, "hauler took ice from the bin")
-	check(GameSession.economy.get_money() > money, "and sold it (no hopper)")
-	workers.request_assign(1, WorkerService.Role.OPERATOR)
+	workers.request_assign(0, WorkerService.Role.OPERATOR)
 	check_near(GameSession.conveyor.extra_multiplier, workers.config.operator_bonus, 0.001, "operator bonus on the line")
 
 

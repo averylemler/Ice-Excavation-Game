@@ -11,6 +11,7 @@ Cave-ins and support beams (Avery). Section 6.24.
 | `beam_placer.gd` | On the local player: B asks for a beam where you stand |
 | `cave_in_cheats.gd` | `cave_in`, `cave_in_risk`, `cave_ins_off`, `beams_clear` |
 
+- Digger bears stand their own beams where their bore opens under a deep roof (`host_place_bear_beam`, up to 12, not counted in the team's).
 - Upgrades: **Support Beams** ($1,500, after the Ice Pick: 6 beams), **More Support Beams** ($15,000: 6 more), cave find Spare Beams (+3).
 
 **Debug:** F3 "Cave-ins" panel (beams, next check, cooldowns).

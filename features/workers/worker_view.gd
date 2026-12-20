@@ -1,9 +1,11 @@
 class_name WorkerView
 extends Node3D
-## Shows the hired bears from WorkerService state, each standing at its work
-## spot (no walking around, so many bears stay cheap to draw): idle bears by
-## the job board at camp, diggers at the bottom of their bore, haulers by the
-## hopper carrying ice, operators beside the Block Compactor. Each wears its
+## Shows the hired bears from WorkerService state: idle bears by the job
+## board at camp, diggers at the bottom of their bore, operators beside the
+## Block Compactor, and haulers walking their trips (WorkerHaulers: from the
+## bear shop to a bore, down its ladder and back with a block of ice; on the
+## ground where they walk, straight down and up where they climb), or
+## waiting by the shop. The dig marks players set are flags. Each wears its
 ## outfit (a hard hat and vest, placeholder for the 3 to 4 real outfits in
 ## docs/ASSET_PLAN.md). Also the job board (E opens the bear list, where
 ## you hire bears and give them jobs). Read-only. Must NOT change game state.
@@ -12,6 +14,7 @@ extends Node3D
 signal board_used()
 
 const SINK_SPEED: float = 0.6
+const STEP_SPEED: float = 4.0
 const OUTFITS: Array[Color] = [Color(1.0, 0.55, 0.1), Color(0.95, 0.85, 0.15), Color(0.2, 0.5, 0.95), Color(0.25, 0.75, 0.35)]
 
 var _workers: WorkerService = null
@@ -23,6 +26,8 @@ var _board: Interactable = Interactable.new()
 var _board_sign: Label3D = null
 var _board_title: Label3D = null
 var _board_panel: MeshInstance3D = null
+var _walked: Array[float] = []  # seconds into each bear's trip, on this PC
+var _marks: Node3D = Node3D.new()
 
 
 ## Connects to the services and builds the job board at `board_at` (world).
@@ -34,6 +39,10 @@ func bind(workers: WorkerService, robots: RobotService, hopper: HopperService, c
 	_conveyor = conveyor
 	_build_board(board_at)
 	workers.bears_changed.connect(_refresh)
+	workers.haulers.trips_changed.connect(_on_trips_changed)
+	workers.marks.marks_changed.connect(_show_marks)
+	_marks.name = "DigMarks"
+	add_child(_marks)
 	hopper.hopper_changed.connect(_refresh)
 	conveyor.line_changed.connect(_refresh)
 	_board.interacted.connect(board_used.emit)
@@ -42,6 +51,7 @@ func bind(workers: WorkerService, robots: RobotService, hopper: HopperService, c
 		GameSession.village.building_added.connect(func(_i: int, _g: int, _l: bool) -> void: _update_board())
 		GameSession.village.reset.connect(_update_board)
 	_refresh()
+	_show_marks()
 
 
 ## The job board (tests, screenshots).
@@ -49,14 +59,73 @@ func board() -> Interactable:
 	return _board
 
 
+## Bear `index`'s body (tests, screenshots).
+func bear_body(index: int) -> Node3D:
+	return _nodes[index]["body"] if index < _nodes.size() else null
+
+
 func _process(delta: float) -> void:
 	for i: int in mini(_nodes.size(), _workers.bears.size()):
 		var role: int = _workers.bears[i]["role"]
-		if role != WorkerService.Role.DIGGER:
-			continue
 		var body: Interactable = _nodes[i]["body"]
-		var target: Vector3 = _workers.dig_world(i)
-		body.global_position = Vector3(target.x, move_toward(body.global_position.y, target.y, SINK_SPEED * delta), target.z)
+		if role == WorkerService.Role.DIGGER:
+			var target: Vector3 = _workers.dig_world(i)
+			body.global_position = Vector3(target.x, move_toward(body.global_position.y, target.y, SINK_SPEED * delta), target.z)
+		elif role == WorkerService.Role.HAULER:
+			_walk(i, body, delta)
+
+
+# Moves hauler `index` along its trip, or keeps it by the shop.
+func _walk(index: int, body: Node3D, delta: float) -> void:
+	var trip: Dictionary = _workers.haulers.trip(index)
+	var bear: PolarBear = _nodes[index]["bear"]
+	var shop: Vector3 = _workers.drop_world(index)
+	if trip.is_empty():
+		body.global_position = shop + Vector3(1.0 + index * 0.9, 0.0, 0.6)
+		bear.face(shop - body.global_position)
+		return
+	var unpaid: bool = _workers.bears[index]["unpaid"]
+	_walked.resize(_nodes.size())
+	if not unpaid:
+		_walked[index] += delta
+	var config: WorkerConfig = _workers.config
+	var start: Vector3 = trip["shop"]
+	var at: Vector3 = WorkerHaul.position_at(config, start, trip, _walked[index])
+	var leg: int = WorkerHaul.leg_at(config, start, trip, _walked[index])
+	var top: Vector3 = trip["top"]
+	if leg == WorkerHaul.Leg.WALK_OUT or leg == WorkerHaul.Leg.WALK_BACK:
+		var ground: float = top.y if Vector2(at.x - top.x, at.z - top.z).length() < config.dig.bore_radius + 0.4 \
+				else _workers.ground_y(at, start.y)
+		body.global_position = Vector3(at.x, move_toward(body.global_position.y, ground, STEP_SPEED * delta), at.z)
+		bear.face(WorkerHaul.heading_at(config, start, trip, _walked[index]) - at)
+	else:
+		body.global_position = at
+		var yaw: float = trip["yaw"]
+		bear.face(Vector3(-sin(yaw), 0.0, -cos(yaw)))
+	bear.pose = PolarBear.Pose.STAND if unpaid or leg == WorkerHaul.Leg.PICK_UP else PolarBear.Pose.WALK
+	var carry: float = trip["carry"]
+	bear.carry(Color(0.8, 0.92, 1.0), carry > 0.01)
+
+
+func _on_trips_changed() -> void:
+	_walked.resize(_workers.haulers.trips.size())
+	for i: int in _walked.size():
+		var trip: Dictionary = _workers.haulers.trip(i)
+		_walked[i] = trip["t"] if not trip.is_empty() else 0.0
+
+
+func _show_marks() -> void:
+	for child: Node in _marks.get_children():
+		child.queue_free()
+	var marks: WorkerMarks = _workers.marks
+	for i: int in marks.count():
+		var flag: Node3D = Node3D.new()
+		flag.name = "DigMark%d" % (i + 1)
+		_marks.add_child(flag)
+		flag.global_position = marks.world(i)
+		ShapeKit.box(flag, Vector3(0.06, 1.2, 0.06), AutomationModels.material("dark"), Vector3(0.0, 0.6, 0.0))
+		ShapeKit.box(flag, Vector3(0.45, 0.28, 0.03), ShapeKit.mat(UiStyle.config().green, 0.7), Vector3(0.24, 1.05, 0.0))
+		AutomationModels.sign(flag, Vector3(0.0, 1.6, 0.0), UiStyle.config().green).text = "DIG HERE\nnext digger bear"
 
 
 func _refresh() -> void:
@@ -76,12 +145,14 @@ func _refresh() -> void:
 		if at == Vector3.INF:
 			at = _board.global_position + _board.global_basis.x * (2.0 + idle * 1.1) + _board.global_basis.z * 0.9
 			idle += 1
-		if role != WorkerService.Role.DIGGER or not body.visible:
+		if (role != WorkerService.Role.DIGGER and role != WorkerService.Role.HAULER) or not body.visible:
 			body.global_position = at
 		body.visible = true
-		bear.pose = PolarBear.Pose.STAND if unpaid or role == WorkerService.Role.IDLE else \
-				(PolarBear.Pose.WALK if role == WorkerService.Role.HAULER else PolarBear.Pose.BUILD)
-		bear.carry(Color(0.8, 0.92, 1.0), role == WorkerService.Role.HAULER and not unpaid)
+		if role != WorkerService.Role.HAULER:
+			bear.pose = PolarBear.Pose.STAND if unpaid or role == WorkerService.Role.IDLE else PolarBear.Pose.BUILD
+			bear.carry(Color(0.8, 0.92, 1.0), false)
+		else:
+			_walk(i, body, 0.0)
 		(_nodes[i]["sign"] as SignTag).text = "BEAR %d\n%s%s" % [i + 1, WorkerService.ROLE_NAMES[role], "\nUNPAID" if unpaid else ""]
 	_update_board()
 
@@ -92,13 +163,7 @@ func _work_spot(index: int, role: int) -> Vector3:
 		WorkerService.Role.DIGGER:
 			return _workers.dig_world(index)
 		WorkerService.Role.HAULER:
-			if _hopper.placed:
-				return _hopper.pos + Vector3(1.6 + index * 0.3, 0.0, 1.2)
-			if not _robots.robots.is_empty():
-				var top: Vector3 = _robots.robot_world(0)
-				var dig_y: float = _robots.robots[0]["dig_y"]
-				var start: float = _robots.robots[0]["top"]
-				return top + Vector3(1.6, start - dig_y, 0.0)
+			return _workers.drop_world(index)
 		WorkerService.Role.OPERATOR:
 			if _conveyor.compactor_placed:
 				var side: Vector3 = Basis(Vector3.UP, _conveyor.compactor_yaw) * Vector3(1.3, 0.0, 0.4 + index * 0.2)

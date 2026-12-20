@@ -23,12 +23,31 @@ extends Resource
 @export var dig: AutomationConfig
 ## Sectors bears pick from are this far apart (m), nearest the camp first.
 @export var sector_step: float = 3.0
+## With a hauler at work, a digger piles its ice beside it for the haulers
+## to carry and waits once the pile holds this many litres.
+@export var pile_litres: float = 240.0
+## Spots players marked for diggers (right-click the ice) waiting at once.
+@export var max_marks: int = 6
+
+@export_group("Dig marks")
+## Right-clicking within this distance (m) of a mark takes it away.
+@export var mark_remove_distance: float = 1.5
 
 @export_group("Hauler")
-## A hauling bear carries this many litres out of the fullest robot bin (to
-## the hopper, or the store without one) every haul_seconds.
-@export var haul_litres: float = 40.0
-@export var haul_seconds: float = 6.0
+## A hauling bear walks to the digger bear (or Ice Robot) with the most ice
+## waiting, climbs down, picks up to haul_litres and carries it to the bear
+## shop (Avery). It only sets out for at least min_trip_litres.
+@export var haul_litres: float = 60.0
+@export var min_trip_litres: float = 15.0
+## Walking (m/s on the ice), climbing (m/s on a ladder) and loading (s).
+@export var walk_speed: float = 2.4
+@export var climb_speed: float = 1.2
+@export var pickup_seconds: float = 2.0
+## A bore deeper than MachineConfig.ladder_min_height gets a ladder from the
+## hauler. It stands this far in from the bore's wall (m), and is replaced
+## by a longer one once the digger is this much deeper than its foot (m).
+@export var ladder_wall_gap: float = 0.15
+@export var ladder_redo_depth: float = 1.0
 
 @export_group("Operator")
 ## Each bear running the conveyor line adds this to the blocks' price

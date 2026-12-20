@@ -8,6 +8,7 @@ max_ladders = 6
 ladder_top_extra = 1.0
 ladder_min_height = 1.5
 ladder_offset = 0.45
+max_bear_ladders = 10
 lift_upgrade = &"bucket_lift"
 lift_from_camp = Vector2(6.4, 0)
 bucket_capacity = 150.0

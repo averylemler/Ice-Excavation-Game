@@ -12,8 +12,8 @@ signal toggled(is_open: bool)
 
 ## Jobs offered, in button order, with a short line about each.
 const JOBS: Array[Array] = [
-	[WorkerService.Role.DIGGER, "digger", "Digs its own patch of the pit"],
-	[WorkerService.Role.HAULER, "hauler", "Carries robot ice to the hopper"],
+	[WorkerService.Role.DIGGER, "digger", "Digs its own patch (right-click the ice to pick it)"],
+	[WorkerService.Role.HAULER, "hauler", "Carries diggers' ice to the bear shop"],
 	[WorkerService.Role.OPERATOR, "operator", "Runs the Block Compactor (more $ a block)"],
 	[WorkerService.Role.IDLE, "idle", "Waits at camp"],
 	[WorkerService.Role.ARTIST, "artist", "Coming later"],
@@ -157,6 +157,9 @@ func _row(index: int) -> PanelContainer:
 	line.add_child(name_box)
 	for job: Array in JOBS:
 		line.add_child(_job_button(index, job, role))
+	if role == WorkerService.Role.HAULER:
+		var to_hopper: bool = bear.get("to_hopper", false)
+		line.add_child(_haul_to_button(index, to_hopper))
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(spacer)
@@ -191,6 +194,16 @@ func _job_button(index: int, job: Array, current: int) -> Button:
 		button.add_theme_stylebox_override("normal", on)
 		button.add_theme_stylebox_override("hover", on)
 	button.pressed.connect(func() -> void: _workers.request_assign(index, role))
+	return button
+
+
+# A hauler's drop-off: press to switch between the bear shop and the hopper.
+func _haul_to_button(index: int, to_hopper: bool) -> Button:
+	var button: Button = Button.new()
+	button.custom_minimum_size = Vector2(120, 54)
+	button.text = "Ice to:\n%s" % ("Hopper" if to_hopper else "Bear shop")
+	button.tooltip_text = "Where this hauler brings the ice it picks up. Press to switch."
+	button.pressed.connect(func() -> void: _workers.request_haul_to(index, not to_hopper))
 	return button
 
 

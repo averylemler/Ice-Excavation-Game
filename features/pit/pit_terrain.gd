@@ -183,6 +183,16 @@ func min_chip_radius() -> float:
 	return volume.cell_size * ice_config.min_chip_radius_cells
 
 
+## Overrides IceTerrain.chip_blend().
+func chip_blend(radius: float) -> float:
+	return radius * ice_config.carve_blend_ratio
+
+
+## Overrides IceTerrain.chip_smooth_passes().
+func chip_smooth_passes() -> int:
+	return ice_config.carve_smooth_passes
+
+
 ## Overrides IceTerrain.blocked_message().
 func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
 	if result.blocked_points == 0:
@@ -276,9 +286,17 @@ func debug_lines() -> PackedStringArray:
 			volume.memory_mb(), _chunks.size(), _surface.flat_count(), _underside.flat_count()],
 		"last carve %.2f ms, last mesh swap %.2f ms, pending %d, triangles %d" % [
 			last_carve_ms, last_frame_apply_ms, pending_rebuilds(), tris],
+		"smooth digging: blend x%.2f, fin passes %d" % [ice_config.carve_blend_ratio,
+			ice_config.carve_smooth_passes],
 		"buried hollows (drawn within %.0f m only): %d chunks, %d triangles" % [
 			config.buried_ice_draw_distance, buried, buried_tris],
 	]) + dug_map.debug_lines() + air_map.debug_lines()
+
+
+## Changes how smooth newly dug ice is, for this session (cheat ice_smooth).
+func set_smoothing(blend_ratio: float, chip_passes: int) -> void:
+	ice_config.carve_blend_ratio = blend_ratio
+	ice_config.carve_smooth_passes = chip_passes
 
 
 func _process(delta: float) -> void:

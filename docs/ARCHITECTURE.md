@@ -223,6 +223,7 @@ Nothing else may be an autoload without updating this table.
 | Loose ice pieces auto-collected | `features/ice/ice_volume.gd` (`remove_loose_pieces`), limits in `data/ice_config.tres` | done |
 | Carve shape (organic chip) | `features/ice/carve_brush.gd`, `carve_op.gd` | done |
 | Turning ice data into a mesh | `features/ice/ice_mesher.gd` | done |
+| Smooth dug ice: chips round off ridges where they meet dug ice (`CarveOp.blend`, `CarveBrush.blend_max`), fins and spikes worn down after each chip (`CarveOp.smooth_passes`, `IceVolume.smooth_bumps`) | numbers `carve_blend_ratio`, `carve_smooth_passes` in `data/ice_config.tres`; set per chip in `features/ice/ice_service.gd` (`_apply_carve`) from `PitTerrain.chip_blend` / `chip_smooth_passes`; pit cut in `features/pit/pit_cut_shape.gd`; cheat `ice_smooth` in `pit_cheats.gd`; F3 line in `PitTerrain.debug_lines`; tests `tests/ice/test_smooth_digging.gd`; tunnel shots `tools/screenshot_tunnel.gd` | done |
 | Ice chunk node (mesh + collision) | `features/ice/ice_chunk.gd` | done |
 | Coarse ice collision players walk on (layer `ice_walk`) vs detailed collision tools aim at (layer `ice`) | `IceMesher.build_walk_faces()`, `ice_chunk.gd`, player mask in `player_controller.gd`, layers in `core/physics_layers.gd` | done |
 | Specimen collision (primitive shapes per part, from `ShapeParts` on real models) | `features/specimen/specimen.gd` `_simple_shape()` | done |

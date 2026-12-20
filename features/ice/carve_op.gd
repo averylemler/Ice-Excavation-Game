@@ -34,6 +34,13 @@ var axis: Vector3 = Vector3.FORWARD
 ## centre line into the ice, so specimen damage is checked over the whole
 ## groove, not just one line. Vector3.ZERO for every other tool.
 var sweep: Vector3 = Vector3.ZERO
+## How far (m) the chip blends into the ice already dug around it: where two
+## chips meet, the sharp ridge between them is rounded off instead of left as
+## a spike. 0 = hard edges (old saves, cheats). See CarveBrush.blend_max().
+var blend: float = 0.0
+## Passes of "melt the sticking-out bits" after the chip (IceVolume.smooth_bumps):
+## thin fins and spikes left between chips are worn down. 0 = none.
+var smooth_passes: int = 0
 
 
 ## Builds an op from its fields.
@@ -81,7 +88,7 @@ func axis_points(step: float) -> PackedVector3Array:
 
 ## Serialises for RPC and save files.
 func to_dict() -> Dictionary:
-	var data: Dictionary = {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier, "m": melt}
+	var data: Dictionary = {"c": center, "r": radius, "o": roughness, "s": seed, "i": impact, "d": damage_radius, "t": tier, "m": melt, "b": blend, "p": smooth_passes}
 	if length > 0.0:
 		data["l"] = length
 		data["a"] = axis
@@ -104,6 +111,8 @@ static func from_dict(data: Dictionary) -> CarveOp:
 	op.length = data.get("l", 0.0)
 	op.axis = data.get("a", Vector3.FORWARD)
 	op.sweep = data.get("w", Vector3.ZERO)
+	op.blend = data.get("b", 0.0)
+	op.smooth_passes = data.get("p", 0)
 	return op
 
 

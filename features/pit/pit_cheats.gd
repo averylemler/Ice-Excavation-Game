@@ -54,6 +54,12 @@ static func register(console: CheatConsole, pit: PitService, terrain: PitTerrain
 			terrain.air_map.enabled = args.is_empty() or args[0] != "off"
 			terrain.air_map.drawn_changed.emit()
 			return terrain.air_map.debug_lines()[0])
+	console.register(&"ice_smooth", "ice_smooth <blend> <fin passes>: how smooth newly dug ice is (0 0 = old sharp ice; host)",
+		func(args: PackedStringArray) -> String:
+			if not Net.is_host() or args.size() < 2:
+				return "host only; usage ice_smooth 1.0 2 (now: %s)" % terrain.debug_lines()[3]
+			terrain.set_smoothing(args[0].to_float(), args[1].to_int())
+			return terrain.debug_lines()[3])
 	console.register(&"pit_carve_test", "Fire a fixed carve at the surface next to camp (reproducible)",
 		func(_args: PackedStringArray) -> String:
 			if not Net.is_host():

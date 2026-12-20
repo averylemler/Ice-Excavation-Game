@@ -11,6 +11,7 @@ roof_height = 3.2
 warning_seconds = 3.0
 rubble_radius = 1.5
 cooldown_seconds = 45.0
+crush_radius = 0.8
 pack_lost = 0.5
 find_clearance = 1.0
 beam_radius = 5.0

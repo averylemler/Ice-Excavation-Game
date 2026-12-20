@@ -58,6 +58,7 @@ var _hazards: PitSiteHazards = PitSiteHazards.new()  # caves, cave-ins, cold
 var _automation: PitSiteAutomation = PitSiteAutomation.new()  # ice robots, hopper, conveyor line
 var _ui: PitSiteUi = PitSiteUi.new()  # build menu, hints
 var _sawing: PitSiteSawing = PitSiteSawing.new()  # saw lines, ice blocks
+var _survival: PitSiteSurvival = PitSiteSurvival.new()  # death, game over, sleeping in the tent
 
 
 func _ready() -> void:
@@ -78,6 +79,8 @@ func _ready() -> void:
 	_pit.pit_started.connect(_build_pit)
 	add_child(_hazards)
 	_hazards.setup(self, _terrain, _spawn_point, _hud.show_message)  # after _build_pit: caves are carved into its ice
+	add_child(_survival)
+	_survival.setup($Services, _camp_props, _spawn_point, _hazards, _hud.show_message)
 	add_child(_automation)
 	_automation.setup(self, _terrain, _overlay, _console, _hud.show_message)  # after _build_pit: finds get ice shells
 	add_child(_sawing)
@@ -122,7 +125,7 @@ func _ready() -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled,
-			_ui.menu_toggled]:
+			_ui.menu_toggled, _survival.menu_toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -253,6 +256,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_chamber_site.set_player(player)
 	_stuck_guard.bind(player, _terrain)
 	_hazards.set_player(player)
+	_survival.set_player(player)
 	_automation.set_player(player)
 	_ui.set_player(player)
 	_sawing.set_player(player)
@@ -262,7 +266,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
 		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
-				or _automation.menu_open() or _ui.menu_open()
+				or _automation.menu_open() or _ui.menu_open() or _survival.menu_open()
 		_player.set_input_enabled(not any_open)
 
 
@@ -274,6 +278,7 @@ func _register_debug() -> void:
 	_overlay.register_panel("Stuck guard", _stuck_guard.debug_lines)
 	_hazards.register_debug(_overlay, _console)
 	_sawing.register_debug(_overlay, _console)
+	_survival.register_debug(_overlay, _console)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

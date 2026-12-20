@@ -48,7 +48,7 @@ func setup(level: Node3D, terrain: PitTerrain, camp: Node3D, show_message: Calla
 	cave_ins.setup(terrain)
 	cave_in_view.name = "CaveIns"
 	level.add_child(cave_in_view)
-	cave_in_view.bind(cave_ins, camp)
+	cave_in_view.bind(cave_ins)
 	cave_in_view.message.connect(show_message)
 	cold.name = "Cold"
 	cold.config = COLD_CONFIG

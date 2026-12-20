@@ -18,6 +18,9 @@ extends Resource
 @export var rubble_radius: float = 1.5
 ## No new cave-in near the same player for this long (s).
 @export var cooldown_seconds: float = 45.0
+## A player this close (m) to the spot the roof falls on is crushed; further
+## out but still inside the rubble they are buried and suffocate. Both die.
+@export var crush_radius: float = 0.8
 ## Share of the pack's ice lost by a player caught under the rubble.
 @export var pack_lost: float = 0.5
 ## No cave-in this close (m) to a find's soft zone (its hollow must stay clear).

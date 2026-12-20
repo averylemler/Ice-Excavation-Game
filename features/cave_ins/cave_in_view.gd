@@ -3,8 +3,8 @@ extends Node3D
 ## Draws the standing support beams and the cave-in effects (falling ice
 ## while the roof creaks, a puff of ice dust when it comes down), and tells
 ## the local player what is happening. READ-ONLY: E on a beam calls
-## CaveInService.request_remove_beam(); a caught local player is moved to
-## camp here, like the tether does (the player's own PC moves its body).
+## CaveInService.request_remove_beam(). A caught player dies: the level's
+## PitSiteSurvival listens to CaveInService.caught for that.
 
 ## A short message for the HUD.
 signal message(text: String)
@@ -13,18 +13,15 @@ const DUST_COLOR: Color = Color(0.85, 0.93, 1.0, 0.9)
 
 var _service: CaveInService = null
 var _player: PlayerController = null
-var _camp: Node3D = null
 var _beams: Array[SupportBeam] = []
 
 
-## Follows this service. `camp` is where a caught player is sent.
-func bind(service: CaveInService, camp: Node3D) -> void:
+## Follows this service.
+func bind(service: CaveInService) -> void:
 	_service = service
-	_camp = camp
 	service.beams_changed.connect(_rebuild)
 	service.warned.connect(_on_warned)
 	service.collapsed.connect(_on_collapsed)
-	service.caught.connect(_on_caught)
 	_rebuild()
 
 
@@ -62,11 +59,6 @@ func _on_warned(peer_id: int, spot: Vector3) -> void:
 
 func _on_collapsed(spot: Vector3) -> void:
 	_burst(spot + Vector3.UP, 80, 1.2, Vector3.ONE * _service.config.rubble_radius, 0.06)
-
-
-func _on_caught(peer_id: int) -> void:
-	if _is_me(peer_id) and _camp != null:
-		_player.teleport_to(_camp.global_position)
 
 
 func _is_me(peer_id: int) -> bool:

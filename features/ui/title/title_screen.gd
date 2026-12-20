@@ -46,7 +46,9 @@ func _ready() -> void:
 	_build_menu()
 	_build_sizes()
 	_build_coop()
-	_settings.add_child(SettingsPanel.new())
+	var settings_panel: SettingsPanel = SettingsPanel.new()
+	settings_panel.custom_minimum_size = Vector2(0, 480)  # scrolls past this
+	_settings.add_child(settings_panel)
 	_button(_settings, "Back", _show.bind(_menu))
 	_show(_menu)
 

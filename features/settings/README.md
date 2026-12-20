@@ -7,7 +7,7 @@ The player's own settings: master volume, mouse sensitivity, graphics level (Low
 | `game_settings.gd` | `GameSettings.current()`: loads, saves and changes the values, emits `changed`; `apply_graphics()` sets render scale, MSAA, SSAO, glow and shadows |
 | `graphics_preset.gd` (+ `data/settings/settings_config.tres`) | What each graphics level turns on or off, including the ice shader's `detail` |
 | `settings_config.gd` | Defaults and the sensitivity range |
-| `settings_panel.gd` | The sliders and the graphics picker (title screen, Pit menu > Settings) |
+| `settings_panel.gd` | The sliders, the graphics picker and Show all controls, in a scroll box (title screen, Pit menu > Settings) |
 | `settings_cheats.gd` | `graphics 0/1/2`, `volume 0-100` |
 
 **Debug:** F3 "Settings" panel (graphics level, what it turns on, FPS).

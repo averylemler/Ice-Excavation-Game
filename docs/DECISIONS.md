@@ -2,6 +2,10 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-19: Window stretch mode canvas_items, aspect expand (Avery)
+- **Decision:** `display/window/stretch/mode = canvas_items`, `aspect = expand`, base size 1600 x 900. In a bigger or fullscreen window the UI scales up with the window height and the 3D view fills the whole window (wider screens just see more to the sides).
+- **Why:** with no stretch mode the UI stayed at 1600 x 900 pixel sizes, tiny on a big screen; Avery asked for the game to fill a fullscreen window.
+- **Rejected:** `viewport` mode (renders 3D at 1600 x 900 and blurs it up); `keep` aspect (black bars on non-16:9 screens).
 ## 2026-12-19: Ice around sealed pockets is not drawn (lag fix, BUGS B-033)
 - **Decision:** while the camera is in the open air, the pit draws only chunks whose air connects to the open air (`PitAirMap`). Pockets nobody has opened (find hollows, hidden caves, a tunnel a cave-in sealed) are skipped, whatever made them and however far away they are.
 - **Why it can't change the look:** the ice is opaque to other ice (ice shader pass 4: the view through comes only from the opaque scene), so ice behind ice is always painted over. Finds, rock and machines are not ice and are still drawn.

@@ -12,6 +12,10 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Why:** with tools blocked, a player who got stuck in the ice with a full pack could not dig themselves out (Avery).
 - **How:** `IceService._apply_carve` carves first, then calls `InventoryService.host_warn_full(peer_id)` instead of `host_add_ice` when the pack was already full. That broadcasts `pack_full_warning(peer_id)` (no state change); the HUD flashes for the local player. Becoming full also flashes it (replaces the old "Pack full!" message). Flash length, blinks and size are in `data/ui/ui_style.tres` (`pack_warning_*`).
 - **Alternative:** let the tool work only when the player is stuck. Rejected: "stuck" is hard to detect reliably, and digging without collecting is harmless.
+## 2026-12-20: Belt arrows show the real flow, not the click order (Avery)
+- **Decision:** a belt that is part of the line from the hopper draws its arrows the way the ice really rides (away from the hopper), even if it was laid the other way round; those arrows are bright green and slide at the belt speed. A belt not joined to the line has still, orange arrows from its first click to its second, which is the way it will run once it is joined from that end. `AutomationLine.flow` works this out from the traced line, so the view and the rules can't disagree.
+- **Why:** the line trace already lets belts join either way round (DECISIONS "Pit automation"), so the click order alone can lie about where ice goes. Colour plus motion also shows at a glance which belts are hooked up.
+- **Alternative:** make belts one-way (ice only rides a to b) so click order is the truth. Rejected: it would break lines people have already laid and saved.
 
 ## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
 - **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).

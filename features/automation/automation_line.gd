@@ -58,6 +58,30 @@ static func trace(hopper: Vector3, belts: Array[Dictionary], compactor: Vector3,
 	return {"points": points, "belts": order, "connected": connected, "length": length}
 
 
+## Which way ice rides each belt, for drawing its arrows. `line` is a
+## trace() result. Returns one {"from": Vector3, "to": Vector3, "live": bool}
+## per belt, in the belts' order: a belt in the line from the hopper runs
+## away from the hopper (even if it was laid the other way round) and is
+## live; any other belt runs from where it was started (a) to where it was
+## ended (b) and is not live.
+static func flow(belts: Array[Dictionary], line: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for belt: Dictionary in belts:
+		result.append({"from": belt["a"], "to": belt["b"], "live": false})
+	var order: Array = line.get("belts", [])
+	var points: PackedVector3Array = line.get("points", PackedVector3Array())
+	for k: int in order.size():
+		var index: int = order[k]
+		if index < 0 or index >= belts.size() or k + 1 >= points.size():
+			continue
+		var a: Vector3 = belts[index]["a"]
+		var b: Vector3 = belts[index]["b"]
+		var far: Vector3 = points[k + 1]
+		var reversed: bool = far.is_equal_approx(a) and not far.is_equal_approx(b)
+		result[index] = {"from": b if reversed else a, "to": a if reversed else b, "live": true}
+	return result
+
+
 ## The nearest belt end to `p` within `distance` (world), or `p` itself.
 static func snap(p: Vector3, belts: Array[Dictionary], distance: float) -> Vector3:
 	var best: Vector3 = p

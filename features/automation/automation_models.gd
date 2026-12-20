@@ -12,7 +12,9 @@ const COMPACTOR_SIZE: Vector3 = Vector3(1.4, 1.3, 1.4)
 static var _materials: Dictionary[String, StandardMaterial3D] = {}
 
 
-## A shared material by name: robot, metal, dark, belt, hopper, ice, compactor, glow.
+## A shared material by name: robot, metal, dark, belt, hopper, ice, compactor,
+## glow, arrow_live / arrow_idle (belt arrows on / off the line), ghost /
+## ghost_bad (the see-through belt while laying one; bad = can't go there).
 static func material(kind: String) -> StandardMaterial3D:
 	if _materials.has(kind):
 		return _materials[kind]
@@ -47,6 +49,19 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.emission_enabled = true
 			m.emission = Color(1.0, 0.8, 0.35)
 			m.emission_energy_multiplier = 3.0
+		"arrow_live":
+			m.albedo_color = Color(0.55, 1.0, 0.35)
+			m.emission_enabled = true
+			m.emission = Color(0.45, 1.0, 0.25)
+			m.emission_energy_multiplier = 1.6
+		"arrow_idle":
+			m.albedo_color = Color(0.96, 0.7, 0.12)
+			m.roughness = 0.6
+		"ghost", "ghost_bad":
+			m.albedo_color = Color(0.4, 0.9, 1.0, 0.35) if kind == "ghost" else Color(1.0, 0.3, 0.25, 0.4)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_materials[kind] = m
 	return m
 
@@ -103,11 +118,14 @@ static func hopper() -> Node3D:
 	return root
 
 
-## One conveyor belt from a to b (world), as a node placed at a: rubber belt,
-## side rails, legs, and chevrons showing which way the ice rides.
-static func belt(a: Vector3, b: Vector3) -> Node3D:
+## One conveyor belt that carries ice from `from` to `to` (world), as a node
+## placed at `from`: rubber belt, side rails, legs, and arrows (a BeltArrows
+## named "Arrows") pointing the way the ice rides. `live` = part of the line
+## from the hopper: bright arrows sliding at `speed` m/s; otherwise still,
+## dull arrows.
+static func belt(from: Vector3, to: Vector3, live: bool, speed: float) -> Node3D:
 	var root: Node3D = Node3D.new()
-	var flat: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var flat: Vector3 = Vector3(to.x - from.x, 0.0, to.z - from.z)
 	var length: float = flat.length()
 	root.basis = Basis.looking_at(flat.normalized(), Vector3.UP) if length > 0.01 else Basis.IDENTITY
 	_box(root, Vector3(BELT_WIDTH, 0.08, length), Vector3(0.0, BELT_HEIGHT, -length * 0.5), material("belt"))
@@ -116,12 +134,35 @@ static func belt(a: Vector3, b: Vector3) -> Node3D:
 	var legs: int = maxi(2, ceili(length / 2.0) + 1)
 	for i: int in legs:
 		_box(root, Vector3(0.08, BELT_HEIGHT, 0.08), Vector3(0.0, BELT_HEIGHT * 0.5, -length * i / (legs - 1)), material("metal"))
-	var chevrons: int = maxi(1, floori(length / 0.8))
-	for i: int in chevrons:
-		var z: float = -length * (i + 0.5) / chevrons
-		for side: float in [-1.0, 1.0]:
-			var mark: MeshInstance3D = _box(root, Vector3(0.28, 0.02, 0.05), Vector3(side * 0.1, BELT_HEIGHT + 0.05, z), material("robot"))
-			mark.rotation.y = side * 0.6
+	var arrows: BeltArrows = BeltArrows.new()
+	arrows.name = "Arrows"
+	arrows.position = Vector3(0.0, BELT_HEIGHT + 0.05, 0.0)
+	root.add_child(arrows)
+	arrows.setup(length, material("arrow_live" if live else "arrow_idle"), speed if live else 0.0)
+	return root
+
+
+## The see-through belt shown while laying one, 1 m long along -Z (stretch
+## the child "Strip" in z), with sliding arrows ("Arrows", a BeltArrows).
+static func belt_preview(speed: float) -> Node3D:
+	var root: Node3D = Node3D.new()
+	var strip: MeshInstance3D = _box(root, Vector3(BELT_WIDTH, 0.1, 1.0), Vector3(0.0, 0.0, -0.5), material("ghost"))
+	strip.name = "Strip"
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var arrows: BeltArrows = BeltArrows.new()
+	arrows.name = "Arrows"
+	arrows.position = Vector3(0.0, 0.07, 0.0)
+	root.add_child(arrows)
+	arrows.setup(1.0, material("arrow_live"), speed)
+	return root
+
+
+## A glowing post marking where a belt being laid starts.
+static func belt_start_marker() -> Node3D:
+	var root: Node3D = Node3D.new()
+	_cylinder(root, 0.05, 0.05, 1.4, Vector3(0.0, 0.7, 0.0), material("arrow_live"))
+	_sphere(root, 0.16, Vector3(0.0, 1.45, 0.0), material("arrow_live"))
+	_cylinder(root, 0.45, 0.45, 0.04, Vector3(0.0, 0.02, 0.0), material("ghost"))
 	return root
 
 

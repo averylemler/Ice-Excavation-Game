@@ -53,6 +53,15 @@ func hopper_mouth() -> Vector3:
 	return _hopper.pos + Vector3.UP * AutomationModels.HOPPER_TOP
 
 
+## The arrows drawn on belt `index` (tests, debug), or null.
+func belt_arrows(index: int) -> BeltArrows:
+	for child: Node in _belts.get_children():
+		var at: int = child.get_meta(&"belt_index", -1)
+		if not child is Interactable and at == index and not child.is_queued_for_deletion():
+			return child.get_node("Arrows") as BeltArrows
+	return null
+
+
 ## Number of ice pieces in the air or on the belts right now (tests, debug).
 func moving_count() -> int:
 	return _moving.size()
@@ -209,12 +218,15 @@ func _on_hopper_changed() -> void:
 func _on_line_changed() -> void:
 	for child: Node in _belts.get_children():
 		child.queue_free()
+	var flows: Array[Dictionary] = AutomationLine.flow(_conveyor.belts, _conveyor.line)
 	for i: int in _conveyor.belts.size():
-		var a: Vector3 = _conveyor.belts[i]["a"]
-		var b: Vector3 = _conveyor.belts[i]["b"]
+		var a: Vector3 = flows[i]["from"]
+		var b: Vector3 = flows[i]["to"]
+		var live: bool = flows[i]["live"]
 		var body: Interactable = Interactable.new()
 		body.set_meta(&"belt_index", i)
-		body.prompt = "N: pick up this belt"
+		body.prompt = "N: pick up this belt   (%s)" % ("ice rides the way the green arrows point" if live
+				else "not joined to the hopper's line yet")
 		var flat: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
 		var shape: CollisionShape3D = CollisionShape3D.new()
 		var box: BoxShape3D = BoxShape3D.new()
@@ -224,7 +236,8 @@ func _on_line_changed() -> void:
 		_belts.add_child(body)
 		body.global_transform = Transform3D(Basis.looking_at(flat.normalized(), Vector3.UP) if flat.length() > 0.01 else Basis.IDENTITY,
 				(a + b) * 0.5 + Vector3.UP * AutomationModels.BELT_HEIGHT)
-		var model: Node3D = AutomationModels.belt(a, b)
+		var model: Node3D = AutomationModels.belt(a, b, live, _conveyor.config.belt_speed)
+		model.set_meta(&"belt_index", i)
 		_belts.add_child(model)
 		model.global_position = a
 	_show_body(_compactor_body, _conveyor.compactor_placed)

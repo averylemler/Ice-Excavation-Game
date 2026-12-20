@@ -3,22 +3,24 @@ extends Node3D
 ## The local player's automation keys: G puts an Ice Robot on the ice you
 ## look at (or picks up the robot you look at), V stands the Hopper on the
 ## snow you look at, N lays a conveyor belt (press at the start, then at the
-## end; a see-through belt shows it meanwhile; N on the start spot
-## cancels), M stands the Block Compactor.
+## end; meanwhile a glowing post marks the start and a see-through belt with
+## sliding arrows shows which way the ice will ride, red if it is too short
+## or too long; N on the start spot cancels), M stands the Block Compactor.
 ## Added to the local player by the level. Only calls request_*.
 ## Must NOT change game state.
 
 ## Emitted with a hint for the HUD (e.g. "Belt started").
 signal message(text: String)
 
-const GHOST_COLOR: Color = Color(0.4, 0.9, 1.0, 0.35)
-
 var _robots: RobotService = null
 var _hopper: HopperService = null
 var _conveyor: ConveyorService = null
 var _player: PlayerController = null
 var _belt_start: Vector3 = Vector3.INF
-var _ghost: MeshInstance3D = MeshInstance3D.new()
+var _ghost: Node3D = null
+var _ghost_strip: MeshInstance3D = null
+var _ghost_arrows: BeltArrows = null
+var _start_marker: Node3D = null
 
 
 ## Connects to the services and the player it acts for.
@@ -27,17 +29,16 @@ func bind(robots: RobotService, hopper: HopperService, conveyor: ConveyorService
 	_hopper = hopper
 	_conveyor = conveyor
 	_player = player
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3(AutomationModels.BELT_WIDTH, 0.1, 1.0)
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = GHOST_COLOR
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = material
-	_ghost.mesh = mesh
+	_ghost = AutomationModels.belt_preview(conveyor.config.belt_speed)
 	_ghost.top_level = true
 	_ghost.visible = false
 	add_child(_ghost)
+	_ghost_strip = _ghost.get_node("Strip") as MeshInstance3D
+	_ghost_arrows = _ghost.get_node("Arrows") as BeltArrows
+	_start_marker = AutomationModels.belt_start_marker()
+	_start_marker.top_level = true
+	_start_marker.visible = false
+	add_child(_start_marker)
 
 
 ## True while a belt's start is set and its end is not.
@@ -104,7 +105,9 @@ func place_belt() -> void:
 	var at: Vector3 = AutomationLine.snap(aimed, _conveyor.belts, _conveyor.config.snap_distance)
 	if not is_laying_belt():
 		_belt_start = at
-		message.emit("Belt started. Look where it should end and press N again (N on the same spot cancels).")
+		_start_marker.global_position = at
+		_start_marker.visible = true
+		message.emit("Belt started here (green post). Ice will ride toward where you press N again (N on the same spot cancels).")
 		return
 	if Vector2(at.x - _belt_start.x, at.z - _belt_start.z).length() < _conveyor.config.belt_min_length:
 		message.emit("Belt cancelled.")
@@ -112,6 +115,13 @@ func place_belt() -> void:
 		_conveyor.request_place_belt(_belt_start, at)
 	_belt_start = Vector3.INF
 	_ghost.visible = false
+	_start_marker.visible = false
+
+
+## The see-through belt shown while laying (tests, debug): visible only once
+## a start is set and you aim elsewhere.
+func preview() -> Node3D:
+	return _ghost
 
 
 func _process(_delta: float) -> void:
@@ -126,9 +136,14 @@ func _process(_delta: float) -> void:
 	var flat: Vector3 = Vector3(end.x - _belt_start.x, 0.0, end.z - _belt_start.z)
 	_ghost.visible = flat.length() > 0.05
 	if _ghost.visible:
-		var mid: Vector3 = (_belt_start + end) * 0.5 + Vector3.UP * AutomationModels.BELT_HEIGHT
-		_ghost.global_transform = Transform3D(Basis.looking_at(flat.normalized(), Vector3.UP), mid)
-		_ghost.scale = Vector3(1.0, 1.0, flat.length())
+		var length: float = flat.length()
+		var start: Vector3 = _belt_start + Vector3.UP * AutomationModels.BELT_HEIGHT
+		_ghost.global_transform = Transform3D(Basis.looking_at(flat / length, Vector3.UP), start)
+		_ghost_strip.scale = Vector3(1.0, 1.0, length)
+		_ghost_strip.position = Vector3(0.0, 0.0, -length * 0.5)
+		_ghost_arrows.set_length(length)
+		var fits: bool = length >= _conveyor.config.belt_min_length and length <= _conveyor.config.belt_max_length
+		_ghost_strip.material_override = AutomationModels.material("ghost" if fits else "ghost_bad")
 
 
 func _unhandled_input(event: InputEvent) -> void:

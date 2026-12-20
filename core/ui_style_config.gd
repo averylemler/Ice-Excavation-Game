@@ -47,6 +47,14 @@ extends Resource
 ## Tool bar slot size (px) for the held tool and the others.
 @export var slot_size: int = 64
 
+@export_group("Pack full warning")
+## How long the pack full warning flashes (s) when a tool hits ice with a
+## full pack, and how many times it blinks in that time.
+@export var pack_warning_seconds: float = 1.6
+@export var pack_warning_blinks: int = 4
+## Text size of the warning.
+@export var pack_warning_size: int = 28
+
 @export_group("World signs")
 ## Floating signs over bears, robots and machines show within this distance (m)
 ## and fade out over the last `sign_fade` metres.

@@ -4,20 +4,25 @@ Hired bear workers (Avery). Section 6.26.
 
 | File | Job |
 |---|---|
-| `worker_crew.gd` | Base class of `WorkerService`: the bear list, hire (first bear $500, each next one doubles), daily wage ($50 per bear per day; an unpaid bear stops until the next pay day), roles (Digger, Hauler, Conveyor operator, Idle; Artist coming later), a hauler's drop-off (shop or hopper), sending the list to every PC |
-| `worker_service.gd` | Host: the digging tick, diggers' piles, support beams under deep roofs, pay day timing. Save section `workers` |
-| `worker_haulers.gd` | Host: hauler trips (child node `Haulers`): pick the bore with the most ice, stand a ladder, pick up, sell or tip into the hopper |
-| `worker_haul.gd` | Pure math: a trip's timeline and where the bear is at any second, the ladder spot on a bore's wall |
+| `worker_crew.gd` | Base class of `WorkerService`: the bear list, diggers' piles, hire (first bear $500, each next one doubles), daily wage ($50 per bear per day; an unpaid bear stops until the next pay day), roles (Digger, Hauler, Conveyor operator, Idle; Artist coming later), a hauler's drop-off (shop or hopper), sending the list to every PC |
+| `worker_service.gd` | Host: the digging tick (marks and sectors), support beams under deep roofs (`host_brace`), pay day timing, where the shop and drop-offs are. Save section `workers` |
+| `worker_diggers.gd` | Host: diggers' find jobs (child node `Diggers`): walk to the nearest find, dig around it, run to camp and wave, lead the player there (E, `request_guide`), then the next find |
+| `worker_finds.gd` | Pure math: the nearest find a digger can reach, and the columns that dig it out (a shaft beside it, a ring round it and its top, leaving the ice shell) |
+| `worker_paths.gd` | Pathfinding for walking bears: A* on a 1 m grid over the camp deck, boardwalk, ice and snow; steps too tall to walk are ladders (stood when reached) |
+| `worker_debug.gd` | Lines for the F3 "Bear workers" panel |
+| `worker_haulers.gd` | Host: hauler trips (child node `Haulers`): pick the digger, robot, hopper or compactor stock with the most ice, walk the path there (standing ladders), pick up, sell or tip into the hopper |
+| `worker_haul.gd` | Pure math: timing along a path, where a hauler on its trip or a bear on a walk is at any second, which ladders it has reached |
 | `worker_marks.gd` | Dig marks players set by right-clicking the ice (child node `Marks`) |
 | `worker_sectors.gd` | Pure math: the free pit sector nearest the camp for a digging bear |
-| `worker_view.gd` | Bears at their work spot, haulers walking their trips (on the ground, up and down ladders, carrying a block of ice), dig mark flags, outfits (placeholder hat and vest), the job board on the camp deck (E: opens the bear list, where you hire). Read-only |
+| `worker_board.gd` | The job board on the camp deck (E: opens the bear list). Read-only |
+| `worker_view.gd` | Bears at their work spot (operators facing the compactor), diggers walking, jumping and waving at camp (E on one: show me the way), haulers walking their trips (on the ground, up and down ladders, carrying a block of ice), dig mark flags, outfits (placeholder hat and vest). Read-only |
 | `worker_placer.gd` | On the local player: right-click a bear asks the level to open the bear list on that bear (`features/ui/menus/bear_roster.gd`); right-click the pit's ice marks a dig spot (or takes one away) |
 | `worker_config.gd` (+ `data/workers/worker_config.tres`, `bear_dig.tres`) | Costs, wage, day length, hiring depth; a digger's bore (an `AutomationConfig`), haul size, operator bonus |
-| `worker_cheats.gd` | `bear_hire`, `bear_role <n> <role>`, `bear_payday`, `bear_mark <x> <z>`, `bear_haul_to <n> <shop|hopper>`, `depth_reach <m>` (milestones) |
+| `worker_cheats.gd` | `bear_hire`, `bear_role <n> <role>`, `bear_payday`, `bear_mark <x> <z>`, `bear_haul_to <n> <shop|hopper>`, `bear_dig_find <n>`, `bear_guide <n>`, `bear_route <x> <z>`, `depth_reach <m>` (milestones) |
 
-- **Digger:** takes the oldest dig mark (right-click the ice; a digger on an automatic sector moves to a new mark at once), or else the nearest free sector, and bores it like an Ice Robot (`RobotBore`, slower and wider, same ice shell around finds). With a hauler at work its ice piles up beside it (up to 240 L); without one it carries it to the hopper or the store itself. Where its bore opens under a deep ice roof (a tunnel or cave 7 m down) it stands a support beam first.
-- **Hauler:** waits at its drop-off until a digger or robot has 15 L, walks there, climbs down (standing a ladder if the bore is deeper than 1.5 m), picks up 60 L and brings it to the bear shop, or to the hopper if you switched it in the bear list. Bear ladders and beams don't use up the team's.
-- **Conveyor operator:** each (up to 2) adds 0.25 to the Block Compactor's price multiplier.
+- **Digger:** with no dig mark it digs toward the nearest find (Avery): it walks there, digs a shaft beside it and around it, leaving a block of ice on the find, climbs out (standing a ladder), runs to camp and jumps and waves. Press E on it and it walks you to the find; once the find is freed it goes for the next nearest. With a dig mark it takes the oldest dig mark (right-click the ice; a digger on an automatic sector moves to a new mark at once), or else the nearest free sector, and bores it like an Ice Robot (`RobotBore`, slower and wider, same ice shell around finds). With a hauler at work its ice piles up beside it (up to 240 L); without one it carries it to the hopper or the store itself. Where its bore opens under a deep ice roof (a tunnel or cave 7 m down) it stands a support beam first.
+- **Hauler:** waits at its drop-off until a digger, robot, the hopper or the compactor's blocks have 15 L, walks the path there, climbs down (standing ladders where a step is too tall), picks up 60 L and brings it to the bear shop, or (digger and robot ice) to the hopper if you switched it in the bear list. Machines no longer sell on their own (Avery), so a hauler, a belt to the shop or the player carrying it are the ways their ice gets sold. Bear ladders and beams don't use up the team's.
+- **Conveyor operator:** stands beside the Block Compactor facing it; each (up to 2) adds 0.25 to the Block Compactor's price multiplier.
 - Hiring needs 3 igloos built in Bearville (Avery; big igloos count too, `VillageService.count_built`). Bearville only builds its third igloo once Firn ice is sold, so in practice that is a little past 3 m deep.
 
 **Debug:** F3 "Bear workers".

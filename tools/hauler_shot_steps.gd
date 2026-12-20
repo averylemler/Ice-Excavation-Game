@@ -44,23 +44,22 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	# Hauler 1 halfway down the ladder.
 	haulers._process(WorkerHaulers.LOOK_SECONDS)
 	var trip: Dictionary = haulers.trip(0)
-	var shop: Vector3 = trip["shop"]
-	var top: Vector3 = trip["top"]
-	var bottom: Vector3 = trip["bottom"]
-	var walk: float = WorkerHaul.walk_seconds(workers.config, shop, top)
-	var climb: float = WorkerHaul.climb_seconds(workers.config, top, bottom)
-	_step(haulers, 0, walk + 0.1)
+	var path: PackedVector3Array = trip["path"]
+	var shop: Vector3 = path[0]
+	var bottom: Vector3 = path[path.size() - 1]
+	var out: float = WorkerHaul.path_seconds(workers.config, path)
+	_step(haulers, 0, out * 0.9)
 	await _frames(3)
-	_step(haulers, 0, climb * 0.5)
 	haulers._process(WorkerHaulers.LOOK_SECONDS)  # hauler 2 sets out
-	_step(haulers, 2, walk * 0.5)
+	var path2: PackedVector3Array = haulers.trip(2)["path"]
+	_step(haulers, 2, WorkerHaul.path_seconds(workers.config, path2) * 0.4)
 	for i: int in 3:
 		view._process(0.0)
 		await _frames(2)
 	var hole: Vector3 = workers.dig_world(1)
 	var toward: Vector3 = (shop - hole) * Vector3(1, 0, 1)
 	toward = toward.normalized()
-	var mouth: Vector3 = Vector3(hole.x, top.y, hole.z)
+	var mouth: Vector3 = Vector3(hole.x, shop.y, hole.z)
 	_look(mouth - toward * 2.2 + toward.cross(Vector3.UP) * 1.2 + Vector3.UP * 2.4, bottom + Vector3.UP * 1.2)
 	await _frames(15)
 	await _shot("h01_hauler_climbs_down_to_digger")
@@ -68,7 +67,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _frames(10)
 	await _shot("h02_haulers_walking_and_dig_mark")
 	# Hauler 1 carrying ice back to the bear shop.
-	_step(haulers, 0, climb * 0.5 + workers.config.pickup_seconds + climb + walk * 0.6)
+	_step(haulers, 0, out * 0.1 + workers.config.pickup_seconds + out * 0.7)
 	for i: int in 3:
 		view._process(0.0)
 		await _frames(2)
@@ -80,6 +79,8 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	menu.open(0)
 	await _frames(5)
 	await _shot("h04_bear_list_ice_to_switch")
+	menu.close()
+	await _waving_digger(workers, view, console)
 	tree.quit()
 
 
@@ -93,6 +94,30 @@ func _step(haulers: WorkerHaulers, index: int, seconds: float) -> void:
 		t += dt
 	haulers._process(0.0)
 	haulers._on_trips_applied(haulers.trips.duplicate(true))
+
+
+# A fourth bear digs out a find and waves at camp.
+func _waving_digger(workers: WorkerService, view: WorkerView, console: CheatConsole) -> void:
+	console.execute("bear_hire")
+	var index: int = workers.bears.size() - 1
+	workers.request_assign(index, WorkerService.Role.DIGGER)
+	workers.diggers._apply_take_find(index, workers.diggers.camp_spot(index))  # it took the waiting mark otherwise
+	var list: Array[Dictionary] = workers.diggers.jobs.duplicate(true)
+	if list[index].is_empty():
+		print("no find for the digger")
+		return
+	list[index]["phase"] = WorkerDiggers.Phase.WAVE
+	list[index]["walk"] = {}
+	workers.diggers._on_jobs_applied(list)
+	for i: int in 6:
+		view._process(0.05)
+		await _frames(2)
+	var body: Node3D = view.bear_body(index)
+	var at: Vector3 = body.global_position
+	var out: Vector3 = (-at * Vector3(1, 0, 1)).normalized()
+	_look(at + out * 3.2 + Vector3.UP * 1.5 + out.cross(Vector3.UP) * 0.8, at + Vector3.UP * 1.0)
+	await _frames(10)
+	await _shot("h05_digger_waves_at_camp")
 
 
 func _look(from: Vector3, at: Vector3) -> void:

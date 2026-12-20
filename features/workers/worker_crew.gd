@@ -6,7 +6,7 @@ extends Node
 ## DayNightService; a bear that can't be paid stops until the next pay day),
 ## roles and sending bears home, and sending the list to every PC.
 ## request_* -> _apply_* (host) -> _on_bears_applied (every PC).
-## WorkerService adds the work itself. Must NOT change money except through
+## Also diggers' piles of ice waiting for haulers. WorkerService adds the work itself. Must NOT change money except through
 ## EconomyService host_* calls.
 
 ## Every PC: the bear list changed.
@@ -224,6 +224,71 @@ func _on_bears_applied(list: Array) -> void:
 	bears.assign(list)
 	_after_bears_applied()
 	bears_changed.emit()
+
+
+## True if digger `index` waits for a hauler: one is at work and its pile is full.
+func pile_full(index: int) -> bool:
+	var pile: float = bears[index]["pile"]
+	return count_working(Role.HAULER) > 0 and pile >= config.pile_litres
+
+
+## HOST ONLY. Ice digger `index` just cut: onto its pile for the haulers, or
+## carried off by the bear itself when no hauler works.
+func host_bite_ice(index: int, litres: float, value: float) -> void:
+	assert(Net.is_host())
+	var list: Array[Dictionary] = bears.duplicate(true)
+	_apply_bite_ice(list[index], litres, value)
+	_set_bears(list)
+
+
+## HOST ONLY. The only place a digger's pile grows: `bear` (a copy in the
+## list about to be sent) gets the ice, or with no hauler at work carries it
+## and its pile off itself.
+func _apply_bite_ice(bear: Dictionary, litres: float, value: float) -> void:
+	var pile: float = bear["pile"]
+	var pile_value: float = bear["pile_value"]
+	if count_working(Role.HAULER) > 0:
+		bear["pile"] = pile + litres
+		bear["pile_value"] = pile_value + value
+		return
+	_deliver(pile + litres, pile_value + value)
+	bear["pile"] = 0.0
+	bear["pile_value"] = 0.0
+
+
+# A digger with no hauler carries its ice to the hopper itself, or sells it
+# at the store when there is none (or it is full).
+func _deliver(amount: float, value: float) -> void:
+	if amount <= 0.01:
+		return
+	if GameSession.hopper != null and GameSession.hopper.placed and GameSession.hopper.host_room() >= amount:
+		GameSession.hopper.host_add(amount, value)
+	else:
+		GameSession.economy.host_sell_ice(value, &"bear_haul", amount)
+
+
+## HOST ONLY: a hauler picks up to `amount` litres from digger `index`'s
+## pile. Returns (litres, value).
+func host_take_pile(index: int, amount: float) -> Vector2:
+	assert(Net.is_host())
+	if index < 0 or index >= bears.size() or _role_of(index) != Role.DIGGER:
+		return Vector2.ZERO
+	return _apply_take_pile(index, amount)
+
+
+## HOST ONLY. The only place a digger's pile shrinks (a hauler picked it up).
+func _apply_take_pile(index: int, amount: float) -> Vector2:
+	var pile: float = bears[index]["pile"]
+	if pile <= 0.01:
+		return Vector2.ZERO
+	var value: float = bears[index]["pile_value"]
+	var take: float = minf(pile, amount)
+	var taken_value: float = value * take / pile
+	var list: Array[Dictionary] = bears.duplicate(true)
+	list[index]["pile"] = pile - take
+	list[index]["pile_value"] = value - taken_value
+	_set_bears(list)
+	return Vector2(take, taken_value)
 
 
 # Host: points `bear` (bear `index`, just made a digger) at its bore. False

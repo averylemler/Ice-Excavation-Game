@@ -59,7 +59,6 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _frames(1)
 	await _shot("a02_ice_flying_to_hopper")
 	# Conveyor line: hopper -> two belts -> Block Compactor.
-	hopper.request_toggle_mode()
 	var h: Vector3 = hopper.pos
 	var p1: Vector3 = h + side * 1.2
 	var p2: Vector3 = p1 + side * 6.0

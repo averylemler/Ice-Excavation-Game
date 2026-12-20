@@ -232,6 +232,7 @@ Nothing else may be an autoload without updating this table.
 | Camp and background art (Tripo AI): expedition tent, tool shop table, mountain range; models for the bear's stand, polar bear trader and owl curator | `levels/props/dig_site_props.tscn` (tent, 9 placed mountain ranges), `levels/props/shop_table_model.tscn`, `levels/props/bear_stand_model.tscn`, `polar_bear_model.tscn`, `owl_curator_model.tscn` (origin at the feet, facing +Z, metres); meshes `assets/camp/`, `assets/village/`; licences `docs/CREDITS.md` | done (village uses them from its own PR) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`hollow_out`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
+| Tools work with a full pack (nothing collected, flashing "PACK FULL" warning) | `IceService._apply_carve` -> `InventoryService.host_warn_full` / signal `pack_full_warning`; flash in `Hud.flash_pack_warning` (`features/ui/hud/hud.gd`), tunables `pack_warning_*` in `data/ui/ui_style.tres`; tests `tests/tools/test_full_pack.gd` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd` (`_apply_sell`, signal `ice_sold`), `wallet_state.gd`, `sell_station.gd` (on the `BearStand` node in the level) | done |
 | Prices | `data/economy.tres` (base), layer value in `data/pit/pit_config.tres`, `sell_price` upgrades; combined in `EconomyService` | done |
 | Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
@@ -393,7 +394,7 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Files:** `tool_definition.gd` (Resource: id, display name, tier (hardness it cuts), rank (ladder order), starts_owned, beam_length, motion, model, brush radius, roughness, swing cooldown, reach, specimen impact, model, sounds), `tool_user.gd` (component on the player), `tool_view.gd` (first-person model + animation), `tool_models.gd` (placeholder models), `data/tools/*.tres`. Prices live on the matching shop upgrade (`data/upgrades/tool_*.tres`).
 
-**Heat tools** (`melts = true`) are a side branch: they melt a smooth hole (roughness 0, `CarveOp.melt` for steam instead of chips), are listed after the ladder in the tool bar, are never picked by `equip_best()` or named in "you need a ..." hints (`ToolCatalog.get_ladder()` vs `get_heat_tools()`). Their melt water goes in the pack at `water_value_ratio` of the ice's value only if the team owns the Water Canister; otherwise it drains away.
+**Heat tools** (`melts = true`) are a side branch: they melt a smooth hole (roughness 0, `CarveOp.melt` for steam instead of chips), are listed after the ladder in the tool bar, are never picked by `equip_best()` or named in "you need a ..." hints (`ToolCatalog.get_ladder()` vs `get_heat_tools()`). Their melt water goes in the pack at `water_value_ratio` of the ice's value only if the team owns the Water Canister; otherwise it drains away. A full pack never stops any tool: it just collects nothing and flashes the pack full warning.
 
 **Beam tools** (`beam_length > 0`: ice auger, steam lance, thermal lance, mining laser) cut a capsule instead of a ball: it starts at the hit and runs `beam_length` along the aim. The op carries `length` and `axis`, so every PC cuts the same shape. Specimen damage is checked at points along the whole beam. The mining laser has `specimen_impact` 0, so it never harms a find.
 
@@ -407,7 +408,7 @@ Each system below lists: responsibility, files, data flow, signals, and how to d
 
 **Files:** `inventory_service.gd`, `pack_state.gd`.
 
-**Signals:** `pack_changed(peer_id: int, litres: float, capacity: float)`, `pack_full(peer_id: int)`.
+**Signals:** `pack_changed(peer_id: int, litres: float, capacity: float)`, `pack_full(peer_id: int)`, `pack_full_warning(peer_id: int)` (a tool hit ice the full pack could not take; tools never stop on a full pack).
 
 **Debug:** overlay shows pack for each peer; cheat `fill_pack`.
 

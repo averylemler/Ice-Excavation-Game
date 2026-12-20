@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-20: Tools work with a full pack (Avery)
+- **Decision:** a full pack no longer refuses a swing. The tool digs as usual, but the ice (or melt water kept by the Water Canister) is not collected, and the HUD flashes "PACK FULL! Ice isn't being collected" above the crosshair on every hit that would have collected something (Avery). Heat tools without the canister never warn: their water drains anyway.
+- **Why:** with tools blocked, a player who got stuck in the ice with a full pack could not dig themselves out (Avery).
+- **How:** `IceService._apply_carve` carves first, then calls `InventoryService.host_warn_full(peer_id)` instead of `host_add_ice` when the pack was already full. That broadcasts `pack_full_warning(peer_id)` (no state change); the HUD flashes for the local player. Becoming full also flashes it (replaces the old "Pack full!" message). Flash length, blinks and size are in `data/ui/ui_style.tres` (`pack_warning_*`).
+- **Alternative:** let the tool work only when the player is stuck. Rejected: "stuck" is hard to detect reliably, and digging without collecting is harmless.
+
 ## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
 - **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).
 - **Inside, the game still counts litres.** Carving, packs, saves, prices and network messages all stay in litres; only text is converted (`core/ice_weight.gd`, `IceWeight`), at 0.917 kg per litre of ice (`data/settings/settings_config.tres`). So no save, upgrade or balance number had to change, and switching units is instant. Debug overlay lines stay in litres (for us, not players).

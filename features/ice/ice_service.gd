@@ -108,9 +108,10 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	if now - _last_swing_msec.get(peer_id, -100000) < int(stats[StatIds.SWING_COOLDOWN] * 800.0):
 		return
 	var keeps_water: bool = has_water_canister()
-	if GameSession.inventory.is_full(peer_id) and (not tool.melts or keeps_water):
-		Net.notify_peer(peer_id, "Pack full! Sell your ice to the polar bear.")
-		return
+	# A full pack never stops the tool (so nobody gets stuck); it only stops
+	# collecting. See DECISIONS 2026-12-20 "Tools work with a full pack".
+	var collects: bool = not tool.melts or keeps_water
+	var pack_was_full: bool = GameSession.inventory.is_full(peer_id)
 	_last_swing_msec[peer_id] = now
 	# Chips smaller than the ice grid can't show, so tiny tools are clamped up
 	# on coarse (big) blocks. See DECISIONS "Tool ladder".
@@ -128,7 +129,9 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	_next_seed += 1
 	var result: IceCarveResult = _broadcast(op, peer_id)
 	if result.total_litres() > 0.0:
-		if not tool.melts:
+		if collects and pack_was_full:
+			GameSession.inventory.host_warn_full(peer_id)
+		elif not tool.melts:
 			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres)
 		elif keeps_water:
 			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres * tool.water_value_ratio)

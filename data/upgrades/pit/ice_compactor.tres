@@ -9,3 +9,4 @@ display_name = "Ice Compactor"
 description = "A machine you place in the pit (press C). Press E on it to squeeze the fresh ice in your pack to less than half the space. It is worth just as much."
 cost = 800
 requires = &""
+category = &"production"

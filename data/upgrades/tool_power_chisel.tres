@@ -10,3 +10,5 @@ description = "New tool: Motorised and fast. Clears ice quickly; hits on the fin
 cost = 9000
 requires = &"tool_ice_auger"
 unlocks_tool = &"power_chisel"
+category = &"tools"
+branch = "Digging tools"

@@ -36,3 +36,50 @@ static func register(console: CheatConsole, workers: WorkerService, milestones: 
 				return "host only"
 			milestones.host_reach(float(args[0]) if args.size() > 0 else 50.0)
 			return "dug %.1f m, %d milestones" % [milestones.depth_reached(), milestones.reached])
+	console.register(&"bear_mark", "bear_mark <x> <z>: mark a dig spot for a digger bear, m from the camp centre (on the ice there)",
+		func(args: PackedStringArray) -> String:
+			var terrain: PitTerrain = workers.terrain()
+			if args.size() < 2 or terrain == null:
+				return "usage: bear_mark <x> <z>"
+			var camp: Vector2 = GameSession.pit.config.camp_center
+			var spot: Vector2 = camp + Vector2(float(args[0]), float(args[1]))
+			workers.marks.request_mark(terrain.to_global(Vector3(spot.x, RobotBore.start_y(terrain, spot), spot.y)))
+			return "marks: %d" % workers.marks.count())
+	console.register(&"bear_haul_to", "bear_haul_to <bear 1..n> <shop|hopper>: where a hauler brings its ice",
+		func(args: PackedStringArray) -> String:
+			if args.size() < 2:
+				return "usage: bear_haul_to <bear> <shop|hopper>"
+			workers.request_haul_to(int(args[0]) - 1, args[1].to_lower() == "hopper")
+			return "asked")
+	console.register(&"bear_dig_find", "bear_dig_find <bear 1..n>: a digger bear digs out its find at once and waves at camp (host)",
+		func(args: PackedStringArray) -> String:
+			if not Net.is_host() or args.is_empty():
+				return "host only; usage: bear_dig_find <bear>"
+			var index: int = int(args[0]) - 1
+			for i: int in 4000:
+				var now: Dictionary = workers.diggers.job(index)
+				if not now.is_empty() and (now["phase"] as int) == WorkerDiggers.Phase.WAVE:
+					return "bear %d is waving at camp" % (index + 1)
+				if not workers.diggers.host_tick(index, 1.0e6):
+					return "no find to dig"
+			return "still digging: %s" % workers.diggers.debug_line(index))
+	console.register(&"bear_guide", "bear_guide <bear 1..n>: a waving digger bear shows you the way (like E on it)",
+		func(args: PackedStringArray) -> String:
+			if args.is_empty():
+				return "usage: bear_guide <bear>"
+			workers.diggers.request_guide(int(args[0]) - 1)
+			return "asked")
+	console.register(&"bear_route", "bear_route <x> <z>: the path a bear would walk from the bear shop to there (m from the camp centre)",
+		func(args: PackedStringArray) -> String:
+			var terrain: PitTerrain = workers.terrain()
+			if args.size() < 2 or terrain == null:
+				return "usage: bear_route <x> <z>"
+			var camp: Vector2 = GameSession.pit.config.camp_center
+			var spot: Vector2 = camp + Vector2(float(args[0]), float(args[1]))
+			var to: Vector3 = terrain.to_global(Vector3(spot.x, RobotBore.start_y(terrain, spot), spot.y))
+			var ladders: Array[Dictionary] = GameSession.machines.ladders if GameSession.machines != null else ([] as Array[Dictionary])
+			var path: Dictionary = workers.paths.find(workers.shop_world(), to, ladders)
+			var points: PackedVector3Array = path["points"]
+			var climbs: Array = path["climbs"]
+			return "%d points, %d ladders, %.1f s walk" % [points.size(), climbs.size(), WorkerHaul.path_seconds(workers.config, points)])
+

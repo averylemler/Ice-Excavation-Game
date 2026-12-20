@@ -10,3 +10,5 @@ description = "New heat tool: melts ice smoothly and gently, great right next to
 cost = 600
 requires = &"scanner_1"
 unlocks_tool = &"hair_dryer"
+category = &"tools"
+branch = "Heat tools"

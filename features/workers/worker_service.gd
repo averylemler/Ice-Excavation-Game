@@ -1,76 +1,102 @@
 class_name WorkerService
-extends Node
-## Host authority for bear workers hired from Bearville (Avery). Hiring costs
-## hire_cost, doubling for each bear you already have, and every bear is paid
-## daily_fee per day of play, at sunrise (DayNightService; a bear that
-## can't be paid stops until the next pay day). Right-click a bear to give it a role:
-## - DIGGER: picks the nearest free sector of the pit and bores it like an
-##   Ice Robot (slower, wider, the same ice shell around finds), hauling its
-##   ice to the hopper, or straight to the store without one.
-## - HAULER: carries ice out of the fullest robot bin to the hopper or store.
+extends WorkerCrew
+## Host authority for bear workers hired from Bearville (Avery). Hiring,
+## wages, roles and the bear list are in WorkerCrew (the base class); this is
+## the work. Right-click a bear to give it a role:
+## - DIGGER: bores the spot a player marked (right-click the ice, WorkerMarks)
+##   or else the nearest free sector, like an Ice Robot (slower, wider, the
+##   same ice shell around finds). With a hauler at work its ice piles up
+##   beside it; without one it carries it to the hopper or the store itself.
+##   Where its bore opens under a deep ice roof it stands a support beam.
+## - HAULER: walks to the digger (or robot) with the most ice, climbs down
+##   (standing a ladder when the bore is too deep to step into) and carries
+##   the ice to the bear shop (WorkerHaulers).
 ## - OPERATOR: runs the conveyor line: blocks sell for more.
 ## - ARTIST: coming later. IDLE bears wait at camp.
-## Bears stand at their work spot (no walking around, so many bears stay cheap).
 ## request_* -> _apply_* (host) -> _on_bears_applied (every PC). Saved as
 ## section "workers", reset by a new pit (bears go back to IDLE).
 ## Must NOT change money except through EconomyService host_* calls.
 
-## Every PC: the bear list changed.
-signal bears_changed()
+## Spots players marked for diggers (child node "Marks").
+var marks: WorkerMarks = WorkerMarks.new()
+## Hauler trips (child node "Haulers").
+var haulers: WorkerHaulers = WorkerHaulers.new()
+## How bears find their way (host).
+var paths: WorkerPaths = WorkerPaths.new()
+## Diggers digging out finds (child node "Diggers").
+var diggers: WorkerDiggers = WorkerDiggers.new()
 
-enum Role { IDLE, DIGGER, HAULER, OPERATOR, ARTIST }
-const ROLE_NAMES: PackedStringArray = ["Idle", "Digger", "Hauler", "Conveyor operator", "Artist (coming later)"]
+## Where diggers wave at camp after digging out a find (world, in front of
+## the job board; set by the level). INF: beside the bear shop.
+var wave_at: Vector3 = Vector3.INF
 
-@export var config: WorkerConfig
-
-## Each: {"role": int, "spot": Vector2 (pit x, z, diggers), "top": float,
-## "dig_y": float, "done": bool, "unpaid": bool, "outfit": int}.
-var bears: Array[Dictionary] = []
-## Host: seconds until the next pay day.
-var day_left: float = 0.0
-
-var _clock: DayNightService = null
 var _terrain: PitTerrain = null
 var _pit: PitConfig = null
 var _robots: RobotService = null
 var _hopper: HopperService = null
 var _conveyor: ConveyorService = null
+var _shop: Node3D = null
+var _clock: DayNightService = null
 var _progress: Array[float] = []  # host, per bear
-var _haul_wait: Array[float] = []  # host, per bear
 
 
-## The pit and the machines bears work with. Called by the level.
-func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: HopperService, conveyor: ConveyorService) -> void:
+func _ready() -> void:
+	marks.name = "Marks"
+	add_child(marks)
+	haulers.name = "Haulers"
+	add_child(haulers)
+	diggers.name = "Diggers"
+	add_child(diggers)
+	marks.mark_added.connect(_on_mark_added)
+
+
+## The pit and the machines bears work with, and the bear shop haulers
+## carry ice to. Called by the level.
+func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: HopperService, conveyor: ConveyorService,
+		shop: Node3D) -> void:
 	_terrain = terrain
 	_pit = pit
 	_robots = robots
 	_hopper = hopper
 	_conveyor = conveyor
+	_shop = shop
 	day_left = config.day_seconds
+	paths.setup(config, terrain, pit)
+	marks.setup(self, terrain, pit, robots)
+	haulers.setup(self, terrain, robots)
+	diggers.setup(self, terrain, pit)
 
 
-## Igloos built in Bearville so far (hiring waits for config.igloos_needed).
-func igloos_built() -> int:
-	return GameSession.village.count_built(config.igloo_kinds) if GameSession.village != null else 0
+## Where hauler bears hand their ice in: in front of the bear shop (world).
+func shop_world() -> Vector3:
+	if _shop == null:
+		return Vector3.ZERO
+	return _shop.global_position + _shop.global_basis.z * 1.4
 
 
-## True once Bearville has enough igloos for bears to come and work.
-func hire_unlocked() -> bool:
-	return igloos_built() >= config.igloos_needed
+## Where a hauler picks up digger `index`'s pile (world): beside it.
+func pickup_world(index: int) -> Vector3:
+	var at: Vector3 = diggers.work_world(index)
+	return at if at != Vector3.INF else dig_world(index)
 
 
-## What the next bear costs to hire.
-func next_cost() -> int:
-	return roundi(config.hire_cost * pow(config.cost_growth, bears.size()))
+## Where hauler `index` hands in digger and robot ice (world): beside the
+## hopper if it was told to and the hopper is placed, else at the bear shop.
+func drop_world(index: int) -> Vector3:
+	if hauls_to_hopper(index):
+		return _hopper.pos + Basis(Vector3.UP, _hopper.yaw) * Vector3(0.0, 0.0, 1.4)
+	return shop_world()
 
 
-## Bears with this role right now.
-func count_role(role: int) -> int:
-	var count: int = 0
-	for bear: Dictionary in bears:
-		if _int(bear, "role") == role:
-			count += 1
-	return count
+## True if hauler `index` hands its ice to the hopper (it is placed).
+func hauls_to_hopper(index: int) -> bool:
+	var to_hopper: bool = bears[index]["to_hopper"]
+	return to_hopper and _hopper.placed
+
+
+## The pit's ice (views, haulers).
+func terrain() -> PitTerrain:
+	return _terrain
 
 
 ## World position of bear `index`'s dig spot (the bottom of its bore). Every PC.
@@ -78,30 +104,6 @@ func dig_world(index: int) -> Vector3:
 	var spot: Vector2 = bears[index]["spot"]
 	var dig_y: float = bears[index]["dig_y"]
 	return _terrain.to_global(Vector3(spot.x, dig_y, spot.y))
-
-
-## Asks to hire one more bear (the host checks money and depth).
-func request_hire() -> void:
-	if Net.is_host():
-		_apply_hire(Net.local_peer_id())
-	else:
-		_rpc_hire.rpc_id(Net.HOST_PEER_ID)
-
-
-## Asks to give bear `index` a role (Role).
-func request_assign(index: int, role: int) -> void:
-	if Net.is_host():
-		_apply_assign(Net.local_peer_id(), index, role)
-	else:
-		_rpc_assign.rpc_id(Net.HOST_PEER_ID, index, role)
-
-
-## Asks to send bear `index` home to Bearville.
-func request_dismiss(index: int) -> void:
-	if Net.is_host():
-		_apply_dismiss(index)
-	else:
-		_rpc_dismiss.rpc_id(Net.HOST_PEER_ID, index)
 
 
 func _process(delta: float) -> void:
@@ -119,14 +121,8 @@ func _process(delta: float) -> void:
 		var unpaid: bool = bears[i]["unpaid"]
 		if unpaid:
 			continue
-		match _role_of(i):
-			Role.DIGGER:
-				_apply_dig(i, delta)
-			Role.HAULER:
-				_haul_wait[i] -= delta
-				if _haul_wait[i] <= 0.0:
-					_haul_wait[i] = config.haul_seconds
-					_apply_haul()
+		if _role_of(i) == Role.DIGGER and not diggers.host_tick(i, delta):
+			_apply_dig(i, delta)
 
 
 # Pay day is sunrise once the level has a day and night clock (Avery: a
@@ -148,156 +144,115 @@ func reset_for_new_pit() -> void:
 	for bear: Dictionary in bears:
 		list.append(_bear(Role.IDLE, _int(bear, "outfit")))
 	_on_bears_applied(list)
+	marks.reset_for_new_pit()
 
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"bears": bears.duplicate(true), "day_left": day_left}
+	return {"bears": bears.duplicate(true), "day_left": day_left, "marks": marks.get_snapshot(),
+		"diggers": diggers.get_snapshot()}
 
 
-## Restores get_snapshot() data.
+## Restores get_snapshot() data (older saves lack the newer bear keys).
 func load_snapshot(data: Dictionary) -> void:
 	day_left = data.get("day_left", config.day_seconds)
-	var list: Array = data.get("bears", [])
+	var list: Array[Dictionary] = []
+	var saved: Array = data.get("bears", [])
+	for entry: Dictionary in saved:
+		var bear: Dictionary = _bear(_int(entry, "role"), _int(entry, "outfit"))
+		bear.merge(entry, true)
+		list.append(bear)
 	_on_bears_applied(list)
+	var saved_marks: Array = data.get("marks", [])
+	marks.load_snapshot(saved_marks)
+	var saved_jobs: Array = data.get("diggers", [])
+	diggers.load_snapshot(saved_jobs)
 
 
 ## Lines for the debug overlay's "Bear workers" panel.
 func debug_lines() -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray(["bears %d / %d, next hire %s, pay day in %.0f s ($%d)" % [
-		bears.size(), config.max_bears, Format.money(next_cost()), day_left, config.daily_fee * bears.size()],
-		"igloos in Bearville %d / %d needed to hire" % [igloos_built(), config.igloos_needed]])
-	for i: int in bears.size():
-		var bear: Dictionary = bears[i]
-		var unpaid: bool = bear["unpaid"]
-		var dig_y: float = bear["dig_y"]
-		lines.append("#%d %s%s%s" % [i, ROLE_NAMES[_int(bear, "role")], " UNPAID" if unpaid else "",
-			(" %.1f m deep" % (_terrain.surface_y() - dig_y)) if _int(bear, "role") == Role.DIGGER else ""])
-	return lines
+	return WorkerDebug.lines(self)
 
 
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_hire() -> void:
-	if Net.is_host():
-		_apply_hire(multiplayer.get_remote_sender_id())
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_assign(index: int, role: int) -> void:
-	if Net.is_host():
-		_apply_assign(multiplayer.get_remote_sender_id(), index, role)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_dismiss(index: int) -> void:
-	if Net.is_host():
-		_apply_dismiss(index)
-
-
-## HOST ONLY.
-func _apply_hire(peer_id: int) -> void:
-	if not hire_unlocked():
-		Net.notify_peer(peer_id, "Bears only come once %d igloos stand in Bearville (%d built)." % [
-				config.igloos_needed, igloos_built()])
-		return
-	if bears.size() >= config.max_bears:
-		Net.notify_peer(peer_id, "You have all %d bears Bearville can spare." % config.max_bears)
-		return
-	var cost: int = next_cost()
-	if not GameSession.economy.host_try_spend(cost, &"hire_bear"):
-		Net.notify_peer(peer_id, "Hiring a bear costs %s." % Format.money(cost))
-		return
-	var list: Array[Dictionary] = bears.duplicate(true)
-	list.append(_bear(Role.IDLE, list.size() % 4))
-	_set_bears(list)
-	Net.notify_peer(peer_id, "A bear from Bearville joined the crew ($%d a day). Right-click it to give it a job." % config.daily_fee)
-
-
-## HOST ONLY.
-func _apply_assign(peer_id: int, index: int, role: int) -> void:
-	if index < 0 or index >= bears.size() or role < 0 or role > Role.ARTIST:
-		return
-	if role == Role.ARTIST:
-		Net.notify_peer(peer_id, "The bear artist is coming in a later update.")
-		return
-	if role == Role.OPERATOR and count_role(Role.OPERATOR) >= config.max_operators and _role_of(index) != Role.OPERATOR:
-		Net.notify_peer(peer_id, "The line only needs %d operators." % config.max_operators)
-		return
-	var bear: Dictionary = _bear(role, _int(bears[index], "outfit"))
-	if role == Role.DIGGER:
-		var spot: Vector2 = _pick_sector(index)
-		if spot == Vector2.INF:
-			Net.notify_peer(peer_id, "No free sector left to dig.")
-			return
-		bear["spot"] = spot
-		bear["top"] = RobotBore.start_y(_terrain, spot)
-		bear["dig_y"] = bear["top"]
-	var list: Array[Dictionary] = bears.duplicate(true)
-	list[index] = bear
-	_set_bears(list)
-	Net.notify_peer(peer_id, "Bear %d is now: %s." % [index + 1, ROLE_NAMES[role]])
-
-
-## HOST ONLY.
-func _apply_dismiss(index: int) -> void:
-	if index < 0 or index >= bears.size():
-		return
-	var list: Array[Dictionary] = bears.duplicate(true)
-	list.remove_at(index)
-	_set_bears(list)
-
-
-## HOST ONLY. Every bear is paid; one that can't be paid stops until the next day.
-func _apply_pay_day() -> void:
-	var list: Array[Dictionary] = bears.duplicate(true)
-	var short: int = 0
-	for bear: Dictionary in list:
-		var paid: bool = GameSession.economy.host_try_spend(config.daily_fee, &"bear_wage")
-		bear["unpaid"] = not paid
-		if not paid:
-			short += 1
-	_set_bears(list)
-	if short > 0:
-		for peer: int in Net.get_peers():
-			Net.notify_peer(peer, "%d bear%s could not be paid and stopped working until the next pay day." % [short, "" if short == 1 else "s"])
-
-
-## HOST ONLY. Digger `index` works for `delta` seconds; a bite when enough is done.
+## HOST ONLY. Digger `index` works for `delta` seconds; a bite when enough is
+## done. Its ice piles up for the haulers (it waits on a full pile), or it
+## carries it itself when no hauler works. A finished digger moves on to the
+## next marked spot.
 func _apply_dig(index: int, delta: float) -> void:
 	var bear: Dictionary = bears[index]
 	var done: bool = bear["done"]
 	if done:
+		if marks.count() > 0:
+			var list: Array[Dictionary] = bears.duplicate(true)
+			_start_bore(list[index], index)
+			_set_bears(list)
+		return
+	if pile_full(index):
 		return
 	var dig: AutomationConfig = config.dig
 	var dig_y: float = bear["dig_y"]
 	var layer: PitLayer = _pit.layers[_terrain.layer_index_at(dig_y - dig.bite_depth * 0.5)]
-	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta
+	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta * upgrade(StatIds.BEAR_DIG_SPEED, 1.0)
 	if _progress[index] < RobotBore.bite_litres(dig):
 		return
 	_progress[index] = 0.0
-	var result: IceCarveResult = GameSession.ice.host_machine_carve(RobotBore.bite_op(dig, bear["spot"] as Vector2, dig_y))
-	_deliver(result.total_litres(), result.value_litres)
+	var spot: Vector2 = bear["spot"]
+	var top: float = bear["top"]
+	var braced: bool = bear["beam"] or host_brace(_terrain.to_global(Vector3(spot.x, top, spot.y)))  # before the bite opens the roof
+	var result: IceCarveResult = GameSession.ice.host_machine_carve(RobotBore.bite_op(dig, spot, dig_y))
 	var list: Array[Dictionary] = bears.duplicate(true)
-	list[index]["dig_y"] = dig_y - dig.bite_depth
-	list[index]["done"] = dig_y - dig.bite_depth * 2.0 < RobotBore.bottom_y(_pit, dig)
+	var now: Dictionary = list[index]
+	_apply_bite_ice(now, result.total_litres(), result.value_litres)
+	now["dig_y"] = dig_y - dig.bite_depth
+	now["done"] = dig_y - dig.bite_depth * 2.0 < RobotBore.bottom_y(_pit, dig)
+	now["beam"] = braced
 	_set_bears(list)
 
 
-## HOST ONLY. A hauler empties part of the fullest robot bin.
-func _apply_haul() -> void:
-	var taken: Vector2 = _robots.host_take_from_fullest_bin(config.haul_litres)
-	_deliver(taken.x, taken.y)
-
-
-# Bears carry ice to the hopper, or sell it at the store when there is none
-# (or it is full).
-func _deliver(amount: float, value: float) -> void:
-	if amount <= 0.01:
-		return
-	if _hopper.placed and _hopper.host_room() >= amount:
-		_hopper.host_add(amount, value)
+# Host: points `bear` (digger `index`) at the next marked spot, or the
+# nearest free sector. False if there is neither.
+func _start_bore(bear: Dictionary, index: int) -> bool:
+	var mark: Vector3 = marks.host_take()
+	if mark == Vector3.INF:
+		var spot: Vector2 = _pick_sector(index)
+		if spot == Vector2.INF:
+			return false
+		bear["spot"] = spot
+		bear["top"] = RobotBore.start_y(_terrain, spot)
+		bear["marked"] = false
 	else:
-		GameSession.economy.host_sell_ice(value, &"bear_haul", amount)
+		bear["spot"] = Vector2(mark.x, mark.z)
+		bear["top"] = mark.y
+		bear["marked"] = true
+	bear["dig_y"] = bear["top"]
+	bear["done"] = false
+	bear["beam"] = false
+	return true
+
+
+# Host: a new mark went up. A digger working an automatic sector (or done)
+# moves there now; otherwise the mark waits for the next digger.
+func _on_mark_added() -> void:
+	for i: int in bears.size():
+		if _role_of(i) == Role.DIGGER and (not bears[i]["marked"] or bears[i]["done"]):
+			diggers.host_drop(i)
+			var list: Array[Dictionary] = bears.duplicate(true)
+			_start_bore(list[i], i)
+			_set_bears(list)
+			return
+
+
+## HOST ONLY. Where a bore opens at `mouth` (world) under a deep, unbraced
+## ice roof (a tunnel or cave, CaveInService.at_risk), a digger stands a
+## support beam beside the hole first. True if it stood one.
+func host_brace(mouth: Vector3) -> bool:
+	assert(Net.is_host())
+	var cave_ins: CaveInService = GameSession.cave_ins
+	if cave_ins == null or not cave_ins.at_risk(mouth):
+		return false
+	var toward: Vector3 = shop_world() - mouth
+	var side: Vector3 = Vector3(toward.z, 0.0, -toward.x).normalized() if Vector2(toward.x, toward.z).length() > 0.01 else Vector3.RIGHT
+	return cave_ins.host_place_bear_beam(mouth + side * (config.dig.bore_radius + 0.4))
 
 
 # Nearest free sector to the camp for bear `index` (WorkerSectors), clear of
@@ -309,37 +264,13 @@ func _pick_sector(index: int) -> Vector2:
 	for i: int in bears.size():
 		if i != index and _role_of(i) == Role.DIGGER:
 			others.append(bears[i]["spot"])
+	others.append_array(marks.spots())
 	return WorkerSectors.nearest_free(_pit, config.dig, _terrain, others, config.sector_step)
 
 
-func _int(data: Dictionary, key: String) -> int:
-	var value: int = data[key]
-	return value
-
-
-func _role_of(index: int) -> int:
-	return _int(bears[index], "role")
-
-
-func _bear(role: int, outfit: int) -> Dictionary:
-	return {"role": role, "spot": Vector2.ZERO, "top": 0.0, "dig_y": 0.0, "done": false, "unpaid": false, "outfit": outfit}
-
-
-func _set_bears(list: Array[Dictionary]) -> void:
-	_on_bears_applied(list)
-	_on_bears_applied_remote.rpc(list)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _on_bears_applied_remote(list: Array) -> void:
-	_on_bears_applied(list)
-
-
-## Every PC. Operators raise the blocks' price on the conveyor line.
-func _on_bears_applied(list: Array) -> void:
-	bears.assign(list)
+func _after_bears_applied() -> void:
 	_progress.resize(bears.size())
-	_haul_wait.resize(bears.size())
 	if _conveyor != null:
 		_conveyor.extra_multiplier = config.operator_bonus * mini(count_role(Role.OPERATOR), config.max_operators)
-	bears_changed.emit()
+	haulers.on_bears_changed()
+	diggers.on_bears_changed()

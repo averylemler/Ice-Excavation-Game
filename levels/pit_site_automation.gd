@@ -47,9 +47,12 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	GameSession.workers = workers
 	GameSession.milestones = milestones
 	hopper.setup(terrain, pit.config, conveyor)
-	conveyor.setup(hopper)
+	var store: Node3D = level.get_node("%BearStand") as Node3D
+	var config: WorkerConfig = workers.config
+	conveyor.setup(hopper, store, func(at: Vector3) -> bool:
+		return WorkerPaths.on_deck(pit.config, terrain, at, config.boardwalk_half_width, config.boardwalk_past_rim))
 	robots.setup(terrain, pit.config, hopper)
-	workers.setup(terrain, pit.config, robots, hopper, conveyor)
+	workers.setup(terrain, pit.config, robots, hopper, conveyor, store)
 	milestones.setup(GameSession.ice, pit.config.depth())
 	milestones.milestone_reached.connect(func(index: int) -> void:
 		show_message.call("Pit milestone! " + milestones.describe(index)))
@@ -60,6 +63,7 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	level.add_child(worker_view)
 	var deck_y: float = pit.config.deck_height
 	worker_view.bind(workers, robots, hopper, conveyor, Vector3(JOB_BOARD_ON_DECK.x, deck_y, JOB_BOARD_ON_DECK.y))
+	workers.wave_at = Vector3(JOB_BOARD_ON_DECK.x, deck_y, JOB_BOARD_ON_DECK.y + 1.9)  # diggers wave in front of the board
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.name = "BearMenuLayer"
 	layer.layer = 5
@@ -99,7 +103,7 @@ func set_player(player: PlayerController) -> void:
 	var bears: WorkerPlacer = WorkerPlacer.new()
 	bears.name = "WorkerPlacer"
 	player.add_child(bears)
-	bears.bind(player)
+	bears.bind(player, workers)
 	bears.role_menu_requested.connect(roster.open)
 
 

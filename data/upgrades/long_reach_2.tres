@@ -17,3 +17,4 @@ description = "Reach another 30 cm further."
 cost = 50000
 requires = &"long_reach_1"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"skills"

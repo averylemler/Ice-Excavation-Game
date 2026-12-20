@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurvivalConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/survival/survival_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+bag_spot = Vector3(0.3, 0.2, 0)
+bag_degrees = 90.0
+bag_size = Vector3(1.9, 0.16, 0.75)
+bag_color = Color(0.72, 0.18, 0.14, 1)
+pillow_color = Color(0.9, 0.86, 0.76, 1)
+sleep_before_sunset = 90.0
+fade_seconds = 1.2
+morning_hold_seconds = 1.0
+waiting_darkness = 0.8
+death_fade_seconds = 1.5
+death_color = Color(0.05, 0.02, 0.04, 0.88)

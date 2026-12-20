@@ -124,12 +124,22 @@ func host_take_from_fullest_bin(amount: float) -> Vector2:
 		if bin > most:
 			best = i
 			most = bin
-	if best < 0:
+	return host_take_from_bin(best, amount) if best >= 0 else Vector2.ZERO
+
+
+## HOST ONLY: takes up to `amount` litres out of robot `index`'s bin (a
+## hauler bear that walked there). Returns (litres, value).
+func host_take_from_bin(index: int, amount: float) -> Vector2:
+	assert(Net.is_host())
+	if index < 0 or index >= robots.size():
 		return Vector2.ZERO
-	var take: float = minf(most, amount)
-	var value: float = _bin_value[best] * take / most
-	_bin_value[best] -= value
-	_set_bin(best, most - take)
+	var bin: float = robots[index]["bin"]
+	if bin <= 0.01:
+		return Vector2.ZERO
+	var take: float = minf(bin, amount)
+	var value: float = _bin_value[index] * take / bin
+	_bin_value[index] -= value
+	_set_bin(index, bin - take)
 	return Vector2(take, value)
 
 
@@ -266,7 +276,7 @@ func _apply_dig(index: int, delta: float) -> void:
 		return
 	var dig_y: float = robot["dig_y"]
 	var layer: PitLayer = _pit.layers[_terrain.layer_index_at(dig_y - config.bite_depth * 0.5)]
-	_progress[index] += RobotBore.rate(config, layer.value_multiplier) * delta * speed_multiplier
+	_progress[index] += RobotBore.rate(config, layer.value_multiplier) * delta * speed_multiplier * _upgrade_speed()
 	if _progress[index] < RobotBore.bite_litres(config):
 		return
 	_progress[index] = 0.0
@@ -327,3 +337,8 @@ func _on_robots_applied(list: Array) -> void:
 	_progress.resize(robots.size())
 	_launch_wait.resize(robots.size())
 	robots_changed.emit()
+
+
+# Automation upgrades that speed robots up (StatIds.ROBOT_DIG_SPEED).
+func _upgrade_speed() -> float:
+	return GameSession.upgrades.get_stat(StatIds.ROBOT_DIG_SPEED, 1.0) if GameSession.upgrades != null else 1.0

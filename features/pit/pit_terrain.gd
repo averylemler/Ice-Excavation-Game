@@ -18,6 +18,8 @@ signal ice_changed(area: AABB)
 var volume: PitVolume = PitVolume.new()
 ## Where the ice has been dug, for the ice shader (see PitDugMap).
 var dug_map: PitDugMap = PitDugMap.new()
+## Which chunks can be seen from the camera (sealed pockets are not drawn).
+var air_map: PitAirMap = PitAirMap.new()
 ## Pit-space point to mesh around first after a new pit or a load (the local
 ## player; set by the level). Vector3.INF = the camp.
 var mesh_focus: Vector3 = Vector3.INF
@@ -33,6 +35,10 @@ var _chunks: Dictionary[Vector3i, IceChunk] = {}
 var _queue: PitMeshQueue = PitMeshQueue.new()
 ## Finished chunks not swapped in yet because a frame ran out of time.
 var _finished: Array[Vector3i] = []
+var _drawn_dirty: bool = false
+## Debug: triangles, buried chunks, buried triangles, counted at _counted_msec.
+var _counts: Vector3i = Vector3i.ZERO
+var _counted_msec: int = -100000
 
 
 func _ready() -> void:
@@ -41,6 +47,9 @@ func _ready() -> void:
 	add_child(_underside)
 	dug_map.name = "DugMap"
 	add_child(dug_map)
+	air_map.name = "AirMap"
+	add_child(air_map)
+	air_map.drawn_changed.connect(func() -> void: _drawn_dirty = true)
 
 
 ## Makes a fresh, untouched pit. Finds are hollowed out afterwards by the level.
@@ -61,6 +70,7 @@ func build() -> void:
 	if mat != null:
 		mat.set_shader_parameter(&"top_y", volume.surface_y)
 	dug_map.bind(self)
+	air_map.bind(self)
 
 
 ## Raises the mounds of ice on the surface (PitMounds), when a pit is made.
@@ -125,6 +135,30 @@ func carve(op: CarveOp) -> IceCarveResult:
 	return result
 
 
+## Saws a line into the pit (every PC, same result): cuts each groove with a
+## tool of `tier`, then takes out the pieces it set free (PitBlockFinder).
+## Returns {"cut": IceCarveResult (the grooves, area = everything changed),
+## "pieces": Array[Dictionary] (pit space)}.
+func saw_line(slots: Array[SawSlot], into: Vector3, bottom: float, tier: int, margin: float,
+		max_litres: float) -> Dictionary:
+	var t0: int = Time.get_ticks_usec()
+	var cut: IceCarveResult = IceCarveResult.new()
+	var area: AABB = slots[0].bounds()
+	for slot: SawSlot in slots:
+		var r: IceCarveResult = volume.cut_shape(slot.bounds().grow(volume.cell_size), slot.distance, tier)
+		cut.litres += r.litres
+		cut.value_litres += r.value_litres
+		cut.blocked_points += r.blocked_points
+		area = area.merge(r.area)
+		_mark_dirty(r)
+	var found: Dictionary = PitBlockFinder.take(volume, slots, into, bottom, margin, tier, max_litres)
+	var taken: IceCarveResult = found["result"]
+	_mark_dirty(taken)
+	cut.area = area.merge(taken.area) if not (found["pieces"] as Array).is_empty() else area
+	last_carve_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	return {"cut": cut, "pieces": found["pieces"]}
+
+
 ## Hollows a find out when a pit is made. Not meshed right away: the level
 ## calls rebuild_soon() once every find is in (IceService.reset_counters).
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
@@ -149,6 +183,16 @@ func min_chip_radius() -> float:
 	return volume.cell_size * ice_config.min_chip_radius_cells
 
 
+## Overrides IceTerrain.chip_blend().
+func chip_blend(radius: float) -> float:
+	return radius * ice_config.carve_blend_ratio
+
+
+## Overrides IceTerrain.chip_smooth_passes().
+func chip_smooth_passes() -> int:
+	return ice_config.carve_smooth_passes
+
+
 ## Overrides IceTerrain.blocked_message().
 func blocked_message(op: CarveOp, result: IceCarveResult) -> String:
 	if result.blocked_points == 0:
@@ -171,6 +215,7 @@ func rebuild_all_now() -> void:
 	var all: Array[Vector3i] = []
 	all.assign(_changed_and_neighbours().keys())
 	_queue.mark_background(all)
+	air_map.mark_all_changed()
 	_queue.dispatch(volume, true)
 	var sheet_changed: bool = false
 	for coord: Vector3i in _queue.wait_all():
@@ -192,6 +237,7 @@ func rebuild_soon() -> void:
 	keys.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 		return (Vector3(a) * c).distance_squared_to(focus) < (Vector3(b) * c).distance_squared_to(focus))
 	_queue.mark_background(keys)
+	air_map.mark_all_changed()
 	ice_changed.emit(AABB(Vector3.ZERO, Vector3(volume.points) * volume.cell_size))
 
 
@@ -210,6 +256,11 @@ func load_bytes(data: PackedByteArray) -> bool:
 	return true
 
 
+## Coords of every chunk that has a node (was meshed with a surface once).
+func meshed_chunks() -> Array[Vector3i]:
+	return _chunks.keys()
+
+
 ## Number of chunks waiting for or being meshed.
 func pending_rebuilds() -> int:
 	return _queue.pending() + _finished.size()
@@ -217,28 +268,45 @@ func pending_rebuilds() -> int:
 
 ## Overrides IceTerrain.debug_lines().
 func debug_lines() -> PackedStringArray:
-	var tris: int = 0
-	var buried: int = 0
-	var buried_tris: int = 0
-	for chunk: IceChunk in _chunks.values():
-		tris += chunk.triangle_count()
-		if chunk.is_distance_limited():
-			buried += 1
-			buried_tris += chunk.triangle_count()
+	# Counting every chunk took about 5 ms: at most once a second (B-033).
+	if Time.get_ticks_msec() - _counted_msec > 1000:
+		_counted_msec = Time.get_ticks_msec()
+		_counts = Vector3i.ZERO
+		for chunk: IceChunk in _chunks.values():
+			_counts.x += chunk.triangle_count()
+			if chunk.is_distance_limited():
+				_counts.y += 1
+				_counts.z += chunk.triangle_count()
+	var tris: int = _counts.x
+	var buried: int = _counts.y
+	var buried_tris: int = _counts.z
 	return PackedStringArray([
 		"pit grid %s pts, cell %.3f m, chunks %s" % [volume.points, volume.cell_size, volume.chunk_count],
 		"changed chunks %d (%.1f MB), meshed %d, flat sheets %d + %d" % [volume.changed_chunks().size(),
 			volume.memory_mb(), _chunks.size(), _surface.flat_count(), _underside.flat_count()],
 		"last carve %.2f ms, last mesh swap %.2f ms, pending %d, triangles %d" % [
 			last_carve_ms, last_frame_apply_ms, pending_rebuilds(), tris],
+		"smooth digging: blend x%.2f, fin passes %d" % [ice_config.carve_blend_ratio,
+			ice_config.carve_smooth_passes],
 		"buried hollows (drawn within %.0f m only): %d chunks, %d triangles" % [
 			config.buried_ice_draw_distance, buried, buried_tris],
-	]) + dug_map.debug_lines()
+	]) + dug_map.debug_lines() + air_map.debug_lines()
 
 
-func _process(_delta: float) -> void:
+## Changes how smooth newly dug ice is, for this session (cheat ice_smooth).
+func set_smoothing(blend_ratio: float, chip_passes: int) -> void:
+	ice_config.carve_blend_ratio = blend_ratio
+	ice_config.carve_smooth_passes = chip_passes
+
+
+func _process(delta: float) -> void:
 	_apply_finished_chunks(ice_config.max_chunk_applies_per_frame, ice_config.max_apply_ms_per_frame)
 	_queue.dispatch(volume)
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		air_map.update(to_local(cam.global_position), delta)
+	if _drawn_dirty:
+		_apply_drawn()
 
 
 func _exit_tree() -> void:
@@ -256,7 +324,11 @@ func _mark_dirty(result: IceCarveResult) -> void:
 	for z: int in range(lo.z, hi.z + 1):
 		for y: int in range(lo.y, hi.y + 1):
 			for x: int in range(lo.x, hi.x + 1):
-				_queue.mark(Vector3i(x, y, z))
+				var coord: Vector3i = Vector3i(x, y, z)
+				_queue.mark(coord)
+				air_map.mark_changed(coord)
+				if _chunks.has(coord):
+					_chunks[coord].set_drawn(true)
 	ice_changed.emit(result.area)
 
 
@@ -314,6 +386,7 @@ func _apply_result(coord: Vector3i) -> bool:
 	if chunk != null:
 		chunk.apply_arrays(arrays, faces, walk)
 		chunk.set_draw_distance(config.buried_ice_draw_distance if buried else 0.0)
+		chunk.set_drawn(air_map.is_drawn(coord))
 	chunk_rebuilt.emit(coord)
 	_top_dirty = _surface.mark_meshed(coord) or _top_dirty
 	_bottom_dirty = _underside.mark_meshed(coord) or _bottom_dirty
@@ -328,3 +401,16 @@ func _rebuild_sheets() -> void:
 		_underside.rebuild()
 	_top_dirty = false
 	_bottom_dirty = false
+
+
+# Shows only the chunks the camera can see (PitAirMap; BUGS B-033).
+func _apply_drawn() -> void:
+	var t0: int = Time.get_ticks_usec()
+	_drawn_dirty = false
+	var hidden: int = 0
+	for coord: Vector3i in _chunks:
+		var on: bool = air_map.is_drawn(coord)
+		_chunks[coord].set_drawn(on)
+		if not on:
+			hidden += 1
+	air_map.set_hidden_count(hidden, (Time.get_ticks_usec() - t0) / 1000.0)

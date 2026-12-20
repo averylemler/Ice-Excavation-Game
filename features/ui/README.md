@@ -13,8 +13,10 @@ Read-only screens. They listen to service signals and call `request_*`. Section 
 | `menus/build_menu.gd` | B build menu: a card per buildable thing (icon, what it does, quick key), greyed until bought; picking presses that thing's own key action |
 | `menus/bear_roster.gd` | The bear list (job board E, or right-click a bear): every bear, a job icon button per job, Send home, Hire |
 | `menus/controls_list.gd` | Every control with its key, read from the Input Map (Settings > Show all controls, F1) |
-| `shop/shop_panel.gd` | Upgrade shop (shop table). "Shop" tab: the next step of each upgrade line, plus what you own |
-| `shop/tech_tree_view.gd` | Shop "Tech tree" tab: every line, owned / next (Buy) / locked / coming later |
+| `shop/shop_panel.gd` | Upgrade shop (shop table) as a tech tree: categories on the left, the tree in the middle, the picked upgrade on the right |
+| `shop/tech_tree_view.gd` | One category's tree: a card per upgrade and lines to what it unlocks; paths (Bears / Robots) under headers |
+| `shop/tech_node_card.gd` | One card: name, price or what it waits for, coloured owned / can buy / short of money / locked |
+| `shop/tech_detail_panel.gd` | The picked upgrade: what it does, what it needs (also from other categories), Buy |
 | `loading/loading_screen.gd` | Loading screen while a pit is built or loaded (begin, step, finish_after_meshing) |
 | `loading/melting_block.gd` | The loading screen's melting ice block, drawn with shapes |
 | `title/title_screen.gd` (scene `levels/title_screen.tscn`) | Where the game starts: Continue / Play or New pit (pick Small, Standard or Large), Settings, Exit |

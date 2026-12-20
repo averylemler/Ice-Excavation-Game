@@ -17,3 +17,4 @@ description = "Swing 15% faster."
 cost = 300
 requires = &""
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"skills"

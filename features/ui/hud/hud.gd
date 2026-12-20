@@ -2,19 +2,22 @@ class_name Hud
 extends CanvasLayer
 ## On-screen HUD (Avery's UI pass): the stats card (money, pack, the find
 ## you are uncovering), crosshair, the interaction prompt with keycap badges,
-## short messages, the "Freed!" banner, the tool hotbar, hints that change
+## short messages, the flashing pack full warning, the "Freed!" banner, the tool hotbar, hints that change
 ## with what you are doing (bottom left) and the F1 card with every control.
 ## Fonts and colours come from UiStyle.
 ## READ-ONLY: listens to service signals, never changes state.
 
 const MESSAGE_SECONDS: float = 2.5
 const BANNER_SECONDS: float = 6.0
+const PACK_WARNING_TEXT: String = "PACK FULL! Ice isn't being collected"
 
 var _stats: StatsCard = StatsCard.new()
 var _prompt: PromptView = PromptView.new()
 var _message: Label = Label.new()
 var _banner: Label = Label.new()
 var _message_tween: Tween = null
+var _pack_warning: Label = Label.new()
+var _pack_warning_tween: Tween = null
 var _tool_bar: ToolBar = ToolBar.new()
 var _hints: ContextHints = ContextHints.new()
 var _controls: PanelContainer = PanelContainer.new()
@@ -29,6 +32,7 @@ func _ready() -> void:
 func bind_services() -> void:
 	GameSession.economy.money_changed.connect(func(total: int, _d: int, _r: StringName) -> void: _set_money(total))
 	GameSession.inventory.pack_changed.connect(_on_pack_changed)
+	GameSession.inventory.pack_full_warning.connect(_on_pack_full_warning)
 	GameSession.specimen.exposure_changed.connect(func(_p: float) -> void: _refresh_find())
 	GameSession.specimen.condition_changed.connect(func(_p: float) -> void: _refresh_find())
 	GameSession.specimen.focus_changed.connect(func(_i: int) -> void: _refresh_find())
@@ -70,6 +74,27 @@ func show_message(text: String) -> void:
 	_message_tween.tween_property(_message, "modulate:a", 0.0, 0.5)
 
 
+## Flashes the pack full warning (a tool hit ice the pack could not take).
+## Each new hit restarts the flash, so it keeps flashing while you dig.
+func flash_pack_warning() -> void:
+	var style: UiStyleConfig = UiStyle.config()
+	if _pack_warning_tween != null:
+		_pack_warning_tween.kill()
+	_pack_warning.modulate.a = 1.0
+	_pack_warning_tween = create_tween()
+	var blinks: int = maxi(style.pack_warning_blinks, 1)
+	var half: float = style.pack_warning_seconds / float(blinks * 2)
+	for i: int in blinks:
+		_pack_warning_tween.tween_property(_pack_warning, "modulate:a", 0.25, half)
+		_pack_warning_tween.tween_property(_pack_warning, "modulate:a", 1.0, half)
+	_pack_warning_tween.tween_property(_pack_warning, "modulate:a", 0.0, 0.4)
+
+
+## True while the pack full warning is on screen (tests, debug).
+func is_pack_warning_shown() -> bool:
+	return _pack_warning.modulate.a > 0.01
+
+
 ## Shows or hides the card with every control (F1).
 func toggle_controls() -> void:
 	_controls.visible = not _controls.visible
@@ -88,6 +113,11 @@ func _set_money(total: int) -> void:
 func _on_pack_changed(peer_id: int, _litres: float, _capacity: float) -> void:
 	if peer_id == Net.local_peer_id():
 		_refresh_pack()
+
+
+func _on_pack_full_warning(peer_id: int) -> void:
+	if peer_id == Net.local_peer_id():
+		flash_pack_warning()
 
 
 func _refresh_pack() -> void:
@@ -128,6 +158,10 @@ func _build() -> void:
 	_center(_prompt, root, 56.0)
 	UiStyle.text(_message, style.message_size, style.cream)
 	_center(_message, root, 110.0)
+	UiStyle.text(_pack_warning, style.pack_warning_size, style.warning, true)
+	_pack_warning.text = PACK_WARNING_TEXT
+	_pack_warning.modulate.a = 0.0
+	_center(_pack_warning, root, -70.0)
 	UiStyle.text(_banner, style.banner_size, style.ice_blue, true, 8)
 	_banner.add_theme_font_size_override("font_size", style.banner_size)
 	_center(_banner, root, -210.0)

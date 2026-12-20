@@ -116,7 +116,25 @@ func test_robot_digs_around_a_find_and_leaves_its_shell() -> void:
 	check(terrain.sample(below) > 0.0, "the bore goes on under the find")
 
 
-func test_hopper_stands_outside_the_rim_and_sells_launched_ice() -> void:
+func test_robot_sign_stays_above_the_tripod_at_the_surface() -> void:
+	# B-034: the sign sat inside the tripod (its legs covered the text) and
+	# rode down the bore with the robot, out of sight.
+	GameSession.upgrades.host_unlock(&"ice_robot")
+	robots.request_place(_from_centre(-4.0))
+	await wait_frames(2)
+	var view: AutomationView = level.find_children("*", "AutomationView", true, false)[0] as AutomationView
+	var tripod: Node3D = view.find_child("RobotTripod1", false, false) as Node3D
+	var tag: SignTag = tripod.find_children("*", "SignTag", false, false)[0] as SignTag
+	var start: float = tag.global_position.y
+	var bottom: float = start - tag.backing_size().y * 0.5 - tripod.global_position.y
+	check(bottom > 2.07, "the sign's bottom edge (%.2f m) is above the tripod's top" % bottom)
+	robots.host_dig_now(30)
+	await wait_frames(2)
+	check(_rf("dig_y") < _rf("top") - 4.0, "the robot dug over 4 m down")
+	check_near(tag.global_position.y, start, 0.01, "the sign stayed up at the surface")
+
+
+func test_hopper_stands_outside_the_rim_and_holds_launched_ice() -> void:
 	_unlock_all()
 	hopper.request_place(_from_centre(-3.0), 0.0)
 	check(not hopper.placed, "not inside the pit")
@@ -137,8 +155,13 @@ func test_hopper_stands_outside_the_rim_and_sells_launched_ice() -> void:
 		robots._process(0.1)
 		hopper._process(0.1)
 	check(_rf("bin", 0) < 1.0, "the bin was launched empty")
-	check(GameSession.economy.get_money() > money, "the hopper sold the ice to the store")
-	check(hopper.sold_dollars > 0, "hopper counts its sales")
+	check_eq(GameSession.economy.get_money(), money, "the hopper doesn't sell on its own (Avery)")
+	check(hopper.litres > 50.0, "it holds the ice")
+	var inventory: InventoryService = GameSession.inventory
+	var peer: int = Net.local_peer_id()
+	var before: float = inventory.get_litres(peer)
+	hopper.request_take()
+	check(inventory.get_litres(peer) > before, "E on the hopper fills your pack")
 
 
 func test_machines_not_placed_do_not_block_the_camp() -> void:
@@ -167,8 +190,6 @@ func test_conveyor_line_feeds_the_block_compactor_for_more_money() -> void:
 	_unlock_all()
 	var at: Vector3 = _from_centre(4.0)
 	hopper.request_place(at, 0.0)
-	hopper.request_toggle_mode()
-	check_eq(hopper.mode, HopperService.Mode.LINE, "hopper feeds the line")
 	var out: Vector3 = (at - _from_centre(0.0)).normalized()
 	out.y = 0.0
 	var side: Vector3 = out.cross(Vector3.UP).normalized()
@@ -181,6 +202,8 @@ func test_conveyor_line_feeds_the_block_compactor_for_more_money() -> void:
 	check(not conveyor.is_connected_to(hopper), "no compactor yet")
 	conveyor.request_place_compactor(p3 + out * 0.8, 0.0)
 	check(conveyor.is_connected_to(hopper), "line connected hopper -> compactor")
+	hopper._process(0.0)
+	check_eq(hopper.mode, HopperService.Mode.LINE, "hopper feeds the line")
 	check_near(_d(conveyor.line, "length"), 1.0 + 5.0 + 4.0 + 0.8, 0.5, "line length")
 	var money: int = GameSession.economy.get_money()
 	hopper.host_add(conveyor.config.block_litres, conveyor.config.block_litres)  # worth 1x
@@ -189,8 +212,46 @@ func test_conveyor_line_feeds_the_block_compactor_for_more_money() -> void:
 		conveyor._process(0.1)
 	check_eq(conveyor.blocks_pressed, 1, "one block pressed")
 	var loose: float = conveyor.config.block_litres * GameSession.economy.get_price_per_litre()
-	check_near(float(conveyor.block_dollars), loose * conveyor.config.block_value_multiplier, 2.0, "blocks sell for more")
-	check(GameSession.economy.get_money() >= money + int(loose), "money went up")
+	check_near(float(conveyor.block_dollars), loose * conveyor.config.block_value_multiplier, 2.0, "blocks are worth more")
+	check_eq(GameSession.economy.get_money(), money, "the compactor keeps its blocks (Avery: no selling on its own)")
+	check_near(conveyor.stock_litres, conveyor.config.block_litres, 0.01, "one block waiting")
+	var inventory: InventoryService = GameSession.inventory
+	conveyor.request_take_blocks()
+	check(inventory.get_litres(Net.local_peer_id()) > 0.0, "E on the compactor puts blocks in your pack")
+	var rate: float = inventory.get_best_rate(Net.local_peer_id())
+	check(rate < conveyor.config.block_value_multiplier * 0.99, "blocks tell Bearville their real ice layer, not the price bonus (%.2f)" % rate)
+
+
+func test_a_belt_can_run_over_the_boardwalk_to_the_bear_shop() -> void:
+	_unlock_all()
+	var pit: PitConfig = GameSession.pit.config
+	var angle: float = deg_to_rad(pit.walkway_degrees)
+	var dir: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
+	var rim: float = PitOutline.radius_at(pit, angle)
+	var deck_y: float = pit.deck_height
+	var at: Vector3 = Vector3(dir.x, 0.0, dir.z) * (rim + 3.0)
+	hopper.request_place(at, 0.0)
+	check(hopper.placed, "hopper at the end of the boardwalk")
+	var shop: Vector3 = conveyor.store_pos
+	check(shop != Vector3.INF, "the conveyor knows where the shop is")
+	var points: Array[Vector3] = [at - dir * 1.0]
+	var walk_to: float = pit.camp_size.x * 0.5 - 0.5
+	var d: float = rim + 2.0
+	while d > walk_to:
+		d = maxf(d - 8.0, walk_to)
+		points.append(dir * d + Vector3.UP * deck_y)
+	points.append(Vector3(shop.x, deck_y, shop.z))
+	for k: int in range(1, points.size()):
+		conveyor.request_place_belt(points[k - 1], points[k])
+	check_eq(conveyor.belts.size(), points.size() - 1, "belts laid over the boardwalk and deck")
+	var to_store: bool = conveyor.line["to_store"]
+	check(conveyor.is_connected_to(hopper) and to_store, "the line runs to the shop")
+	var money: int = GameSession.economy.get_money()
+	hopper.host_add(100.0, 100.0)
+	for step: int in 400:
+		hopper._process(0.1)
+		conveyor._process(0.1)
+	check(GameSession.economy.get_money() > money, "the shop bought the ice that rode in")
 
 
 func test_automation_is_saved() -> void:

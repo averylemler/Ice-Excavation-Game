@@ -9,3 +9,4 @@ display_name = "Rescue Tether"
 description = "A rope from the camp winch clipped to your harness. Press T anywhere in the pit and it pulls you straight back up to camp."
 cost = 2500
 requires = &""
+category = &"exploration"

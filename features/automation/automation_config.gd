@@ -33,6 +33,11 @@ extends Resource
 @export var rim_margin: float = 0.4
 ## Placing reaches this far (m) from your eyes.
 @export var place_reach: float = 30.0
+## The robot's sign hangs on its tripod with its bottom edge this high (m)
+## above where the robot started, clear of the tripod's top, so the frame
+## never covers it and it stays up at the surface while the robot digs
+## down (Avery).
+@export var sign_height: float = 2.3
 
 @export_group("Launching")
 ## A robot throws its ice to the hopper in chunks of up to this many litres,
@@ -48,8 +53,6 @@ extends Resource
 @export_group("Hopper")
 ## Litres the hopper holds. When full, robots stop launching (and digging once their bin is full).
 @export var hopper_capacity: float = 2000.0
-## Store mode: the hopper sells what it caught this often (s).
-@export var sell_seconds: float = 5.0
 ## The hopper must stand at least this far (m) outside the rim, and at most this far.
 @export var yard_min_from_rim: float = 1.0
 @export var yard_max_from_rim: float = 30.0
@@ -70,3 +73,6 @@ extends Resource
 @export var block_litres: float = 200.0
 ## ... that sells for this many times the loose ice's value.
 @export var block_value_multiplier: float = 1.6
+## Litres of pressed blocks the compactor keeps for haulers or players; when
+## full (and no belt takes blocks to the shop) the hopper's line stops.
+@export var compactor_stock_litres: float = 2000.0

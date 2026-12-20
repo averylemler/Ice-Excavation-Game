@@ -17,3 +17,4 @@ description = "Your ice sells for 25% more."
 cost = 2000
 requires = &""
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"trade"

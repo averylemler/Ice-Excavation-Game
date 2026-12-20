@@ -10,3 +10,5 @@ description = "New tool: A steel edge for steady, controlled chipping."
 cost = 150
 requires = &"tool_spoon"
 unlocks_tool = &"chisel"
+category = &"tools"
+branch = "Digging tools"

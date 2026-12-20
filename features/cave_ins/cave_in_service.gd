@@ -15,8 +15,10 @@ extends Node
 signal warned(peer_id: int, spot: Vector3)
 ## Every PC: rubble came down at `spot` (world).
 signal collapsed(spot: Vector3)
-## Every PC: `peer_id` was caught under the rubble (their PC sends them to camp).
-signal caught(peer_id: int)
+## Every PC: `peer_id` was caught under the rubble and died: cause &"crushed"
+## (the ice fell right on them) or &"suffocated" (buried in it). Their own
+## PC ends their game (PitSiteSurvival).
+signal caught(peer_id: int, cause: StringName)
 ## Every PC: the list of standing beams changed.
 signal beams_changed()
 
@@ -88,6 +90,22 @@ func request_place_beam(feet: Vector3) -> void:
 		_rpc_request_place_beam.rpc_id(Net.HOST_PEER_ID, feet)
 
 
+## Beams the players stood up (bear beams don't count toward beam_limit).
+func player_beam_count() -> int:
+	var count: int = 0
+	for beam: Dictionary in beams:
+		if not beam.get("bear", false):
+			count += 1
+	return count
+
+
+## HOST ONLY. A digger bear stands a beam at `feet` (world) under an ice
+## roof. False if there is no roof or all max_bear_beams are up.
+func host_place_bear_beam(feet: Vector3) -> bool:
+	assert(Net.is_host())
+	return _apply_place_bear_beam(feet)
+
+
 ## Asks to take a beam down (E on it). Anyone may call.
 func request_remove_beam(index: int) -> void:
 	if Net.is_host():
@@ -122,7 +140,7 @@ func load_snapshot(data: Dictionary) -> void:
 ## Lines for the debug overlay's cave-in panel.
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
-		"beams %d / %d%s" % [beams.size(), beam_limit(), "  cave-ins OFF" if disabled else ""],
+		"beams %d / %d (+%d by bears)%s" % [player_beam_count(), beam_limit(), beams.size() - player_beam_count(), "  cave-ins OFF" if disabled else ""],
 		"next check in %.1f s, cooldowns %s" % [_wait, str(_cooldown)],
 	])
 
@@ -168,7 +186,7 @@ func _apply_place_beam(peer_id: int, feet: Vector3) -> void:
 	if beam_limit() <= 0:
 		Net.notify_peer(peer_id, "You need Support Beams first (shop).")
 		return
-	if beams.size() >= beam_limit():
+	if player_beam_count() >= beam_limit():
 		Net.notify_peer(peer_id, "All %d support beams are up. Press E on one to take it down." % beam_limit())
 		return
 	var height: float = roof_above(feet, config.beam_max_height)
@@ -178,7 +196,20 @@ func _apply_place_beam(peer_id: int, feet: Vector3) -> void:
 	var list: Array = beams.duplicate(true)
 	list.append({"pos": feet, "height": height})
 	_set_beams(list)
-	Net.notify_peer(peer_id, "Support beam up (%d / %d). No cave-ins within %.0f m." % [list.size(), beam_limit(), config.beam_radius])
+	Net.notify_peer(peer_id, "Support beam up (%d / %d). No cave-ins within %.0f m." % [player_beam_count(), beam_limit(), config.beam_radius])
+
+
+## HOST ONLY. The only place bear beams are stood up.
+func _apply_place_bear_beam(feet: Vector3) -> bool:
+	if beams.size() - player_beam_count() >= config.max_bear_beams:
+		return false
+	var height: float = roof_above(feet, config.beam_max_height)
+	if height < 0.0:
+		return false
+	var list: Array = beams.duplicate(true)
+	list.append({"pos": feet, "height": height, "bear": true})
+	_set_beams(list)
+	return true
 
 
 ## HOST ONLY. The only place beams are taken down.
@@ -221,9 +252,12 @@ func _apply_collapse(feet: Vector3) -> void:
 		var lost: float = inventory.get_litres(peer) * config.pack_lost
 		if lost > 0.0:
 			inventory.host_remove_ice(peer, lost)
-		Net.notify_peer(peer, "Cave-in! You dug yourself out and scrambled back to camp, losing %s of ice." % IceWeight.tag(lost))
-		_on_caught_applied(peer)
-		_on_caught_applied_remote.rpc(peer)
+			if Net.is_online():  # alone, the game is over anyway
+				Net.notify_peer(peer, "The cave-in buried %s of your ice." % IceWeight.tag(lost))
+		var cause: StringName = &"crushed" if player.global_position.distance_to(feet) <= config.crush_radius \
+				else &"suffocated"
+		_on_caught_applied(peer, cause)
+		_on_caught_applied_remote.rpc(peer, cause)
 
 
 ## Host -> other peers.
@@ -246,8 +280,8 @@ func _on_collapse_applied_remote(feet: Vector3) -> void:
 
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
-func _on_caught_applied_remote(peer_id: int) -> void:
-	_on_caught_applied(peer_id)
+func _on_caught_applied_remote(peer_id: int, cause: StringName) -> void:
+	_on_caught_applied(peer_id, cause)
 
 
 ## Every PC: store the beam list.
@@ -275,9 +309,9 @@ func _on_collapse_applied(feet: Vector3) -> void:
 	collapsed.emit(feet)
 
 
-## Every PC: someone was caught (their own PC moves them to camp).
-func _on_caught_applied(peer_id: int) -> void:
-	caught.emit(peer_id)
+## Every PC: someone was caught and died (their own PC ends their game).
+func _on_caught_applied(peer_id: int, cause: StringName) -> void:
+	caught.emit(peer_id, cause)
 
 
 # Near a find's soft zone: rubble there would fill the find's hollow.

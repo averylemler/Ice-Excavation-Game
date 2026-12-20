@@ -7,24 +7,24 @@
 [resource]
 script = ExtResource("1")
 first_building_litres = 500.0
-building_growth = 1.22
-buildings_per_layer = PackedInt32Array(2, 4, 7, 10, 14, 18, 23)
-plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_tower", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"lodge", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"great_hall"])
-trip_lbs = 1000.0
+building_growth = 1.12
+buildings_per_layer = PackedInt32Array(2, 11, 17, 23, 29, 35, 41)
+plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"ice_tower", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"lodge", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"great_hall"])
+trip_lbs = 500.0
 waiting_fraction = 0.75
 family_every = 3
 layer_colors = Array[Color]([Color(0.96, 0.97, 1, 1), Color(0.86, 0.92, 0.97, 1), Color(0.62, 0.86, 0.96, 1), Color(0.36, 0.66, 0.95, 1), Color(0.2, 0.38, 0.88, 1), Color(0.14, 0.16, 0.3, 1), Color(0.62, 0.38, 0.98, 1)])
 glow_from_layer = 5
 glow_energy = 0.6
 direction_degrees = 45.0
-centre_past_rim = 15.0
+centre_past_rim = 20.0
 square_radius = 4.0
-ring_radii = PackedFloat32Array(8.5, 14)
-ring_spots = PackedInt32Array(10, 18)
+ring_radii = PackedFloat32Array(8.5, 14, 20)
+ring_spots = PackedInt32Array(10, 18, 26)
 street_half_angle = 22.0
 special_spots = Dictionary[StringName, Vector2]({
 &"fire_pit": Vector2(0, 0),
-&"great_hall": Vector2(15, 180),
+&"great_hall": Vector2(25, 180),
 &"ice_tower": Vector2(14, 120),
 &"lodge": Vector2(8.5, 180),
 &"town_square": Vector2(0, 0)

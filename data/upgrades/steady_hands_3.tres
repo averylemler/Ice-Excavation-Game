@@ -17,3 +17,4 @@ description = "Damaging core shrinks by another 20%."
 cost = 140000
 requires = &"steady_hands_2"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"skills"

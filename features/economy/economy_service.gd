@@ -55,13 +55,16 @@ func host_try_spend(amount: int, reason: StringName) -> bool:
 
 ## HOST ONLY. Pays for ice that left the pit some other way than a player's
 ## pack being sold at the bear's stand (the bucket lift). `litres` (if known)
-## tells the bear which layer the ice came from. Returns dollars paid.
-func host_sell_ice(value_litres: float, reason: StringName, litres: float = 0.0) -> int:
+## tells the bear which layer the ice came from; `layer_rate` (if > 0) says
+## it directly, for ice blocks whose value includes their price multiplier.
+## Returns dollars paid.
+func host_sell_ice(value_litres: float, reason: StringName, litres: float = 0.0, layer_rate: float = -1.0) -> int:
 	assert(Net.is_host())
 	var dollars: int = int(WalletState.sell_value(value_litres, get_price_per_litre()).x)
 	if dollars > 0:
 		_change_money(dollars, reason)
-		ice_sold.emit(dollars, litres if litres > 0.0 else value_litres, value_litres / litres if litres > 0.0 else -1.0)
+		var rate: float = layer_rate if layer_rate > 0.0 else (value_litres / litres if litres > 0.0 else -1.0)
+		ice_sold.emit(dollars, litres if litres > 0.0 else value_litres, rate)
 	return dollars
 
 

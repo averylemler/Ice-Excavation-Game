@@ -10,3 +10,5 @@ description = "New heat tool: melts a 1.4 m tunnel straight ahead. Gentle on fin
 cost = 150000
 requires = &"tool_blowtorch"
 unlocks_tool = &"steam_lance"
+category = &"tools"
+branch = "Heat tools"

@@ -85,7 +85,11 @@ func hints() -> Array[Dictionary]:
 	var pack_full: bool = GameSession.inventory.is_full(Net.local_peer_id())
 	if pack_full:
 		_add(list, &"", "Pack full: sell to the polar bear or load the bucket lift")
-	_add(list, InputActions.USE_TOOL, "Chip the ice")
+	var held: ToolDefinition = _player.tool_user.tool
+	if held != null and held.cuts_lines():
+		_add(list, InputActions.USE_TOOL, "Hold and drag to draw a saw line")
+	else:
+		_add(list, InputActions.USE_TOOL, "Chip the ice")
 	if _player.tool_user.owned_tools().size() > 1:
 		list.append({"key": "Wheel", "text": "Change tool"})
 	if GameSession.specimen.specimen != null and not pack_full:

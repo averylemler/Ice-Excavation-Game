@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="TechTreeConfig" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/tech_tree_config.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/tech_category.gd" id="2"]
+
+[sub_resource type="Resource" id="c0"]
+script = ExtResource("2")
+id = &"tools"
+display_name = "Tools"
+blurb = "Digging tools down the ice layers, and heat tools that melt it."
+color = Color(0.95, 0.75, 0.35, 1)
+branches = PackedStringArray("Digging tools", "Heat tools")
+
+[sub_resource type="Resource" id="c1"]
+script = ExtResource("2")
+id = &"pack"
+display_name = "Pack"
+blurb = "Carry more ice up to the bear before you sell."
+color = Color(0.55, 0.8, 0.45, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c2"]
+script = ExtResource("2")
+id = &"skills"
+display_name = "Skills"
+blurb = "Your own hands: swing faster, reach further, hit finds less."
+color = Color(0.95, 0.55, 0.45, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c3"]
+script = ExtResource("2")
+id = &"automation"
+display_name = "Automation"
+blurb = "Machines and bears that dig while you play."
+color = Color(0.45, 0.75, 0.95, 1)
+branches = PackedStringArray("Bears", "Robots")
+
+[sub_resource type="Resource" id="c4"]
+script = ExtResource("2")
+id = &"production"
+display_name = "Production"
+blurb = "Squeeze, press and lift ice so it is worth more."
+color = Color(0.75, 0.6, 0.95, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c5"]
+script = ExtResource("2")
+id = &"survival"
+display_name = "Survival"
+blurb = "Stay warm, see in the dark and keep the roof up."
+color = Color(0.95, 0.45, 0.6, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c6"]
+script = ExtResource("2")
+id = &"exploration"
+display_name = "Exploration"
+blurb = "Find what is buried and get in and out of the pit."
+color = Color(0.4, 0.85, 0.8, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c7"]
+script = ExtResource("2")
+id = &"bearville"
+display_name = "Bearville"
+blurb = "Help the bears' town grow and its workers come cheap."
+color = Color(0.85, 0.85, 0.95, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c8"]
+script = ExtResource("2")
+id = &"museum"
+display_name = "Museum"
+blurb = "The owl pays more for every find you free."
+color = Color(0.95, 0.85, 0.5, 1)
+branches = PackedStringArray()
+
+[sub_resource type="Resource" id="c9"]
+script = ExtResource("2")
+id = &"trade"
+display_name = "Trade"
+blurb = "Better prices for every litre you sell."
+color = Color(0.6, 0.9, 0.5, 1)
+branches = PackedStringArray()
+
+[resource]
+script = ExtResource("1")
+categories = Array[ExtResource("2")]([SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("c9")])

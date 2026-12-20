@@ -17,3 +17,4 @@ description = "Six more beams, for long tunnels and big caves."
 cost = 15000
 requires = &"support_beams"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"survival"

@@ -83,6 +83,14 @@ func host_machine_carve(op: CarveOp) -> IceCarveResult:
 	return _broadcast(op, 0)
 
 
+## Every PC: tells everyone listening to carve_applied (finds, effects,
+## milestones) about ice another system cut, one op per groove of a saw
+## line (SawService._on_saw_applied). Changes no ice itself.
+func announce_carve(op: CarveOp, result: IceCarveResult, peer_id: int) -> void:
+	total_carves += 1
+	carve_applied.emit(op, result, peer_id)
+
+
 ## Lines for the debug overlay's ice panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = block.debug_lines()
@@ -108,9 +116,10 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	if now - _last_swing_msec.get(peer_id, -100000) < int(stats[StatIds.SWING_COOLDOWN] * 800.0):
 		return
 	var keeps_water: bool = has_water_canister()
-	if GameSession.inventory.is_full(peer_id) and (not tool.melts or keeps_water):
-		Net.notify_peer(peer_id, "Pack full! Sell your ice to the polar bear.")
-		return
+	# A full pack never stops the tool (so nobody gets stuck); it only stops
+	# collecting. See DECISIONS 2026-12-20 "Tools work with a full pack".
+	var collects: bool = not tool.melts or keeps_water
+	var pack_was_full: bool = GameSession.inventory.is_full(peer_id)
 	_last_swing_msec[peer_id] = now
 	# Chips smaller than the ice grid can't show, so tiny tools are clamped up
 	# on coarse (big) blocks. See DECISIONS "Tool ladder".
@@ -125,10 +134,14 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	op.melt = tool.melts
 	op.length = tool.beam_length
 	op.axis = local_aim
+	op.blend = block.chip_blend(radius)
+	op.smooth_passes = block.chip_smooth_passes()
 	_next_seed += 1
 	var result: IceCarveResult = _broadcast(op, peer_id)
 	if result.total_litres() > 0.0:
-		if not tool.melts:
+		if collects and pack_was_full:
+			GameSession.inventory.host_warn_full(peer_id)
+		elif not tool.melts:
 			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres)
 		elif keeps_water:
 			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres * tool.water_value_ratio)

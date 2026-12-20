@@ -141,8 +141,8 @@ func clamp_limit() -> float:
 ## Carves one chip (tool tier in op.tier). Small loose pieces it breaks free
 ## are collected too, like IceVolume.carve().
 func carve(op: CarveOp, loose_max_litres: float, loose_margin_cells: int) -> IceCarveResult:
-	var shape: PitCutShape = PitCutShape.for_chip(op)
-	return _cut(shape, op.tier, loose_max_litres, loose_margin_cells)
+	var shape: PitCutShape = PitCutShape.for_chip(op, clampf(op.blend, 0.0, _limit))
+	return _cut(shape, op.tier, loose_max_litres, loose_margin_cells, op.smooth_passes)
 
 
 ## Removes any shape given as a signed-distance function (a find's own space).
@@ -150,6 +150,19 @@ func carve(op: CarveOp, loose_max_litres: float, loose_margin_cells: int) -> Ice
 ## must be a true distance (changes at most 1 m per metre) so blocks can be skipped.
 func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
 	return _cut(PitCutShape.for_distance(center, shape_distance, reach), CarveOp.ANY_TIER, 0.0, 0)
+
+
+## Cuts a true distance shape held inside `box` with a tool of `tier`, no
+## loose-piece pass (a saw groove; PitBlockFinder takes the pieces after).
+func cut_shape(box: AABB, shape_distance: Callable, tier: int) -> IceCarveResult:
+	return _cut(PitCutShape.for_box(box, shape_distance), tier, 0.0, 0)
+
+
+## Stores a dense copy back after pieces were taken out of it (PitBlockFinder).
+## `before` = its values when extracted. Returns litres removed.
+func store_region(region: PitRegion, before: PackedFloat32Array, lo: Vector3i,
+		result: IceCarveResult) -> float:
+	return _write_back(region, before, lo, CarveOp.ANY_TIER, result)
 
 
 ## Adds ice: everything inside the shape (signed distance, negative = inside)
@@ -191,8 +204,9 @@ func _original(x: int, y: int, z: int) -> float:
 
 
 # Cuts `shape` (inside shape.half_extent of its centre, plus a cell) out of
-# the stored points.
-func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int) -> IceCarveResult:
+# the stored points. smooth_passes > 0 wears down fins and spikes around it
+# afterwards (IceVolume.smooth_bumps).
+func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int, smooth_passes: int = 0) -> IceCarveResult:
 	var result: IceCarveResult = IceCarveResult.new()
 	var reach: Vector3 = shape.half_extent + Vector3.ONE * cell_size
 	var b_lo: Vector3i = Vector3i(((shape.center - reach) / cell_size).floor())
@@ -204,8 +218,12 @@ func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int) -> IceCa
 	result.area = AABB(point_position(lo), point_position(hi) - point_position(lo)).grow(cell_size)
 	var region: PitRegion = extract(lo, hi)
 	var before: PackedFloat32Array = region.values.duplicate()
+	if smooth_passes > 0:
+		shape.smooth_band = IceVolume.SMOOTH_BAND_CELLS * cell_size
 	var chip_occupancy: float = shape.cut(region, lo, b_lo.clamp(lo, hi), b_hi.clamp(lo, hi), cell_size,
 			_limit, rules, tier, result)
+	if smooth_passes > 0:
+		region.smooth_bumps(shape.near_surface, smooth_passes)  # only points the cut was allowed to change
 	if loose_max > 0.0:
 		var loose: IceCarveResult = IceCarveResult.new()
 		loose.max_point = region.points - Vector3i.ONE

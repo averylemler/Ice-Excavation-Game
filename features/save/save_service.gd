@@ -12,6 +12,9 @@ const SLOT: int = 1
 var save_dir: String = "user://saves"
 var _autosave_timer: Timer = Timer.new()
 var _skip_save_on_quit: bool = false
+## True after the player died alone: nothing is saved until the level
+## reloads, so the last save is the one they go back to (hold_saves).
+var _held: bool = false
 
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if not _skip_save_on_quit:
+		if not _skip_save_on_quit and not _held:
 			save_now()
 		get_tree().quit()
 
@@ -42,9 +45,21 @@ func has_save() -> bool:
 	return FileAccess.file_exists(save_path())
 
 
+## Stops (true) or allows again (false) every save, autosave and save on
+## quit. The game-over screen holds saves so a death is never written over
+## the last save; a new session lets them through again.
+func hold_saves(on: bool) -> void:
+	_held = on
+
+
+## True while saves are held (hold_saves).
+func saves_held() -> bool:
+	return _held
+
+
 ## Writes the current dig to disk. Returns true on success.
 func save_now() -> bool:
-	if not Net.is_host() or not GameSession.is_active():
+	if not Net.is_host() or not GameSession.is_active() or _held:
 		return false
 	_skip_save_on_quit = false
 	DirAccess.make_dir_recursive_absolute(save_dir)
@@ -150,6 +165,8 @@ func _build_sections() -> Dictionary:
 		sections["milestones"] = GameSession.milestones.get_snapshot()
 	if GameSession.day_night != null:
 		sections["day_night"] = GameSession.day_night.get_snapshot()
+	if GameSession.blocks != null:
+		sections["ice_blocks"] = GameSession.blocks.get_snapshot()
 	return sections
 
 
@@ -167,6 +184,8 @@ func apply_sections(sections: Dictionary) -> bool:
 	# SaveMigrations._migrate_3_to_4).
 	if sections.has("ice") and not GameSession.ice.load_snapshot(_section(sections, "ice")):
 		return false
+	if GameSession.blocks != null:  # older saves have none: no loose blocks
+		GameSession.blocks.load_snapshot(_section(sections, "ice_blocks"))
 	GameSession.machines.load_snapshot(_section(sections, "machines"))
 	GameSession.rumors.load_snapshot(_section(sections, "rumors"))
 	if GameSession.collection != null:
@@ -211,6 +230,7 @@ func _section(sections: Dictionary, key: String) -> Dictionary:
 
 
 func _on_session_began() -> void:
+	_held = false
 	_autosave_timer.start()
 	GameSession.specimen.specimen_freed.connect(
 		func(_d: SpecimenDefinition, _c: float, _b: int) -> void: save_now())

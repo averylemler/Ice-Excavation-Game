@@ -17,3 +17,4 @@ description = "A head torch for the deep pit. Below a few metres the sun doesn't
 cost = 500
 requires = &""
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"survival"

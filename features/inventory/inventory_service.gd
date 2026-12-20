@@ -7,6 +7,9 @@ extends Node
 
 signal pack_changed(peer_id: int, litres: float, capacity: float)
 signal pack_full(peer_id: int)
+## A tool hit ice while this player's pack was full, so nothing was collected.
+## Fires on every PC (the HUD flashes the warning for the local player).
+signal pack_full_warning(peer_id: int)
 
 @export var config: InventoryConfig
 
@@ -52,20 +55,31 @@ func is_full(peer_id: int) -> bool:
 
 
 ## HOST ONLY (called from IceService._apply_carve). Adds ice, capped at
-## capacity. value_litres < 0 means "same as litres".
-func host_add_ice(peer_id: int, litres: float, value_litres: float = -1.0) -> void:
+## capacity. value_litres < 0 means "same as litres". `layer_rate` (if > 0)
+## is the ice layer's value per litre when value_litres includes a bonus
+## (ice blocks), so the bear still sees which layer it came from.
+func host_add_ice(peer_id: int, litres: float, value_litres: float = -1.0, layer_rate: float = -1.0) -> void:
 	assert(Net.is_host())
 	var before: float = get_litres(peer_id)
 	var added: float = minf(before + litres, get_capacity()) - before
 	var value: float = litres if value_litres < 0.0 else value_litres
 	if litres > 0.0:
-		_best_rate[peer_id] = maxf(get_best_rate(peer_id), value / litres)
+		_best_rate[peer_id] = maxf(get_best_rate(peer_id), layer_rate if layer_rate > 0.0 else value / litres)
 		value *= maxf(added, 0.0) / litres  # only what fitted
 	_loose[peer_id] = _loose.get(peer_id, before) + maxf(added, 0.0)
 	_set_pack(peer_id, before + maxf(added, 0.0), get_value(peer_id) + value)
 	if is_full(peer_id) and before < get_capacity() - 0.001:
 		pack_full.emit(peer_id)
-		Net.notify_peer(peer_id, "Pack full! Sell your ice to the polar bear.")
+		host_warn_full(peer_id)
+
+
+## HOST ONLY (IceService._apply_carve). Tells every PC that this player's
+## tool hit ice their full pack could not take, so their HUD flashes the
+## pack full warning. Changes no pack.
+func host_warn_full(peer_id: int) -> void:
+	assert(Net.is_host())
+	_on_full_warning_applied(peer_id)
+	_on_full_warning_applied_remote.rpc(peer_id)
 
 
 ## HOST ONLY (EconomyService._apply_sell, the bucket lift). Removes ice and
@@ -131,6 +145,17 @@ func _set_pack(peer_id: int, litres: float, value: float) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _on_pack_applied_remote(peer_id: int, litres: float, value: float) -> void:
 	_on_pack_applied(peer_id, litres, value)
+
+
+## Host -> other peers.
+@rpc("authority", "call_remote", "reliable")
+func _on_full_warning_applied_remote(peer_id: int) -> void:
+	_on_full_warning_applied(peer_id)
+
+
+## Every peer: announce the pack full warning.
+func _on_full_warning_applied(peer_id: int) -> void:
+	pack_full_warning.emit(peer_id)
 
 
 ## Every peer: store the new value and tell listeners.

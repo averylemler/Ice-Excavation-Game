@@ -1,27 +1,30 @@
 class_name HopperService
 extends Node
 ## Host authority for the Hopper: the catcher beside the pit that Ice Robots
-## launch their ice into (Avery). It either sells what it catches to the
-## store (STORE) or puts it on the conveyor line in loads (LINE, see
-## ConveyorService). It stands OUTSIDE the pit's rim. When it is full the
-## robots stop launching. request_* -> _apply_* (host) -> _on_*_applied
-## (every PC). World space. Saved as section "hopper", reset by a new pit.
-## Must NOT change money except through EconomyService.host_sell_ice.
+## launch their ice into (Avery). It never sells on its own (Avery: ice gets
+## to the store by belt, by hauler bear or by the player): with a conveyor
+## line connected (to the Block Compactor or the bear shop, ConveyorService)
+## it puts its ice on the belts in loads (LINE); otherwise it holds it (HOLD)
+## for hauler bears (host_take) or a player (E: into your pack). It stands
+## OUTSIDE the pit's rim. When it is full the robots stop launching.
+## request_* -> _apply_* (host) -> _on_*_applied (every PC). World space.
+## Saved as section "hopper", reset by a new pit.
+## Must NOT change money; packs only through InventoryService.host_*.
 
 ## Every PC: the hopper moved, changed mode or its fill changed.
 signal hopper_changed()
 
-enum Mode { STORE, LINE }
+## LINE when a connected conveyor line takes its ice (set by the host each
+## time the hopper changes), else HOLD.
+enum Mode { HOLD, LINE }
 
 @export var config: AutomationConfig
 
 var placed: bool = false
 var pos: Vector3 = Vector3.ZERO
 var yaw: float = 0.0
-var mode: int = Mode.STORE
+var mode: int = Mode.HOLD
 var litres: float = 0.0
-## Host: dollars the hopper sold this session (debug).
-var sold_dollars: int = 0
 
 var _terrain: PitTerrain = null
 var _pit: PitConfig = null
@@ -29,7 +32,6 @@ var _conveyor: ConveyorService = null
 # Host only.
 var _value: float = 0.0
 var _incoming: Array[Dictionary] = []  # {"t", "litres", "value"} flying from robots
-var _sell_wait: float = 0.0
 var _release_wait: float = 0.0
 
 
@@ -76,12 +78,23 @@ func request_place(at: Vector3, facing: float) -> void:
 		_rpc_place.rpc_id(Net.HOST_PEER_ID, at, facing)
 
 
-## Asks to switch between selling to the store and feeding the conveyor line.
-func request_toggle_mode() -> void:
+## Asks to tip what the hopper holds into the caller's pack (E on it).
+func request_take() -> void:
 	if Net.is_host():
-		_apply_toggle_mode(Net.local_peer_id())
+		_apply_take_into_pack(Net.local_peer_id())
 	else:
-		_rpc_toggle_mode.rpc_id(Net.HOST_PEER_ID)
+		_rpc_take.rpc_id(Net.HOST_PEER_ID)
+
+
+## HOST ONLY: a hauler bear takes up to `amount` litres. Returns (litres, value).
+func host_take(amount: float) -> Vector2:
+	assert(Net.is_host())
+	return _apply_take(amount)
+
+
+## True if a connected conveyor line takes the hopper's ice (haulers leave it).
+func feeds_line() -> bool:
+	return _conveyor != null and _conveyor.is_connected_to(self)
 
 
 ## Why automation may not stand at `at` (world), or "" if it may: only on
@@ -106,14 +119,12 @@ func _process(delta: float) -> void:
 			var amount: float = entry["litres"]
 			var value: float = entry["value"]
 			_apply_catch(amount, value)
+	var next: int = Mode.LINE if placed and feeds_line() else Mode.HOLD
+	if next != mode:
+		_set_hopper(placed, pos, yaw, next, litres)
 	if not placed or litres <= 0.01:
 		return
-	if mode == Mode.STORE:
-		_sell_wait -= delta
-		if _sell_wait <= 0.0:
-			_sell_wait = config.sell_seconds
-			_apply_sell()
-	elif _conveyor.is_connected_to(self):
+	if mode == Mode.LINE and _conveyor.host_line_room():
 		_release_wait -= delta
 		if _release_wait <= 0.0:
 			_release_wait = config.release_seconds
@@ -137,7 +148,7 @@ func load_snapshot(data: Dictionary) -> void:
 	var p_placed: bool = data.get("placed", false)
 	var p_pos: Vector3 = data.get("pos", Vector3.ZERO)
 	var p_yaw: float = data.get("yaw", 0.0)
-	var p_mode: int = data.get("mode", Mode.STORE)
+	var p_mode: int = data.get("mode", Mode.HOLD)
 	var p_litres: float = data.get("litres", 0.0)
 	_on_hopper_applied(p_placed, p_pos, p_yaw, p_mode, p_litres)
 
@@ -148,7 +159,6 @@ func debug_lines() -> PackedStringArray:
 		"hopper %s %s" % ["owned" if has_hopper() else "not bought",
 			("at %s" % pos.snapped(Vector3.ONE * 0.1)) if placed else "(not placed)"],
 		"holds %.0f / %.0f L, mode %s, %d chunks flying in" % [litres, config.hopper_capacity, Mode.keys()[mode], _incoming.size()],
-		"sold to the store $%d (this session, host)" % sold_dollars,
 	])
 
 
@@ -159,9 +169,9 @@ func _rpc_place(at: Vector3, facing: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_toggle_mode() -> void:
+func _rpc_take() -> void:
 	if Net.is_host():
-		_apply_toggle_mode(multiplayer.get_remote_sender_id())
+		_apply_take_into_pack(multiplayer.get_remote_sender_id())
 
 
 ## HOST ONLY.
@@ -174,34 +184,39 @@ func _apply_place(peer_id: int, at: Vector3, facing: float) -> void:
 		Net.notify_peer(peer_id, why)
 		return
 	if not placed:
-		Net.notify_peer(peer_id, "Hopper set up. Robots will launch their ice into it. E switches store / conveyor.")
+		Net.notify_peer(peer_id, "Hopper set up. Robots launch their ice into it. Hauler bears or a conveyor line take it to the store, or press E to fill your pack.")
 	_set_hopper(true, at, facing, mode, litres)
 
 
-## HOST ONLY.
-func _apply_toggle_mode(peer_id: int) -> void:
-	if not placed:
+## HOST ONLY. The hopper's ice goes into `peer_id`'s pack, as much as fits.
+func _apply_take_into_pack(peer_id: int) -> void:
+	var inventory: InventoryService = GameSession.inventory
+	var room: float = inventory.get_capacity() - inventory.get_litres(peer_id)
+	if litres <= 0.01:
+		Net.notify_peer(peer_id, "The hopper is empty.")
 		return
-	var next: int = Mode.LINE if mode == Mode.STORE else Mode.STORE
-	if next == Mode.LINE and not _conveyor.has_line():
-		Net.notify_peer(peer_id, "The hopper sells straight to the store. Buy Conveyor Belts to feed a Block Compactor.")
+	if room <= 0.01:
+		Net.notify_peer(peer_id, "Your pack is full. Sell it to the polar bear first.")
 		return
-	Net.notify_peer(peer_id, "Hopper now %s." % ("sells to the store" if next == Mode.STORE
-			else "feeds the conveyor line" + ("" if _conveyor.is_connected_to(self) else " (not connected to a Block Compactor yet)")))
-	_set_hopper(placed, pos, yaw, next, litres)
+	var taken: Vector2 = _apply_take(room)
+	inventory.host_add_ice(peer_id, taken.x, taken.y)
+
+
+## HOST ONLY. The only place ice leaves the hopper by hand or by bear.
+func _apply_take(amount: float) -> Vector2:
+	if litres <= 0.01:
+		return Vector2.ZERO
+	var take: float = minf(litres, amount)
+	var value: float = _value * take / litres
+	_value -= value
+	_set_hopper(placed, pos, yaw, mode, litres - take)
+	return Vector2(take, value)
 
 
 ## HOST ONLY. Ice that flew in lands.
 func _apply_catch(amount: float, value: float) -> void:
 	_value += value
 	_set_hopper(placed, pos, yaw, mode, litres + amount)
-
-
-## HOST ONLY. STORE mode: everything in the hopper is sold.
-func _apply_sell() -> void:
-	sold_dollars += GameSession.economy.host_sell_ice(_value, &"hopper", litres)
-	_value = 0.0
-	_set_hopper(placed, pos, yaw, mode, 0.0)
 
 
 ## HOST ONLY. LINE mode: one load goes onto the belts.

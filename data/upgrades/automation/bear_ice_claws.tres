@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"bear_dig_speed"
+add = 0.0
+multiply = 1.3
+
+[resource]
+script = ExtResource("1")
+id = &"bear_ice_claws"
+display_name = "Ice Claws"
+description = "Steel tips on every claw: digging bears bore another 30% faster."
+cost = 30000
+requires = &"bear_sledges"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+min_depth = 12.1
+category = &"automation"
+branch = "Bears"

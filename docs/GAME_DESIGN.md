@@ -61,7 +61,7 @@ Tools are defined as data (see Architecture doc), so designers can tune them wit
 | Heat lance / steam drill | Large, melts | Continuous | Low | Late game, no chips, faster pay |
 | Hair Dryer, Heat Gun (built) | Smooth melt | Fast | High (gentle) | Side branch: safe next to finds; water worth 20% of ice, kept only with the Water Canister |
 | Blowtorch, Steam Lance, Thermal Lance (built) | Wide melt / 1.4 m tunnel / 2 m beam | Fast | High (gentle) | Late heat tools: Black Ice, then Primordial Ice |
-| Hand Saw, Ice Auger, Chainsaw (built) | Clean blocks / 70 cm narrow hole / big chunks | Medium / medium / very fast | Medium / medium / very low | Ladder steps between the Ice Pick and the Jackhammer. The chainsaw shreds finds |
+| Hand Saw, Ice Auger, Chainsaw (built) | Saws draw a cut line and cut blocks out (35 cm / 70 cm deep); blocks over 40 lbs must be sawn smaller to carry / 70 cm narrow hole | Medium / medium / very fast | Medium / medium / very low | Ladder steps between the Ice Pick and the Jackhammer. The chainsaw shreds finds |
 | Mining Laser (built) | 2 m beam from 8 m away | Medium | Perfect | Top of the ladder: cuts every layer and never harms a find |
 
 **Twist:** fast tools hurt finds and gentle ones don't, so players keep switching instead of only using the newest. The tech tree shows each tool's "Gentle / Careful / Rough on finds" line and the deepest layer it cuts.
@@ -152,3 +152,4 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-07 | Cold cases built: 6 cases, "Cases" tab in the Pit menu, a reward when a case closes (moved off the roadmap) |
 | 2026-12-09 | Expeditions, finds spread over 2 to 3 expeditions, walk-in museum, Bearville growth plan |
 | 2026-12-14 | Automation: Ice Robot, Hopper, conveyor belts and Block Compactor, second robot, bear workers, depth milestones; Avery's later automation ideas on the roadmap |
+| 2026-12-19 | Saws cut drawn lines: draw on the ice, the saw cuts along it, closed shapes pop out as ice blocks; blocks over 40 lbs must be sawn smaller to carry and sell (1.25x the price of chipped ice) |

@@ -49,19 +49,6 @@ extends Resource
 @export var ladder_wall_gap: float = 0.15
 @export var ladder_redo_depth: float = 1.0
 
-@export_group("Pathfinding")
-## Walking bears find their way over the ice (WorkerPath, Avery): grid
-## square size (m), the biggest step up or down they take in their stride
-## (m), and the extra metres of walking each metre of a bigger step costs,
-## so they go around holes and cliffs unless going around is much longer.
-@export var path_cell: float = 0.5
-@export var path_max_step: float = 0.7
-@export var path_climb_penalty: float = 10.0
-## The search may stray this far (m) outside the box around start and goal,
-## and gives up (straight line) after this many grid squares.
-@export var path_margin: float = 8.0
-@export var path_max_cells: int = 6000
-
 @export_group("Operator")
 ## Each bear running the conveyor line adds this to the blocks' price
 ## multiplier, for up to max_operators bears.

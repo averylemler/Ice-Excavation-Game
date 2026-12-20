@@ -4,7 +4,7 @@ extends Node
 ## digger bears and bring it to the bear shop"; players pick shop or hopper
 ## per hauler, WorkerCrew.request_haul_to). A hauler waits at its drop-off
 ## until a digger's pile (or an Ice Robot's bin) holds min_trip_litres, then
-## walks to that bore (on a route around holes and cliffs, WorkerPath), climbs down, picks up to haul_litres, climbs back and
+## walks to that bore, climbs down, picks up to haul_litres, climbs back and
 ## sells it at the shop. Where a bore is deeper than a bear can step
 ## (MachineConfig.ladder_min_height) it stands a ladder there first, which
 ## players can climb too. Trip timing is WorkerHaul's; the host sends a trip
@@ -21,27 +21,21 @@ const LOOK_SECONDS: float = 0.5
 
 ## Per bear: {} (not on a trip) or {"src": int (digger index, or -1 - robot
 ## index), "shop" (the drop-off: bear shop or hopper), "top", "bottom":
-## Vector3 (world), "path": PackedVector3Array (walking route, shop to top),
-## "hopper": bool, "yaw": float (ladder),
+## Vector3 (world), "hopper": bool, "yaw": float (ladder),
 ## "t": float, "carry": float, "value": float, "picked": bool, "laddered": bool}.
 var trips: Array[Dictionary] = []
 
 var _workers: WorkerService = null
 var _terrain: PitTerrain = null
 var _robots: RobotService = null
-var _pit: PitConfig = null
 var _look: float = 0.0  # host
-var _path: WorkerPath = null  # host
-## Grid squares the last route search looked at (debug panel).
-var last_path_cells: int = 0
 
 
 ## The service, ice and robots haulers fetch from. Called by WorkerService.
-func setup(workers: WorkerService, terrain: PitTerrain, robots: RobotService, pit: PitConfig) -> void:
+func setup(workers: WorkerService, terrain: PitTerrain, robots: RobotService) -> void:
 	_workers = workers
 	_terrain = terrain
 	_robots = robots
-	_pit = pit
 
 
 ## Bear `index`'s trip, or {} (views).
@@ -85,9 +79,8 @@ func debug_line(index: int) -> String:
 	var carry: float = now["carry"]
 	var shop: Vector3 = now["shop"]
 	var t: float = now["t"]
-	var path: PackedVector3Array = WorkerHaul.route(shop, now)
-	return " to %s, %s, carrying %.0f L, route %d corners %.1f m" % ["digger #%d" % src if src >= 0 else "robot %d" % (-src),
-		WorkerHaul.Leg.keys()[WorkerHaul.leg_at(_workers.config, shop, now, t)], carry, path.size() - 2, WorkerPath.length(path)]
+	return " to %s, %s, carrying %.0f L" % ["digger #%d" % src if src >= 0 else "robot %d" % (-src),
+		WorkerHaul.Leg.keys()[WorkerHaul.leg_at(_workers.config, shop, now, t)], carry]
 
 
 func _process(delta: float) -> void:
@@ -227,21 +220,8 @@ func _new_trip(src: int, shop: Vector3) -> Dictionary:
 	var offset: float = GameSession.machines.config.ladder_offset if GameSession.machines != null else 0.45
 	var at: Vector3 = WorkerHaul.ladder_spot(_workers.config, offset, centre, radius, shop)
 	var bottom_y: float = _terrain.to_global(Vector3(spot.x, dig_y, spot.y)).y
-	var top: Vector3 = Vector3(at.x, centre.y, at.y)
-	var path: PackedVector3Array = route(shop, top, radius)
-	return {"src": src, "shop": shop, "top": top, "bottom": Vector3(at.x, bottom_y, at.y), "path": path,
+	return {"src": src, "shop": shop, "top": Vector3(at.x, centre.y, at.y), "bottom": Vector3(at.x, bottom_y, at.y),
 		"yaw": at.z, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false, "laddered": false}
-
-
-## The walking route (world points) from `shop` to `top`, the rim of a
-## bore of `radius` (trips; cheat bear_route). Reads the ice only.
-func route(shop: Vector3, top: Vector3, radius: float) -> PackedVector3Array:
-	if _path == null:
-		_path = WorkerPath.new(_terrain, _pit, _workers.config)
-	last_path_cells = 0
-	var path: PackedVector3Array = _path.find(shop, top, radius + 0.4, shop.y)
-	last_path_cells = _path.cells_searched
-	return path
 
 
 func _set_trips(list: Array[Dictionary]) -> void:

@@ -3,10 +3,9 @@ class_name WorkerHaul
 ## digger bears and bring it to the bear shop"): the bear walks from the
 ## shop to the top of a bore, climbs down to the digger (or robot), picks up
 ## its ice, climbs back and walks to the shop. A trip is
-## {"src", "top", "bottom", "path", "t", "carry", "value", "laddered"} (WorkerService):
-## `top` and `bottom` are world points at the bore's ladder side, `path` the
-## walking route from the shop to `top` (WorkerPath; missing = a straight
-## line), `t` the seconds walked so far. Host and every PC run the same timeline, so only
+## {"src", "top", "bottom", "t", "carry", "value", "laddered"} (WorkerService):
+## `top` and `bottom` are world points at the bore's ladder side, `t` the
+## seconds walked so far. Host and every PC run the same timeline, so only
 ## the start, the pickup and the end are sent. Pure functions, no nodes.
 ## Must NOT change game state.
 
@@ -14,19 +13,9 @@ class_name WorkerHaul
 enum Leg { WALK_OUT, CLIMB_DOWN, PICK_UP, CLIMB_UP, WALK_BACK, DONE }
 
 
-## Seconds to walk from the shop to `top` (the trip's horizontal leg)
-## along the trip's route.
-static func walk_seconds(config: WorkerConfig, shop: Vector3, trip: Dictionary) -> float:
-	return WorkerPath.length(route(shop, trip)) / config.walk_speed
-
-
-## The trip's walking route, shop first, `top` last.
-static func route(shop: Vector3, trip: Dictionary) -> PackedVector3Array:
-	var path: PackedVector3Array = trip.get("path", PackedVector3Array())
-	if path.size() >= 2:
-		return path
-	var top: Vector3 = trip["top"]
-	return PackedVector3Array([shop, top])
+## Seconds to walk from the shop to `top` (the trip's horizontal leg).
+static func walk_seconds(config: WorkerConfig, shop: Vector3, top: Vector3) -> float:
+	return Vector2(top.x - shop.x, top.z - shop.z).length() / config.walk_speed
 
 
 ## Seconds to climb between `top` and `bottom`.
@@ -38,7 +27,7 @@ static func climb_seconds(config: WorkerConfig, top: Vector3, bottom: Vector3) -
 static func out_seconds(config: WorkerConfig, shop: Vector3, trip: Dictionary) -> float:
 	var top: Vector3 = trip["top"]
 	var bottom: Vector3 = trip["bottom"]
-	return walk_seconds(config, shop, trip) + climb_seconds(config, top, bottom)
+	return walk_seconds(config, shop, top) + climb_seconds(config, top, bottom)
 
 
 ## Seconds for the whole trip, there and back.
@@ -50,7 +39,7 @@ static func total_seconds(config: WorkerConfig, shop: Vector3, trip: Dictionary)
 static func leg_at(config: WorkerConfig, shop: Vector3, trip: Dictionary, t: float) -> int:
 	var top: Vector3 = trip["top"]
 	var bottom: Vector3 = trip["bottom"]
-	var walk: float = walk_seconds(config, shop, trip)
+	var walk: float = walk_seconds(config, shop, top)
 	var climb: float = climb_seconds(config, top, bottom)
 	var ends: Array[float] = [walk, walk + climb, walk + climb + config.pickup_seconds,
 			walk + climb * 2.0 + config.pickup_seconds, walk * 2.0 + climb * 2.0 + config.pickup_seconds]
@@ -61,11 +50,12 @@ static func leg_at(config: WorkerConfig, shop: Vector3, trip: Dictionary, t: flo
 
 
 ## Where the bear is `t` seconds into the trip (world). On the walking legs
-## this is on the trip's route (WorkerPath); the view sets it on the ground.
+## this is the straight line at the shop's and the top's height; the view
+## sets it on the ground.
 static func position_at(config: WorkerConfig, shop: Vector3, trip: Dictionary, t: float) -> Vector3:
 	var top: Vector3 = trip["top"]
 	var bottom: Vector3 = trip["bottom"]
-	var walk: float = walk_seconds(config, shop, trip)
+	var walk: float = walk_seconds(config, shop, top)
 	var climb: float = climb_seconds(config, top, bottom)
 	var out: float = walk + climb
 	var back: float = out + config.pickup_seconds
@@ -76,20 +66,15 @@ static func position_at(config: WorkerConfig, shop: Vector3, trip: Dictionary, t
 	elif t >= out:
 		return bottom
 	if t < walk:
-		return WorkerPath.point_at(route(shop, trip), t * config.walk_speed)
+		return shop.lerp(top, t / walk) if walk > 0.0 else top
 	return top.lerp(bottom, (t - walk) / climb) if climb > 0.0 else bottom
 
 
 ## The point the bear faces while walking at `t` (world), for its yaw.
 static func heading_at(config: WorkerConfig, shop: Vector3, trip: Dictionary, t: float) -> Vector3:
-	var path: PackedVector3Array = route(shop, trip)
+	var top: Vector3 = trip["top"]
 	var out: float = out_seconds(config, shop, trip)
-	var walked: float = t * config.walk_speed
-	if t >= out + config.pickup_seconds:  # walking back: the route reversed
-		var along: float = (out - (t - out - config.pickup_seconds)) * config.walk_speed
-		walked = WorkerPath.length(path) - along
-		path.reverse()
-	return WorkerPath.corner_after(path, walked)
+	return shop if t >= out + config.pickup_seconds else top
 
 
 ## Where at the bore a hauler climbs: on the wall toward the shop, so its

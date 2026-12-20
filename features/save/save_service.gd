@@ -150,6 +150,8 @@ func _build_sections() -> Dictionary:
 		sections["milestones"] = GameSession.milestones.get_snapshot()
 	if GameSession.day_night != null:
 		sections["day_night"] = GameSession.day_night.get_snapshot()
+	if GameSession.blocks != null:
+		sections["ice_blocks"] = GameSession.blocks.get_snapshot()
 	return sections
 
 
@@ -167,6 +169,8 @@ func apply_sections(sections: Dictionary) -> bool:
 	# SaveMigrations._migrate_3_to_4).
 	if sections.has("ice") and not GameSession.ice.load_snapshot(_section(sections, "ice")):
 		return false
+	if GameSession.blocks != null:  # older saves have none: no loose blocks
+		GameSession.blocks.load_snapshot(_section(sections, "ice_blocks"))
 	GameSession.machines.load_snapshot(_section(sections, "machines"))
 	GameSession.rumors.load_snapshot(_section(sections, "rumors"))
 	if GameSession.collection != null:

@@ -152,6 +152,19 @@ func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> 
 	return _cut(PitCutShape.for_distance(center, shape_distance, reach), CarveOp.ANY_TIER, 0.0, 0)
 
 
+## Cuts a true distance shape held inside `box` with a tool of `tier`, no
+## loose-piece pass (a saw groove; PitBlockFinder takes the pieces after).
+func cut_shape(box: AABB, shape_distance: Callable, tier: int) -> IceCarveResult:
+	return _cut(PitCutShape.for_box(box, shape_distance), tier, 0.0, 0)
+
+
+## Stores a dense copy back after pieces were taken out of it (PitBlockFinder).
+## `before` = its values when extracted. Returns litres removed.
+func store_region(region: PitRegion, before: PackedFloat32Array, lo: Vector3i,
+		result: IceCarveResult) -> float:
+	return _write_back(region, before, lo, CarveOp.ANY_TIER, result)
+
+
 ## Adds ice: everything inside the shape (signed distance, negative = inside)
 ## becomes ice. Used for the mounds when a pit is made.
 func add_shape(box: AABB, shape_distance: Callable) -> void:

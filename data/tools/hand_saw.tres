@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"hand_saw"
 display_name = "Hand Saw"
-blurb = "Saws clean, smooth blocks: more ice per stroke"
+blurb = "Draw a line on the ice and it saws along it: cut out blocks"
 rank = 5
 tier = 4
 model = &"hand_saw"
@@ -19,3 +19,5 @@ specimen_impact = 1.0
 damage_core_ratio = 0.3
 hit_pitch = 1.1
 motion = 3
+saw_depth = 0.35
+saw_speed = 0.5

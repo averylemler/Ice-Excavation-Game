@@ -2,7 +2,9 @@ class_name ToolUser
 extends Node
 ## The player's "hands": holds one of the team's owned tools, switches tools
 ## (mouse wheel or number keys), handles swing timing, aims with a raycast
-## from the camera and turns a hit into IceService.request_carve().
+## from the camera and turns a hit into IceService.request_carve() (or
+## IceBlockService.request_chip() on a loose ice block). Saws don't swing
+## here: features/sawing/saw_drawer.gd draws and cuts their lines.
 ## Only active on the PC that owns the player. Must NOT modify ice itself.
 
 ## Emitted when a swing starts (hit = true if it struck ice or the specimen).
@@ -28,6 +30,17 @@ func _ready() -> void:
 ## Turns tool use on/off (off for remote players and in menus).
 func set_active(on: bool) -> void:
 	_active = on
+
+
+## True while this player may use tools (not in a menu, not a remote player).
+func is_active() -> bool:
+	return _active
+
+
+## Plays one stroke of the held tool's animation and sound without hitting
+## anything (saws working along a drawn line, SawDrawer).
+func play_stroke() -> void:
+	swung.emit(tool, true)
 
 
 ## Switches to an owned tool by id. Returns false if the team doesn't own it.
@@ -103,8 +116,8 @@ func _process(delta: float) -> void:
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	if not _active or tool == null or not GameSession.is_active():
 		return
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or tool.cuts_lines():
+		return  # saws don't chip: SawDrawer draws and cuts lines with them
 	if _cooldown_left <= 0.0 and Input.is_action_pressed(InputActions.USE_TOOL):
 		_swing()
 
@@ -125,5 +138,8 @@ func _swing() -> void:
 	var struck: bool = collider != null and (collider.collision_layer & (PhysicsLayers.ICE | PhysicsLayers.SPECIMEN)) != 0
 	if struck:
 		last_hit_point = hit["position"]
-		GameSession.ice.request_carve(last_hit_point, aim, tool.id)
+		if collider.has_meta(&"ice_block_id") and GameSession.blocks != null:
+			GameSession.blocks.request_chip(collider.get_meta(&"ice_block_id") as int, last_hit_point, aim, tool.id)
+		else:
+			GameSession.ice.request_carve(last_hit_point, aim, tool.id)
 	swung.emit(tool, struck)

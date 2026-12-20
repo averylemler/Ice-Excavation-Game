@@ -42,7 +42,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _set_current(target: Interactable) -> void:
-	if target == _current:
-		return
+	if target == _current and (_current == null or is_instance_valid(_current)):
+		return  # (a freed target, e.g. an ice block that was cut, compares equal to null: BUGS B-028)
 	_current = target
 	prompt_changed.emit(target.prompt if target != null else "")

@@ -12,7 +12,7 @@ const ROWS: Array[Array] = [
 	[&"jump", "", "Jump (hold at a ledge to climb out)"],
 	[&"sprint", "", "Run"],
 	[&"crouch", "", "Crouch (get close to a find)"],
-	[&"use_tool", "", "Chip the ice with your tool"],
+	[&"use_tool", "", "Chip the ice with your tool (saws: hold and drag to draw a cut line)"],
 	[&"", "Wheel / 1-9", "Change tool"],
 	[&"interact", "", "Use, sell, open, climb"],
 	[&"build_menu", "", "Build menu: ladder, beam, rope, robot, hopper, belt, compactors"],

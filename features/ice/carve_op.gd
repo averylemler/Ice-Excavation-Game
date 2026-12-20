@@ -30,6 +30,10 @@ var melt: bool = false
 var length: float = 0.0
 ## Unit direction of the beam (block space). Only used when length > 0.
 var axis: Vector3 = Vector3.FORWARD
+## Saw lines: the blade also sweeps this far (direction and metres) from the
+## centre line into the ice, so specimen damage is checked over the whole
+## groove, not just one line. Vector3.ZERO for every other tool.
+var sweep: Vector3 = Vector3.ZERO
 
 
 ## Builds an op from its fields.
@@ -60,14 +64,18 @@ func closest_on_axis(p: Vector3) -> Vector3:
 
 
 ## Points along the beam's centre line, at most `step` apart (just the centre
-## for a ball). Specimen damage checks each of them.
+## for a ball), repeated along `sweep` for saw lines. Specimen damage checks
+## each of them.
 func axis_points(step: float) -> PackedVector3Array:
 	if length <= 0.0 or step <= 0.0:
 		return PackedVector3Array([center])
 	var count: int = ceili(length / step) + 1
+	var rows: int = ceili(sweep.length() / step) + 1 if sweep != Vector3.ZERO else 1
 	var points: PackedVector3Array = PackedVector3Array()
-	for i: int in count:
-		points.append(center + axis * lerpf(-length * 0.5, length * 0.5, float(i) / float(count - 1)))
+	for r: int in rows:
+		var down: Vector3 = sweep * (float(r) / float(rows - 1)) if rows > 1 else Vector3.ZERO
+		for i: int in count:
+			points.append(center + down + axis * lerpf(-length * 0.5, length * 0.5, float(i) / float(count - 1)))
 	return points
 
 
@@ -77,6 +85,8 @@ func to_dict() -> Dictionary:
 	if length > 0.0:
 		data["l"] = length
 		data["a"] = axis
+	if sweep != Vector3.ZERO:
+		data["w"] = sweep
 	return data
 
 
@@ -93,6 +103,7 @@ static func from_dict(data: Dictionary) -> CarveOp:
 	op.melt = data.get("m", false)
 	op.length = data.get("l", 0.0)
 	op.axis = data.get("a", Vector3.FORWARD)
+	op.sweep = data.get("w", Vector3.ZERO)
 	return op
 
 

@@ -52,14 +52,16 @@ func is_full(peer_id: int) -> bool:
 
 
 ## HOST ONLY (called from IceService._apply_carve). Adds ice, capped at
-## capacity. value_litres < 0 means "same as litres".
-func host_add_ice(peer_id: int, litres: float, value_litres: float = -1.0) -> void:
+## capacity. value_litres < 0 means "same as litres". `layer_rate` (if > 0)
+## is the ice layer's value per litre when value_litres includes a bonus
+## (ice blocks), so the bear still sees which layer it came from.
+func host_add_ice(peer_id: int, litres: float, value_litres: float = -1.0, layer_rate: float = -1.0) -> void:
 	assert(Net.is_host())
 	var before: float = get_litres(peer_id)
 	var added: float = minf(before + litres, get_capacity()) - before
 	var value: float = litres if value_litres < 0.0 else value_litres
 	if litres > 0.0:
-		_best_rate[peer_id] = maxf(get_best_rate(peer_id), value / litres)
+		_best_rate[peer_id] = maxf(get_best_rate(peer_id), layer_rate if layer_rate > 0.0 else value / litres)
 		value *= maxf(added, 0.0) / litres  # only what fitted
 	_loose[peer_id] = _loose.get(peer_id, before) + maxf(added, 0.0)
 	_set_pack(peer_id, before + maxf(added, 0.0), get_value(peer_id) + value)

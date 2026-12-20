@@ -197,7 +197,9 @@ func _apply_deliver(index: int) -> void:
 	if carry > 0.01 and to_hopper and hopper != null and hopper.placed and hopper.host_room() >= carry:
 		hopper.host_add(carry, value)
 	elif carry > 0.01:
-		GameSession.economy.host_sell_ice(value, &"bear_haul", carry)
+		var blocks: bool = (trips[index]["kind"] as int) == Kind.BLOCKS
+		GameSession.economy.host_sell_ice(value, &"bear_haul", carry,
+			GameSession.conveyor.block_layer_rate(carry, value) if blocks else -1.0)
 	var list: Array[Dictionary] = trips.duplicate(true)
 	list[index] = {}
 	_set_trips(list)

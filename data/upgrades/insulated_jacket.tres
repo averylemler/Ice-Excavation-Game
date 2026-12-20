@@ -17,3 +17,4 @@ description = "Deep ice is freezing. This jacket keeps you warm twice as long do
 cost = 1200
 requires = &"tool_ice_pick"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"survival"

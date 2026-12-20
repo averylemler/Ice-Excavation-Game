@@ -17,3 +17,4 @@ description = "A big, bright miner's lamp: lights 14 m ahead in a wide beam."
 cost = 5000
 requires = &"headlamp_1"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"survival"

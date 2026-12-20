@@ -213,7 +213,7 @@ func _apply_press(amount: float, value: float) -> void:
 		var share: float = _compactor_value * config.block_litres / fill
 		_compactor_value -= share
 		fill -= config.block_litres
-		var dollars: int = GameSession.economy.host_sell_ice(share * (config.block_value_multiplier + extra_multiplier),
+		var dollars: int = GameSession.economy.host_sell_ice(share * (_block_multiplier() + extra_multiplier),
 				&"ice_block", config.block_litres)
 		block_dollars += dollars
 		blocks_pressed += 1
@@ -270,3 +270,10 @@ func _retrace() -> void:
 	else:
 		line = AutomationLine.trace(start, belts, compactor_pos, compactor_placed, config.snap_distance * 0.5)
 	line_changed.emit()
+
+
+# The compactor's price multiplier with Production upgrades (StatIds.BLOCK_PRICE).
+func _block_multiplier() -> float:
+	if GameSession.upgrades == null:
+		return config.block_value_multiplier
+	return GameSession.upgrades.get_stat(StatIds.BLOCK_PRICE, config.block_value_multiplier)

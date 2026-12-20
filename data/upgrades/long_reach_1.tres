@@ -17,3 +17,4 @@ description = "Reach 30 cm further with every tool."
 cost = 2500
 requires = &""
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"skills"

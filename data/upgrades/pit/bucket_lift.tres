@@ -9,3 +9,4 @@ display_name = "Bucket Lift"
 description = "A crane on the camp deck with a bucket on a rope. Load your pack into the bucket at the bottom of the pit and it rides up and sells itself."
 cost = 1500
 requires = &""
+category = &"production"

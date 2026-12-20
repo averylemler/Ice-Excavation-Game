@@ -17,3 +17,4 @@ description = "A polar parka over the jacket: twice as warm again, for Black and
 cost = 40000
 requires = &"insulated_jacket"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"survival"

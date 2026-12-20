@@ -17,3 +17,4 @@ description = "Only the very centre of a hit can damage a find: the damaging cor
 cost = 800
 requires = &""
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"skills"

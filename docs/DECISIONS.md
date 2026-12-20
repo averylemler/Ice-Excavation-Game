@@ -423,3 +423,8 @@ One entry per technical or design decision: what, why, alternatives considered. 
 ## 2026-12-06: GDScript, standard Godot 4.7.2 build
 - **Why:** Godot's built-in language, nothing extra to install, fastest iteration. Performance-critical pieces (ice meshing) may move to C++ GDExtension later behind the same interface.
 
+## 2026-12-20: Upgrades as a tech tree (Avery)
+- **Decision:** the shop is a tech tree instead of a list. 10 categories: Tools (Digging tools and Heat tools paths), Pack, Skills, Automation (a Bears path and a Robots path), Production, Survival, Exploration, Bearville, Museum, Trade. Each upgrade names its category (and path) in its `.tres`; cards sit one column right of the upgrade they need, laid out by `TechTreeLayout` from the existing `requires` links, so no positions are stored. An upgrade that needs one from another category (Hair Dryer needs the Find Scanner, the jackets need the Ice Pick) starts a line and says "Needs X (in Exploration)".
+- **New upgrades** so every category has a tree: Bears (Sharpened Claws, Hauling Sledges, Ice Claws), Robots (Diamond Drill Bits, Turbo Bores), Production (Hydraulic Press, Block Polisher), Bearville (Recruiting Posters, Fish Market, Builder Sleds, Quarry Carts), Museum (Owl's Appraisal, Glass Display Cases, Grand Opening). They are plain stat modifiers, read where the number is used.
+- **Dropped:** the old "Shop" list tab and the "coming later" tool cards. Collection bonuses (Museum) and selling sawn blocks (Trade) are left for later.
+

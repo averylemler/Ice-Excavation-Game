@@ -18,3 +18,7 @@ extends Resource
 ## Can only be bought once the team has dug this deep in the pit (m, a depth
 ## milestone, MilestoneService). 0 = any time.
 @export var min_depth: float = 0.0
+## Tech tree category (a TechCategory id in data/tech_tree/tech_tree_config.tres).
+@export var category: StringName = &""
+## Path inside the category (one of TechCategory.branches, e.g. "Bears"); empty = the main path.
+@export var branch: String = ""

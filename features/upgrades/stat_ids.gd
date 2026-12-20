@@ -20,3 +20,19 @@ const COLD_DRAIN: StringName = &"cold_drain"
 const SUPPORT_BEAMS: StringName = &"support_beams"
 ## Headlamp level the team owns (0 = none). See Headlamp.
 const HEADLAMP: StringName = &"headlamp"
+## How fast digging bears bore their sector (1 = normal). See WorkerService.
+const BEAR_DIG_SPEED: StringName = &"bear_dig_speed"
+## Litres a hauling bear carries per trip (base WorkerConfig.haul_litres).
+const BEAR_HAUL: StringName = &"bear_haul"
+## Price of the next bear hire (1 = normal). See WorkerService.next_cost().
+const BEAR_HIRE_COST: StringName = &"bear_hire_cost"
+## Each bear's daily wage (1 = normal). See WorkerService.wage().
+const BEAR_WAGE: StringName = &"bear_wage"
+## How fast Ice Robots bore (1 = normal). See RobotService.
+const ROBOT_DIG_SPEED: StringName = &"robot_dig_speed"
+## Block Compactor price multiplier (base AutomationConfig.block_value_multiplier).
+const BLOCK_PRICE: StringName = &"block_price"
+## Ice Bearville needs per building (1 = normal). See VillageService.needed().
+const BUILD_COST: StringName = &"build_cost"
+## Money the owl pays for a freed find (1 = normal). See SpecimenService.
+const FIND_BONUS: StringName = &"find_bonus"

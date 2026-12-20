@@ -17,3 +17,4 @@ description = "Heat tools keep their melt water in your pack so you can sell it 
 cost = 2000
 requires = &"tool_hair_dryer"
 modifiers = Array[ExtResource("2")]([SubResource("keep_water")])
+category = &"pack"

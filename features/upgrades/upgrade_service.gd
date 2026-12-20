@@ -17,6 +17,8 @@ const UPGRADES_DIR: String = "res://data/upgrades"
 ## More folders of upgrades for this level only (the open pit adds its
 ## machines from res://data/upgrades/pit). Set in the level scene.
 @export var extra_upgrade_dirs: PackedStringArray = PackedStringArray()
+## Categories and card sizes of the shop's tech tree.
+@export var tech_tree: TechTreeConfig = preload("res://data/tech_tree/tech_tree_config.tres")
 
 var _definitions: Dictionary[StringName, UpgradeDefinition] = {}
 var _owned: Array[StringName] = []
@@ -50,6 +52,21 @@ func get_all_definitions() -> Array[UpgradeDefinition]:
 			list.append(def)
 	list.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return a.cost < b.cost)
 	return list
+
+
+## Shop upgrades in tech tree category `category_id`, sorted by cost.
+func get_category_definitions(category_id: StringName) -> Array[UpgradeDefinition]:
+	var list: Array[UpgradeDefinition] = []
+	for def: UpgradeDefinition in get_all_definitions():
+		if def.category == category_id:
+			list.append(def)
+	return list
+
+
+## True if `def` can be bought now apart from money: not owned, the upgrade
+## it needs is owned, and the team dug deep enough.
+func can_unlock(def: UpgradeDefinition) -> bool:
+	return not is_owned(def.id) and (def.requires == &"" or is_owned(def.requires)) and depth_allows(def)
 
 
 ## Upgrades only found in caves, sorted by id.
@@ -140,7 +157,13 @@ func debug_lines() -> PackedStringArray:
 	var tools: PackedStringArray = PackedStringArray()
 	for tool: ToolDefinition in get_owned_tools():
 		tools.append(String(tool.id))
-	return PackedStringArray(["owned: %s" % str(_owned), "tools: %s" % ", ".join(tools)])
+	var per_category: PackedStringArray = PackedStringArray()
+	for category: TechCategory in tech_tree.categories:
+		var defs: Array[UpgradeDefinition] = get_category_definitions(category.id)
+		var owned: int = defs.filter(func(d: UpgradeDefinition) -> bool: return is_owned(d.id)).size()
+		per_category.append("%s %d/%d" % [category.display_name, owned, defs.size()])
+	return PackedStringArray(["owned: %s" % str(_owned), "tools: %s" % ", ".join(tools),
+			"tree: %s" % ", ".join(per_category)])
 
 
 ## Client -> host. Any peer may call; runs on host only.

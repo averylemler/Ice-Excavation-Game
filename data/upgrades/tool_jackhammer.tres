@@ -10,3 +10,5 @@ description = "New tool: Bulk breaker for big blocks. Keep it well away from the
 cost = 45000
 requires = &"tool_chainsaw"
 unlocks_tool = &"jackhammer"
+category = &"tools"
+branch = "Digging tools"

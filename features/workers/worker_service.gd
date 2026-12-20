@@ -61,7 +61,12 @@ func hire_unlocked() -> bool:
 
 ## What the next bear costs to hire.
 func next_cost() -> int:
-	return roundi(config.hire_cost * pow(config.cost_growth, bears.size()))
+	return roundi(config.hire_cost * pow(config.cost_growth, bears.size()) * _upgrade(StatIds.BEAR_HIRE_COST, 1.0))
+
+
+## Each bear's daily wage, with Bearville upgrades (StatIds.BEAR_WAGE).
+func wage() -> int:
+	return roundi(config.daily_fee * _upgrade(StatIds.BEAR_WAGE, 1.0))
 
 
 ## Bears with this role right now.
@@ -165,7 +170,7 @@ func load_snapshot(data: Dictionary) -> void:
 ## Lines for the debug overlay's "Bear workers" panel.
 func debug_lines() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray(["bears %d / %d, next hire %s, pay day in %.0f s ($%d)" % [
-		bears.size(), config.max_bears, Format.money(next_cost()), day_left, config.daily_fee * bears.size()],
+		bears.size(), config.max_bears, Format.money(next_cost()), day_left, wage() * bears.size()],
 		"igloos in Bearville %d / %d needed to hire" % [igloos_built(), config.igloos_needed]])
 	for i: int in bears.size():
 		var bear: Dictionary = bears[i]
@@ -210,7 +215,7 @@ func _apply_hire(peer_id: int) -> void:
 	var list: Array[Dictionary] = bears.duplicate(true)
 	list.append(_bear(Role.IDLE, list.size() % 4))
 	_set_bears(list)
-	Net.notify_peer(peer_id, "A bear from Bearville joined the crew ($%d a day). Right-click it to give it a job." % config.daily_fee)
+	Net.notify_peer(peer_id, "A bear from Bearville joined the crew ($%d a day). Right-click it to give it a job." % wage())
 
 
 ## HOST ONLY.
@@ -252,7 +257,7 @@ func _apply_pay_day() -> void:
 	var list: Array[Dictionary] = bears.duplicate(true)
 	var short: int = 0
 	for bear: Dictionary in list:
-		var paid: bool = GameSession.economy.host_try_spend(config.daily_fee, &"bear_wage")
+		var paid: bool = GameSession.economy.host_try_spend(wage(), &"bear_wage")
 		bear["unpaid"] = not paid
 		if not paid:
 			short += 1
@@ -271,7 +276,7 @@ func _apply_dig(index: int, delta: float) -> void:
 	var dig: AutomationConfig = config.dig
 	var dig_y: float = bear["dig_y"]
 	var layer: PitLayer = _pit.layers[_terrain.layer_index_at(dig_y - dig.bite_depth * 0.5)]
-	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta
+	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta * _upgrade(StatIds.BEAR_DIG_SPEED, 1.0)
 	if _progress[index] < RobotBore.bite_litres(dig):
 		return
 	_progress[index] = 0.0
@@ -285,7 +290,7 @@ func _apply_dig(index: int, delta: float) -> void:
 
 ## HOST ONLY. A hauler empties part of the fullest robot bin.
 func _apply_haul() -> void:
-	var taken: Vector2 = _robots.host_take_from_fullest_bin(config.haul_litres)
+	var taken: Vector2 = _robots.host_take_from_fullest_bin(_upgrade(StatIds.BEAR_HAUL, config.haul_litres))
 	_deliver(taken.x, taken.y)
 
 
@@ -343,3 +348,8 @@ func _on_bears_applied(list: Array) -> void:
 	if _conveyor != null:
 		_conveyor.extra_multiplier = config.operator_bonus * mini(count_role(Role.OPERATOR), config.max_operators)
 	bears_changed.emit()
+
+
+# A stat after tech tree upgrades (Bears and Bearville), or `base` without them.
+func _upgrade(stat: StringName, base: float) -> float:
+	return GameSession.upgrades.get_stat(stat, base) if GameSession.upgrades != null else base

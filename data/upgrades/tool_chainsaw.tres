@@ -10,3 +10,5 @@ description = "New tool: Cuts big chunks very fast and works in Ancient Blue Ice
 cost = 20000
 requires = &"tool_power_chisel"
 unlocks_tool = &"chainsaw"
+category = &"tools"
+branch = "Digging tools"

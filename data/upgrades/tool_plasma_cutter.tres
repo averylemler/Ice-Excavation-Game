@@ -10,3 +10,5 @@ description = "New tool: Cuts ice like butter. Devastating if it touches the fin
 cost = 1200000
 requires = &"tool_thermal_drill"
 unlocks_tool = &"plasma_cutter"
+category = &"tools"
+branch = "Digging tools"

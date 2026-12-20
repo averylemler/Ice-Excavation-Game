@@ -10,3 +10,5 @@ description = "New tool: Heavy two-handed swings. Big bites, but careful near th
 cost = 2000
 requires = &"tool_hand_saw"
 unlocks_tool = &"steel_pickaxe"
+category = &"tools"
+branch = "Digging tools"

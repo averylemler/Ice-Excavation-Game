@@ -10,3 +10,5 @@ description = "New tool: Scoops out small bites of ice. A big step up from the t
 cost = 35
 requires = &""
 unlocks_tool = &"spoon"
+category = &"tools"
+branch = "Digging tools"

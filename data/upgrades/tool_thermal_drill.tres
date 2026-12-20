@@ -10,3 +10,5 @@ description = "New tool: Melts through huge volumes of ice."
 cost = 200000
 requires = &"tool_jackhammer"
 unlocks_tool = &"thermal_drill"
+category = &"tools"
+branch = "Digging tools"

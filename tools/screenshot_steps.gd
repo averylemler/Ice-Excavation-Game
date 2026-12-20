@@ -48,8 +48,6 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 		await _shot("04_tool_%s%02d_%s" % ["heat_" if tool.melts else "", tool.rank, tool.id])
 	var shop: ShopPanel = level.find_child("ShopPanel", true, false) as ShopPanel
 	shop.open()
-	var tabs: TabContainer = shop.find_children("*", "TabContainer", true, false)[0] as TabContainer
-	tabs.current_tab = 1
 	await _frames(5)
 	await _shot("05_tech_tree")
 	tree.quit()

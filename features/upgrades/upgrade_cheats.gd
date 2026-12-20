@@ -17,3 +17,11 @@ static func register(console: CheatConsole, upgrades: UpgradeService) -> void:
 				if def != null:
 					upgrades.host_unlock(def.id)
 			return "tools: %d" % upgrades.get_owned_tools().size())
+	console.register(&"unlock_category", "unlock_category <id>: own every upgrade in one tech tree category (tools, pack, skills, automation, ...)",
+		func(args: PackedStringArray) -> String:
+			if args.is_empty():
+				return "usage: unlock_category <id>"
+			var defs: Array[UpgradeDefinition] = upgrades.get_category_definitions(StringName(args[0]))
+			for def: UpgradeDefinition in defs:
+				upgrades.host_unlock(def.id)
+			return "%s: %d upgrades owned" % [args[0], defs.size()])

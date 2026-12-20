@@ -10,3 +10,4 @@ description = "Lay belts anywhere on the snow beside the pit (N at each end) and
 cost = 5000
 requires = &"ice_hopper"
 min_depth = 7.1
+category = &"production"

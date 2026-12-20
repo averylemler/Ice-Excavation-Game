@@ -9,3 +9,4 @@ display_name = "Find Scanner II"
 description = "Stronger scanner: finds within 16 m."
 cost = 6000
 requires = &"scanner_1"
+category = &"exploration"

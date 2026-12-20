@@ -127,9 +127,9 @@ static func skylight(root: Node3D) -> void:
 		ShapeKit.box(root, Vector3(0.12, 0.1, 6.1), frame, Vector3(t, -0.04, 0.0))
 
 
-## Two tall hanging banners on the museum's front (Grand Opening).
+## Two tall hanging banners either side of the museum's door (Grand Opening).
 static func banners(root: Node3D) -> void:
-	for x: float in [-1.2, 1.2]:
+	for x: float in [-3.4, 3.4]:
 		ShapeKit.box(root, Vector3(0.9, 0.06, 0.06), ShapeKit.mat(BRASS, 0.3), Vector3(x, 0.0, 0.0))
 		ShapeKit.box(root, Vector3(0.8, 2.4, 0.03), ShapeKit.mat(RED), Vector3(x, -1.2, 0.0))
 		ShapeKit.box(root, Vector3(0.5, 0.5, 0.01), ShapeKit.mat(BRASS, 0.3, 0.4), Vector3(x, -1.0, 0.02))

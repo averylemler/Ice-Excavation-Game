@@ -99,6 +99,7 @@ func _ready() -> void:
 	add_child(_village_site)
 	_village_site.setup(_village, _economy, _upgrades, _pit, _bear_stand)  # the polar bear's stand and village
 	PitSiteUi.setup_scanner(self, _scanner, _upgrades, _specimen_service, SCANNER_CONFIG, _hud)
+	PitSiteLooks.attach(self, _upgrades, _museum, _village_site, _bear_stand, _camp_props, _terrain, _overlay)
 	add_child(_ui)
 	_ui.setup(_hud, _automation, _scanner, _terrain, _overlay, _console)
 	add_child(_building)

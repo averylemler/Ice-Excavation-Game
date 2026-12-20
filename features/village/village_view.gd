@@ -16,6 +16,9 @@ const ROPE_COLOR: Color = Color(0.25, 0.22, 0.2)
 const ROPE_SEGMENTS: int = 16
 
 var bear: PolarBear = PolarBear.new()
+## Middle of the town square, its +z turned toward the camp: where upgrade
+## props stand in Bearville (an UpgradeLooks anchor). Moves with the town.
+var looks_anchor: Node3D = Node3D.new()
 
 var _service: VillageService = null
 var _config: VillageConfig = null
@@ -52,6 +55,11 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 ## (the rim moves with it). Called when a pit is built.
 func place() -> void:
 	_layout = VillageLayout.new(_config, _pit_config)
+	if looks_anchor.get_parent() == null:
+		looks_anchor.name = "LooksAnchor"
+		add_child(looks_anchor)
+	looks_anchor.position = _layout.centre()
+	looks_anchor.rotation.y = atan2(-looks_anchor.position.x, -looks_anchor.position.z)
 	if _zipline != null:
 		_zipline.queue_free()
 	_zipline = _build_zipline()

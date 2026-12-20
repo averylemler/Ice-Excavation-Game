@@ -45,12 +45,18 @@ func run(tree: SceneTree) -> void:
 	_viewport.add_child(_camera)
 	_viewport.add_child(_stage)
 	var shapes: GDScript = load("res://tools/make_icons_shapes.gd") as GDScript
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var only: String = args[0] if args.size() > 0 else ""  # e.g. "build_" re-renders just those
 	for tool: ToolDefinition in ToolCatalog.get_all():
+		if only != "" and not ("tool_" + String(tool.id)).begins_with(only):
+			continue
 		var model: Node3D = ToolModels.build(tool.model)
 		model.rotation_degrees = Vector3(0, 0, -40)
 		await _shoot(model, "tool_" + String(tool.id), Vector3(0.0, 0.15, 1.0))
 	var list: Dictionary = (shapes.new() as RefCounted).call(&"all")
 	for name: String in list:
+		if only != "" and not name.begins_with(only):
+			continue
 		var entry: Array = list[name]
 		await _shoot(entry[0] as Node3D, name, entry[1] as Vector3)
 	print("icons written to %s" % OUT)

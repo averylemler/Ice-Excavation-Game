@@ -37,9 +37,26 @@ func run(p_tree: SceneTree, out_dir: String, only: String) -> void:
 	await _all_shots("a_")
 	var console: CheatConsole = _level.get_node("%CheatConsole") as CheatConsole
 	console.execute("unlock_all_upgrades")
+	_build_camp()
 	await _frames(10)
 	await _all_shots("b_")
+	GameSession.day_night.request_set_time(GameSession.day_night.config.day_seconds + 120.0)
+	await _frames(30)
+	await _all_shots("c_night_")
 	tree.quit()
+
+
+# Lampposts, a bridge and decor on and around the camp deck.
+func _build_camp() -> void:
+	var b: BuildingService = GameSession.building
+	var deck: float = GameSession.pit.config.deck_height
+	b.host_place_free(&"bridge", Vector3(2.0, deck, 0.0), PI * 0.5)
+	b.host_place_free(&"bridge", Vector3(0.0, deck, -2.0), PI)
+	for spot: Vector3 in [Vector3(5.0, deck, 1.6), Vector3(5.0, deck, -1.6), Vector3(-5.0, deck, 4.8)]:
+		b.host_place_free(&"lamppost", spot, 0.0)
+	var decor: Array[StringName] = [&"pine", &"snowman", &"bench", &"campfire", &"planter", &"bunting", &"sculpture", &"totem", &"fountain"]
+	for i: int in decor.size():
+		b.host_place_free(decor[i], Vector3(-4.5 + (i % 5) * 2.2, deck, 4.6 if i < 5 else -4.6), PI if i < 5 else 0.0)
 
 
 func _all_shots(prefix: String) -> void:
@@ -48,6 +65,18 @@ func _all_shots(prefix: String) -> void:
 	await _look(museum.to_global(Vector3(0.0, 1.7, -0.3)), owl, prefix + "owl_from_door")
 	await _look(museum.to_global(Vector3(0.0, 1.7, -1.0)), museum.to_global(Vector3(0.0, 1.0, -20.0)), prefix + "museum_hall")
 	await _look(museum.to_global(Vector3(9.0, 6.0, 14.0)), museum.to_global(Vector3(0.0, 2.5, -3.0)), prefix + "museum_outside")
+	await _look(museum.to_global(Vector3(-3.0, 2.2, -1.0)), museum.to_global(Vector3(3.0, 1.0, -6.0)), prefix + "museum_entrance")
+	var giant: Vector3 = museum.giant_anchor.global_position
+	await _look(giant + museum.global_basis * Vector3(0.0, 3.0, 9.0), giant + Vector3.UP * 5.0, prefix + "museum_giant_hall")
+	var village: VillageSite = _level.get_node("Village") as VillageSite
+	var town: Node3D = village.view.looks_anchor
+	await _look(town.to_global(Vector3(0.0, 10.0, 18.0)), town.global_position, prefix + "bearville")
+	await _look(town.to_global(Vector3(9.0, 3.0, 2.0)), town.to_global(Vector3(0.0, 1.0, -3.0)), prefix + "bearville_square")
+	var stand: Node3D = _level.get_node("%BearStand") as Node3D
+	await _look(stand.to_global(Vector3(1.0, 2.4, 5.5)), stand.to_global(Vector3(0.0, 1.2, 0.0)), prefix + "bear_stand")
+	await _look(Vector3(-8.0, 9.0, 12.0), Vector3(0.0, 0.0, 0.0), prefix + "camp_deck")
+	var camp: Node3D = _level.get_node("Props/Camp") as Node3D
+	await _look(camp.to_global(Vector3(0.5, 2.2, 6.0)), camp.to_global(Vector3(-1.3, 0.6, 2.5)), prefix + "tent_stove")
 
 
 func _look(from: Vector3, look_at: Vector3, name: String) -> void:

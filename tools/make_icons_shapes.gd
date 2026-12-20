@@ -21,6 +21,10 @@ func all() -> Dictionary:
 		"build_hopper": [AutomationModels.hopper(), VIEW],
 		"build_conveyor_belt": [AutomationModels.belt(Vector3(-1.2, 0, 0), Vector3(1.2, 0, 0), true, 0.0), VIEW],
 		"build_block_compactor": [AutomationModels.compactor(), VIEW],
+		"build_lamppost": [PropKit.build(&"lamppost"), FRONT + Vector3(0.3, 0.1, 0)],
+		"build_hole_cover": [_cover(), VIEW],
+		"build_bridge": [_bridge(), VIEW],
+		"build_decor": [PropKit.build(&"pine"), FRONT + Vector3(0.3, 0.1, 0)],
 		"job_digger": [_pick(), FRONT],
 		"job_hauler": [_blocks(), VIEW],
 		"job_operator": [_operator(), VIEW],
@@ -176,4 +180,17 @@ static func _depth() -> Node3D:
 	var tip: MeshInstance3D = ShapeKit.add(root, head, blue, Vector3(0, 0.05, 0))
 	tip.rotation_degrees = Vector3(0, 0, 180)
 	ShapeKit.box(root, Vector3(0.9, 0.08, 0.1), ShapeKit.mat(Color(0.95, 0.97, 1.0), 0.6), Vector3(0, 1.0, 0))
+	return root
+
+
+static func _cover() -> Node3D:
+	var root: Node3D = Node3D.new()
+	var lid: Node3D = PropKit.hole_cover(root, 1.2)
+	lid.rotation.x = -0.6  # half open, like a trap door
+	return root
+
+
+static func _bridge() -> Node3D:
+	var root: Node3D = Node3D.new()
+	PropKit.bridge(root, 3.0, 1.2)
 	return root

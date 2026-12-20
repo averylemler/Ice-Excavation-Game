@@ -15,6 +15,10 @@ extends Node3D
 @export var config: MuseumConfig
 
 var owl: OwlCurator = OwlCurator.new()
+## Where upgrade props stand (UpgradeLooks anchors): the front of the main
+## hall (door at the origin, hall toward -z) and the giant finds hall's middle.
+var front_anchor: Node3D = Node3D.new()
+var giant_anchor: Node3D = Node3D.new()
 
 var _collection: CollectionService = null
 var _pit_config: PitConfig = null
@@ -47,6 +51,12 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 		_refresh(def.id))
 	collection.reset.connect(_refresh_all)
 	specimens.specimen_freed.connect(_on_freed)
+	front_anchor.name = "LooksFront"
+	add_child(front_anchor)
+	giant_anchor.name = "LooksGiant"
+	add_child(giant_anchor)
+	if GameSession.upgrades != null:
+		GameSession.upgrades.stats_changed.connect(_apply_glass)
 	_idle_left = config.idle_every_seconds * 0.25
 	place()
 
@@ -167,7 +177,17 @@ func _build(bridge_length: float) -> void:
 	# The owl faces +z; turn it to look at the door (x = 0 on the front wall,
 	# z = 0), where visitors come in (Avery: it faced the wall, B-045).
 	owl.rotation.y = atan2(-config.owl_spot.x, config.owl_spot.y)
+	giant_anchor.position = Vector3(0.0, 0.0, -_layout.main_length - _layout.giant_length * 0.5)
 	_refresh_all()
+	_apply_glass()
+
+
+# Glass Display Cases: every stand under glass once the team owns it (also
+# for upgrades bought before cases were visible: load fires stats_changed).
+func _apply_glass() -> void:
+	var on: bool = GameSession.upgrades != null and GameSession.upgrades.is_owned(config.glass_upgrade)
+	for id: StringName in _exhibits:
+		_exhibits[id].set_glass(on)
 
 
 func _refresh_all() -> void:

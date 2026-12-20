@@ -111,7 +111,10 @@ res://
 │  ├─ sawing/                 ← SawConfig (groove width, block search, carry limit, block price bonus)
 │  ├─ survival/               ← SurvivalConfig (sleeping bag, when you may sleep, fades)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
-│  ├─ tech_tree/              ← TechTreeConfig (the shop's 10 tech tree categories, card sizes)
+│  ├─ tech_tree/              ← TechTreeConfig (the shop's 11 tech tree categories, card sizes)
+│  ├─ building/               ← BuildingConfig (lampposts, hole covers, bridges, decor)
+│  ├─ upgrade_looks/          ← UpgradeLooksConfig (the props upgrades add to the world)
+│  ├─ upgrades/building/      ← the Building & Decor upgrades
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
 │  ├─ ice/
@@ -140,6 +143,8 @@ res://
 │  ├─ daynight/               ← the day and night cycle (clock, sky, lanterns)
 │  ├─ sawing/                 ← saws cut drawn lines; the ice blocks they cut free
 │  ├─ survival/               ← dying (cold nights, cave-ins), the game-over card, sleeping in the tent
+│  ├─ building/               ← lampposts, hole covers, bridges and decor; light at night for machines
+│  ├─ upgrade_looks/          ← visible upgrades: props that appear when an upgrade is owned
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -154,8 +159,8 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks). Set when the level loads, cleared when it unloads |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, sleep). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks, building and night lights). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, sleep, `building` (BuildingService) and `lights` (NightLight)). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
 Nothing else may be an autoload without updating this table.
@@ -362,6 +367,19 @@ Nothing else may be an autoload without updating this table.
 | Which kinds of find a pit holds: about half per pit, each kind at most once per pit, missing kinds first, so all regular finds are collected in 2 to 3 expeditions | `features/pit/pit_find_plan.gd` (used by `pit_layout.gd`), numbers in `data/pit/pit_config.tres` (Expeditions); missing list frozen in `PitService.wanted`; tests `tests/pit/test_find_spread.gd` (also 150 stand-in kinds) | done |
 | F3 "Expedition" panel, `expedition_next`, `expedition_claim`, `expedition_missing` | `features/expedition/expedition_cheats.gd` | done |
 | F3 "Museum" panel, `museum_visit`, `owl_say` | `features/museum/museum_cheats.gd` | done |
+| **Building & Decor, visible upgrades** (sections 6.32, 6.33, Avery 2026-12-20) | | |
+| Building & Decor tech tree category (paths Lights, Paths, Decor; 14 upgrades) and 10+ upgrades in every category | `data/tech_tree/tech_tree_config.tres` (category `building`), `data/upgrades/building/*.tres`; new cards in every category `data/upgrades/*.tres` (generator `/mnt/project-files/tech-tree-2/specs.py`); test `tests/upgrades/test_tech_tree.gd` (`test_every_category_has_upgrades`: 10 or more) | done |
+| Lampposts, hole covers (flip open with E like a trap door), bridges from the deck to the rim, decor (pines, planters, fountain, snowmen, benches, bunting, campfire, ice sculpture, totem): build menu cards and the Decor sub-menu; save section `building` | `features/building/building_service.gd`, `building_rules.gd`, `building_view.gd`, `building_placer.gd`, `data/building/building_config.tres`; wiring `levels/pit_site_building.gd` (cards via `PitSiteUi.add_build_entries`, sub-menu = a second `BuildMenu` with `"pick"` entries); models `core/prop_kit.gd`; cheats `building_cheats.gd`; F3 "Building"; tests `tests/building/test_building.gd` | done (placeholder art) |
+| Night pause: at night machines and operator bears only work with a light nearby (camp lanterns, lampposts, campfires); Robot Floodlights let robots dig anywhere | `features/building/night_light.gd` (`GameSession.lights.works_at_night`), shared rule `features/automation/automation_work.gd` (`AutomationWork.set_rule` / `works`), robots `RobotService.works_now` (sign: "Stopped for the night"); nightfall hint `PitSiteBuilding._warn_dark_machines`; radius stat `lamp_radius` | done (hopper, belts and compactors follow once the conveyor thread's guard lands) |
+| Bridges for the bears' walk grid | `PitSiteBuilding._share_bridges` -> `WorkerPaths.set_walk_surfaces(boxes)` (added by the bears thread), boxes from `BuildingRules.bridge_boxes` | waiting on the bears thread |
+| Visible upgrades: props that appear at the museum, Bearville, the bear's stand and the camp while an upgrade is owned (also for upgrades bought before) | `features/upgrade_looks/upgrade_looks.gd`, list `data/upgrade_looks/upgrade_looks.tres` (generator `/mnt/project-files/tech-tree-2/looks.py`), anchors in `levels/pit_site_looks.gd`, `Museum.front_anchor` / `giant_anchor`, `VillageView.looks_anchor`; props `core/prop_kit_town.gd`, `core/prop_kit_museum.gd`; F3 "Upgrade looks"; cheat `unlock_all_upgrades` | done (placeholder art) |
+| Glass cases over every museum stand (Glass Display Cases) | `MuseumExhibit.set_glass`, `Museum._apply_glass`, `MuseumConfig.glass_upgrade` / `glass_margin` | done |
+| Robot Floodlights on each robot's tripod | `features/automation/robot_lamps.gd` (made by `PitSiteLooks`), `AutomationConfig.floodlight_upgrade` | done |
+| Museum ticket income (Ticket Booth, Gift Shop, Penguin Tour Guide: stat `museum_tickets`, paid per kind on show at sunrise) | `features/museum/museum_tickets.gd` | done |
+| New upgrade stats read where they are used: `cave_in_chance` (CaveInService), `warmth_recover` (ColdMeter), `climb_speed` (PlayerController._ladder_speed), `scanner_cooldown` / `scanner_glow` (Scanner), `tether_speed` (Tether), `lift_trip` / `bucket_capacity` / `compact_ratio` (MachineService) | `features/upgrades/stat_ids.gd` and those files | done |
+| Expedition tab: a rumour of a big find, never its name until claimed (Avery) | `ExpeditionTab.giant_line` in `features/ui/menus/expedition_tab.gd` | done |
+| Museum owl faces the door (BUGS B-045) | `Museum._build` (`owl.rotation.y` from `owl_spot`) | done |
+| Dev tools: screenshots before / after every upgrade and at night; load every script to catch parse errors fast | `tools/upgrade_look_shots.gd` (+ `_steps`), `tools/compile_check.gd` | done |
 | Placeholder shapes helper (boxes, spheres, sticks, labels) | `core/shape_kit.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Title screen (Continue / Play or New pit with a size, Settings, Exit); the game starts here | `levels/title_screen.tscn`, `features/ui/title/title_screen.gd`; the choice is handed to the pit level by `features/pit/pit_launch.gd` (`PitLaunch`); Pit menu "Save and quit to the title screen" in `pit_menu.gd` -> `levels/pit_site.gd` `_quit_to_title` | done |
@@ -660,6 +678,14 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** saws cut where the player draws (Avery 2026-12-19: "the player must cut large chunks into smaller pieces to be able to sell them"). **How it works:** with a saw held, `SawDrawer` adds the point under the crosshair every 4 cm while the tool button is held (one target only: the pit or one block), shows the line on the ice, and on release plays saw strokes for `length / saw_speed` seconds before calling `SawService.request_saw_line`. The host checks the tool, length and speed, straightens the line (`SawLine.simplify`) and sends it to every PC. Each straight piece becomes a groove (`SawSlot`, 9 cm wide, from just above the line to one flat bottom `saw_depth` below the line's average depth, straight into the average surface). In the pit, `PitBlockFinder` then looks up to 1.2 m around the cut, only between the surface and the cut's bottom: any piece of ice touching the grooves that is walled in on every side is taken out and becomes an `IceBlock` (its own small grid in pit space), as if levered off its bed. Pieces stay in the pit if they reach the search box's edge, rock, a camp post, ice too hard for the saw or the soft ice around a find. Blocks drop straight down onto the pit or another block. A block up to `carry_max_litres` (20 L, 40 lbs) is picked up with E into the pack at 1.25x the value of chipped ice; a bigger one says "Too heavy to carry" and must be sawn (or chipped) smaller; every cut or chip splits a block into its separate pieces with new ids. The groove itself is sawdust (lost); pieces up to 3 L go into the pack as crumbs. **Flow:** `SawService.request_saw_line` -> `_apply_saw_line` -> `_on_saw_applied` (every PC: same grooves, same blocks, same ids); `IceBlockService.request_pick_up` / `request_chip` -> `_apply_*` -> `_on_removed_applied` / `_on_chip_applied`. Grooves are announced to finds and effects through `IceService.announce_carve` as beam ops with a `sweep`. **Files:** see `features/sawing/README.md`. **Save:** section `ice_blocks` (older saves: none). **Debug:** F3 "Saw" (lines cut, last cut's time, blocks, drawer state); cheats `saw_square [side] [tool]`, `saw_split <id> [tool]`, `blocks_list`.
 
+### 6.32 Building and Decor
+
+**Responsibility:** what the team builds around camp (Avery: lampposts so machines keep working at night, boards over holes that flip up like a trap door, a bridge from the middle platform to the edge, and decor for camp and Bearville). Host authority for one list of pieces `{id, pos (world), yaw, open, length}`, synced whole. **Flow:** build menu card -> `BuildingPlacer.place(id)` (aims; a piece of that kind in view is taken down instead) -> `BuildingService.request_place` -> host `_apply_place` (upgrade owned, under the limit, `BuildingRules` says it fits: a cover needs a hole under it, a bridge starts on the deck) -> `_on_pieces_applied` on every PC -> `pieces_changed` -> `BuildingView` rebuilds. E on a cover -> `request_toggle`. A new pit drops covers, bridges and anything that stood on the old pit's ice. **Night:** `NightLight.works_at_night(spot)` is true by day or within a light's radius across the ground (camp lanterns `lantern_work_radius`, lamps `light_radius` x stat `lamp_radius`, campfires); the level sets it as `AutomationWork`'s rule, which every machine tick asks. Robots also check Robot Floodlights. Operator bears only boost a compactor, so a compactor that pauses pauses them. **Files:** see `features/building/README.md`. **Save:** section `building`. **Debug:** F3 "Building"; cheats `build_list`, `build_here`, `build_toggle`, `build_clear`, `lit_here`.
+
+### 6.33 Visible upgrades
+
+**Responsibility:** making upgrades show in the world (Avery: "anything that would make sense to have it be a visual upgrade"). `UpgradeLooks` keeps a prop at a named anchor for each owned upgrade in `data/upgrade_looks/upgrade_looks.tres`; it listens to `stats_changed`, which also fires after a save or a join loads the owned list, so existing saves get their looks. Systems whose own models change (museum glass cases, robot floodlights) do it themselves from the same signal. Adding a look: a prop in `core/prop_kit*.gd` (if new) and one entry. **Not done here** (other threads own those models): bear claws and sledges on the bears, hydraulic press / polisher on the Block Compactor. **Files:** see `features/upgrade_looks/README.md`. **Debug:** F3 "Upgrade looks"; `unlock_all_upgrades`; `tools/upgrade_look_shots.gd`.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -691,6 +717,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Building & Decor category, lampposts and the night pause, hole covers, bridges, decor, visible upgrades, 10+ upgrades in every category (sections 6.32, 6.33) |
 | 2026-12-20 | Bearville: 41 buildings in three rings, about 6 per ice layer, 500 lbs a trip, no banked ice past the waiting building (BUGS B-029) |
 | 2026-12-19 | Saws cut drawn lines; closed shapes pop out as ice blocks that must be sawn under 40 lbs to carry and sell (section 6.30) |
 | 2026-12-20 | Death and sleeping (Avery): nights without a jacket and cave-ins kill, game-over card back to the last save, sleeping bag in the tent sleeps the night away (section 6.30) |

@@ -33,14 +33,16 @@ func bind(robots: RobotService, hopper: HopperService, conveyor: ConveyorService
 	add_child(_belts)
 	_build_body(_hopper_body, AutomationModels.hopper(), Vector3(2.6, 2.6, 2.6), 1.3)
 	_hopper_sign = AutomationModels.sign(_hopper_body, Vector3(0.0, 3.3, 0.0))
-	_hopper_body.interacted.connect(hopper.request_toggle_mode)
+	_hopper_body.interacted.connect(hopper.request_take)
 	_build_body(_compactor_body, AutomationModels.compactor(), AutomationModels.COMPACTOR_SIZE, AutomationModels.COMPACTOR_SIZE.y * 0.5)
 	_compactor_sign = AutomationModels.sign(_compactor_body, Vector3(0.0, 3.0, 0.0))
+	_compactor_body.interacted.connect(conveyor.request_take_blocks)
 	robots.robots_changed.connect(_on_robots_changed)
 	robots.launched.connect(_on_launched)
 	hopper.hopper_changed.connect(_on_hopper_changed)
 	conveyor.line_changed.connect(_on_line_changed)
 	conveyor.compactor_filled.connect(func(_l: float) -> void: _update_compactor_sign())
+	conveyor.stock_changed.connect(func(_l: float) -> void: _update_compactor_sign())
 	conveyor.load_released.connect(_on_load_released)
 	conveyor.block_pressed.connect(_on_block_pressed)
 	_on_robots_changed()
@@ -197,10 +199,11 @@ func _on_hopper_changed() -> void:
 	fill.visible = share > 0.005
 	fill.scale = Vector3(lerpf(0.4, 1.0, share), maxf(share, 0.01), lerpf(0.4, 1.0, share))
 	fill.position.y = 1.6 + share * 0.5
-	var to_store: bool = _hopper.mode == HopperService.Mode.STORE
-	_hopper_sign.text = "HOPPER\n%s\nsends ice to: %s" % [IceWeight.of(_hopper.litres, _hopper.config.hopper_capacity),
-			"THE STORE" if to_store else "CONVEYOR LINE"]
-	_hopper_body.prompt = "E: send the ice to the %s" % ("conveyor line" if to_store else "store instead")
+	var on_line: bool = _hopper.mode == HopperService.Mode.LINE
+	var to_shop: bool = _conveyor.line["to_store"]
+	_hopper_sign.text = "HOPPER\n%s\n%s" % [IceWeight.of(_hopper.litres, _hopper.config.hopper_capacity),
+			("belt to: " + ("THE BEAR SHOP" if to_shop else "BLOCK COMPACTOR")) if on_line else "waiting for a hauler bear"]
+	_hopper_body.prompt = "E: fill your pack from the hopper (%s)" % IceWeight.text(_hopper.litres)
 	_on_robots_changed()  # aim the launchers
 
 
@@ -232,10 +235,12 @@ func _on_line_changed() -> void:
 
 
 func _update_compactor_sign() -> void:
-	var linked: bool = _conveyor.is_connected_to(_hopper)
-	_compactor_sign.text = "BLOCK COMPACTOR\n%s\n%s" % [IceWeight.of(_conveyor.compactor_litres, _conveyor.config.block_litres),
-			"line connected" if linked else "lay belts from the hopper to here (N)"]
-	_compactor_body.prompt = "Block Compactor: %s for the next block" % IceWeight.of(_conveyor.compactor_litres, _conveyor.config.block_litres)
+	var linked: bool = _conveyor.is_connected_to(_hopper) and not _conveyor.line["to_store"]
+	var stock: float = _conveyor.stock_litres
+	_compactor_sign.text = "BLOCK COMPACTOR\n%s\n%s\n%s" % [IceWeight.of(_conveyor.compactor_litres, _conveyor.config.block_litres),
+			"line connected" if linked else "lay belts from the hopper to here (N)",
+			"blocks ride the belt to the shop" if _conveyor.blocks_ride_to_store() else "blocks waiting: %s" % IceWeight.text(stock)]
+	_compactor_body.prompt = "E: take the blocks into your pack (%s)" % IceWeight.text(stock)
 
 
 func _on_load_released(amount: float, seconds: float) -> void:

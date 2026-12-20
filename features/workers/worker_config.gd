@@ -29,6 +29,14 @@ extends Resource
 ## Spots players marked for diggers (right-click the ice) waiting at once.
 @export var max_marks: int = 6
 
+@export_group("Digging out finds")
+## Digger bears dig toward the nearest find (WorkerDiggers). Digging out a
+## find goes this many times faster than a plain bore, so a find is dug out
+## in minutes, not hours.
+@export var find_dig_multiplier: float = 4.0
+## The columns around a find start this far above the top of its ice block (m).
+@export var find_headroom: float = 0.6
+
 @export_group("Dig marks")
 ## Right-clicking within this distance (m) of a mark takes it away.
 @export var mark_remove_distance: float = 1.5
@@ -54,3 +62,17 @@ extends Resource
 ## multiplier, for up to max_operators bears.
 @export var operator_bonus: float = 0.25
 @export var max_operators: int = 2
+
+@export_group("Paths")
+## Bears find their way on a grid of cells this wide (m, WorkerPaths). They
+## step up or down at most path_max_step (m) between cells; more is a ladder,
+## which costs path_ladder_cost (m of walking) unless one already stands
+## there. The search gives up (and walks straight) after path_max_cells.
+@export var path_cell: float = 1.0
+@export var path_max_step: float = 0.7
+@export var path_ladder_cost: float = 8.0
+@export var path_max_cells: int = 6000
+## The boardwalk from the camp deck toward the museum: half its width, and
+## how far past the rim it runs (m). Bears walk on it at deck height.
+@export var boardwalk_half_width: float = 0.9
+@export var boardwalk_past_rim: float = 6.0

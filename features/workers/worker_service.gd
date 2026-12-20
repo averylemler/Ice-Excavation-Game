@@ -21,6 +21,14 @@ extends WorkerCrew
 var marks: WorkerMarks = WorkerMarks.new()
 ## Hauler trips (child node "Haulers").
 var haulers: WorkerHaulers = WorkerHaulers.new()
+## How bears find their way (host).
+var paths: WorkerPaths = WorkerPaths.new()
+## Diggers digging out finds (child node "Diggers").
+var diggers: WorkerDiggers = WorkerDiggers.new()
+
+## Where diggers wave at camp after digging out a find (world, in front of
+## the job board; set by the level). INF: beside the bear shop.
+var wave_at: Vector3 = Vector3.INF
 
 var _terrain: PitTerrain = null
 var _pit: PitConfig = null
@@ -37,6 +45,8 @@ func _ready() -> void:
 	add_child(marks)
 	haulers.name = "Haulers"
 	add_child(haulers)
+	diggers.name = "Diggers"
+	add_child(diggers)
 	marks.mark_added.connect(_on_mark_added)
 
 
@@ -51,8 +61,10 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	_conveyor = conveyor
 	_shop = shop
 	day_left = config.day_seconds
+	paths.setup(config, terrain, pit)
 	marks.setup(self, terrain, pit, robots)
 	haulers.setup(self, terrain, robots)
+	diggers.setup(self, terrain, pit)
 
 
 ## Where hauler bears hand their ice in: in front of the bear shop (world).
@@ -62,22 +74,17 @@ func shop_world() -> Vector3:
 	return _shop.global_position + _shop.global_basis.z * 1.4
 
 
-## Height (world) of the ground a walking bear stands on at `point`'s x, z:
-## `deck_y` on the camp deck, else the first ice below the sky. Every PC.
-func ground_y(point: Vector3, deck_y: float) -> float:
-	var local: Vector3 = _terrain.to_local(point)
-	var spot: Vector2 = Vector2(local.x, local.z)
-	if _pit.camp_rect().has_point(spot):
-		return deck_y
-	return _terrain.to_global(Vector3(spot.x, RobotBore.start_y(_terrain, spot), spot.y)).y
+## Where a hauler picks up digger `index`'s pile (world): beside it.
+func pickup_world(index: int) -> Vector3:
+	var at: Vector3 = diggers.work_world(index)
+	return at if at != Vector3.INF else dig_world(index)
 
 
-## Where hauler `index` hands in its ice (world): beside the hopper if it
-## was told to and the hopper is placed, else in front of the bear shop.
+## Where hauler `index` hands in digger and robot ice (world): beside the
+## hopper if it was told to and the hopper is placed, else at the bear shop.
 func drop_world(index: int) -> Vector3:
-	var to_hopper: bool = bears[index]["to_hopper"]
-	if to_hopper and _hopper.placed:
-		return _hopper.pos + Vector3(1.6, 0.0, 1.2)
+	if hauls_to_hopper(index):
+		return _hopper.pos + Basis(Vector3.UP, _hopper.yaw) * Vector3(0.0, 0.0, 1.4)
 	return shop_world()
 
 
@@ -90,15 +97,6 @@ func hauls_to_hopper(index: int) -> bool:
 ## The pit's ice (views, haulers).
 func terrain() -> PitTerrain:
 	return _terrain
-
-
-## HOST ONLY: a hauler picks up to `amount` litres from digger `index`'s
-## pile. Returns (litres, value).
-func host_take_pile(index: int, amount: float) -> Vector2:
-	assert(Net.is_host())
-	if index < 0 or index >= bears.size() or _role_of(index) != Role.DIGGER:
-		return Vector2.ZERO
-	return _apply_take_pile(index, amount)
 
 
 ## World position of bear `index`'s dig spot (the bottom of its bore). Every PC.
@@ -123,7 +121,7 @@ func _process(delta: float) -> void:
 		var unpaid: bool = bears[i]["unpaid"]
 		if unpaid:
 			continue
-		if _role_of(i) == Role.DIGGER:
+		if _role_of(i) == Role.DIGGER and not diggers.host_tick(i, delta):
 			_apply_dig(i, delta)
 
 
@@ -151,7 +149,8 @@ func reset_for_new_pit() -> void:
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
-	return {"bears": bears.duplicate(true), "day_left": day_left, "marks": marks.get_snapshot()}
+	return {"bears": bears.duplicate(true), "day_left": day_left, "marks": marks.get_snapshot(),
+		"diggers": diggers.get_snapshot()}
 
 
 ## Restores get_snapshot() data (older saves lack the newer bear keys).
@@ -166,23 +165,13 @@ func load_snapshot(data: Dictionary) -> void:
 	_on_bears_applied(list)
 	var saved_marks: Array = data.get("marks", [])
 	marks.load_snapshot(saved_marks)
+	var saved_jobs: Array = data.get("diggers", [])
+	diggers.load_snapshot(saved_jobs)
 
 
 ## Lines for the debug overlay's "Bear workers" panel.
 func debug_lines() -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray(["bears %d / %d, next hire %s, pay day in %.0f s ($%d)" % [
-		bears.size(), config.max_bears, Format.money(next_cost()), day_left, config.daily_fee * bears.size()],
-		"igloos in Bearville %d / %d needed to hire" % [igloos_built(), config.igloos_needed]])
-	for i: int in bears.size():
-		var bear: Dictionary = bears[i]
-		var unpaid: bool = bear["unpaid"]
-		var dig_y: float = bear["dig_y"]
-		var pile: float = bear["pile"]
-		lines.append("#%d %s%s%s" % [i, ROLE_NAMES[_int(bear, "role")], " UNPAID" if unpaid else "",
-			(" %.1f m deep, pile %.0f L%s%s" % [_terrain.surface_y() - dig_y, pile, " (marked)" if bear["marked"] else "",
-				" beam" if bear["beam"] else ""]) if _int(bear, "role") == Role.DIGGER else haulers.debug_line(i)])
-	lines.append(marks.debug_line())
-	return lines
+	return WorkerDebug.lines(self)
 
 
 ## HOST ONLY. Digger `index` works for `delta` seconds; a bite when enough is
@@ -198,9 +187,7 @@ func _apply_dig(index: int, delta: float) -> void:
 			_start_bore(list[index], index)
 			_set_bears(list)
 		return
-	var hauled: bool = count_working(Role.HAULER) > 0
-	var pile: float = bear["pile"]
-	if hauled and pile >= config.pile_litres:
+	if pile_full(index):
 		return
 	var dig: AutomationConfig = config.dig
 	var dig_y: float = bear["dig_y"]
@@ -209,36 +196,17 @@ func _apply_dig(index: int, delta: float) -> void:
 	if _progress[index] < RobotBore.bite_litres(dig):
 		return
 	_progress[index] = 0.0
-	var braced: bool = bear["beam"] or _stand_beam(bear)  # before the bite opens the roof up
-	var result: IceCarveResult = GameSession.ice.host_machine_carve(RobotBore.bite_op(dig, bear["spot"] as Vector2, dig_y))
+	var spot: Vector2 = bear["spot"]
+	var top: float = bear["top"]
+	var braced: bool = bear["beam"] or host_brace(_terrain.to_global(Vector3(spot.x, top, spot.y)))  # before the bite opens the roof
+	var result: IceCarveResult = GameSession.ice.host_machine_carve(RobotBore.bite_op(dig, spot, dig_y))
 	var list: Array[Dictionary] = bears.duplicate(true)
 	var now: Dictionary = list[index]
-	if hauled:
-		now["pile"] = pile + result.total_litres()
-		now["pile_value"] = (now["pile_value"] as float) + result.value_litres
-	else:
-		_deliver(pile + result.total_litres(), (now["pile_value"] as float) + result.value_litres)
-		now["pile"] = 0.0
-		now["pile_value"] = 0.0
+	_apply_bite_ice(now, result.total_litres(), result.value_litres)
 	now["dig_y"] = dig_y - dig.bite_depth
 	now["done"] = dig_y - dig.bite_depth * 2.0 < RobotBore.bottom_y(_pit, dig)
 	now["beam"] = braced
 	_set_bears(list)
-
-
-## HOST ONLY. The only place a digger's pile shrinks (a hauler picked it up).
-func _apply_take_pile(index: int, amount: float) -> Vector2:
-	var pile: float = bears[index]["pile"]
-	if pile <= 0.01:
-		return Vector2.ZERO
-	var value: float = bears[index]["pile_value"]
-	var take: float = minf(pile, amount)
-	var taken_value: float = value * take / pile
-	var list: Array[Dictionary] = bears.duplicate(true)
-	list[index]["pile"] = pile - take
-	list[index]["pile_value"] = value - taken_value
-	_set_bears(list)
-	return Vector2(take, taken_value)
 
 
 # Host: points `bear` (digger `index`) at the next marked spot, or the
@@ -267,38 +235,24 @@ func _start_bore(bear: Dictionary, index: int) -> bool:
 func _on_mark_added() -> void:
 	for i: int in bears.size():
 		if _role_of(i) == Role.DIGGER and (not bears[i]["marked"] or bears[i]["done"]):
+			diggers.host_drop(i)
 			var list: Array[Dictionary] = bears.duplicate(true)
 			_start_bore(list[i], i)
 			_set_bears(list)
 			return
 
 
-# Host: where the bore of `bear` opens under a deep, unbraced ice roof (a
-# tunnel or cave, CaveInService.at_risk), it stands a support beam beside
-# the hole. True if it stood one.
-func _stand_beam(bear: Dictionary) -> bool:
+## HOST ONLY. Where a bore opens at `mouth` (world) under a deep, unbraced
+## ice roof (a tunnel or cave, CaveInService.at_risk), a digger stands a
+## support beam beside the hole first. True if it stood one.
+func host_brace(mouth: Vector3) -> bool:
+	assert(Net.is_host())
 	var cave_ins: CaveInService = GameSession.cave_ins
-	if cave_ins == null:
-		return false
-	var spot: Vector2 = bear["spot"]
-	var top: float = bear["top"]
-	var mouth: Vector3 = _terrain.to_global(Vector3(spot.x, top, spot.y))
-	if not cave_ins.at_risk(mouth):
+	if cave_ins == null or not cave_ins.at_risk(mouth):
 		return false
 	var toward: Vector3 = shop_world() - mouth
 	var side: Vector3 = Vector3(toward.z, 0.0, -toward.x).normalized() if Vector2(toward.x, toward.z).length() > 0.01 else Vector3.RIGHT
 	return cave_ins.host_place_bear_beam(mouth + side * (config.dig.bore_radius + 0.4))
-
-
-# A digger with no hauler carries its ice to the hopper itself, or sells it
-# at the store when there is none (or it is full).
-func _deliver(amount: float, value: float) -> void:
-	if amount <= 0.01:
-		return
-	if _hopper.placed and _hopper.host_room() >= amount:
-		_hopper.host_add(amount, value)
-	else:
-		GameSession.economy.host_sell_ice(value, &"bear_haul", amount)
 
 
 # Nearest free sector to the camp for bear `index` (WorkerSectors), clear of
@@ -319,3 +273,4 @@ func _after_bears_applied() -> void:
 	if _conveyor != null:
 		_conveyor.extra_multiplier = config.operator_bonus * mini(count_role(Role.OPERATOR), config.max_operators)
 	haulers.on_bears_changed()
+	diggers.on_bears_changed()

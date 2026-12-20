@@ -78,8 +78,8 @@ func scan(ignore_rules: bool = false) -> void:
 			continue
 		_add_glow(find)
 		count += 1
-	_glow_left = config.glow_seconds
-	_cooldown_left = config.cooldown_seconds
+	_glow_left = config.glow_seconds * _stat(StatIds.SCANNER_GLOW)
+	_cooldown_left = config.cooldown_seconds * _stat(StatIds.SCANNER_COOLDOWN)
 	last_count = count
 	scans += 1
 	scanned.emit(count, range_m)
@@ -128,3 +128,8 @@ func _add_glow(find: Specimen) -> void:
 func _clear_glow() -> void:
 	for child: Node in get_children():
 		child.queue_free()
+
+
+# An upgrade multiplier (1 with no upgrades service).
+func _stat(stat: StringName) -> float:
+	return _upgrades.get_stat(stat, 1.0) if _upgrades != null else 1.0

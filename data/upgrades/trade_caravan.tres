@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"sell_price"
+add = 0.0
+multiply = 1.12
+
+[resource]
+script = ExtResource("1")
+id = &"trade_caravan"
+display_name = "Trade Caravan"
+description = "A sled caravan takes ice to the cities: it sells for 12% more."
+cost = 350000
+requires = &"export_crates"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+min_depth = 25.0
+category = &"trade"

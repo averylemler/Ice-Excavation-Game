@@ -6,7 +6,7 @@ extends Resource
 
 @export_group("Unlocks")
 ## Shop upgrades (data/upgrades/automation/). Each robot upgrade owned = one more robot.
-@export var robot_upgrades: Array[StringName] = [&"ice_robot", &"ice_robot_2"]
+@export var robot_upgrades: Array[StringName] = [&"ice_robot", &"ice_robot_2", &"ice_robot_3"]
 @export var hopper_upgrade: StringName = &"ice_hopper"
 @export var line_upgrade: StringName = &"conveyor_line"
 

@@ -36,3 +36,29 @@ const BLOCK_PRICE: StringName = &"block_price"
 const BUILD_COST: StringName = &"build_cost"
 ## Money the owl pays for a freed find (1 = normal). See SpecimenService.
 const FIND_BONUS: StringName = &"find_bonus"
+## Lampposts the team can put up beyond BuildingConfig's base count. See BuildingService.
+const LAMP_COUNT: StringName = &"lamp_count"
+## How far a lamppost lights (1 = BuildingConfig.lamp_radius). See NightLight.
+const LAMP_RADIUS: StringName = &"lamp_radius"
+## Bridges the team can build beyond BuildingConfig's base count. See BuildingService.
+const BRIDGE_COUNT: StringName = &"bridge_count"
+## How often cave-ins happen (1 = CaveInConfig.chance_per_check). See CaveInService.
+const CAVE_IN_CHANCE: StringName = &"cave_in_chance"
+## How fast warmth comes back out of the deep cold (1 = ColdConfig.recover_per_second).
+const WARMTH_RECOVER: StringName = &"warmth_recover"
+## How fast you climb ladders and ropes (1 = normal). See PlayerController.
+const CLIMB_SPEED: StringName = &"climb_speed"
+## Find Scanner recharge time (1 = ScannerConfig.cooldown_seconds).
+const SCANNER_COOLDOWN: StringName = &"scanner_cooldown"
+## How long scanned finds glow (1 = ScannerConfig.glow_seconds).
+const SCANNER_GLOW: StringName = &"scanner_glow"
+## Rescue tether pull speed (1 = MachineConfig.tether_speed).
+const TETHER_SPEED: StringName = &"tether_speed"
+## Dollars per kind of find on show the museum pays each sunrise (base 0). See MuseumTickets.
+const MUSEUM_TICKETS: StringName = &"museum_tickets"
+## Bucket lift trip time (1 = MachineConfig trip seconds). See MachineService.
+const LIFT_TRIP: StringName = &"lift_trip"
+## Litres the lift's bucket holds (1 = MachineConfig.bucket_capacity).
+const BUCKET_CAPACITY: StringName = &"bucket_capacity"
+## How tight the ice compactor squeezes your pack (1 = MachineConfig.compact_ratio).
+const COMPACT_RATIO: StringName = &"compact_ratio"

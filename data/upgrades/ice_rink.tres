@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"bear_hire_cost"
+add = 0.0
+multiply = 0.8
+
+[resource]
+script = ExtResource("1")
+id = &"ice_rink"
+display_name = "Ice Rink"
+description = "A skating rink in the town square: hiring a bear costs 20% less."
+cost = 20000
+requires = &"recruiting_posters"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"bearville"

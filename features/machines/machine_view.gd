@@ -78,7 +78,7 @@ func _on_bucket_changed(litres: float, phase: int, seconds: float) -> void:
 	var top: float = _crane_top.y - 0.8
 	if phase == MachineService.Phase.BOTTOM:
 		_place_bucket(_bucket_floor_y)
-		_bucket.prompt = "Press E to load your ice into the bucket (up to %s)" % IceWeight.text(_service.config.bucket_capacity)
+		_bucket.prompt = "Press E to load your ice into the bucket (up to %s)" % IceWeight.text(_service.bucket_capacity())
 		return
 	_bucket.prompt = "Bucket on its way %s (%s)" % ["up" if phase == MachineService.Phase.UP else "down", IceWeight.text(litres)]
 	var from: float = _bucket_floor_y if phase == MachineService.Phase.UP else top

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"decor_fountain"
+display_name = "Frozen Fountain"
+description = "A fountain frozen in mid-splash (B > Decor)."
+cost = 25000
+requires = &"decor_planters"
+category = &"building"
+branch = "Decor"

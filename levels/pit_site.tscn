@@ -195,7 +195,7 @@ config = ExtResource("8")
 [node name="UpgradeService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("9")
-extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves", "res://data/upgrades/automation")
+extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves", "res://data/upgrades/automation", "res://data/upgrades/building")
 
 [node name="PitService" type="Node" parent="Services"]
 unique_name_in_owner = true

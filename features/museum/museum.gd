@@ -164,7 +164,9 @@ func _build(bridge_length: float) -> void:
 	owl.model = config.owl_model
 	_shell.add_child(owl)
 	owl.position = Vector3(config.owl_spot.x, 0.0, -config.owl_spot.y)
-	owl.rotation.y = 0.4  # turned toward the door, a little toward the middle
+	# The owl faces +z; turn it to look at the door (x = 0 on the front wall,
+	# z = 0), where visitors come in (Avery: it faced the wall, B-045).
+	owl.rotation.y = atan2(-config.owl_spot.x, config.owl_spot.y)
 	_refresh_all()
 
 

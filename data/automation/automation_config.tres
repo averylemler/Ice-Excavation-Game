@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-robot_upgrades = Array[StringName]([&"ice_robot", &"ice_robot_2"])
+robot_upgrades = Array[StringName]([&"ice_robot", &"ice_robot_2", &"ice_robot_3"])
 hopper_upgrade = &"ice_hopper"
 line_upgrade = &"conveyor_line"
 bore_radius = 0.7

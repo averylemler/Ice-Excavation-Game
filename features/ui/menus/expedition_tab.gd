@@ -38,11 +38,7 @@ func refresh() -> void:
 	_label("Expedition %d: %s" % [_expedition.number, site.display_name], 24)
 	_label(site.blurb, 15).modulate = Color(1, 1, 1, 0.75)
 	var pit: PitService = GameSession.pit
-	var giant: String = pit.final_find.display_name if pit.final_find != null else "?"
-	var head: Label = _label("Giant find under this pit: %s (%s)" % [giant,
-			"claimed" if pit.final_claimed else "dig to the bottom to reach it"], 18)
-	if pit.final_claimed:
-		head.modulate = DONE
+	_label(giant_line(pit), 18).modulate = DONE if pit.final_claimed else Color.WHITE
 	var collection: CollectionService = GameSession.collection
 	var regular: Vector2i = collection.regular_progress()
 	var giants: Vector2i = collection.giant_progress()
@@ -71,6 +67,15 @@ func refresh() -> void:
 			var n: int = entry.get("number", 0)
 			_label("  %d. %s: claimed %s" % [n, _expedition.site_for(n).display_name,
 					_name_of(StringName(str(entry.get("final", ""))))], 15)
+
+
+## The line about this pit's giant find. Until it is claimed it is only a
+## rumour, so the tab never names it (Avery: keep it a surprise).
+static func giant_line(pit: PitService) -> String:
+	if not pit.final_claimed:
+		return "Rumour has it something big is buried at the bottom of this pit. Dig down and see what it is."
+	var giant: String = pit.final_find.display_name if pit.final_find != null else "?"
+	return "Giant find under this pit: %s (claimed)" % giant
 
 
 ## Called when the menu opens: drop a half-finished confirmation.

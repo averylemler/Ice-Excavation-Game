@@ -2,7 +2,7 @@ extends TestCase
 ## Conveyor belt arrows point the way the ice rides: from where you first
 ## pressed N to where you pressed it again, or away from the hopper for a
 ## belt in the line laid the other way round. Laying a belt shows a start
-## post and a see-through belt with arrows. See BUGS B-028.
+## post and a see-through belt with arrows. See BUGS B-036.
 
 var level: Node3D = null
 var hopper: HopperService = null
@@ -71,8 +71,24 @@ func test_flow_runs_away_from_the_hopper_and_loose_belts_run_a_to_b() -> void:
 	check_eq([empty[0]["from"], empty[0]["live"]], [Vector3(5.0, 0.0, 0.0), false], "no line: every belt a -> b")
 
 
+func test_block_line_belts_run_from_the_compactor_to_the_shop() -> void:
+	# The compactor-to-shop belts kept the way they were laid and said "not joined".
+	var belts: Array[Dictionary] = [
+		{"a": Vector3(0.0, 0.0, 3.7), "b": Vector3(0.0, 0.0, 0.5)},  # hopper line, laid backwards
+		{"a": Vector3(6.0, 0.0, 5.0), "b": Vector3(0.5, 0.0, 5.0)},  # block line, laid backwards
+	]
+	var compactor: Vector3 = Vector3(0.0, 0.0, 5.0)
+	var store: Vector3 = Vector3(7.0, 0.0, 5.0)
+	var lines: Dictionary = AutomationLine.trace_all(Vector3.ZERO, belts, compactor, true, store, 0.6)
+	check(lines["blocks"]["connected"], "the block line reaches the shop")
+	var flows: Array[Dictionary] = AutomationLine.flow_all(belts, [lines["line"], lines["blocks"]])
+	check_eq([flows[0]["live"], flows[1]["live"]], [true, true], "both lines' belts are live")
+	check_eq(flows[1]["from"], Vector3(0.5, 0.0, 5.0), "block belt runs away from the compactor")
+	check_eq(flows[1]["to"], Vector3(6.0, 0.0, 5.0), "... towards the shop")
+
+
 func test_arrow_tips_point_forward() -> void:
-	# B-028: each arrow's arms met at the back, so it pointed at the belt's start.
+	# B-036: each arrow's arms met at the back, so it pointed at the belt's start.
 	var arrows: BeltArrows = BeltArrows.new()
 	view.add_child(arrows)
 	arrows.setup(3.0, AutomationModels.material("arrow_live"), 0.0)

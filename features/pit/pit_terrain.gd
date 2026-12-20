@@ -268,7 +268,7 @@ func pending_rebuilds() -> int:
 
 ## Overrides IceTerrain.debug_lines().
 func debug_lines() -> PackedStringArray:
-	# Counting every chunk took about 5 ms: at most once a second (B-028).
+	# Counting every chunk took about 5 ms: at most once a second (B-033).
 	if Time.get_ticks_msec() - _counted_msec > 1000:
 		_counted_msec = Time.get_ticks_msec()
 		_counts = Vector3i.ZERO
@@ -403,7 +403,7 @@ func _rebuild_sheets() -> void:
 	_bottom_dirty = false
 
 
-# Shows only the chunks the camera can see (PitAirMap; BUGS B-028).
+# Shows only the chunks the camera can see (PitAirMap; BUGS B-033).
 func _apply_drawn() -> void:
 	var t0: int = Time.get_ticks_usec()
 	_drawn_dirty = false

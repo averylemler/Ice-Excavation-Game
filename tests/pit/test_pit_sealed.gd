@@ -1,6 +1,6 @@
 extends TestCase
 ## Sealed pockets in the ice are not drawn while the camera is in the open air
-## (PitAirMap, BUGS B-028): a find's hollow nobody has dug to is hidden, it
+## (PitAirMap, BUGS B-033): a find's hollow nobody has dug to is hidden, it
 ## shows once a shaft reaches it, a fresh chip is drawn at once, and from
 ## inside the ice everything is drawn.
 

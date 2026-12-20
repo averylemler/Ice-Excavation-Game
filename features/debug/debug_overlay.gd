@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	_fps.text = "FPS %d   (F3 hide, ~ console)" % Engine.get_frames_per_second()
 	# One label per panel, changed only when its text changed: laying out the
 	# whole overlay's text again 5 times a second made the game stutter while
-	# it was open (BUGS B-028).
+	# it was open (BUGS B-033).
 	for panel: Dictionary in _panels:
 		var lines_fn: Callable = panel["lines"]
 		var label: Label = panel["label"]

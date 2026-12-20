@@ -67,9 +67,22 @@ static func trace(hopper: Vector3, belts: Array[Dictionary], compactor: Vector3,
 ## live; any other belt runs from where it was started (a) to where it was
 ## ended (b) and is not live.
 static func flow(belts: Array[Dictionary], line: Dictionary) -> Array[Dictionary]:
+	return flow_all(belts, [line])
+
+
+## Like flow(), for several trace() results at once (the hopper's line and
+## the compactor-to-shop block line): a belt in any of them runs the way its
+## line carries ice and is live.
+static func flow_all(belts: Array[Dictionary], lines: Array[Dictionary]) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for belt: Dictionary in belts:
 		result.append({"from": belt["a"], "to": belt["b"], "live": false})
+	for line: Dictionary in lines:
+		_mark_line(result, belts, line)
+	return result
+
+
+static func _mark_line(result: Array[Dictionary], belts: Array[Dictionary], line: Dictionary) -> void:
 	var order: Array = line.get("belts", [])
 	var points: PackedVector3Array = line.get("points", PackedVector3Array())
 	for k: int in order.size():
@@ -81,7 +94,6 @@ static func flow(belts: Array[Dictionary], line: Dictionary) -> Array[Dictionary
 		var far: Vector3 = points[k + 1]
 		var reversed: bool = far.is_equal_approx(a) and not far.is_equal_approx(b)
 		result[index] = {"from": b if reversed else a, "to": a if reversed else b, "live": true}
-	return result
 
 
 ## The conveyor lines for belts `belts` (Avery: a belt can run straight to

@@ -221,7 +221,7 @@ func _on_hopper_changed() -> void:
 func _on_line_changed() -> void:
 	for child: Node in _belts.get_children():
 		child.queue_free()
-	var flows: Array[Dictionary] = AutomationLine.flow(_conveyor.belts, _conveyor.line)
+	var flows: Array[Dictionary] = AutomationLine.flow_all(_conveyor.belts, [_conveyor.line, _conveyor.block_line])
 	for i: int in _conveyor.belts.size():
 		var a: Vector3 = flows[i]["from"]
 		var b: Vector3 = flows[i]["to"]
@@ -229,7 +229,7 @@ func _on_line_changed() -> void:
 		var body: Interactable = Interactable.new()
 		body.set_meta(&"belt_index", i)
 		body.prompt = "N: pick up this belt   (%s)" % ("ice rides the way the green arrows point" if live
-				else "not joined to the hopper's line yet")
+				else "not joined to a line yet")
 		var flat: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
 		var shape: CollisionShape3D = CollisionShape3D.new()
 		var box: BoxShape3D = BoxShape3D.new()

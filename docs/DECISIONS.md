@@ -2,7 +2,7 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
-## 2026-12-19: Ice around sealed pockets is not drawn (lag fix, BUGS B-028)
+## 2026-12-19: Ice around sealed pockets is not drawn (lag fix, BUGS B-033)
 - **Decision:** while the camera is in the open air, the pit draws only chunks whose air connects to the open air (`PitAirMap`). Pockets nobody has opened (find hollows, hidden caves, a tunnel a cave-in sealed) are skipped, whatever made them and however far away they are.
 - **Why it can't change the look:** the ice is opaque to other ice (ice shader pass 4: the view through comes only from the opaque scene), so ice behind ice is always painted over. Finds, rock and machines are not ice and are still drawn.
 - **Safe side:** air is joined in blocks of 4 cells that overlap by a grid point and count as air if any point is air, so pockets can only merge, never split; chunks changed since the last pass are drawn; inside a pocket or the ice everything is drawn. The pass runs on a worker thread (about 0.2 s after a dig, 2 s once for a new pit, during which everything is drawn).

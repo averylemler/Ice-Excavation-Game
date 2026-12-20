@@ -1,6 +1,6 @@
 class_name PitAirMap
 extends Node
-## Which pit chunks can be seen from where the camera is (BUGS B-028, Avery:
+## Which pit chunks can be seen from where the camera is (BUGS B-033, Avery:
 ## "fix the root cause so any similar circumstances have lag prevented").
 ## The ice is opaque to other ice: the view through it only shows opaque
 ## things (finds, rock), never another ice surface (ice shader pass 4). So a

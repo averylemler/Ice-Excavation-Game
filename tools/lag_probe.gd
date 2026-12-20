@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool: reproduces "lag deep in the pit" (BUGS B-028). Makes Avery's pit,
+## Dev tool: reproduces "lag deep in the pit" (BUGS B-033). Makes Avery's pit,
 ## digs a room about 4 m down, stands the player in it and saws into the wall
 ## with the Hand Saw at its real pace, then prints how long each frame took
 ## on the main thread and where the time went (worst frames first), also

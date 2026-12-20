@@ -74,7 +74,7 @@ func set_draw_distance(metres: float) -> void:
 
 
 ## Shows or hides the mesh only (collision stays): PitAirMap hides ice
-## around sealed pockets the camera can't see (BUGS B-028).
+## around sealed pockets the camera can't see (BUGS B-033).
 func set_drawn(on: bool) -> void:
 	if _mesh_instance.visible != on:
 		_mesh_instance.visible = on

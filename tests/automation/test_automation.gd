@@ -117,7 +117,7 @@ func test_robot_digs_around_a_find_and_leaves_its_shell() -> void:
 
 
 func test_robot_sign_stays_above_the_tripod_at_the_surface() -> void:
-	# B-028: the sign sat inside the tripod (its legs covered the text) and
+	# B-034: the sign sat inside the tripod (its legs covered the text) and
 	# rode down the bore with the robot, out of sight.
 	GameSession.upgrades.host_unlock(&"ice_robot")
 	robots.request_place(_from_centre(-4.0))

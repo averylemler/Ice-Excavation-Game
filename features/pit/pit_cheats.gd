@@ -49,7 +49,7 @@ static func register(console: CheatConsole, pit: PitService, terrain: PitTerrain
 						seed += 1
 				y -= SHAFT_CHIP
 			return "shaft dug %.1f m" % depth)
-	console.register(&"pit_sealed", "pit_sealed on|off: hide ice around sealed pockets the camera can't see (BUGS B-028; off = draw all, to compare)",
+	console.register(&"pit_sealed", "pit_sealed on|off: hide ice around sealed pockets the camera can't see (BUGS B-033; off = draw all, to compare)",
 		func(args: PackedStringArray) -> String:
 			terrain.air_map.enabled = args.is_empty() or args[0] != "off"
 			terrain.air_map.drawn_changed.emit()

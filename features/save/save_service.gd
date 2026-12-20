@@ -167,6 +167,8 @@ func _build_sections() -> Dictionary:
 		sections["day_night"] = GameSession.day_night.get_snapshot()
 	if GameSession.blocks != null:
 		sections["ice_blocks"] = GameSession.blocks.get_snapshot()
+	if GameSession.building != null:
+		sections["building"] = GameSession.building.get_snapshot()
 	return sections
 
 
@@ -210,6 +212,8 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.workers.load_snapshot(_section(sections, "workers"))
 	if GameSession.day_night != null:  # older saves have none: a fresh morning
 		GameSession.day_night.load_snapshot(_section(sections, "day_night"))
+	if GameSession.building != null:  # older saves have none: nothing built
+		GameSession.building.load_snapshot(_section(sections, "building"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
 	GameSession.specimen.recheck_all(GameSession.ice.block)
 	return true

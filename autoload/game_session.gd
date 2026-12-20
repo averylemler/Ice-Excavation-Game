@@ -2,7 +2,7 @@ extends Node
 ## Autoload "GameSession": the one place to reach the live services of the
 ## current game (ice, specimen, inventory, economy, upgrades, pit, machines,
 ## rumors, collection, rappel, village, expedition, caves, cave-ins, robots,
-## hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks, sleep). The level (levels/pit_site.gd) calls begin() when it loads and
+## hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks, sleep, building and night lights). The level (levels/pit_site.gd) calls begin() when it loads and
 ## end() when it unloads.
 ## Must NOT contain game logic or hold game state itself.
 
@@ -40,6 +40,10 @@ var saws: SawService = null
 var blocks: IceBlockService = null
 ## Who is asleep in the tent. Set by the level (PitSiteSurvival) right after begin().
 var sleep: SleepService = null
+## Lampposts, hole covers, bridges and decor, and whether machines have light
+## at night. Set by the level (PitSiteBuilding) right after begin().
+var building: BuildingService = null
+var lights: NightLight = null
 
 
 ## Registers the services of the level that just loaded.
@@ -87,6 +91,8 @@ func end() -> void:
 	blocks = null
 	day_night = null
 	sleep = null
+	building = null
+	lights = null
 	Log.info(&"app", "Game session ended")
 
 

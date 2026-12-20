@@ -1,0 +1,164 @@
+[gd_resource type="Resource" script_class="BuildingConfig" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://features/building/building_config.gd" id="1"]
+[ext_resource type="Script" path="res://features/building/build_piece.gd" id="2"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+id = &"lamppost"
+title = "Lamppost"
+blurb = "Lights up the night: machines near it keep working."
+upgrade = &"lampposts"
+kind = 0
+prop = &"lamppost"
+base_count = 6
+footprint = 0.2
+height = 3.2
+light_radius = 9.0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+id = &"hole_cover"
+title = "Hole cover"
+blurb = "Planks over the hole you look at. E flips it open."
+upgrade = &"hole_covers"
+kind = 1
+prop = &""
+base_count = 8
+footprint = 0.4
+height = 1.6
+light_radius = 0
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+id = &"bridge"
+title = "Bridge"
+blurb = "From the deck edge you face, out to the pit's edge."
+upgrade = &"rim_bridge"
+kind = 2
+prop = &""
+base_count = 2
+footprint = 0.4
+height = 1.6
+light_radius = 0
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+id = &"pine"
+title = "Pine tree"
+blurb = "A snowy pine tree."
+upgrade = &"decor_pines"
+kind = 3
+prop = &"pine"
+base_count = 12
+footprint = 0.3
+height = 3.0
+light_radius = 0
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2")
+id = &"planter"
+title = "Flower planter"
+blurb = "Frost flowers in a wooden box."
+upgrade = &"decor_planters"
+kind = 3
+prop = &"planter"
+base_count = 12
+footprint = 0.5
+height = 0.7
+light_radius = 0
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2")
+id = &"fountain"
+title = "Frozen fountain"
+blurb = "A fountain frozen mid-splash."
+upgrade = &"decor_fountain"
+kind = 3
+prop = &"fountain"
+base_count = 4
+footprint = 1.4
+height = 2.4
+light_radius = 0
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("2")
+id = &"snowman"
+title = "Snowman"
+blurb = "Carrot nose and a red scarf."
+upgrade = &"decor_snowmen"
+kind = 3
+prop = &"snowman"
+base_count = 12
+footprint = 0.45
+height = 2.0
+light_radius = 0
+
+[sub_resource type="Resource" id="p7"]
+script = ExtResource("2")
+id = &"bench"
+title = "Bench"
+blurb = "A wooden bench."
+upgrade = &"decor_benches"
+kind = 3
+prop = &"bench"
+base_count = 12
+footprint = 0.7
+height = 0.9
+light_radius = 0
+
+[sub_resource type="Resource" id="p8"]
+script = ExtResource("2")
+id = &"bunting"
+title = "Flag bunting"
+blurb = "Bright flags on two poles."
+upgrade = &"decor_bunting"
+kind = 3
+prop = &"bunting"
+base_count = 12
+footprint = 0.1
+height = 0.2
+light_radius = 0
+
+[sub_resource type="Resource" id="p9"]
+script = ExtResource("2")
+id = &"campfire"
+title = "Campfire"
+blurb = "Crackling fire: a small light at night."
+upgrade = &"decor_campfire"
+kind = 3
+prop = &"campfire"
+base_count = 6
+footprint = 0.75
+height = 0.5
+light_radius = 5.0
+
+[sub_resource type="Resource" id="p10"]
+script = ExtResource("2")
+id = &"sculpture"
+title = "Ice sculpture"
+blurb = "A bear carved from ice."
+upgrade = &"decor_sculptures"
+kind = 3
+prop = &"sculpture"
+base_count = 8
+footprint = 0.6
+height = 1.8
+light_radius = 0
+
+[sub_resource type="Resource" id="p11"]
+script = ExtResource("2")
+id = &"totem"
+title = "Bear totem"
+blurb = "A tall pole of painted bears."
+upgrade = &"decor_totem"
+kind = 3
+prop = &"totem"
+base_count = 4
+footprint = 0.45
+height = 3.4
+light_radius = 0
+
+[resource]
+script = ExtResource("1")
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8"), SubResource("p9"), SubResource("p10"), SubResource("p11")])

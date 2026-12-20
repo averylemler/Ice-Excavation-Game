@@ -17,4 +17,7 @@ static func set_rule(rule: Callable) -> void:
 
 ## True if a machine at `spot` (world position) may work now.
 static func works(spot: Vector3) -> bool:
-	return not _rule.is_valid() or bool(_rule.call(spot))
+	if not _rule.is_valid():
+		return true
+	var ok: bool = _rule.call(spot)
+	return ok

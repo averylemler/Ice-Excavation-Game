@@ -8,6 +8,8 @@ extends Resource
 ## Shop upgrades (data/upgrades/automation/). Each robot upgrade owned = one more robot.
 @export var robot_upgrades: Array[StringName] = [&"ice_robot", &"ice_robot_2", &"ice_robot_3"]
 @export var hopper_upgrade: StringName = &"ice_hopper"
+## With this upgrade robots carry their own lights and dig at night anywhere.
+@export var floodlight_upgrade: StringName = &"robot_floodlights"
 @export var line_upgrade: StringName = &"conveyor_line"
 
 @export_group("Ice Robot")

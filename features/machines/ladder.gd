@@ -42,7 +42,7 @@ func setup(p_index: int, foot: Vector3, yaw: float, height: float, offset: float
 	add_child(zone)
 	# Backboard to press E on; it stops at the surface so you can step off the top.
 	var board: Interactable = Interactable.new()
-	board.prompt = "Press E to take the ladder down"
+	board.prompt = "Press E to remove the ladder"
 	var board_shape: CollisionShape3D = CollisionShape3D.new()
 	var board_box: BoxShape3D = BoxShape3D.new()
 	var board_h: float = maxf(0.3, height - top_extra)

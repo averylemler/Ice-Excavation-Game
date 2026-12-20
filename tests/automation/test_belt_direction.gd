@@ -80,7 +80,7 @@ func test_block_line_belts_run_from_the_compactor_to_the_shop() -> void:
 	var compactor: Vector3 = Vector3(0.0, 0.0, 5.0)
 	var store: Vector3 = Vector3(7.0, 0.0, 5.0)
 	var lines: Dictionary = AutomationLine.trace_all(Vector3.ZERO, belts, compactor, true, store, 0.6)
-	check(lines["blocks"]["connected"], "the block line reaches the shop")
+	check(lines["blocks"]["connected"] as bool, "the block line reaches the shop")
 	var flows: Array[Dictionary] = AutomationLine.flow_all(belts, [lines["line"], lines["blocks"]])
 	check_eq([flows[0]["live"], flows[1]["live"]], [true, true], "both lines' belts are live")
 	check_eq(flows[1]["from"], Vector3(0.5, 0.0, 5.0), "block belt runs away from the compactor")

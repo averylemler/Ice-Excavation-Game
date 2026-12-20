@@ -33,8 +33,12 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _look(stand + front_dir * 4.5 + Vector3.UP * 1.7, stand + Vector3(0.0, 1.3, 0.0), "v00_stand")
 	await _look(stand + front_dir.rotated(Vector3.UP, 1.2) * 4.5 + Vector3.UP * 1.7, stand + Vector3(0.0, 1.3, 0.0), "v00_stand_side")
 	console.execute("village_clear")
+	var caps: PackedInt32Array = GameSession.village.config.buildings_per_layer
 	for i: int in GameSession.village.max_buildings():  # every ice colour, top to bottom
-		console.execute("village_build 1 %d" % mini(6, i * 7 / GameSession.village.max_buildings()))
+		var grade: int = 0
+		while grade < caps.size() - 1 and caps[grade] <= i:
+			grade += 1  # the shallowest ice that may build number i
+		console.execute("village_build 1 %d" % grade)
 	console.execute("village_finish")
 	await _frames(5)
 	var centre: Vector3 = layout.centre()
@@ -43,6 +47,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _look(Vector3.UP * 7.0 - dir * 2.0, centre, "v02_town_from_camp")
 	await _look(centre + dir * 26.0 + Vector3.UP * 20.0 + side * 8.0, centre, "v03_town_wide")
 	await _look(centre - dir * 7.0 + Vector3.UP * 3.5 + side * 2.0, centre + Vector3.UP * 0.5, "v04_square_and_fire")
+	await _look(centre + Vector3.UP * 38.0 - dir * 4.0, centre, "v08_town_overhead")
 	var lodge: Vector3 = layout.plot(GameSession.village.config.plan.find(&"lodge"))
 	await _look(centre + Vector3.UP * 2.5 - side * 1.5, lodge + Vector3.UP * 1.5, "v05_lodge_and_tower")
 	var museum: Museum = level.get_node("Museum") as Museum

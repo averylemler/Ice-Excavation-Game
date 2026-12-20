@@ -114,7 +114,7 @@ func trip_litres() -> float:
 
 
 ## How much of the next building the bear should have built (0..1): only
-## whole trips' worth of ice (trip_litres), so it rides over every 1000 lbs.
+## whole trips' worth of ice (trip_litres), so it rides over every 500 lbs.
 func built_fraction() -> float:
 	if is_complete():
 		return 0.0
@@ -225,7 +225,8 @@ func debug_lines() -> PackedStringArray:
 func _apply_sale(litres: float, grade: int) -> void:
 	if litres <= 0.0 or is_complete():
 		return
-	var total: float = toward + litres
+	# Never more than one building banked (BUGS B-029): older saves may hold more.
+	var total: float = minf(toward, needed()) + litres
 	var grade_now: int = maxi(next_grade, grade)
 	if grade > best_grade:
 		_set_progress(toward, grade, next_grade)  # deeper ice raises the cap before building
@@ -234,6 +235,11 @@ func _apply_sale(litres: float, grade: int) -> void:
 		_set_progress(0.0, maxi(best_grade, grade), -1)  # keep peers' order: finished, then the next one
 		_apply_build(grade_now if grade_now >= 0 else maxi(best_grade, 0))
 		grade_now = grade  # what's left over of this sale starts the next one
+	if waits_for_deeper_ice():
+		# Waiting for deeper ice: keep only what finishes the waiting building,
+		# so a pile of banked ice can't build the next layer's share all at once
+		# the moment that ice is sold (Avery, BUGS B-029).
+		total = minf(total, needed())
 	_set_progress(total, maxi(best_grade, grade), grade_now if total > 0.0 else -1)
 
 

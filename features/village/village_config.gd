@@ -8,14 +8,17 @@ extends Resource
 ## the town grows with how much ice the team digs (Avery).
 @export var first_building_litres: float = 500.0
 ## Each next building needs this many times the litres of the one before
-## (bigger tools dig much faster later on). With 500 L and 1.22 the whole
-## town takes about 220,000 L.
-@export var building_growth: float = 1.22
+## (bigger tools dig much faster later on). With 500 L and 1.12 the 41
+## buildings take about 430,000 L (Avery: a bigger town that takes longer).
+@export var building_growth: float = 1.12
 ## How many buildings the bear can finish with ice no deeper than each layer
 ## (same order as PitConfig.layers), so the town grows over the whole dig,
-## not in the first few metres (Avery: 9 buildings at 6 m was too fast).
+## not in the first few metres (Avery: 9 buildings at 6 m was too fast; then
+## Firn ran out long before Glacier Ice, so each layer now has about 6).
 ## Past the cap the bear waits on the last stage of the next building until
-## it buys deeper ice; litres sold meanwhile are kept. Empty = no cap.
+## it buys deeper ice; litres sold meanwhile are kept only up to that
+## building's cost, so the next layer's buildings need the next layer's ice
+## (BUGS B-029). Empty = no cap.
 @export var buildings_per_layer: PackedInt32Array = PackedInt32Array()
 ## Every building of the town, in the order the bear builds them. The town is
 ## finished after the last one. Homes: igloo, big_igloo, ice_house. Special
@@ -23,10 +26,10 @@ extends Resource
 ## lodge, great_hall.
 @export var plan: Array[StringName] = []
 ## The bear rides over to build once it has this many pounds of ice stored
-## toward the next building (Avery: 1000 lbs), so every few sales, not after
-## each one, and not only after a whole stage of a big building. It also goes
-## whenever a building is paid off.
-@export var trip_lbs: float = 1000.0
+## toward the next building (Avery: 1000 lbs, then 500 lbs so it builds less
+## each trip), so every few sales, not after each one, and not only after a
+## whole stage of a big building. It also goes whenever a building is paid off.
+@export var trip_lbs: float = 500.0
 ## While the next building waits for deeper ice, the bear builds it no
 ## further than this share (0..1), so it can't look finished.
 @export var waiting_fraction: float = 0.75

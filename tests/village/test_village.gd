@@ -150,7 +150,9 @@ func test_town_plan_and_pace() -> void:
 	var total: float = 0.0
 	for i: int in village.max_buildings():
 		total += config.first_building_litres * pow(config.building_growth, i)
-	check(total > 150000.0 and total < 300000.0, "the whole town takes the whole dig (%.0f L)" % total)
+	check(total > 300000.0 and total < 600000.0, "the whole town takes the whole dig (%.0f L)" % total)
+	check(village.max_buildings() >= 40, "a big town (Avery)")
+	check_eq(site.view.layout().home_spot_count() >= config.plan.size() - 5, true, "a ring spot for every home")
 	check(config.first_building_litres >= 300.0, "no building after the first pack or two")
 	for i: int in village.max_buildings():
 		var kind: StringName = village.kind_of(i)
@@ -168,19 +170,23 @@ func test_town_waits_for_deeper_ice() -> void:
 	check(village.waits_for_deeper_ice(), "the bear waits for deeper ice")
 	check_eq(village.grade_needed(), 2, "it needs Glacier Ice next")
 	check_near(village.next_fraction(), village.config.waiting_fraction, 0.001, "the next building stops short of done")
-	check(village.toward > village.needed(), "the litres sold meanwhile are kept")
+	check_near(village.toward, village.needed(), 0.01, "only the waiting building's ice is kept (B-029)")
 	village.host_add_sale(1.0, 2)
-	check(village.buildings.size() > caps[1] and village.buildings.size() <= caps[2], "Glacier Ice lets it build on")
+	check_eq(village.buildings.size(), caps[1] + 1, "Glacier Ice finishes only the waiting building, not the next ones too")
+	check_near(village.toward, 1.0, 0.01, "the Glacier Ice starts the next one")
+	check(caps[1] - caps[0] >= 6, "Firn builds a good part of the town (Avery)")
+	for i: int in range(1, caps.size()):
+		check(caps[i] - caps[i - 1] >= 5, "every deeper layer builds 5 or more buildings")
 
 
 func test_buildings_rise_in_stages() -> void:
 	var view: VillageView = site.view
 	var trip: float = village.trip_litres()
-	check_near(IceWeight.lbs(trip), 1000.0, 0.01, "the bear goes to build every 1000 lbs (Avery)")
+	check_near(IceWeight.lbs(trip), 500.0, 0.01, "the bear goes to build every 500 lbs (Avery)")
 	var saved_first: float = village.config.first_building_litres
 	village.config.first_building_litres = trip * 4.0  # a building that takes four trips
 	village.host_add_sale(trip * 0.9, 2)
-	check(not view.is_bear_away(), "less than 1000 lbs stored: the bear waits")
+	check(not view.is_bear_away(), "less than 500 lbs stored: the bear waits")
 	check_eq(view.building_nodes().size(), 0, "nothing started yet")
 	village.host_add_sale(trip * 1.1, 2)
 	check_eq(village.buildings.size(), 0, "half paid: not finished")
@@ -188,7 +194,7 @@ func test_buildings_rise_in_stages() -> void:
 	check_near(village.built_fraction(), 0.5, 0.001, "two trips' worth to build")
 	check_eq(village.next_grade, 2, "its ice so far")
 	check_eq(view.building_nodes().size(), 1, "the next building is on the plot")
-	check(view.is_bear_away(), "1000 lbs stored: the bear goes to build")
+	check(view.is_bear_away(), "500 lbs stored: the bear goes to build")
 	console.execute("village_finish")
 	var b: VillageBuilding = view.building_nodes()[0]
 	check_eq(b.blocks_shown(), b.blocks_at(0.5), "half of its blocks are up")
@@ -206,9 +212,9 @@ func test_buildings_rise_in_stages() -> void:
 	check_near(village.toward, trip * 0.5, 0.01, "the rest counts toward the next building")
 	console.execute("village_finish")
 	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].block_count(), "first building finished")
-	check_eq(view.building_nodes().size(), 1, "less than 1000 lbs left over: the next one isn't started")
+	check_eq(view.building_nodes().size(), 1, "less than 500 lbs left over: the next one isn't started")
 	village.host_add_sale(trip * 0.2, 0)
-	check(not view.is_bear_away(), "the bear waits for 1000 lbs")
+	check(not view.is_bear_away(), "the bear waits for 500 lbs")
 	village.host_add_sale(trip * 0.4, 0)
 	check(view.is_bear_away(), "a few sales later it goes to build")
 	check_eq(view.building_nodes().size(), 2, "and starts the next building")

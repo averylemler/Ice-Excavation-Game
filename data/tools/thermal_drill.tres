@@ -12,6 +12,7 @@ rank = 11
 starts_owned = false
 model = &"thermal_drill"
 brush_radius = 0.34
+pack_share = 0.4
 roughness = 0.25
 bite_depth_ratio = 0.35
 swing_cooldown = 0.22

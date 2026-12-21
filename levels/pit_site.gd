@@ -59,6 +59,7 @@ var _automation: PitSiteAutomation = PitSiteAutomation.new()  # ice robots, hopp
 var _ui: PitSiteUi = PitSiteUi.new()  # build menu, hints
 var _sawing: PitSiteSawing = PitSiteSawing.new()  # saw lines, ice blocks
 var _survival: PitSiteSurvival = PitSiteSurvival.new()  # death, game over, sleeping in the tent
+var _tool_rack: PitSiteToolRack = PitSiteToolRack.new()  # store, sell back or delete tools
 
 
 func _ready() -> void:
@@ -85,6 +86,8 @@ func _ready() -> void:
 	_automation.setup(self, _terrain, _overlay, _console, _hud.show_message)  # after _build_pit: finds get ice shells
 	add_child(_sawing)
 	_sawing.setup($Services, _terrain, _pit, _hud.show_message)
+	add_child(_tool_rack)
+	_tool_rack.setup($Services, _shop_table, _overlay, _console)
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
 	_terrain.ice_changed.connect(_on_ice_changed)
 	add_child(_chamber_site)
@@ -125,7 +128,7 @@ func _ready() -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled,
-			_ui.menu_toggled, _survival.menu_toggled]:
+			_ui.menu_toggled, _survival.menu_toggled, _tool_rack.menu_toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -266,7 +269,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
 		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
-				or _automation.menu_open() or _ui.menu_open() or _survival.menu_open()
+				or _automation.menu_open() or _ui.menu_open() or _survival.menu_open() or _tool_rack.menu_open()
 		_player.set_input_enabled(not any_open)
 
 

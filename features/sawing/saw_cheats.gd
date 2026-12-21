@@ -35,7 +35,7 @@ static func register(console: CheatConsole, saws: SawService, get_player: Callab
 			var lines: PackedStringArray = PackedStringArray()
 			for block: IceBlock in saws.blocks.blocks.values():
 				lines.append("#%d %s at %s%s" % [block.id, IceWeight.text(block.litres), block.bounds().get_center().snapped(Vector3.ONE * 0.01),
-					"" if saws.blocks.can_carry(block.litres) else " (too heavy)"])
+					"" if saws.blocks.fits_a_pack(block.litres) else " (bigger than a pack)"])
 			return "no blocks" if lines.is_empty() else "\n".join(lines))
 
 

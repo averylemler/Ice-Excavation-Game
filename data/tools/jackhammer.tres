@@ -12,6 +12,7 @@ rank = 10
 starts_owned = false
 model = &"jackhammer"
 brush_radius = 0.25
+pack_share = 0.5
 roughness = 0.25
 bite_depth_ratio = 0.35
 swing_cooldown = 0.18

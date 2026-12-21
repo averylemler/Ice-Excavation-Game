@@ -11,6 +11,7 @@ rank = 7
 tier = 5
 model = &"ice_auger"
 brush_radius = 0.09
+pack_share = 0.7
 roughness = 0.1
 bite_depth_ratio = 0.2
 beam_length = 0.7

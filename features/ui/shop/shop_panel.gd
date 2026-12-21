@@ -35,6 +35,7 @@ func _ready() -> void:
 func bind_services() -> void:
 	GameSession.economy.money_changed.connect(func(_t: int, _d: int, _r: StringName) -> void: _refresh())
 	GameSession.upgrades.upgrade_purchased.connect(func(_id: StringName) -> void: _refresh())
+	GameSession.upgrades.upgrade_revoked.connect(func(_id: StringName) -> void: _refresh())  # a tool sold back
 
 
 ## Opens the shop.

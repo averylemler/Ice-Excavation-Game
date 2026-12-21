@@ -1,6 +1,7 @@
 class_name ToolBar
 extends VBoxContainer
-## Bottom-centre hotbar of the team's owned tools (Avery's UI pass): one
+## Bottom-centre hotbar of the team's owned tools that aren't on the tool
+## rack (Avery's UI pass): one
 ## square slot per tool with its icon (assets/ui/icons/tool_<id>.png) and its
 ## number key, the held one raised with a cream border and its name above the
 ## row. READ-ONLY: listens to ToolUser and UpgradeService signals, never
@@ -39,8 +40,7 @@ func _ready() -> void:
 func bind(tool_user: ToolUser) -> void:
 	_tool_user = tool_user
 	tool_user.equipped.connect(func(_t: ToolDefinition) -> void: _refresh())
-	if not GameSession.upgrades.tools_changed.is_connected(_refresh):
-		GameSession.upgrades.tools_changed.connect(_refresh)
+	tool_user.hotbar_changed.connect(_refresh)  # bought, sold, racked or loaded
 	_refresh()
 
 

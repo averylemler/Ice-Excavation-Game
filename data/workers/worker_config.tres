@@ -19,6 +19,7 @@ max_marks = 6
 mark_remove_distance = 1.5
 haul_litres = 60.0
 min_trip_litres = 15.0
+loose_block_litres = 200.0
 walk_speed = 2.4
 climb_speed = 1.2
 pickup_seconds = 2.0

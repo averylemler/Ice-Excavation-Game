@@ -17,3 +17,4 @@ Saws cut drawn lines, and the ice blocks they cut free (Avery 2026-12-19); grid 
 Outside this folder: the groove shape `features/ice/saw_slot.gd`, piece copying `features/ice/ice_pieces.gd`, the pit's block finder `features/pit/pit_block_finder.gd` and scrap sweep `pit_sliver_sweep.gd` (`PitTerrain.saw_line`), saw depth and speed on each tool (`ToolDefinition.saw_depth`, `saw_speed`), wiring `levels/pit_site_sawing.gd`.
 
 **Debug:** F3 "Saw" (lines cut, what the last cut did and how long it took, blocks, drawer state). Screenshots: `tools/saw_shots.gd`. Tests: `tests/sawing/test_sawing.gd`, grid cuts `tests/sawing/test_saw_grid.gd`.
+- **Hauler bears** carry blocks left on the floor to the bear shop: `IceBlockService.host_take_by_bear` (host) removes the block on every PC and returns its litres and value; the hauler sells it (`features/workers/worker_haulers.gd`).

@@ -3,7 +3,7 @@ extends Node
 ## Hauler bears' trips (Avery: "the hauler bears should take ice from the
 ## digger bears and bring it to the bear shop"; also from Ice Robots, the
 ## Hopper and the Block Compactor's blocks, since machines no longer sell on
-## their own). A hauler waits at its drop-off until a source holds
+## their own, and sawn blocks left on the floor, Avery 2026-12-20). A hauler waits at its drop-off until a source holds
 ## min_trip_litres, walks there along a path (WorkerPaths, standing ladders
 ## where it can't step), picks up to haul_litres and brings it back: to the
 ## bear shop, or for digger and robot ice to the hopper if the player set it
@@ -26,8 +26,8 @@ const UNREACHABLE_SECONDS: float = 10.0
 const FULL_FIRST: float = 1.0e6
 
 ## Where a trip's ice comes from.
-enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS }
-const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks"]
+enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS, LOOSE }
+const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks", "loose block"]
 
 ## Per bear: {} (not on a trip) or {"kind": int (Kind), "index": int (bear or
 ## robot), "path": PackedVector3Array (world, drop-off to pickup), "climbs",
@@ -149,6 +149,7 @@ func _apply_start(index: int) -> void:
 		var id: int = conveyor.compactors[c]["id"]
 		if not conveyor.blocks_ride(id):
 			_consider(options, Kind.BLOCKS, c, conveyor.blocks_litres(c), false)
+	_consider_loose(options)
 	options.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) > (b[0] as float))
 	var machines: MachineService = GameSession.machines
 	var ladders: Array[Dictionary] = machines.ladders if machines != null else ([] as Array[Dictionary])
@@ -194,6 +195,10 @@ func _apply_pickup(index: int) -> void:
 			taken = GameSession.hopper.host_take(amount, src)
 		Kind.BLOCKS:
 			taken = GameSession.conveyor.host_take_blocks(amount, src)
+		Kind.LOOSE:
+			var block: IceBlock = GameSession.blocks.get_block(src)
+			list[index]["rate"] = block.value_per_litre if block != null else -1.0
+			taken = GameSession.blocks.host_take_by_bear(src)
 	list[index]["carry"] = taken.x
 	list[index]["value"] = taken.y
 	list[index]["picked"] = true
@@ -210,9 +215,13 @@ func _apply_deliver(index: int) -> void:
 	var handed: bool = carry > 0.01 and to_hopper and hopper != null and hopper.placed \
 			and hopper.host_add(carry, value, hopper.pos)
 	if carry > 0.01 and not handed:
-		var blocks: bool = (trips[index]["kind"] as int) == Kind.BLOCKS
-		GameSession.economy.host_sell_ice(value, &"bear_haul", carry,
-			GameSession.conveyor.block_layer_rate(carry, value) if blocks else -1.0)
+		var kind: int = trips[index]["kind"]
+		var rate: float = -1.0
+		if kind == Kind.BLOCKS:
+			rate = GameSession.conveyor.block_layer_rate(carry, value)
+		elif kind == Kind.LOOSE:
+			rate = trips[index].get("rate", -1.0)
+		GameSession.economy.host_sell_ice(value, &"bear_haul", carry, rate)
 	var list: Array[Dictionary] = trips.duplicate(true)
 	list[index] = {}
 	_set_trips(list)
@@ -226,6 +235,19 @@ func _consider(options: Array[Array], kind: int, index: int, litres: float, full
 		options.append([left + (FULL_FIRST if full else 0.0), kind, index])
 
 
+# Adds each sawn block left on the floor that a hauler can carry
+# (loose_block_litres, more with Hauling Sledges) and no hauler is on yet.
+func _consider_loose(options: Array[Array]) -> void:
+	var service: IceBlockService = GameSession.blocks
+	if service == null:
+		return
+	var most: float = _workers.upgrade(StatIds.BEAR_HAUL, _workers.config.loose_block_litres)
+	for block: IceBlock in service.blocks.values():
+		if block.litres > most or _unreachable.has(Vector2i(Kind.LOOSE, block.id)) or _fetching(Kind.LOOSE, block.id) > 0.0:
+			continue
+		options.append([block.litres, Kind.LOOSE, block.id])
+
+
 # Where a hauler picks up from source (`kind`, `index`) (world).
 func _pickup_world(kind: int, index: int) -> Vector3:
 	match kind:
@@ -237,6 +259,10 @@ func _pickup_world(kind: int, index: int) -> Vector3:
 			var h: Dictionary = GameSession.hopper.hoppers[index]
 			var h_yaw: float = h["yaw"]
 			return (h["pos"] as Vector3) + Basis(Vector3.UP, h_yaw) * Vector3(0.0, 0.0, 1.4)
+	if kind == Kind.LOOSE:
+		var block: IceBlock = GameSession.blocks.get_block(index)
+		var box: AABB = block.bounds() if block != null else AABB()
+		return _terrain.to_global(Vector3(box.get_center().x, box.position.y, box.get_center().z))
 	var c: Dictionary = GameSession.conveyor.compactors[index]
 	var c_yaw: float = c["yaw"]
 	return (c["pos"] as Vector3) + Basis(Vector3.UP, c_yaw) * Vector3(1.3, 0.0, 0.0)

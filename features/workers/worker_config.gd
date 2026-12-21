@@ -54,6 +54,9 @@ extends Resource
 ## shop (Avery). It only sets out for at least min_trip_litres.
 @export var haul_litres: float = 60.0
 @export var min_trip_litres: float = 15.0
+## A hauler carries a whole sawn block left on the floor up to this big (L,
+## more with Hauling Sledges) to the bear shop; bigger ones need sawing.
+@export var loose_block_litres: float = 200.0
 ## Walking (m/s on the ice), climbing (m/s on a ladder) and loading (s).
 @export var walk_speed: float = 2.4
 @export var climb_speed: float = 1.2

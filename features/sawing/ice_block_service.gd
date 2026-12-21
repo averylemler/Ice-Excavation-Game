@@ -188,6 +188,21 @@ func _apply_pick_up(peer_id: int, id: int) -> void:
 	_on_removed_applied_remote.rpc(id)
 
 
+## HOST ONLY. A hauler bear takes block `id` off the floor to sell at the
+## bear shop (Avery: blocks left on the floor "can be moved by a hauler").
+## The only place a bear takes a block. Returns (litres, value), ZERO if the
+## block is gone.
+func host_take_by_bear(id: int) -> Vector2:
+	assert(Net.is_host())
+	var block: IceBlock = get_block(id)
+	if block == null:
+		return Vector2.ZERO
+	var taken: Vector2 = Vector2(block.litres, block.litres * block.value_per_litre * config.block_value_multiplier)
+	_on_removed_applied(id)
+	_on_removed_applied_remote.rpc(id)
+	return taken
+
+
 ## HOST ONLY. Validates a chip on a block and sends it to every PC.
 func _apply_chip(peer_id: int, id: int, hit_world: Vector3, aim_world: Vector3, tool_id: StringName) -> void:
 	var tool: ToolDefinition = ToolCatalog.get_tool(tool_id)

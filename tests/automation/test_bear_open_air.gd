@@ -3,8 +3,8 @@ extends TestCase
 ## through areas that are open air. They cannot walk through the ice or the
 ## ground"), diggers dig a staircase of ladders instead of a straight shaft,
 ## a digger over air a player dug climbs down instead of floating, haulers
-## fetch from a stopped (full) digger first, and Hauling Sledges count for
-## digger ice too.
+## fetch from a stopped (full) digger first, Hauling Sledges count for
+## digger ice too, and haulers carry sawn blocks left on the floor to the shop.
 
 var level: Node3D = null
 var workers: WorkerService = null
@@ -153,3 +153,23 @@ func test_hauler_fetches_a_full_digger_first_and_sledges_count() -> void:
 		workers.haulers._process(0.5)
 	check_near(before - (workers.bears[1]["pile"] as float), workers.config.haul_litres * 1.5, 0.01,
 		"Hauling Sledges: 50% more out of the digger's pile")
+
+
+func test_hauler_takes_a_sawn_block_left_on_the_floor_to_the_shop() -> void:
+	GameSession.upgrades.host_unlock(&"tool_hand_saw")
+	var inventory: InventoryService = GameSession.inventory
+	inventory.host_add_ice(1, inventory.get_capacity(), inventory.get_capacity())  # a full pack: the block stays down
+	var spot: Vector2 = _clear_spot(1.0)
+	var at: Vector3 = Vector3(spot.x, RobotBore.start_y(terrain, spot), spot.y)  # pit space
+	GameSession.saws.host_saw_exact(SawCheats.square(at, 0.5), Vector3.DOWN, &"hand_saw")
+	check_eq(GameSession.blocks.blocks.size(), 1, "a sawn block lies on the floor")
+	workers.request_assign(0, WorkerService.Role.HAULER)
+	var money: int = GameSession.economy.get_money()
+	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	check_eq(workers.haulers.trip(0).get("kind", -1), WorkerHaulers.Kind.LOOSE, "the hauler goes for the block")
+	for i: int in 1200:
+		if workers.haulers.trip(0).is_empty():
+			break
+		workers.haulers._process(0.25)
+	check_eq(GameSession.blocks.blocks.size(), 0, "it carried the block away")
+	check(GameSession.economy.get_money() > money, "and sold it at the bear shop")

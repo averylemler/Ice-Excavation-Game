@@ -58,16 +58,14 @@ func setup(services: Node, terrain: PitTerrain, pit: PitService, ui: PitSiteUi, 
 		"locked_text": "Buy decor in the shop's Building and Decor tab", "pick": decor_menu.open,
 		"owned": func() -> bool: return _cards(BuildPiece.Kind.DECOR).any(func(c: Dictionary) -> bool: return (c["owned"] as Callable).call())})
 	ui.add_build_entries(main)
+	_placer.name = "BuildingPlacer"
+	add_child(_placer)  # not under the player: joining a game replaces them (BUGS B-046)
 	_placer.message.connect(show_message)
 	GameSession.session_ending.connect(func() -> void: AutomationWork.set_rule(Callable()))
 
 
-## The local player spawned: give them the builder.
+## The local player spawned: the builder acts for them.
 func set_player(player: PlayerController) -> void:
-	if _placer.get_parent() != null:
-		_placer.get_parent().remove_child(_placer)
-	_placer.name = "BuildingPlacer"
-	player.add_child(_placer)
 	_placer.bind(service, player)
 
 

@@ -3,7 +3,8 @@ extends Node
 ## The local player's builder: the build menu's Lamppost, Hole cover, Bridge
 ## and Decor cards call place(id). It builds the piece where you look (a
 ## bridge: from the deck edge you face, out to the rim), or takes down the
-## piece of that kind you are looking at. Added to the local player by the level.
+## piece of that kind you are looking at. Stays in the level (PitSiteBuilding) and is
+## bound to each new local player.
 ## Must NOT change game state (only calls request_*).
 
 ## Emitted with a hint for the HUD.

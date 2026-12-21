@@ -35,6 +35,24 @@ func test_host_and_leave_keeps_your_dig() -> void:
 	check(level.get_node_or_null("Players/1") != null, "your player is still there")
 
 
+# Joining takes your own player away and the host sends a new one (BUGS B-046).
+func test_a_new_local_player_gets_a_working_headlamp_and_builder() -> void:
+	var lamp: Headlamp = (level.get_node("Hazards") as PitSiteHazards).headlamp
+	var placer: BuildingPlacer = level.find_child("BuildingPlacer", true, false) as BuildingPlacer
+	var old: PlayerController = level.get_node("Players/1") as PlayerController
+	coop._clear_local_players()
+	await wait_frames(3)
+	check(not is_instance_valid(old), "the old player is gone")
+	check(is_instance_valid(lamp) and is_instance_valid(placer), "the headlamp and the builder outlive it")
+	(level.get_node("%PlayerSpawner") as PlayerSpawner)._host_spawn(1)
+	var player: PlayerController = level.get_node("Players/1") as PlayerController
+	player.teleport_to(Vector3(2.0, 0.1, 3.0))
+	await wait_frames(3)
+	check(lamp.global_position.distance_to(player.camera.global_position) < 0.2, "the headlamp follows the new player")
+	check(placer._player == player, "the builder acts for the new player")
+	check(player.get_node_or_null("RappelPlacer") != null, "the last piece of gear is there: setup ran to the end")
+
+
 func test_pit_menu_has_a_coop_tab() -> void:
 	var menu: PitMenu = level.get_node("%PitMenu") as PitMenu
 	menu.open()

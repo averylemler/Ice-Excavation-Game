@@ -93,7 +93,7 @@ func _views(player: PlayerController, terrain: PitTerrain, from: Vector3, at: Ve
 
 
 func _set_lamp(level: int) -> void:
-	var lamp: Headlamp = _player.camera.get_node_or_null(^"Headlamp") as Headlamp
+	var lamp: Headlamp = tree.root.find_child("Headlamp", true, false) as Headlamp
 	if lamp != null:
 		lamp.forced_level = level
 

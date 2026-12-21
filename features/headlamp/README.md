@@ -4,7 +4,7 @@ The player's lights deep in the pit (Avery: you shouldn't see more than a few me
 
 | File | Job |
 |---|---|
-| `headlamp.gd` | On the local player's camera: a faint glow around you below `on_below`, and a spot beam once the team owns a lamp (stat `headlamp`). Fades on and off |
+| `headlamp.gd` | Follows the local player's camera (stays in the level when the player is replaced, B-046): a faint glow around you below `on_below`, and a spot beam once the team owns a lamp (stat `headlamp`). Fades on and off |
 | `headlamp_config.gd` (+ `data/headlamp/headlamp_config.tres`) | Depth where the lights come on, glow range and energy, beam range, energy and angle per lamp level |
 | `headlamp_cheats.gd` | `lamp <0-2|auto>` |
 

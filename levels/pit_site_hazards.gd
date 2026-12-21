@@ -4,7 +4,7 @@ extends Node
 ## (carved from the seed for every pit, chests shown by CaveView), cave-ins
 ## and support beams (CaveInView, BeamPlacer on the local player) and the
 ## deep cold (ColdMeter for the local player, WarmthBar on screen) and the
-## dark (Headlamp on the local player's camera). Also
+## dark (Headlamp, follows the local player's camera). Also
 ## registers their debug panels and cheats. Owned by levels/pit_site.gd.
 ## Must NOT contain gameplay rules; those live in the services.
 
@@ -60,6 +60,7 @@ func setup(level: Node3D, terrain: PitTerrain, camp: Node3D, show_message: Calla
 	layer.add_child(_bar)
 	_bar.bind(cold)
 	headlamp.config = HEADLAMP_CONFIG
+	add_child(headlamp)
 	_pit.pit_started.connect(_on_pit_started)
 
 

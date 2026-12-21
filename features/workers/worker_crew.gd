@@ -20,8 +20,8 @@ const ROLE_NAMES: PackedStringArray = ["Idle", "Digger", "Hauler", "Conveyor ope
 ## Each: {"role": int, "spot": Vector2 (pit x, z, diggers), "top": float,
 ## "dig_y": float, "done": bool, "unpaid": bool, "outfit": int, "marked":
 ## bool (digging a player's mark), "pile": float, "pile_value": float (ice
-## waiting for a hauler), "beam": bool (stood its support beam), "to_hopper":
-## bool (a hauler brings its ice to the hopper, not the bear shop)}.
+## waiting for a hauler), "beam": bool (stood its support beam), "hopper_id":
+## int (the hopper a hauler brings its ice to, NO_HOPPER: the bear shop)}.
 var bears: Array[Dictionary] = []
 ## Host: seconds until the next pay day.
 var day_left: float = 0.0
@@ -50,7 +50,7 @@ func wage() -> int:
 
 ## A stat after tech tree upgrades (Bears and Bearville), or `base` without them.
 func upgrade(stat: StringName, base: float) -> float:
-	return GameSession.upgrades.get_stat(stat, base) if GameSession.upgrades != null else base
+	return GameSession.stat(stat, base)
 
 
 ## Bears with this role right now.
@@ -87,13 +87,13 @@ func request_assign(index: int, role: int) -> void:
 		_rpc_assign.rpc_id(Net.HOST_PEER_ID, index, role)
 
 
-## Asks hauler `index` to bring its ice to the hopper (true) or the bear
-## shop (false, the default).
-func request_haul_to(index: int, to_hopper: bool) -> void:
+## Asks hauler `index` to bring its ice to hopper `hopper_id`, or to the bear
+## shop (HopperNames.NO_HOPPER, the default).
+func request_haul_to(index: int, hopper_id: int) -> void:
 	if Net.is_host():
-		_apply_haul_to(Net.local_peer_id(), index, to_hopper)
+		_apply_haul_to(Net.local_peer_id(), index, hopper_id)
 	else:
-		_rpc_haul_to.rpc_id(Net.HOST_PEER_ID, index, to_hopper)
+		_rpc_haul_to.rpc_id(Net.HOST_PEER_ID, index, hopper_id)
 
 
 ## Asks to send bear `index` home to Bearville.
@@ -117,9 +117,9 @@ func _rpc_assign(index: int, role: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_haul_to(index: int, to_hopper: bool) -> void:
+func _rpc_haul_to(index: int, hopper_id: int) -> void:
 	if Net.is_host():
-		_apply_haul_to(multiplayer.get_remote_sender_id(), index, to_hopper)
+		_apply_haul_to(multiplayer.get_remote_sender_id(), index, hopper_id)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -158,6 +158,7 @@ func _apply_assign(peer_id: int, index: int, role: int) -> void:
 		Net.notify_peer(peer_id, "The line only needs %d operators." % config.max_operators)
 		return
 	var bear: Dictionary = _bear(role, _int(bears[index], "outfit"))
+	bear["hopper_id"] = bears[index]["hopper_id"]  # the player's pick outlives a change of job
 	if role == Role.DIGGER and not _start_bore(bear, index):
 		Net.notify_peer(peer_id, "No free sector left to dig.")
 		return
@@ -168,17 +169,19 @@ func _apply_assign(peer_id: int, index: int, role: int) -> void:
 
 
 ## HOST ONLY. Where hauler `index` takes its ice (Avery: the player picks
-## shop or hopper). The hopper needs to be placed (V).
-func _apply_haul_to(peer_id: int, index: int, to_hopper: bool) -> void:
+## the shop or one of the hoppers).
+func _apply_haul_to(peer_id: int, index: int, hopper_id: int) -> void:
 	if index < 0 or index >= bears.size():
 		return
-	if to_hopper and (GameSession.hopper == null or not GameSession.hopper.placed):
-		Net.notify_peer(peer_id, "Place the Hopper first (V), then haulers can bring ice to it.")
+	var to_shop: bool = hopper_id == HopperNames.NO_HOPPER
+	if not to_shop and (GameSession.hopper == null or GameSession.hopper.index_of(hopper_id) < 0):
+		Net.notify_peer(peer_id, "That hopper isn't there any more.")
 		return
 	var list: Array[Dictionary] = bears.duplicate(true)
-	list[index]["to_hopper"] = to_hopper
+	list[index]["hopper_id"] = hopper_id
 	_set_bears(list)
-	Net.notify_peer(peer_id, "Bear %d now brings its ice to the %s." % [index + 1, "hopper" if to_hopper else "bear shop"])
+	Net.notify_peer(peer_id, "Bear %d now brings its ice to %s." % [index + 1,
+			"the bear shop" if to_shop else GameSession.hopper.names.name_of(hopper_id)])
 
 
 ## HOST ONLY.
@@ -216,7 +219,7 @@ func _role_of(index: int) -> int:
 
 func _bear(role: int, outfit: int) -> Dictionary:
 	return {"role": role, "spot": Vector2.ZERO, "top": 0.0, "dig_y": 0.0, "done": false, "unpaid": false, "outfit": outfit,
-		"marked": false, "pile": 0.0, "pile_value": 0.0, "beam": false, "to_hopper": false}
+		"marked": false, "pile": 0.0, "pile_value": 0.0, "beam": false, "hopper_id": HopperNames.NO_HOPPER}
 
 
 func _set_bears(list: Array[Dictionary]) -> void:
@@ -271,9 +274,7 @@ func _apply_bite_ice(bear: Dictionary, litres: float, value: float) -> void:
 func _deliver(amount: float, value: float) -> void:
 	if amount <= 0.01:
 		return
-	if GameSession.hopper != null and GameSession.hopper.placed and GameSession.hopper.host_room() >= amount:
-		GameSession.hopper.host_add(amount, value)
-	else:
+	if GameSession.hopper == null or not GameSession.hopper.placed or not GameSession.hopper.host_add(amount, value):
 		GameSession.economy.host_sell_ice(value, &"bear_haul", amount)
 
 

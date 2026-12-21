@@ -48,7 +48,7 @@ func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) 
 
 ## True if the team owns the Water Canister (heat tools keep their melt water).
 func has_water_canister() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.get_stat(StatIds.WATER_CANISTER, 0.0) >= 0.5
+	return GameSession.stat(StatIds.WATER_CANISTER, 0.0) >= 0.5
 
 
 ## Save / late-join data.
@@ -141,8 +141,9 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	if result.total_litres() > 0.0:
 		if collects and pack_was_full:
 			GameSession.inventory.host_warn_full(peer_id)
-		elif not tool.melts:
-			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres)
+		elif not tool.melts:  # big late tools keep only pack_share of their chip (DECISIONS 2026-12-20)
+			GameSession.inventory.host_add_ice(peer_id, result.total_litres() * tool.pack_share,
+					result.value_litres * tool.pack_share)
 		elif keeps_water:
 			GameSession.inventory.host_add_ice(peer_id, result.total_litres(), result.value_litres * tool.water_value_ratio)
 		elif not _told_drain.get(peer_id, false):

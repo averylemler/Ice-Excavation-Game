@@ -55,14 +55,6 @@ func pieces() -> Array[Dictionary]:
 	return out
 
 
-## Litres of ice left in the grid (after a chip or cut).
-func measure() -> float:
-	var total: float = 0.0
-	for v: float in grid.values:
-		total += clampf(0.5 - v / grid.cell_size, 0.0, 1.0)
-	return total * grid.cell_size * grid.cell_size * grid.cell_size * IceVolume.LITRES_PER_CUBIC_METRE
-
-
 ## For save files and players joining.
 func to_dict() -> Dictionary:
 	return {"id": id, "o": grid.origin, "n": grid.points, "r": value_per_litre, "s": grid.shade,

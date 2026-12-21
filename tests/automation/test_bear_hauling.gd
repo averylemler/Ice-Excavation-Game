@@ -86,13 +86,25 @@ func test_hauler_stands_a_ladder_in_a_deep_bore() -> void:
 	workers.request_assign(0, WorkerService.Role.HAULER)
 	workers._apply_dig(1, 1.0e9)
 	var machines: MachineService = GameSession.machines
-	var before: int = machines.ladders.size()
+	var bore: Vector3 = workers.dig_world(1)
+	var before: int = _ladders_near(bore)
 	_run_trip()
-	check_eq(machines.ladders.size(), before + 1, "a bear ladder in the bore")
+	check_eq(_ladders_near(bore), before + 1, "a bear ladder in the bore")
 	check_eq(machines.player_ladder_count(), 0, "it doesn't use up the players' ladders")
 	workers._apply_dig(1, 1.0e9)
 	_run_trip()
-	check_eq(machines.ladders.size(), before + 1, "the next trip uses the same ladder")
+	check_eq(_ladders_near(bore), before + 1, "the next trip uses the same ladder")
+
+
+# Ladders standing within 3 m of `spot` (flat). The shop is on the rim, so
+# haulers also stand ladders up the pit wall; only the bore's count here.
+func _ladders_near(spot: Vector3) -> int:
+	var n: int = 0
+	for ladder: Dictionary in GameSession.machines.ladders:
+		var at: Vector3 = ladder["pos"]
+		if Vector2(at.x - spot.x, at.z - spot.z).length() < 3.0:
+			n += 1
+	return n
 
 
 func test_hauler_can_bring_ice_to_the_hopper() -> void:
@@ -101,12 +113,11 @@ func test_hauler_can_bring_ice_to_the_hopper() -> void:
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
 	var r: float = PitOutline.radius_at(pit, PI) + 4.0
-	hopper.request_place(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)), 0.0)
+	hopper.host_build(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)), 0.0)
 	check(hopper.placed, "hopper placed")
 	workers.request_assign(0, WorkerService.Role.HAULER)
-	workers.request_haul_to(0, true)
-	var to_hopper: bool = workers.bears[0]["to_hopper"]
-	check(to_hopper, "hauler set to the hopper")
+	workers.request_haul_to(0, 1)
+	check_eq(workers.haul_hopper(0), 1, "hauler set to the hopper")
 	workers.request_assign(1, WorkerService.Role.DIGGER)
 	for i: int in 3:
 		workers._apply_dig(1, 1.0e9)

@@ -228,4 +228,4 @@ func _on_state_applied(index: int, new_condition: float, new_freed: bool, bonus:
 
 # Museum upgrades: the owl pays more for every find (StatIds.FIND_BONUS).
 func _find_bonus() -> float:
-	return GameSession.upgrades.get_stat(StatIds.FIND_BONUS, 1.0) if GameSession.upgrades != null else 1.0
+	return GameSession.stat(StatIds.FIND_BONUS, 1.0)

@@ -43,6 +43,5 @@ func show_block(service: IceBlockService, block: IceBlock, material: Material) -
 	shape.set_faces(IceMesher.collision_faces(arrays))
 	_shape.shape = shape
 	var weight: String = IceWeight.text(block.litres)
-	var light: bool = service.can_carry(block.litres)
-	prompt = "Press E to pick up this ice block (%s)" % weight if light else \
-			"Too heavy to carry (%s): saw it into pieces under %s" % [weight, IceWeight.text(service.config.carry_max_litres)]
+	prompt = "Press E to put this ice block in your pack (%s)" % weight if service.fits_a_pack(block.litres) else \
+			"Bigger than your pack (%s): saw it into smaller pieces" % weight

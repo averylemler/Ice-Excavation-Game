@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"bear_hire_cost"
+add = 0.0
+multiply = 0.8
+
+[resource]
+script = ExtResource("1")
+id = &"bell_tower"
+display_name = "Bell Tower"
+description = "A bell rings the bears to work: hiring a bear costs another 20% less."
+cost = 60000
+requires = &"ice_rink"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"bearville"

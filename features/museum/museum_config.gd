@@ -59,6 +59,12 @@ extends Resource
 ## Biggest side of a shown giant find (m).
 @export var giant_fit: float = 5.0
 
+@export_group("Glass cases")
+## Owning this upgrade puts every find under glass (Avery: visible upgrades).
+@export var glass_upgrade: StringName = &"display_cases"
+## Glass box around a find: this much wider and taller than the find's fit (m).
+@export var glass_margin: float = 0.12
+
 @export_group("Owl")
 ## Where the owl's perch stands inside the door (x from the middle, z in from the front wall).
 @export var owl_spot: Vector2 = Vector2(2.6, 2.2)

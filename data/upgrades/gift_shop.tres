@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"museum_tickets"
+add = 40.0
+multiply = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"gift_shop"
+display_name = "Gift Shop"
+description = "Souvenirs by the door: another $40 per kind of find on show, every sunrise."
+cost = 40000
+requires = &"ticket_booth"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"museum"

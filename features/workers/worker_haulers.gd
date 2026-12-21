@@ -3,10 +3,10 @@ extends Node
 ## Hauler bears' trips (Avery: "the hauler bears should take ice from the
 ## digger bears and bring it to the bear shop"; also from Ice Robots, the
 ## Hopper and the Block Compactor's blocks, since machines no longer sell on
-## their own). A hauler waits at its drop-off until a source holds
+## their own, and sawn blocks left on the floor, Avery 2026-12-20). A hauler waits at its drop-off until a source holds
 ## min_trip_litres, walks there along a path (WorkerPaths, standing ladders
 ## where it can't step), picks up to haul_litres and brings it back: to the
-## bear shop, or for digger and robot ice to the hopper if the player set it
+## bear shop, or for digger and robot ice to the hopper the player picked
 ## (WorkerCrew.request_haul_to). Trip timing is WorkerHaul's; the host sends a
 ## trip when it starts, at the pickup and at the end, and every PC walks it
 ## the same way. Child "Haulers" of WorkerService.
@@ -18,14 +18,20 @@ extends Node
 signal trips_changed()
 
 const LOOK_SECONDS: float = 0.5
+## Sources a hauler tries to find a way to before waiting for the next look.
+const MAX_TRIES: int = 3
+## A source no hauler could find a way to is left alone this long (s).
+const UNREACHABLE_SECONDS: float = 10.0
+## Added to a stopped source's litres so it is fetched first.
+const FULL_FIRST: float = 1.0e6
 
 ## Where a trip's ice comes from.
-enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS }
-const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks"]
+enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS, LOOSE }
+const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks", "loose block"]
 
 ## Per bear: {} (not on a trip) or {"kind": int (Kind), "index": int (bear or
 ## robot), "path": PackedVector3Array (world, drop-off to pickup), "climbs",
-## "placed" (WorkerHaul), "hopper": bool (drops into the hopper), "t": float,
+## "placed" (WorkerHaul), "hopper": int (id of the hopper it drops into, or NO_HOPPER), "t": float,
 ## "carry": float, "value": float, "picked": bool}.
 var trips: Array[Dictionary] = []
 
@@ -33,6 +39,7 @@ var _workers: WorkerService = null
 var _terrain: PitTerrain = null
 var _robots: RobotService = null
 var _look: float = 0.0  # host
+var _unreachable: Dictionary[Vector2i, float] = {}  # host: (kind, index) -> seconds until tried again
 
 
 ## The service, ice and robots haulers fetch from. Called by WorkerService.
@@ -78,18 +85,27 @@ func debug_line(index: int) -> String:
 		return ""
 	var now: Dictionary = trip(index)
 	if now.is_empty():
-		return " waiting at the shop"
+		return " waiting at %s" % _drop_name(_workers.haul_hopper(index))
 	var kind: int = now["kind"]
 	var carry: float = now["carry"]
 	var t: float = now["t"]
-	return " to %s %d, %s, carrying %.0f L" % [KIND_NAMES[kind], (now["index"] as int) + 1,
-		WorkerHaul.Leg.keys()[WorkerHaul.leg_at(_workers.config, now, t)], carry]
+	return " to %s %d, %s, carrying %.0f L, then to %s" % [KIND_NAMES[kind], (now["index"] as int) + 1,
+		WorkerHaul.Leg.keys()[WorkerHaul.leg_at(_workers.config, now, t)], carry, _drop_name(now["hopper"] as int)]
+
+
+# What the debug panel calls the drop-off `hopper_id`.
+func _drop_name(hopper_id: int) -> String:
+	return "the shop" if hopper_id == HopperNames.NO_HOPPER else GameSession.hopper.names.name_of(hopper_id)
 
 
 func _process(delta: float) -> void:
 	if not Net.is_host() or _terrain == null or trips.size() != _workers.bears.size():
 		return
 	_look -= delta
+	for key: Vector2i in _unreachable.keys():
+		_unreachable[key] -= delta
+		if _unreachable[key] <= 0.0:
+			_unreachable.erase(key)
 	var look: bool = _look <= 0.0
 	if look:
 		_look = LOOK_SECONDS
@@ -113,38 +129,50 @@ func _process(delta: float) -> void:
 			_apply_deliver(i)
 
 
-## HOST ONLY. Hauler `index` sets out for the source with the most ice not
-## already being fetched, if one has min_trip_litres.
+## HOST ONLY. Hauler `index` sets out for a source with min_trip_litres not
+## already being fetched: first one that stopped because it is full (a
+## digger's pile, a robot's bin), then the one with the most ice. A source
+## it can't reach through open air (WorkerPaths) is skipped this time.
 func _apply_start(index: int) -> void:
-	var best: Array = [-1, 0, _workers.config.min_trip_litres - 0.01]  # kind, index, litres
-	var to_hopper: bool = _workers.hauls_to_hopper(index)
+	var picked: int = _workers.haul_hopper(index)
+	var to_hopper: bool = picked != HopperNames.NO_HOPPER
+	var options: Array[Array] = []  # [score, kind, index]
 	for i: int in _workers.bears.size():
 		var role: int = _workers.bears[i]["role"]
 		if role == WorkerService.Role.DIGGER:
 			var pile: float = _workers.bears[i]["pile"]
-			_consider(best, Kind.DIGGER, i, pile)
+			_consider(options, Kind.DIGGER, i, pile, pile >= _workers.config.pile_litres)
 	for k: int in _robots.robots.size():
 		var bin: float = _robots.robots[k]["bin"]
-		_consider(best, Kind.ROBOT, k, bin)
+		_consider(options, Kind.ROBOT, k, bin, bin >= _robots.config.bin_capacity)
 	var hopper: HopperService = GameSession.hopper
-	if hopper != null and hopper.placed and not to_hopper and not hopper.feeds_line():
-		_consider(best, Kind.HOPPER, 0, hopper.litres)
+	for h: int in (hopper.hoppers.size() if hopper != null and not to_hopper else 0):
+		if not hopper.feeds_line(h):
+			var held: float = hopper.hoppers[h]["litres"]
+			_consider(options, Kind.HOPPER, h, held, false)
 	var conveyor: ConveyorService = GameSession.conveyor
-	if conveyor != null and conveyor.compactor_placed and not conveyor.blocks_ride_to_store():
-		_consider(best, Kind.BLOCKS, 0, conveyor.blocks_litres())
-	var kind: int = best[0]
-	var src: int = best[1]
-	if kind < 0:
-		return
-	var drop_in_hopper: bool = to_hopper and (kind == Kind.DIGGER or kind == Kind.ROBOT)
-	var drop: Vector3 = _workers.drop_world(index) if drop_in_hopper else _workers.shop_world()
+	for c: int in (conveyor.compactors.size() if conveyor != null else 0):
+		var id: int = conveyor.compactors[c]["id"]
+		if not conveyor.blocks_ride(id):
+			_consider(options, Kind.BLOCKS, c, conveyor.blocks_litres(c), false)
+	_consider_loose(options)
+	options.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) > (b[0] as float))
 	var machines: MachineService = GameSession.machines
 	var ladders: Array[Dictionary] = machines.ladders if machines != null else ([] as Array[Dictionary])
-	var path: Dictionary = _workers.paths.find(drop, _pickup_world(kind, src), ladders)
-	var list: Array[Dictionary] = trips.duplicate(true)
-	list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
-		"hopper": drop_in_hopper, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
-	_set_trips(list)
+	for option: Array in options.slice(0, MAX_TRIES):
+		var kind: int = option[1]
+		var src: int = option[2]
+		var drop_in_hopper: bool = to_hopper and (kind == Kind.DIGGER or kind == Kind.ROBOT)
+		var drop: Vector3 = _workers.drop_world(index) if drop_in_hopper else _workers.shop_world()
+		var path: Dictionary = _workers.paths.find(drop, _pickup_world(kind, src), ladders)
+		if not path["found"]:
+			_unreachable[Vector2i(kind, src)] = UNREACHABLE_SECONDS
+			continue
+		var list: Array[Dictionary] = trips.duplicate(true)
+		list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
+			"hopper": picked if drop_in_hopper else HopperNames.NO_HOPPER, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
+		_set_trips(list)
+		return
 
 
 ## HOST ONLY. The hauler stands each new ladder on its way out when it gets there.
@@ -154,15 +182,7 @@ func _apply_ladders(index: int) -> void:
 	var path: PackedVector3Array = now["path"]
 	var out: float = WorkerHaul.path_seconds(_workers.config, path)
 	var reached: int = WorkerHaul.climbs_reached(_workers.config, now, minf(t, out))
-	var climbs: Array = now["climbs"]
-	while (now["placed"] as int) < reached:
-		var climb: Dictionary = climbs[now["placed"]]
-		now["placed"] = (now["placed"] as int) + 1
-		var foot: Vector3 = climb["foot"]
-		var yaw: float = climb["yaw"]
-		var height: float = climb["height"]
-		if climb["new"] and GameSession.machines != null:
-			GameSession.machines.host_place_bear_ladder(foot, yaw, height)
+	_workers.builds.host_stand_ladders(now, reached)
 
 
 ## HOST ONLY. The hauler loads up at the source.
@@ -178,9 +198,13 @@ func _apply_pickup(index: int) -> void:
 		Kind.ROBOT:
 			taken = _robots.host_take_from_bin(src, amount)
 		Kind.HOPPER:
-			taken = GameSession.hopper.host_take(amount)
+			taken = GameSession.hopper.host_take(amount, src)
 		Kind.BLOCKS:
-			taken = GameSession.conveyor.host_take_blocks(amount)
+			taken = GameSession.conveyor.host_take_blocks(amount, src)
+		Kind.LOOSE:
+			var block: IceBlock = GameSession.blocks.get_block(src)
+			list[index]["rate"] = block.value_per_litre if block != null else -1.0
+			taken = GameSession.blocks.host_take_by_bear(src)
 	list[index]["carry"] = taken.x
 	list[index]["value"] = taken.y
 	list[index]["picked"] = true
@@ -188,30 +212,45 @@ func _apply_pickup(index: int) -> void:
 
 
 ## HOST ONLY. Back at the bear shop the ice is sold, or it goes into the
-## hopper (sold at the shop instead if the hopper is full or gone); the trip ends.
+## trip's hopper (sold at the shop instead if the hopper is full or gone); the trip ends.
 func _apply_deliver(index: int) -> void:
 	var carry: float = trips[index]["carry"]
 	var value: float = trips[index]["value"]
 	var hopper: HopperService = GameSession.hopper
-	var to_hopper: bool = trips[index]["hopper"]
-	if carry > 0.01 and to_hopper and hopper != null and hopper.placed and hopper.host_room() >= carry:
-		hopper.host_add(carry, value)
-	elif carry > 0.01:
-		var blocks: bool = (trips[index]["kind"] as int) == Kind.BLOCKS
-		GameSession.economy.host_sell_ice(value, &"bear_haul", carry,
-			GameSession.conveyor.block_layer_rate(carry, value) if blocks else -1.0)
+	var hopper_id: int = trips[index]["hopper"]
+	var handed: bool = carry > 0.01 and hopper != null and hopper.host_add_to(hopper_id, carry, value)
+	if carry > 0.01 and not handed:
+		var kind: int = trips[index]["kind"]
+		var rate: float = -1.0
+		if kind == Kind.BLOCKS:
+			rate = GameSession.conveyor.block_layer_rate(carry, value)
+		elif kind == Kind.LOOSE:
+			rate = trips[index].get("rate", -1.0)
+		GameSession.economy.host_sell_ice(value, &"bear_haul", carry, rate)
 	var list: Array[Dictionary] = trips.duplicate(true)
 	list[index] = {}
 	_set_trips(list)
 
 
-# Keeps the source with the most litres left after other trips to it.
-func _consider(best: Array, kind: int, index: int, litres: float) -> void:
+# Adds the source to `options` if it has min_trip_litres left after other
+# trips to it, scored by litres; a `full` (stopped) one goes first.
+func _consider(options: Array[Array], kind: int, index: int, litres: float, full: bool) -> void:
 	var left: float = litres - _fetching(kind, index)
-	if left > (best[2] as float):
-		best[0] = kind
-		best[1] = index
-		best[2] = left
+	if left >= _workers.config.min_trip_litres and not _unreachable.has(Vector2i(kind, index)):
+		options.append([left + (FULL_FIRST if full else 0.0), kind, index])
+
+
+# Adds each sawn block left on the floor that a hauler can carry
+# (loose_block_litres, more with Hauling Sledges) and no hauler is on yet.
+func _consider_loose(options: Array[Array]) -> void:
+	var service: IceBlockService = GameSession.blocks
+	if service == null:
+		return
+	var most: float = _workers.upgrade(StatIds.BEAR_HAUL, _workers.config.loose_block_litres)
+	for block: IceBlock in service.blocks.values():
+		if block.litres > most or _unreachable.has(Vector2i(Kind.LOOSE, block.id)) or _fetching(Kind.LOOSE, block.id) > 0.0:
+			continue
+		options.append([block.litres, Kind.LOOSE, block.id])
 
 
 # Where a hauler picks up from source (`kind`, `index`) (world).
@@ -222,10 +261,14 @@ func _pickup_world(kind: int, index: int) -> Vector3:
 		Kind.ROBOT:
 			return _robots.robot_world(index)
 		Kind.HOPPER:
-			var hopper: HopperService = GameSession.hopper
-			return hopper.pos + Basis(Vector3.UP, hopper.yaw) * Vector3(0.0, 0.0, 1.4)
-	var conveyor: ConveyorService = GameSession.conveyor
-	return conveyor.compactor_pos + Basis(Vector3.UP, conveyor.compactor_yaw) * Vector3(1.3, 0.0, 0.0)
+			return GameSession.hopper.front_world(index)
+	if kind == Kind.LOOSE:
+		var block: IceBlock = GameSession.blocks.get_block(index)
+		var box: AABB = block.bounds() if block != null else AABB()
+		return _terrain.to_global(Vector3(box.get_center().x, box.position.y, box.get_center().z))
+	var c: Dictionary = GameSession.conveyor.compactors[index]
+	var c_yaw: float = c["yaw"]
+	return (c["pos"] as Vector3) + Basis(Vector3.UP, c_yaw) * Vector3(1.3, 0.0, 0.0)
 
 
 # Litres other haulers are on their way to pick up from (`kind`, `index`).

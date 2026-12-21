@@ -46,7 +46,7 @@ func get_best_rate(peer_id: int) -> float:
 func get_capacity() -> float:
 	if GameSession.upgrades == null:
 		return config.base_pack_capacity
-	return GameSession.upgrades.get_stat(StatIds.PACK_CAPACITY, config.base_pack_capacity)
+	return GameSession.stat(StatIds.PACK_CAPACITY, config.base_pack_capacity)
 
 
 ## True if the player cannot carry more ice.

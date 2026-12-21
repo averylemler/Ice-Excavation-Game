@@ -1,16 +1,16 @@
 class_name WorkerDiggers
 extends Node
 ## Digger bears digging out finds (Avery): a digger walks to the nearest find
-## nobody is on, bores a shaft beside it and clears the ice around it, but
-## never the shell of ice around the find (ROBOT_TIER cuts stop there), so a
-## cube of ice is left for the player to free. Then it runs to camp, jumps
-## and waves ("I found something!"); E on it and it walks the player there
-## along its path (ladders where needed). Once the find is freed it moves on
-## to the next nearest. A digger on a player's dig mark bores that first
-## (WorkerService). Each digger's job, per bear: {} or {"find": int, "phase":
+## nobody is on, digs a staircase of ladders down beside it and clears the
+## ice around it, but never the shell of ice around the find (ROBOT_TIER),
+## so a cube of ice is left for the player to free. Then it climbs out, runs
+## to camp and waves; E on it and it walks the player there. Once the find is
+## freed it moves on to the next nearest. A digger on a player's dig mark
+## bores that first (WorkerService). Each digger's job, per bear: {} or {"find": int, "phase":
 ## int (Phase), "plan": Array[{"spot": Vector2, "from", "to": float}] (pit
-## space columns, the shaft first), "col": int, "dig_y": float, "walk":
-## Dictionary (WorkerHaul walk, {} when standing), "beamed": bool}.
+## space columns, the staircase first, WorkerFinds), "col": int, "dig_y":
+## float, "walk": Dictionary (WorkerHaul walk plus "blocked": bool, "from",
+## "to"; {} when standing), "beamed": bool}.
 ## Child "Diggers" of WorkerService. request_guide -> _apply_* (host) ->
 ## _on_jobs_applied (every PC). Saved inside WorkerService's section.
 
@@ -18,8 +18,8 @@ extends Node
 signal jobs_changed()
 
 enum Phase { MOVE, DIG, REPORT, WAVE, GUIDE, WAIT }
-const PHASE_NAMES: PackedStringArray = ["walking to a find", "digging out a find", "running to camp",
-	"waving at camp: found something!", "showing the way", "waiting by the find"]
+## A digger with no way through open air looks for one again this often (s).
+const RETRY_SECONDS: float = 10.0
 
 var jobs: Array[Dictionary] = []
 
@@ -49,13 +49,7 @@ func work_world(index: int) -> Vector3:
 	var phase: int = now["phase"]
 	if phase == Phase.WAVE:
 		return camp_spot(index)
-	var plan: Array = now["plan"]
-	var shaft: Dictionary = plan[0]
-	var spot: Vector2 = shaft["spot"]
-	var y: float = shaft["to"]  # the bottom of its shaft, where haulers meet it
-	if phase == Phase.DIG and (now["col"] as int) == 0:
-		y = now["dig_y"]
-	return _terrain.to_global(Vector3(spot.x, y, spot.y))
+	return _terrain.to_global(WorkerFinds.stand_at(now["plan"] as Array, now["col"] as int, now["dig_y"] as float))
 
 
 ## Where digger `index` waves at camp (world).
@@ -145,16 +139,6 @@ func load_snapshot(data: Array) -> void:
 	_on_jobs_applied(data)
 
 
-## One line for the "Bear workers" debug panel.
-func debug_line(index: int) -> String:
-	var now: Dictionary = job(index)
-	if now.is_empty():
-		return ""
-	var phase: int = now["phase"]
-	return ", find #%d: %s (column %d / %d)" % [(now["find"] as int) + 1, PHASE_NAMES[phase], (now["col"] as int) + 1,
-		(now["plan"] as Array).size()]
-
-
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_guide(index: int) -> void:
 	if Net.is_host():
@@ -178,7 +162,7 @@ func _apply_take_find(index: int, from: Vector3) -> bool:
 	var from_y: float = first["from"]
 	var start: Vector3 = _terrain.to_global(Vector3(spot.x, from_y, spot.y))
 	list[index] = {"find": find, "phase": Phase.MOVE, "plan": plan, "col": 0, "dig_y": from_y,
-		"walk": _walk(from, start), "beamed": false}
+		"walk": _workers.paths.walk(from, start), "beamed": false}
 	_set_jobs(list)
 	return true
 
@@ -193,6 +177,16 @@ func _apply_dig(index: int, delta: float) -> void:
 	var plan: Array = now["plan"]
 	var col: Dictionary = plan[now["col"]]
 	var dig_y: float = now["dig_y"]
+	var stair: bool = col.has("stair")
+	if stair:
+		var landed: float = WorkerStairs.settle(_workers.config, _terrain, _pit, col["spot"] as Vector2, dig_y)
+		if landed != dig_y:
+			var fell: Array[Dictionary] = jobs.duplicate(true)
+			fell[index]["dig_y"] = landed
+			_set_jobs(fell)
+			if landed < (col["to"] as float):
+				_next_column(index)
+			return
 	var layer: PitLayer = _pit.layers[_terrain.layer_index_at(dig_y - dig.bite_depth * 0.5)]
 	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * _workers.config.find_dig_multiplier * delta * _workers.upgrade(StatIds.BEAR_DIG_SPEED, 1.0)
 	if _progress[index] < RobotBore.bite_litres(dig):
@@ -202,35 +196,48 @@ func _apply_dig(index: int, delta: float) -> void:
 	var next: Dictionary = list[index]
 	var spot: Vector2 = col["spot"]
 	if not next["beamed"]:
-		next["beamed"] = _workers.host_brace(_terrain.to_global(Vector3(spot.x, dig_y, spot.y)))
-	var result: IceCarveResult = GameSession.ice.host_machine_carve(RobotBore.bite_op(dig, spot, dig_y))
+		next["beamed"] = _workers.builds.host_brace(_terrain.to_global(Vector3(spot.x, dig_y, spot.y)))
+	var op: CarveOp = WorkerStairs.bite_op(dig, spot, dig_y) if stair else RobotBore.bite_op(dig, spot, dig_y)
+	var result: IceCarveResult = GameSession.ice.host_machine_carve(op)
 	_workers.host_bite_ice(index, result.total_litres(), result.value_litres)
-	dig_y -= dig.bite_depth
-	if dig_y < (col["to"] as float):
-		next["col"] = (next["col"] as int) + 1
-		if (next["col"] as int) >= plan.size():
-			_report(index, next)
-		else:
-			dig_y = plan[next["col"]]["from"]
-	next["dig_y"] = dig_y
+	next["dig_y"] = dig_y - dig.bite_depth
+	_set_jobs(list)
+	if dig_y - dig.bite_depth < (col["to"] as float):
+		_next_column(index)
+
+
+## HOST ONLY. Digger `index` finished its column: it stands the ladder of a
+## finished stair stage, then digs the next column, or runs to camp.
+func _next_column(index: int) -> void:
+	var list: Array[Dictionary] = jobs.duplicate(true)
+	var next: Dictionary = list[index]
+	var plan: Array = next["plan"]
+	var col: Dictionary = plan[next["col"]]
+	if col.has("stair"):
+		_workers.builds.host_stair_ladder(col["centre"] as Vector2, col["top"] as float, col["stair"] as int,
+			next["dig_y"] as float)
+	next["col"] = (next["col"] as int) + 1
+	if (next["col"] as int) >= plan.size():
+		_report(index, next)
+	else:
+		next["dig_y"] = plan[next["col"]]["from"]
 	_set_jobs(list)
 
 
 ## HOST ONLY. Walks on; at the end of the walk the next phase starts.
+## With no way through open air (WorkerPaths found none) the bear waits
+## and looks again every RETRY_SECONDS.
 func _apply_walk(index: int, delta: float) -> void:
 	var walk: Dictionary = jobs[index]["walk"]
 	var t: float = (walk["t"] as float) + delta
 	walk["t"] = t
-	var climbs: Array = walk["climbs"]
-	var reached: int = WorkerHaul.climbs_reached(_workers.config, walk, t)
-	while (walk["placed"] as int) < reached:
-		var climb: Dictionary = climbs[walk["placed"]]
-		walk["placed"] = (walk["placed"] as int) + 1
-		var foot: Vector3 = climb["foot"]
-		var yaw: float = climb["yaw"]
-		var height: float = climb["height"]
-		if climb["new"] and GameSession.machines != null:
-			GameSession.machines.host_place_bear_ladder(foot, yaw, height)
+	if walk["blocked"]:
+		if t >= RETRY_SECONDS:
+			var again: Array[Dictionary] = jobs.duplicate(true)
+			again[index]["walk"] = _workers.paths.walk(walk["from"] as Vector3, walk["to"] as Vector3)
+			_set_jobs(again)
+		return
+	_workers.builds.host_stand_ladders(walk, WorkerHaul.climbs_reached(_workers.config, walk, t))
 	var path: PackedVector3Array = walk["path"]
 	if t < WorkerHaul.path_seconds(_workers.config, path):
 		return
@@ -253,7 +260,7 @@ func _apply_guide(peer_id: int, index: int) -> void:
 		return
 	var list: Array[Dictionary] = jobs.duplicate(true)
 	list[index]["phase"] = Phase.GUIDE
-	list[index]["walk"] = _walk(camp_spot(index), work_world(index))
+	list[index]["walk"] = _workers.paths.walk(camp_spot(index), work_world(index))
 	_set_jobs(list)
 	Net.notify_peer(peer_id, "Follow bear %d to the find. It left a block of ice around it for you to chip away." % (index + 1))
 
@@ -262,18 +269,8 @@ func _apply_guide(peer_id: int, index: int) -> void:
 func _report(index: int, next: Dictionary) -> void:
 	next["phase"] = Phase.REPORT
 	next["col"] = (next["plan"] as Array).size() - 1
-	var plan: Array = next["plan"]
-	var spot: Vector2 = plan[0]["spot"]
-	var bottom_y: float = plan[0]["to"]
-	var bottom: Vector3 = _terrain.to_global(Vector3(spot.x, bottom_y, spot.y))
-	next["walk"] = _walk(bottom, camp_spot(index))
-
-
-func _walk(from: Vector3, to: Vector3) -> Dictionary:
-	var machines: MachineService = GameSession.machines
-	var ladders: Array[Dictionary] = machines.ladders if machines != null else ([] as Array[Dictionary])
-	var path: Dictionary = _workers.paths.find(from, to, ladders)
-	return {"path": path["points"], "climbs": path["climbs"], "placed": 0, "t": 0.0}
+	var bottom: Vector3 = _terrain.to_global(WorkerFinds.stand_at(next["plan"] as Array, next["col"] as int, next["dig_y"] as float))
+	next["walk"] = _workers.paths.walk(bottom, camp_spot(index))
 
 
 # Finds other diggers are on.

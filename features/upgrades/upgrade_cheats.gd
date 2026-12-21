@@ -25,3 +25,9 @@ static func register(console: CheatConsole, upgrades: UpgradeService) -> void:
 			for def: UpgradeDefinition in defs:
 				upgrades.host_unlock(def.id)
 			return "%s: %d upgrades owned" % [args[0], defs.size()])
+	console.register(&"unlock_all_upgrades", "Own every shop upgrade for free (to see every visible upgrade at once)",
+		func(_args: PackedStringArray) -> String:
+			var defs: Array[UpgradeDefinition] = upgrades.get_all_definitions()
+			for def: UpgradeDefinition in defs:
+				upgrades.host_unlock(def.id)
+			return "%d upgrades owned" % defs.size())

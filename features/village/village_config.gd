@@ -61,32 +61,30 @@ extends Resource
 ## (m), y = angle in degrees (0 = toward the camp, 180 = the far side).
 @export var special_spots: Dictionary[StringName, Vector2] = {}
 
-@export_group("Zipline and stand")
-## Stand position on the camp deck (x, z) relative to the camp centre.
-@export var stand_on_deck: Vector2 = Vector2(3.2, 2.8)
-## Zipline pole on the deck (x, z), and its height above the deck.
-@export var deck_pole_on_deck: Vector2 = Vector2(4.9, 4.9)
-@export var deck_pole_height: float = 4.6
-## Village pole: metres past the rim, and its height above the snow.
+@export_group("Stand and town pole")
+## The bear's stand (the shop that buys ice) is at the pit's edge (Avery):
+## this far (m) past the rim ...
+@export var stand_past_rim: float = 4.0
+## ... and this far (m, along the rim) to the right of the town's street as
+## you face Bearville from the pit, so belts from the yard can reach it.
+@export var stand_right_of_town: float = 26.0
+## The town pole (it carries the village sign): metres past the rim, and
+## its height above the snow. The bear walks from the stand to its foot.
 @export var village_pole_past_rim: float = 1.5
 @export var village_pole_height: float = 4.0
-## How far the rope sags in the middle (m).
-@export var rope_sag: float = 0.35
 
 @export_group("Models")
 ## Tripo models (origin at the feet, facing +z). Empty = placeholder shapes.
 @export var bear_model: PackedScene
-## Scale for the bear model (it is 2.2 m tall; the stand and zipline fit 1.75 m).
+## Scale for the bear model (it is 2.2 m tall; the stand fits 1.75 m).
 @export var bear_model_scale: float = 0.8
 @export var stand_model: PackedScene
 ## Scale for the stand model (x, y, z), so the bear fits behind its counter.
 @export var stand_model_scale: Vector3 = Vector3.ONE
 
 @export_group("Bear")
-## Walking speed (m/s), zipline speed (m/s), pole climbing speed (m/s).
+## Walking speed (m/s).
 @export var walk_speed: float = 1.6
-@export var zip_speed: float = 5.0
-@export var climb_speed: float = 1.5
 ## Seconds the bear spends building one building (blocks appear one by one).
 @export var build_seconds: float = 6.0
 ## Seconds the bear waits at the stand before leaving to build.

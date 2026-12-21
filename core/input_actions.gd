@@ -31,17 +31,21 @@ const PLACE_ROPE: StringName = &"place_rope"
 ## Open pit: stands a support beam under an ice roof (Support Beams). No key
 ## of its own since the UI pass: picked in the B build menu.
 const PLACE_BEAM: StringName = &"place_beam"
-## B opens the build menu (ladder, beam, rope, robot, hopper, belt, compactors).
+## B opens the build menu (ladder, beam, rope, robot, hopper, belt, compactors, chute).
 const BUILD_MENU: StringName = &"build_menu"
 ## F1 shows every control.
 const SHOW_CONTROLS: StringName = &"show_controls"
 ## Automation (features/automation/): G places or picks up an Ice Robot, V
-## stands the Hopper, N lays a conveyor belt (press at each end), M stands the
-## Block Compactor.
+## places a Hopper blueprint, M a Block Compactor blueprint. Conveyor belts
+## and the Trading Chute have no key of their own (Avery: no N key): pick
+## them in the B build menu. X cancels the blueprint you look at (or takes
+## down a built belt).
 const PLACE_ROBOT: StringName = &"place_robot"
 const PLACE_HOPPER: StringName = &"place_hopper"
 const PLACE_BELT: StringName = &"place_belt"
 const PLACE_BLOCK_COMPACTOR: StringName = &"place_block_compactor"
+const PLACE_TRADING_CHUTE: StringName = &"place_trading_chute"
+const CANCEL_BLUEPRINT: StringName = &"cancel_blueprint"
 ## Right-click a hired bear to give it a job (features/workers/).
 const ASSIGN_ROLE: StringName = &"assign_role"
 const TOGGLE_MOUSE: StringName = &"toggle_mouse"

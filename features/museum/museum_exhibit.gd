@@ -21,6 +21,7 @@ var _config: MuseumConfig = null
 var _model: Node3D = null
 var _unknown: Label3D = Label3D.new()
 var _label: Label3D = Label3D.new()
+var _glass: Node3D = null
 
 
 ## Builds the stand and label for `def` (call once, before adding to the tree).
@@ -50,6 +51,24 @@ func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int) -> void:
 	UiStyle.sign_text(_label, false, UiStyle.config().cream)
 	add_child(_label)
 	show_record({})
+
+
+## Puts a glass case over the find (Glass Display Cases), or takes it off.
+## Giant finds stand in their own hall without one.
+func set_glass(on: bool) -> void:
+	if kind == MuseumLayout.Kind.GIANT:
+		return
+	if on and _glass == null:
+		_glass = _build_glass()
+		add_child(_glass)
+	elif not on and _glass != null:
+		_glass.queue_free()
+		_glass = null
+
+
+## True while the find is under glass (tests).
+func has_glass() -> bool:
+	return _glass != null
 
 
 ## Shows a collection record ({} = not found yet): the model and the label text.
@@ -162,3 +181,23 @@ func _solid(size: Vector3, at: Vector3) -> void:
 	body.position = at
 	body.add_child(shape)
 	add_child(body)
+
+
+# A clear box with a thin brass frame, just bigger than the find's fit.
+func _build_glass() -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = "GlassCase"
+	var fit: float = MuseumLayout.fit_of(_config, kind)
+	var w: float = fit + _config.glass_margin * 2.0
+	var h: float = fit + _config.glass_margin
+	var glass: StandardMaterial3D = ShapeKit.mat(Color(0.8, 0.92, 1.0), 0.02)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color.a = 0.16
+	glass.metallic_specular = 1.0
+	ShapeKit.box(root, Vector3(w, h, w), glass, Vector3(0.0, h * 0.5, 0.0))
+	var brass: StandardMaterial3D = ShapeKit.mat(Color(0.85, 0.68, 0.3), 0.3)
+	for x: float in [-w * 0.5, w * 0.5]:
+		for z: float in [-w * 0.5, w * 0.5]:
+			ShapeKit.box(root, Vector3(0.025, h, 0.025), brass, Vector3(x, h * 0.5, z))
+	ShapeKit.box(root, Vector3(w + 0.02, 0.03, w + 0.02), brass, Vector3(0.0, h, 0.0))
+	return root

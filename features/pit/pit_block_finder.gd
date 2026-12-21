@@ -15,11 +15,13 @@ const LITRES_PER_CUBIC_METRE: float = 1000.0
 ## Takes the freed pieces out of `volume`. slots: the cut's grooves (pit
 ## space); into / bottom: the blade direction and the depth of the cut's
 ## flat bottom (position.dot(into)); margin: how far (m) to the sides to
-## look; pieces over max_litres stay. Returns {"pieces": Array[Dictionary]
-## (IcePieces.copy_piece() data in pit space plus "value" and "shade"),
-## "result": IceCarveResult (what changed, for remeshing)}.
+## look; pieces over max_litres stay; thin scraps up to sliver_cells thick
+## left beside the grooves are swept away (PitSliverSweep). Returns
+## {"pieces": Array[Dictionary] (IcePieces.copy_piece() data in pit space
+## plus "value" and "shade"), "result": IceCarveResult (what changed, for
+## remeshing), "slivers": Vector2(litres, value litres) swept away}.
 static func take(volume: PitVolume, slots: Array[SawSlot], into: Vector3, bottom: float, margin: float,
-		tier: int, max_litres: float) -> Dictionary:
+		tier: int, max_litres: float, sliver_cells: int = 0) -> Dictionary:
 	var cell: float = volume.cell_size
 	var box: AABB = slots[0].bounds()
 	for slot: SawSlot in slots:
@@ -105,14 +107,16 @@ static func take(volume: PitVolume, slots: Array[SawSlot], into: Vector3, bottom
 		copy["value"] = value
 		copy["shade"] = region.layer_shade(mid)
 		pieces.append(copy)
+	var slivers: Vector2 = PitSliverSweep.sweep(region, lo, slots, into, floor_depth, sliver_cells, rules, free,
+			tier, soft, volume.clamp_limit())
 	var result: IceCarveResult = IceCarveResult.new()
 	result.area = area
-	if not pieces.is_empty():
+	if not pieces.is_empty() or slivers.x > 0.0:
 		volume.store_region(region, before, lo, result)
 		result.area = area
 	else:
 		result.max_point = -Vector3i.ONE
-	return {"pieces": pieces, "result": result}
+	return {"pieces": pieces, "result": result, "slivers": slivers}
 
 
 # Ice points right next to the grooves and above the cut's bottom: every

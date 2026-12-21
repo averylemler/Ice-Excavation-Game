@@ -58,7 +58,7 @@ func setup(economy: EconomyService, pit_config: PitConfig) -> void:
 
 ## Litres needed for the building after the ones already built.
 func needed() -> float:
-	var scale: float = GameSession.upgrades.get_stat(StatIds.BUILD_COST, 1.0) if GameSession.upgrades != null else 1.0
+	var scale: float = GameSession.stat(StatIds.BUILD_COST, 1.0)
 	return config.first_building_litres * pow(config.building_growth, buildings.size()) * scale
 
 

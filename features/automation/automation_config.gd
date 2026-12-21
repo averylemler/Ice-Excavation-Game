@@ -6,9 +6,13 @@ extends Resource
 
 @export_group("Unlocks")
 ## Shop upgrades (data/upgrades/automation/). Each robot upgrade owned = one more robot.
-@export var robot_upgrades: Array[StringName] = [&"ice_robot", &"ice_robot_2"]
+@export var robot_upgrades: Array[StringName] = [&"ice_robot", &"ice_robot_2", &"ice_robot_3"]
 @export var hopper_upgrade: StringName = &"ice_hopper"
+## With this upgrade robots carry their own lights and dig at night anywhere.
+@export var floodlight_upgrade: StringName = &"robot_floodlights"
 @export var line_upgrade: StringName = &"conveyor_line"
+## Unlocks the Trading Chute (a machine that sells what a belt brings it).
+@export var chute_upgrade: StringName = &"trading_chute"
 
 @export_group("Ice Robot")
 ## Radius (m) of the hole a robot bores.
@@ -53,6 +57,8 @@ extends Resource
 @export_group("Hopper")
 ## Litres the hopper holds. When full, robots stop launching (and digging once their bin is full).
 @export var hopper_capacity: float = 2000.0
+## Most letters in a hopper's name (it has to fit the sign and the bear list).
+@export var hopper_name_max: int = 20
 ## The hopper must stand at least this far (m) outside the rim, and at most this far.
 @export var yard_min_from_rim: float = 1.0
 @export var yard_max_from_rim: float = 30.0
@@ -71,8 +77,30 @@ extends Resource
 @export var release_seconds: float = 2.0
 ## The Block Compactor presses this many litres into one block ...
 @export var block_litres: float = 200.0
-## ... that sells for this many times the loose ice's value.
-@export var block_value_multiplier: float = 1.6
+## ... that sells for this many times the loose ice's value (Avery: 1.5 to
+## start; Production upgrades add to it, StatIds.BLOCK_PRICE).
+@export var block_value_multiplier: float = 1.5
 ## Litres of pressed blocks the compactor keeps for haulers or players; when
 ## full (and no belt takes blocks to the shop) the hopper's line stops.
 @export var compactor_stock_litres: float = 2000.0
+
+@export_group("Building (blueprints)")
+## Placing a machine's blueprint costs this much for the first of its kind
+## (Hopper, Block Compactor, Trading Chute) ...
+@export var machine_first_price: int = 500
+## ... and each one after that costs this much more than the one before
+## (Avery: $500, $1,500, $2,500, ...).
+@export var machine_price_step: int = 1000
+## Belts cost this many dollars per metre to place (Avery: $50).
+@export var belt_price_per_metre: float = 50.0
+## Litres of ice from your pack that build each machine (less than a full
+## mid-game pack; you can fill it over several trips).
+@export var hopper_build_litres: float = 200.0
+@export var compactor_build_litres: float = 200.0
+@export var chute_build_litres: float = 150.0
+## Litres of ice per metre of belt.
+@export var belt_build_litres_per_metre: float = 12.0
+## Most of each kind of machine the team can have (built or blueprint).
+@export var max_machines_per_kind: int = 10
+## Seconds the view takes to rise to a new fill level (looks only).
+@export var fill_rise_seconds: float = 0.8

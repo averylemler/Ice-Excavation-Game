@@ -1,6 +1,7 @@
 class_name ToolUser
 extends Node
-## The player's "hands": holds one of the team's owned tools, switches tools
+## The player's "hands": holds one of the team's tools on the hotbar (owned,
+## not hung on the tool rack, features/tool_rack), switches tools
 ## (mouse wheel or number keys), handles swing timing, aims with a raycast
 ## from the camera and turns a hit into IceService.request_carve() (or
 ## IceBlockService.request_chip() on a loose ice block). Saws don't swing
@@ -11,6 +12,9 @@ extends Node
 signal swung(tool: ToolDefinition, hit: bool)
 ## Emitted when the held tool changes.
 signal equipped(tool: ToolDefinition)
+## Emitted when the tools on the hotbar changed (bought, sold, thrown away,
+## hung on or taken off the tool rack, or a save loaded).
+signal hotbar_changed()
 
 @export var camera: Camera3D
 
@@ -23,7 +27,11 @@ var _cooldown_left: float = 0.0
 
 func _ready() -> void:
 	if GameSession.upgrades != null:
-		GameSession.upgrades.tools_changed.connect(equip_best)
+		GameSession.upgrades.tools_changed.connect(func() -> void:
+			equip_best()
+			hotbar_changed.emit())
+	if GameSession.tool_rack != null:
+		GameSession.tool_rack.rack_changed.connect(_on_rack_changed)
 	equip_best()
 
 
@@ -43,7 +51,8 @@ func play_stroke() -> void:
 	swung.emit(tool, true)
 
 
-## Switches to an owned tool by id. Returns false if the team doesn't own it.
+## Switches to an owned tool on the hotbar by id. Returns false if the team
+## doesn't own it or it hangs on the tool rack.
 func equip(tool_id: StringName) -> bool:
 	var def: ToolDefinition = ToolCatalog.get_tool(tool_id)
 	if def == null or not _owns(def):
@@ -71,12 +80,14 @@ func cycle(step: int) -> void:
 	equip(owned[posmod(i + step, owned.size())].id)
 
 
-## Tools this player can hold, toothpick first.
+## Tools on the hotbar (owned and not on the tool rack), toothpick first.
 func owned_tools() -> Array[ToolDefinition]:
 	if GameSession.upgrades == null:
 		var starters: Array[ToolDefinition] = []
 		starters.assign(ToolCatalog.get_all().filter(func(t: ToolDefinition) -> bool: return t.starts_owned))
 		return starters
+	if GameSession.tool_rack != null:
+		return GameSession.tool_rack.hotbar_tools()
 	return GameSession.upgrades.get_owned_tools()
 
 
@@ -93,7 +104,8 @@ func debug_lines() -> PackedStringArray:
 	var parts: PackedStringArray = PackedStringArray()
 	for key: StringName in stats:
 		parts.append("%s=%.3f" % [key, stats[key]])
-	return PackedStringArray(["tool: %s (rank %d, cuts tier %d, beam %.2f m)" % [tool.id, tool.rank, tool.tier, tool.beam_length], " ".join(parts),
+	return PackedStringArray(["tool: %s (rank %d, cuts tier %d, beam %.2f m, pack share %.2f)" % [tool.id, tool.rank,
+			tool.tier, tool.beam_length, tool.pack_share], " ".join(parts),
 			"last hit %s" % last_hit_point.snapped(Vector3.ONE * 0.01)])
 
 
@@ -123,7 +135,16 @@ func _process(delta: float) -> void:
 
 
 func _owns(def: ToolDefinition) -> bool:
-	return def.starts_owned if GameSession.upgrades == null else GameSession.upgrades.owns_tool(def.id)
+	if GameSession.upgrades == null:
+		return def.starts_owned
+	return GameSession.upgrades.owns_tool(def.id) and (GameSession.tool_rack == null or not GameSession.tool_rack.is_racked(def.id))
+
+
+# The rack changed: keep the held tool unless it just went onto the rack.
+func _on_rack_changed() -> void:
+	if tool == null or not _owns(tool):
+		equip_best()
+	hotbar_changed.emit()
 
 
 func _swing() -> void:

@@ -3,11 +3,14 @@ extends Node
 ## The local player's right-click: on a bear, asks the level to open the job
 ## menu for that bear (Avery: "right click on a bear and assign them a role");
 ## on the pit's ice, once you have bears, asks to mark that spot for a digger
-## bear (or take a mark there away, WorkerMarks). Added to the local player
+## bear (or take a mark there away, WorkerMarks); on a hopper, asks the level
+## to open its rename box. Added to the local player
 ## by the level. Must NOT change game state.
 
 ## The player right-clicked bear `index`.
 signal role_menu_requested(index: int)
+## The player right-clicked hopper `id`.
+signal hopper_rename_requested(id: int)
 
 const REACH: float = 12.0
 
@@ -31,6 +34,14 @@ func aimed_bear() -> int:
 		var index: int = (collider as Node).get_meta(&"bear_index")
 		return index
 	return -1
+
+
+## Id of the hopper the player looks at, or HopperNames.NO_HOPPER.
+func aimed_hopper() -> int:
+	var hit: Dictionary = _aim()
+	var body: Node = hit["collider"] as Node if not hit.is_empty() else null
+	var key: String = body.get_meta(&"machine", "") if body != null else ""
+	return int(key.trim_prefix("h:")) if key.begins_with("h:") else HopperNames.NO_HOPPER
 
 
 ## The point on the pit's ice the player looks at (world), or Vector3.INF.
@@ -62,6 +73,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var index: int = aimed_bear()
 		if index >= 0:
 			role_menu_requested.emit(index)
+			get_viewport().set_input_as_handled()
+			return
+		var hopper_id: int = aimed_hopper()
+		if hopper_id != HopperNames.NO_HOPPER:
+			hopper_rename_requested.emit(hopper_id)
 			get_viewport().set_input_as_handled()
 			return
 		var point: Vector3 = aimed_ice()

@@ -54,6 +54,14 @@ func set_player(player: PlayerController) -> void:
 	_player = player
 
 
+## Adds more cards to the end of the build menu (other systems' wiring, e.g.
+## PitSiteBuilding's lamppost, hole cover, bridge and decor).
+func add_build_entries(entries: Array[Dictionary]) -> void:
+	var all: Array[Dictionary] = _entries()
+	all.append_array(entries)
+	build_menu.set_entries(all)
+
+
 ## True while the build menu is open.
 func menu_open() -> bool:
 	return build_menu.is_open()
@@ -80,8 +88,12 @@ func hints() -> Array[Dictionary]:
 	if not is_instance_valid(_player):
 		return list
 	var placer: AutomationPlacer = _automation.placer()
-	if placer != null and placer.is_laying_belt():
-		_add(list, InputActions.PLACE_BELT, "Finish the belt here (same spot cancels)")
+	if placer != null and placer.mode() != &"":
+		list.append({"key": "Click", "text": placer.hint()})
+		if placer.is_laying_belt():
+			_add(list, InputActions.INTERACT, "Done laying this belt")
+		list.append({"key": "Esc", "text": "Stop building"})
+		return list
 	var pack_full: bool = GameSession.inventory.is_full(Net.local_peer_id())
 	if pack_full:
 		_add(list, &"", "Pack full: sell to the polar bear or load the bucket lift")
@@ -122,7 +134,7 @@ func _depth() -> float:
 
 
 func _owns(upgrade: StringName) -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(upgrade)
+	return GameSession.owns(upgrade)
 
 
 # What the build menu offers. Ownership is read from each feature's service.
@@ -143,13 +155,40 @@ func _entries() -> Array[Dictionary]:
 		{"id": &"ice_robot", "title": "Ice Robot", "blurb": "Digs on its own where you look. Again on a robot: pick it up.",
 			"action": InputActions.PLACE_ROBOT, "locked_text": shop,
 			"owned": func() -> bool: return GameSession.robots != null and GameSession.robots.robot_limit() > 0},
-		{"id": &"hopper", "title": "Hopper", "blurb": "Robots fire their ice into it. Stands on the snow.",
-			"action": InputActions.PLACE_HOPPER, "locked_text": shop,
+		{"id": &"hopper", "title": "Hopper", "action": InputActions.PLACE_HOPPER, "locked_text": shop,
+			"blurb": func() -> String: return "Robots fire their ice into it. " + _blueprint_cost(&"hopper"),
 			"owned": func() -> bool: return GameSession.hopper != null and GameSession.hopper.has_hopper()},
-		{"id": &"conveyor_belt", "title": "Conveyor belt", "blurb": "Pick at the start, then again at the end.",
-			"action": InputActions.PLACE_BELT, "locked_text": shop,
+		{"id": &"conveyor_belt", "title": "Conveyor belt", "action": InputActions.PLACE_BELT, "locked_text": shop,
+			"blurb": func() -> String: return "Click the machine it starts at, then the ground, then the machine it ends at. " + _blueprint_cost(&"belt"),
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
-		{"id": &"block_compactor", "title": "Block Compactor", "blurb": "Presses belt ice into blocks that sell for more.",
-			"action": InputActions.PLACE_BLOCK_COMPACTOR, "locked_text": shop,
+		{"id": &"block_compactor", "title": "Block Compactor", "action": InputActions.PLACE_BLOCK_COMPACTOR, "locked_text": shop,
+			"blurb": func() -> String: return "Presses belt ice into blocks that sell for more. " + _blueprint_cost(&"compactor"),
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
+		{"id": &"trading_chute", "title": "Trading Chute", "action": InputActions.PLACE_TRADING_CHUTE, "locked_text": shop,
+			"blurb": func() -> String: return "Sells whatever a belt brings it. " + _blueprint_cost(&"chute"),
+			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_chute()},
 	]
+
+
+## Adds the Find Scanner (R) to `level` and shows what it found on the HUD.
+static func setup_scanner(level: Node3D, scanner: Scanner, upgrades: UpgradeService, specimens: SpecimenService,
+		config: ScannerConfig, hud: Hud) -> void:
+	scanner.name = "Scanner"
+	scanner.config = config
+	level.add_child(scanner)
+	scanner.setup(upgrades, specimens)
+	scanner.scanned.connect(func(count: int, range_m: float) -> void:
+		hud.show_message("Scanner: %d find%s within %.0f m" % [count, "" if count == 1 else "s", range_m]
+				if range_m < 60.0 else "Scanner: %d buried find%s in the pit" % [count, "" if count == 1 else "s"]))
+	scanner.scan_refused.connect(hud.show_message)
+
+
+# "Next: $1,500 + 200 lbs of ice" for a blueprint kind (belts: per metre).
+func _blueprint_cost(kind: StringName) -> String:
+	var blueprints: BlueprintService = GameSession.blueprints
+	if blueprints == null or blueprints.kind(kind) == null:
+		return ""
+	var k: BlueprintKind = blueprints.kind(kind)
+	if k.is_run:
+		return "%s + %s of ice per metre." % [Format.money(int(k.price_per_metre)), IceWeight.text(k.litres)]
+	return "Next one: %s + %s of ice." % [Format.money(blueprints.price_of(kind)), IceWeight.text(k.litres)]

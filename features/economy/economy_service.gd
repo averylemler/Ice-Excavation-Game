@@ -25,10 +25,7 @@ func _ready() -> void:
 ## Dollars per litre right now: base price x upgrades (the pit's layer value
 ## is added where the ice is chipped).
 func get_price_per_litre() -> float:
-	var price: float = config.price_per_litre
-	if GameSession.upgrades != null:
-		price = GameSession.upgrades.get_stat(StatIds.SELL_PRICE, price)
-	return price
+	return GameSession.stat(StatIds.SELL_PRICE, config.price_per_litre)
 
 
 ## Current team money.

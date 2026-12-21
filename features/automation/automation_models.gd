@@ -8,11 +8,12 @@ const BELT_WIDTH: float = 0.6
 const BELT_HEIGHT: float = 0.45
 const HOPPER_TOP: float = 2.6
 const COMPACTOR_SIZE: Vector3 = Vector3(1.4, 1.3, 1.4)
+const CHUTE_SIZE: Vector3 = Vector3(1.3, 1.1, 1.3)
 
 static var _materials: Dictionary[String, StandardMaterial3D] = {}
 
 
-## A shared material by name: robot, metal, dark, belt, hopper, ice, compactor,
+## A shared material by name: robot, metal, dark, belt, hopper, ice, compactor, chute, gold,
 ## glow, arrow_live / arrow_idle (belt arrows on / off the line), ghost /
 ## ghost_bad (the see-through belt while laying one; bad = can't go there).
 static func material(kind: String) -> StandardMaterial3D:
@@ -39,6 +40,13 @@ static func material(kind: String) -> StandardMaterial3D:
 		"compactor":
 			m.albedo_color = Color(0.85, 0.3, 0.22)
 			m.roughness = 0.5
+		"chute":
+			m.albedo_color = Color(0.2, 0.62, 0.38)
+			m.roughness = 0.5
+		"gold":
+			m.albedo_color = Color(1.0, 0.78, 0.2)
+			m.metallic = 0.7
+			m.roughness = 0.3
 		"ice":
 			m.albedo_color = Color(0.78, 0.9, 1.0, 0.85)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -176,6 +184,21 @@ static func compactor() -> Node3D:
 	var plate: MeshInstance3D = _box(root, Vector3(1.0, 0.15, 1.0), Vector3(0.0, COMPACTOR_SIZE.y + 0.5, 0.0), material("metal"))
 	plate.name = "Plate"
 	_box(root, Vector3(0.9, 0.08, 0.8), Vector3(0.0, 0.35, COMPACTOR_SIZE.z * 0.5 + 0.4), material("metal"))
+	return root
+
+
+## The Trading Chute (Avery): a green bin with a funnel on top that takes
+## whatever a belt brings and sells it to the bear shop, with a gold coin on
+## the front so you can tell it from the compactor.
+static func chute() -> Node3D:
+	var root: Node3D = Node3D.new()
+	_box(root, CHUTE_SIZE, Vector3(0.0, CHUTE_SIZE.y * 0.5, 0.0), material("chute"))
+	_cylinder(root, 0.75, 0.35, 0.6, Vector3(0.0, CHUTE_SIZE.y + 0.3, 0.0), material("metal"))
+	_box(root, Vector3(1.36, 0.1, 1.36), Vector3(0.0, CHUTE_SIZE.y, 0.0), material("gold"))
+	var coin: MeshInstance3D = _cylinder(root, 0.32, 0.32, 0.06, Vector3(0.0, 0.62, CHUTE_SIZE.z * 0.5 + 0.03), material("gold"))
+	coin.rotation.x = PI * 0.5
+	_box(root, Vector3(0.05, 1.2, 0.05), Vector3(0.55, CHUTE_SIZE.y + 0.6, -0.55), material("metal"))
+	_box(root, Vector3(0.45, 0.28, 0.03), Vector3(0.78, CHUTE_SIZE.y + 1.05, -0.55), material("gold"))
 	return root
 
 

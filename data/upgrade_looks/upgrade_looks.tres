@@ -1,0 +1,305 @@
+[gd_resource type="Resource" script_class="UpgradeLooksConfig" load_steps=36 format=3]
+
+[ext_resource type="Script" path="res://features/upgrade_looks/upgrade_looks_config.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrade_looks/upgrade_look.gd" id="2"]
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("2")
+upgrade = &"recruiting_posters"
+anchor = &"bearville"
+prop = &"poster_board"
+offset = Vector3(3.6, 0.0, 4.29)
+yaw_degrees = 220.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("2")
+upgrade = &"fish_market"
+anchor = &"bearville"
+prop = &"fish_stall"
+offset = Vector3(5.41, 0.0, 1.45)
+yaw_degrees = 255.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("2")
+upgrade = &"builder_sleds"
+anchor = &"bearville"
+prop = &"sleds"
+offset = Vector3(5.26, 0.0, -1.92)
+yaw_degrees = 290.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("2")
+upgrade = &"ice_quarry_carts"
+anchor = &"bearville"
+prop = &"quarry_cart"
+offset = Vector3(3.6, 0.0, -4.29)
+yaw_degrees = 320.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("2")
+upgrade = &"town_lamps"
+anchor = &"bearville"
+prop = &"street_lamps"
+offset = Vector3(-3.86, 0.0, 4.6)
+yaw_degrees = 140.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("2")
+upgrade = &"snow_plough"
+anchor = &"bearville"
+prop = &"plough"
+offset = Vector3(-5.41, 0.0, 1.45)
+yaw_degrees = 105.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l6"]
+script = ExtResource("2")
+upgrade = &"honey_bakery"
+anchor = &"bearville"
+prop = &"bakery"
+offset = Vector3(-5.26, 0.0, -1.92)
+yaw_degrees = 70.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l7"]
+script = ExtResource("2")
+upgrade = &"bell_tower"
+anchor = &"bearville"
+prop = &"bell_tower"
+offset = Vector3(-3.33, 0.0, -4.75)
+yaw_degrees = 35.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l8"]
+script = ExtResource("2")
+upgrade = &"winter_festival"
+anchor = &"bearville"
+prop = &"festival_tree"
+offset = Vector3(0.0, 0.0, -2.6)
+yaw_degrees = 360.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l9"]
+script = ExtResource("2")
+upgrade = &"ice_rink"
+anchor = &"bearville"
+prop = &"ice_rink"
+offset = Vector3(0.0, 0.0, 11.0)
+yaw_degrees = 180.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l10"]
+script = ExtResource("2")
+upgrade = &"trade_caravan"
+anchor = &"bearville"
+prop = &"caravan"
+offset = Vector3(0.0, 0.0, 17.0)
+yaw_degrees = 0.0
+scale = 0.8
+
+[sub_resource type="Resource" id="l11"]
+script = ExtResource("2")
+upgrade = &"brass_scales"
+anchor = &"bear_stand"
+prop = &"brass_scales"
+offset = Vector3(0.7, 1.0, 0.2)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l12"]
+script = ExtResource("2")
+upgrade = &"stand_awning"
+anchor = &"bear_stand"
+prop = &"awning"
+offset = Vector3(3.1, 0.0, -0.2)
+yaw_degrees = 0.0
+scale = 0.7
+
+[sub_resource type="Resource" id="l13"]
+script = ExtResource("2")
+upgrade = &"ice_broker_1"
+anchor = &"bear_stand"
+prop = &"licence_plaque"
+offset = Vector3(-0.7, 0.6, 0.62)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l14"]
+script = ExtResource("2")
+upgrade = &"ice_broker_2"
+anchor = &"bear_stand"
+prop = &"stand_lanterns"
+offset = Vector3(0.0, 2.35, 0.7)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l15"]
+script = ExtResource("2")
+upgrade = &"ice_broker_3"
+anchor = &"bear_stand"
+prop = &"stand_flags"
+offset = Vector3(0.0, 0.0, -0.9)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l16"]
+script = ExtResource("2")
+upgrade = &"ice_broker_4"
+anchor = &"bear_stand"
+prop = &"gold_sign"
+offset = Vector3(0.0, 3.4, -1.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l17"]
+script = ExtResource("2")
+upgrade = &"ice_auction"
+anchor = &"bear_stand"
+prop = &"auction_bell"
+offset = Vector3(-2.7, 0.0, 0.6)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l18"]
+script = ExtResource("2")
+upgrade = &"export_crates"
+anchor = &"bear_stand"
+prop = &"export_crates"
+offset = Vector3(2.9, 0.0, -1.5)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l19"]
+script = ExtResource("2")
+upgrade = &"golden_counter"
+anchor = &"bear_stand"
+prop = &"golden_counter"
+offset = Vector3(0.0, 0.0, 0.55)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l20"]
+script = ExtResource("2")
+upgrade = &"owls_appraisal"
+anchor = &"museum"
+prop = &"owl_desk"
+offset = Vector3(4.0, 0.0, -2.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l21"]
+script = ExtResource("2")
+upgrade = &"grand_opening"
+anchor = &"museum"
+prop = &"banners"
+offset = Vector3(0.0, 4.3, 0.12)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l22"]
+script = ExtResource("2")
+upgrade = &"grand_opening"
+anchor = &"museum"
+prop = &"red_carpet"
+offset = Vector3(0.0, 0.0, 0.15)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l23"]
+script = ExtResource("2")
+upgrade = &"velvet_ropes"
+anchor = &"museum"
+prop = &"velvet_ropes"
+offset = Vector3(-1.4, 0.0, -14.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l24"]
+script = ExtResource("2")
+upgrade = &"velvet_ropes"
+anchor = &"museum"
+prop = &"velvet_ropes"
+offset = Vector3(1.4, 0.0, -14.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l25"]
+script = ExtResource("2")
+upgrade = &"gallery_lights"
+anchor = &"museum"
+prop = &"spotlights"
+offset = Vector3(-3.5, 4.45, -3.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l26"]
+script = ExtResource("2")
+upgrade = &"gallery_lights"
+anchor = &"museum"
+prop = &"spotlights"
+offset = Vector3(3.5, 4.45, -3.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l27"]
+script = ExtResource("2")
+upgrade = &"ticket_booth"
+anchor = &"museum"
+prop = &"ticket_booth"
+offset = Vector3(3.6, -0.3, 2.4)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l28"]
+script = ExtResource("2")
+upgrade = &"gift_shop"
+anchor = &"museum"
+prop = &"gift_shop"
+offset = Vector3(-5.6, 0.0, -1.4)
+yaw_degrees = 90.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l29"]
+script = ExtResource("2")
+upgrade = &"tour_guide"
+anchor = &"museum"
+prop = &"penguin_guide"
+offset = Vector3(-2.8, 0.0, -3.0)
+yaw_degrees = 30.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l30"]
+script = ExtResource("2")
+upgrade = &"owls_library"
+anchor = &"museum"
+prop = &"bookshelves"
+offset = Vector3(5.0, 0.0, -0.45)
+yaw_degrees = 180.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l31"]
+script = ExtResource("2")
+upgrade = &"giant_skylight"
+anchor = &"museum_giant"
+prop = &"skylight"
+offset = Vector3(0.0, 8.85, 0.0)
+yaw_degrees = 0.0
+scale = 1.0
+
+[sub_resource type="Resource" id="l32"]
+script = ExtResource("2")
+upgrade = &"tent_stove"
+anchor = &"camp"
+prop = &"stove"
+offset = Vector3(-1.3, 0.0, 2.5)
+yaw_degrees = 20.0
+scale = 1.0
+
+[resource]
+script = ExtResource("1")
+looks = Array[ExtResource("2")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16"), SubResource("l17"), SubResource("l18"), SubResource("l19"), SubResource("l20"), SubResource("l21"), SubResource("l22"), SubResource("l23"), SubResource("l24"), SubResource("l25"), SubResource("l26"), SubResource("l27"), SubResource("l28"), SubResource("l29"), SubResource("l30"), SubResource("l31"), SubResource("l32")])

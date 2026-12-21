@@ -17,7 +17,7 @@ var ropes: Array[Dictionary] = []
 
 ## True if the team bought the rappel hooks.
 func has_hooks() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.upgrade)
+	return GameSession.owns(config.upgrade)
 
 
 ## Asks to hang a rope from a hook at `top` down to world height `bottom_y`. Anyone may call.

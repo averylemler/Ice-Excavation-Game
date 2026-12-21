@@ -6,7 +6,8 @@ extends Node3D
 ## out of the deep pit, so these are what you see by down there; they also
 ## come on anywhere at night (DayNightService).
 ## Lights belong to the player's own view, like warmth: each PC runs its own,
-## nothing is sent or saved. Made by PitSiteHazards and put on the camera.
+## nothing is sent or saved. A child of PitSiteHazards that follows the camera:
+## it must outlive the player, who is replaced on joining a game (BUGS B-046).
 ## Must NOT change game state: it only reads upgrades.
 
 @export var config: HeadlampConfig
@@ -20,13 +21,13 @@ var _glow: OmniLight3D = OmniLight3D.new()
 var _on: float = 0.0  # 0 = off, 1 = fully on (fades)
 
 
-## Follows `camera` (adds itself under it) and reads the lamp level from `upgrades`.
+## Follows `camera` until it is freed (or the next bind) and reads the lamp level from `upgrades`.
 func bind(camera: Camera3D, upgrades: UpgradeService) -> void:
 	_upgrades = upgrades
-	if get_parent() != null:
-		get_parent().remove_child(self)
-	camera.add_child(self)
-	position = Vector3.ZERO
+	var follow: RemoteTransform3D = RemoteTransform3D.new()  # freed with the camera; the lamp stays
+	follow.name = "HeadlampFollow"
+	camera.add_child(follow)
+	follow.remote_path = follow.get_path_to(self)
 
 
 ## Headlamp level in use: 0 = none, 1.. = index into config.lamp_ranges + 1.

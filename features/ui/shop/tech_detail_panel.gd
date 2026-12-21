@@ -42,11 +42,6 @@ func _ready() -> void:
 	show_upgrade(null)
 
 
-## The upgrade shown (null = nothing picked).
-func get_upgrade() -> UpgradeDefinition:
-	return _def
-
-
 ## Shows `def`, or a hint when null.
 func show_upgrade(def: UpgradeDefinition) -> void:
 	_def = def

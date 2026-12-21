@@ -2,8 +2,9 @@ extends Node
 ## Autoload "GameSession": the one place to reach the live services of the
 ## current game (ice, specimen, inventory, economy, upgrades, pit, machines,
 ## rumors, collection, rappel, village, expedition, caves, cave-ins, robots,
-## hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks, sleep). The level (levels/pit_site.gd) calls begin() when it loads and
-## end() when it unloads.
+## hopper, conveyor, blueprints, workers, milestones, day/night clock, saws
+## and ice blocks, sleep, tool rack, building and night lights). The level
+## (levels/pit_site.gd) calls begin() when it loads and end() when it unloads.
 ## Must NOT contain game logic or hold game state itself.
 
 signal session_began()
@@ -30,6 +31,8 @@ var cave_ins: CaveInService = null
 var robots: RobotService = null
 var hopper: HopperService = null
 var conveyor: ConveyorService = null
+## Paid blueprints of machines waiting to be filled with ice. Set by the level (PitSiteAutomation).
+var blueprints: BlueprintService = null
 ## Bear workers and depth milestones. Set by the level (PitSiteAutomation) right after begin().
 var workers: WorkerService = null
 var milestones: MilestoneService = null
@@ -40,6 +43,12 @@ var saws: SawService = null
 var blocks: IceBlockService = null
 ## Who is asleep in the tent. Set by the level (PitSiteSurvival) right after begin().
 var sleep: SleepService = null
+## Tools hung on the tool rack, sold back or thrown away. Set by the level (PitSiteToolRack) right after begin().
+var tool_rack: ToolRackService = null
+## Lampposts, hole covers, bridges and decor, and whether machines have light
+## at night. Set by the level (PitSiteBuilding) right after begin().
+var building: BuildingService = null
+var lights: NightLight = null
 
 
 ## Registers the services of the level that just loaded.
@@ -81,13 +90,29 @@ func end() -> void:
 	robots = null
 	hopper = null
 	conveyor = null
+	blueprints = null
 	workers = null
 	milestones = null
 	saws = null
 	blocks = null
 	day_night = null
 	sleep = null
+	tool_rack = null
+	building = null
+	lights = null
 	Log.info(&"app", "Game session ended")
+
+
+## Final value of one stat with the team's upgrades applied, or `base` when no
+## upgrades are registered (title screen, unit tests). Use this instead of
+## writing the null check for GameSession.upgrades again in every service.
+func stat(id: StringName, base: float) -> float:
+	return upgrades.get_stat(id, base) if upgrades != null else base
+
+
+## True if the team owns upgrade `id`; false when no upgrades are registered.
+func owns(id: StringName) -> bool:
+	return upgrades != null and upgrades.is_owned(id)
 
 
 ## True while a dig level is loaded and its services are registered.

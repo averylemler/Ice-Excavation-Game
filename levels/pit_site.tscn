@@ -1,10 +1,11 @@
-[gd_scene load_steps=78 format=3]
+[gd_scene load_steps=79 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
 [ext_resource type="Script" path="res://features/automation/robot_service.gd" id="robot_service"]
 [ext_resource type="Script" path="res://features/automation/hopper_service.gd" id="hopper_service"]
 [ext_resource type="Script" path="res://features/automation/conveyor_service.gd" id="conveyor_service"]
 [ext_resource type="Resource" path="res://data/automation/automation_config.tres" id="automation_config"]
+[ext_resource type="Script" path="res://features/blueprints/blueprint_service.gd" id="blueprint_service"]
 [ext_resource type="Script" path="res://features/workers/worker_service.gd" id="worker_service"]
 [ext_resource type="Resource" path="res://data/workers/worker_config.tres" id="worker_config"]
 [ext_resource type="Script" path="res://features/milestones/milestone_service.gd" id="milestone_service"]
@@ -195,7 +196,7 @@ config = ExtResource("8")
 [node name="UpgradeService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("9")
-extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves", "res://data/upgrades/automation")
+extra_upgrade_dirs = PackedStringArray("res://data/upgrades/pit", "res://data/upgrades/caves", "res://data/upgrades/automation", "res://data/upgrades/building")
 
 [node name="PitService" type="Node" parent="Services"]
 unique_name_in_owner = true
@@ -255,6 +256,10 @@ config = ExtResource("automation_config")
 unique_name_in_owner = true
 script = ExtResource("conveyor_service")
 config = ExtResource("automation_config")
+
+[node name="BlueprintService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("blueprint_service")
 
 [node name="WorkerService" type="Node" parent="Services"]
 unique_name_in_owner = true

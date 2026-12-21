@@ -166,11 +166,19 @@ place_hopper={
 }
 place_belt={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":78)]
+"events": []
 }
 place_block_compactor={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":77)]
+}
+place_trading_chute={
+"deadzone": 0.2,
+"events": []
+}
+cancel_blueprint={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":88)]
 }
 assign_role={
 "deadzone": 0.2,

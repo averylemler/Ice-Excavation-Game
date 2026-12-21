@@ -38,7 +38,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var centre: Vector3 = terrain.to_global(Vector3(c.x, terrain.surface_y(), c.y))
 	# A robot 4 m inside the rim, a hopper 4 m outside it.
 	robots.request_place(centre + dir * (rim - 4.0))
-	hopper.request_place(centre + dir * (rim + 4.5), angle)
+	hopper.host_build(centre + dir * (rim + 4.5), angle)
 	robots.host_dig_now(30)
 	terrain.rebuild_all_now()
 	await _frames(10)
@@ -59,13 +59,13 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _frames(1)
 	await _shot("a02_ice_flying_to_hopper")
 	# Conveyor line: hopper -> two belts -> Block Compactor.
-	var h: Vector3 = hopper.pos
+	var h: Vector3 = hopper.hoppers[0]["pos"]
 	var p1: Vector3 = h + side * 1.2
 	var p2: Vector3 = p1 + side * 6.0
 	var p3: Vector3 = p2 + dir * 5.0
-	conveyor.request_place_belt(p1, p2)
-	conveyor.request_place_belt(p2, p3)
-	conveyor.request_place_compactor(p3 + dir * 1.0, angle + PI * 0.5)
+	conveyor.host_build_belt(p1, p2)
+	conveyor.host_build_belt(p2, p3)
+	conveyor.host_build_compactor(p3 + dir * 1.0, angle + PI * 0.5)
 	hopper.host_add(400.0, 400.0)
 	_look(h + side * 3.5 + dir * 11.0 + Vector3.UP * 6.5, h + side * 4.0 + dir * 2.5)
 	for i: int in 50:

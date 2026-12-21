@@ -36,6 +36,10 @@ enum Motion { STAB, SWING, POWER, SAW }
 ## Beam tools (ice auger, steam/thermal lance, mining laser): the chip is a
 ## capsule this many metres long, running from the hit into the ice. 0 = a ball.
 @export var beam_length: float = 0.0
+## Share of each chip's ice that goes into the pack; the rest shatters into
+## powder and is lost. 1 for the early tools; less from the Steel Pickaxe on,
+## so big late tools don't fill the pack in a few hits (Avery 2026-12-20).
+@export_range(0.05, 1.0) var pack_share: float = 1.0
 @export_group("Handling")
 ## Seconds between swings.
 @export var swing_cooldown: float = 0.3

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"conveyor_line"
 display_name = "Conveyor Belts + Block Compactor"
-description = "Lay belts anywhere on the snow beside the pit (N at each end) and stand a Block Compactor at the end (M). Belts from the Hopper to the compactor carry the ice there; it presses blocks that sell for 1.6 times as much."
+description = "Build conveyor belts and Block Compactors from blueprints (B menu): a belt from a Hopper to a compactor carries the ice there, and it presses blocks that sell for 1.5 times as much. Build as many lines as you like."
 cost = 5000
 requires = &"ice_hopper"
 min_depth = 7.1

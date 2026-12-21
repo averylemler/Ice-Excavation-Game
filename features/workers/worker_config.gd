@@ -29,6 +29,13 @@ extends Resource
 ## Spots players marked for diggers (right-click the ice) waiting at once.
 @export var max_marks: int = 6
 
+@export_group("Staircase")
+## Diggers dig a staircase of ladders, not a straight shaft (WorkerStairs):
+## stages this tall (m), each moved stair_shift (m) across from the last,
+## turning a quarter each time, leaving the floor above as a landing.
+@export var stair_stage_height: float = 2.5
+@export var stair_shift: float = 0.7
+
 @export_group("Digging out finds")
 ## Digger bears dig toward the nearest find (WorkerDiggers). Digging out a
 ## find goes this many times faster than a plain bore, so a find is dug out
@@ -47,6 +54,9 @@ extends Resource
 ## shop (Avery). It only sets out for at least min_trip_litres.
 @export var haul_litres: float = 60.0
 @export var min_trip_litres: float = 15.0
+## A hauler carries a whole sawn block left on the floor up to this big (L,
+## more with Hauling Sledges) to the bear shop; bigger ones need sawing.
+@export var loose_block_litres: float = 200.0
 ## Walking (m/s on the ice), climbing (m/s on a ladder) and loading (s).
 @export var walk_speed: float = 2.4
 @export var climb_speed: float = 1.2
@@ -67,11 +77,20 @@ extends Resource
 ## Bears find their way on a grid of cells this wide (m, WorkerPaths). They
 ## step up or down at most path_max_step (m) between cells; more is a ladder,
 ## which costs path_ladder_cost (m of walking) unless one already stands
-## there. The search gives up (and walks straight) after path_max_cells.
-@export var path_cell: float = 1.0
+## there. With no way through open air within path_max_cells the bear
+## doesn't go (it never walks through ice).
+@export var path_cell: float = 0.5
 @export var path_max_step: float = 0.7
 @export var path_ladder_cost: float = 8.0
-@export var path_max_cells: int = 6000
+@export var path_max_cells: int = 12000
+## Searches stay within this far (m) of the box around both ends of a walk.
+@export var path_margin: float = 10.0
+## A bear stands only where this much open air is above the ice (m). Columns
+## are read top down every path_scan_step (m), from path_scan_above (m) over
+## the pit's surface (mounds).
+@export var path_headroom: float = 1.3
+@export var path_scan_step: float = 0.25
+@export var path_scan_above: float = 3.0
 ## The boardwalk from the camp deck toward the museum: half its width, and
 ## how far past the rim it runs (m). Bears walk on it at deck height.
 @export var boardwalk_half_width: float = 0.9

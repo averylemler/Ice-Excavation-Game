@@ -160,6 +160,8 @@ func _build_sections() -> Dictionary:
 		sections["robots"] = GameSession.robots.get_snapshot()
 		sections["hopper"] = GameSession.hopper.get_snapshot()
 		sections["conveyor"] = GameSession.conveyor.get_snapshot()
+		if GameSession.blueprints != null:
+			sections["blueprints"] = GameSession.blueprints.get_snapshot()
 	if GameSession.workers != null:
 		sections["workers"] = GameSession.workers.get_snapshot()
 		sections["milestones"] = GameSession.milestones.get_snapshot()
@@ -167,6 +169,10 @@ func _build_sections() -> Dictionary:
 		sections["day_night"] = GameSession.day_night.get_snapshot()
 	if GameSession.blocks != null:
 		sections["ice_blocks"] = GameSession.blocks.get_snapshot()
+	if GameSession.tool_rack != null:
+		sections["tool_rack"] = GameSession.tool_rack.get_snapshot()
+	if GameSession.building != null:
+		sections["building"] = GameSession.building.get_snapshot()
 	return sections
 
 
@@ -198,18 +204,24 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.cave_ins.load_snapshot(_section(sections, "cave_ins"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
+	if GameSession.tool_rack != null:  # older saves have none: an empty rack
+		GameSession.tool_rack.load_snapshot(_section(sections, "tool_rack"))
 	if GameSession.caves != null:
 		GameSession.caves.load_snapshot(_section(sections, "caves"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))
 	if GameSession.robots != null:  # older saves have none: nothing placed
 		GameSession.hopper.load_snapshot(_section(sections, "hopper"))
 		GameSession.conveyor.load_snapshot(_section(sections, "conveyor"))
+		if GameSession.blueprints != null:  # older saves have none: no blueprints
+			GameSession.blueprints.load_snapshot(_section(sections, "blueprints"))
 		GameSession.robots.load_snapshot(_section(sections, "robots"))
 	if GameSession.workers != null:  # older saves have none: no bears, nothing dug
 		GameSession.milestones.load_snapshot(_section(sections, "milestones"))
 		GameSession.workers.load_snapshot(_section(sections, "workers"))
 	if GameSession.day_night != null:  # older saves have none: a fresh morning
 		GameSession.day_night.load_snapshot(_section(sections, "day_night"))
+	if GameSession.building != null:  # older saves have none: nothing built
+		GameSession.building.load_snapshot(_section(sections, "building"))
 	GameSession.specimen.load_snapshot(_section(sections, "specimen"))
 	GameSession.specimen.recheck_all(GameSession.ice.block)
 	return true

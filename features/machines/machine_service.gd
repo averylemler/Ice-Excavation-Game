@@ -49,19 +49,28 @@ func _process(delta: float) -> void:
 		_set_bucket(0.0, 0.0, Phase.BOTTOM, 0.0)
 
 
-## Seconds for one trip at the current depth.
+## Seconds for one trip at the current depth (winch upgrades: stat lift_trip).
 func trip_seconds() -> float:
-	return config.trip_base_seconds + config.trip_seconds_per_metre * bucket_depth
+	return (config.trip_base_seconds + config.trip_seconds_per_metre * bucket_depth) * _stat(StatIds.LIFT_TRIP, 1.0)
+
+
+## Litres the bucket holds (Bigger Bucket: stat bucket_capacity).
+func bucket_capacity() -> float:
+	return _stat(StatIds.BUCKET_CAPACITY, config.bucket_capacity)
+
+
+func _stat(stat: StringName, base: float) -> float:
+	return GameSession.stat(stat, base)
 
 
 ## True if the team bought the lift / the compactor.
 func has_lift() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.lift_upgrade)
+	return GameSession.owns(config.lift_upgrade)
 
 
 ## True once the Ice Compactor upgrade is bought.
 func has_compactor() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.compactor_upgrade)
+	return GameSession.owns(config.compactor_upgrade)
 
 
 ## Asks to stand a ladder at a player's feet, facing yaw. Anyone may call.
@@ -83,7 +92,7 @@ func player_ladder_count() -> int:
 
 ## HOST ONLY. A hauler bear stands a ladder `height` m tall at `foot` (world)
 ## so it can climb down to a digger. Replaces a bear ladder already within
-## 1 m of it. False if all max_bear_ladders are up.
+## 1 m of it that reaches up to the same place. False if all max_bear_ladders are up.
 func host_place_bear_ladder(foot: Vector3, yaw: float, height: float) -> bool:
 	assert(Net.is_host())
 	return _apply_place_bear_ladder(foot, yaw, height)
@@ -213,8 +222,9 @@ func _apply_place_bear_ladder(foot: Vector3, yaw: float, height: float) -> bool:
 		if not list[i].get("bear", false):
 			continue
 		var at: Vector3 = list[i]["pos"]
-		if Vector2(at.x - foot.x, at.z - foot.z).length() < 1.0:
-			list.remove_at(i)
+		var old_top: float = at.y + (list[i]["height"] as float)
+		if Vector2(at.x - foot.x, at.z - foot.z).length() < 1.0 and absf(old_top - (foot.y + height)) < 1.0:
+			list.remove_at(i)  # a longer ladder up to the same place (a staircase's ladders stay)
 		else:
 			bear_count += 1
 	if bear_count >= config.max_bear_ladders:
@@ -245,7 +255,7 @@ func _apply_load_bucket(peer_id: int) -> void:
 	if have <= 0.01:
 		Net.notify_peer(peer_id, "Your pack is empty.")
 		return
-	var take: float = minf(have, config.bucket_capacity)
+	var take: float = minf(have, bucket_capacity())
 	var value: float = GameSession.inventory.get_value(peer_id) * take / have
 	GameSession.inventory.host_remove_ice(peer_id, take)
 	_bucket_value = value
@@ -266,7 +276,7 @@ func _apply_place_compactor(peer_id: int, pos: Vector3, yaw: float) -> void:
 func _apply_compact(peer_id: int) -> void:
 	if not has_compactor():
 		return
-	var freed: float = GameSession.inventory.host_compact(peer_id, config.compact_ratio)
+	var freed: float = GameSession.inventory.host_compact(peer_id, _stat(StatIds.COMPACT_RATIO, config.compact_ratio))
 	if freed > 0.01:
 		Net.notify_peer(peer_id, "Compacted your ice: %s of space freed." % IceWeight.tag(freed))
 	else:

@@ -1,7 +1,8 @@
 extends TestCase
 ## Saw lines and ice blocks (Avery 2026-12-19): saws cut grooves along a
-## drawn line, a closed shape pops out as a block, heavy blocks must be sawn
-## into pieces before they can be carried, and blocks are saved.
+## drawn line, a closed shape pops out as a block and goes into the pack
+## when it fits (Avery 2026-12-20), blocks bigger than a pack must be sawn
+## into pieces, and blocks left on the floor are saved.
 ## See DECISIONS "Saws cut drawn lines; ice blocks".
 
 const SEED: int = 4242
@@ -53,23 +54,30 @@ func test_one_line_cuts_a_groove_and_frees_nothing() -> void:
 func test_a_closed_square_pops_out_a_block() -> void:
 	var at: Vector3 = _clear_spot()
 	var out: Dictionary = GameSession.saws.host_saw_exact(SawCheats.square(at, 0.5), Vector3.DOWN, &"hand_saw")
-	check_eq(GameSession.blocks.blocks.size(), 1, "one block came free")
-	check_eq((out["new"] as Array).size(), 1, "the cut reports it")
+	check_eq((out["new"] as Array).size(), 1, "one block came free")
+	var litres: float = (out["new"] as Array)[0] if not (out["new"] as Array).is_empty() else 0.0
+	check(litres > 35.0 and litres < 75.0, "about 0.4 x 0.4 x 0.33 m of ice (%.1f L)" % litres)
+	check(terrain.sample(at + Vector3.DOWN * 0.15) > 0.0, "the pit has a hole where the block was")
+	check_eq(GameSession.blocks.blocks.size(), 0, "the block went straight into the pack (Avery 2026-12-20)")
+	check_near(GameSession.inventory.get_litres(1), litres, 0.01, "all of it")
+
+
+func test_a_block_bigger_than_the_pack_stays() -> void:
+	var at: Vector3 = _clear_spot()
+	GameSession.saws.host_saw_exact(SawCheats.square(at, 0.8), Vector3.DOWN, &"hand_saw")
+	check_eq(GameSession.blocks.blocks.size(), 1, "the block is bigger than the 60 L pack and stays")
 	if GameSession.blocks.blocks.is_empty():
 		return
 	var block: IceBlock = GameSession.blocks.blocks.values()[0]
-	check(block.litres > 35.0 and block.litres < 75.0, "about 0.4 x 0.4 x 0.33 m of ice (%.1f L)" % block.litres)
-	check(terrain.sample(at + Vector3.DOWN * 0.15) > 0.0, "the pit has a hole where the block was")
-	check(block.solid_at(at + Vector3.DOWN * 0.15), "the block sits in it")
-	check(not GameSession.blocks.can_carry(block.litres), "too heavy to carry")
-	var before: float = GameSession.inventory.get_litres(1)
+	check(not GameSession.blocks.fits_a_pack(block.litres), "it can't fit any pack (%.0f L)" % block.litres)
 	GameSession.blocks.request_pick_up(block.id)
 	check_eq(GameSession.blocks.blocks.size(), 1, "picking it up is refused")
-	check_near(GameSession.inventory.get_litres(1), before, 0.001, "nothing went in the pack")
+	check_near(GameSession.inventory.get_litres(1), 0.0, 0.001, "nothing went in the pack")
 
 
 func test_saw_a_big_block_into_pieces_and_carry_them() -> void:
 	var at: Vector3 = _clear_spot()
+	GameSession.inventory.host_add_ice(1, GameSession.inventory.get_capacity())  # full: the pieces stay out
 	GameSession.saws.host_saw_exact(SawCheats.square(at, 0.5), Vector3.DOWN, &"hand_saw")
 	var big: IceBlock = GameSession.blocks.blocks.values()[0] if not GameSession.blocks.blocks.is_empty() else null
 	check(big != null, "a block to cut")
@@ -86,12 +94,12 @@ func test_saw_a_big_block_into_pieces_and_carry_them() -> void:
 		var line: PackedVector3Array = PackedVector3Array([Vector3(box.get_center().x, box.end.y, box.position.z),
 			Vector3(box.get_center().x, box.end.y, box.end.z)])
 		GameSession.saws.host_saw_exact(line, Vector3.DOWN, &"chainsaw", id)
-	check_eq(GameSession.blocks.blocks.size(), 4, "four quarters")
+	check_eq(GameSession.blocks.blocks.size(), 4, "four quarters (the full pack leaves them on the floor)")
 	GameSession.inventory.host_remove_ice(1, 99999.0)
 	var pieces: float = 0.0
 	var worth: float = 0.0
 	for block: IceBlock in GameSession.blocks.blocks.values():
-		check(GameSession.blocks.can_carry(block.litres), "a quarter can be carried (%.1f L)" % block.litres)
+		check(GameSession.blocks.can_carry(block.litres, 1), "a quarter fits in the empty pack (%.1f L)" % block.litres)
 		check(terrain.sample(block.bounds().get_center() + Vector3.DOWN * (block.bounds().size.y * 0.5)) < 0.0
 				or block.bounds().position.y < at.y - 0.2, "each piece rests on the ice")
 		pieces += block.litres
@@ -110,6 +118,7 @@ func test_saw_a_big_block_into_pieces_and_carry_them() -> void:
 
 func test_blocks_are_saved() -> void:
 	var at: Vector3 = _clear_spot()
+	GameSession.inventory.host_add_ice(1, GameSession.inventory.get_capacity())  # full: the block stays out
 	GameSession.saws.host_saw_exact(SawCheats.square(at, 0.5), Vector3.DOWN, &"hand_saw")
 	var data: Dictionary = GameSession.blocks.get_snapshot()
 	var litres: float = (GameSession.blocks.blocks.values()[0] as IceBlock).litres if not GameSession.blocks.blocks.is_empty() else 0.0

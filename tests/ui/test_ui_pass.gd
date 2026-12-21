@@ -77,7 +77,8 @@ func test_build_menu_bear_list_and_hints_in_the_level() -> void:
 	await wait_for_loading_screen(level)
 	var ui: PitSiteUi = level.get_node("Ui") as PitSiteUi
 	var lines: PackedStringArray = ui.build_menu.describe()
-	check_eq(lines.size(), 8, "eight things to build")
+	check_eq(lines.size(), 12, "twelve things to build (eight machines plus lamppost, hole cover, bridge, decor)")
+	check(lines.has("Lamppost:no"), "lampposts wait for the Building & Decor upgrade")
 	check(lines.has("Ladder:yes"), "ladders need nothing")
 	check(lines.has("Ice Robot:no"), "no robot before buying one")
 	ui.build_menu.open()

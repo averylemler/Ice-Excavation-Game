@@ -133,7 +133,7 @@ func test_hauler_fetches_a_full_digger_first_and_sledges_count() -> void:
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
 	var r: float = PitOutline.radius_at(pit, PI) + 4.0
-	hopper.request_place(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)), 0.0)
+	hopper.host_build(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)), 0.0)
 	hopper.host_add(hopper.host_room() * 0.9, hopper.host_room() * 0.9)
 	workers.request_assign(0, WorkerService.Role.HAULER)
 	workers.request_assign(1, WorkerService.Role.DIGGER)

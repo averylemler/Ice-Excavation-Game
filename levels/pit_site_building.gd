@@ -104,10 +104,9 @@ func _cards(kind: BuildPiece.Kind) -> Array[Dictionary]:
 	return list
 
 
-# Tells the bears' walk grid where bridges are (the bears thread adds
-# WorkerPaths.set_walk_surfaces; until it lands, bears simply ignore bridges).
+# Tells the bears' walk grid where bridges are (WorkerPaths.set_walk_surfaces).
 func _share_bridges() -> void:
-	if GameSession.workers == null or not GameSession.workers.paths.has_method(&"set_walk_surfaces"):
+	if GameSession.workers == null:
 		return
 	var boxes: Array[AABB] = []
 	for p: Dictionary in service.pieces:
@@ -117,7 +116,7 @@ func _share_bridges() -> void:
 			var yaw: float = p["yaw"]
 			var length: float = p["length"]
 			boxes.append_array(BuildingRules.bridge_boxes(start, yaw, length, service.config.bridge_width))
-	GameSession.workers.paths.call(&"set_walk_surfaces", boxes)
+	GameSession.workers.paths.set_walk_surfaces(boxes)
 
 
 # At nightfall: say which robots stop until morning.

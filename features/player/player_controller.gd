@@ -194,7 +194,7 @@ func _ladder_speed() -> float:
 		if zone != null and zone.has_meta(&"climb_speed"):
 			speed = zone.get_meta(&"climb_speed")
 		best = maxf(best, speed)
-	return best
+	return best * (GameSession.upgrades.get_stat(StatIds.CLIMB_SPEED, 1.0) if GameSession.upgrades != null else 1.0)
 
 
 ## Blocked by a wall while moving: walk up a low step, or climb a ledge while

@@ -60,6 +60,7 @@ var _ui: PitSiteUi = PitSiteUi.new()  # build menu, hints
 var _sawing: PitSiteSawing = PitSiteSawing.new()  # saw lines, ice blocks
 var _survival: PitSiteSurvival = PitSiteSurvival.new()  # death, game over, sleeping in the tent
 var _tool_rack: PitSiteToolRack = PitSiteToolRack.new()  # store, sell back or delete tools
+var _building: PitSiteBuilding = PitSiteBuilding.new()  # lampposts, hole covers, bridges, decor
 
 
 func _ready() -> void:
@@ -100,9 +101,13 @@ func _ready() -> void:
 	_village_site.name = "Village"
 	add_child(_village_site)
 	_village_site.setup(_village, _economy, _upgrades, _pit, _bear_stand)  # the polar bear's stand and village
-	_setup_scanner()
+	PitSiteUi.setup_scanner(self, _scanner, _upgrades, _specimen_service, SCANNER_CONFIG, _hud)
+	PitSiteLooks.attach(self, _upgrades, _museum, _village_site, _bear_stand, _camp_props, _terrain, _overlay)
 	add_child(_ui)
 	_ui.setup(_hud, _automation, _scanner, _terrain, _overlay, _console)
+	add_child(_building)
+	_building.setup($Services, _terrain, _pit, _ui, _hud.show_message)
+	_building.bind_clock(GameSession.day_night)
 	_machine_view.bind(_machines, _lift_world())
 	_rappel_view.bind(_rappel)
 	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
@@ -128,7 +133,8 @@ func _ready() -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
 	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled,
-			_ui.menu_toggled, _survival.menu_toggled, _tool_rack.menu_toggled]:
+			_ui.menu_toggled, _survival.menu_toggled, _tool_rack.menu_toggled,
+			_building.menu_toggled]:
 		menu_signal.connect(_on_menu_toggled)
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
@@ -263,13 +269,15 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_automation.set_player(player)
 	_ui.set_player(player)
 	_sawing.set_player(player)
+	_building.set_player(player)
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
 		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
-				or _automation.menu_open() or _ui.menu_open() or _survival.menu_open() or _tool_rack.menu_open()
+				or _automation.menu_open() or _ui.menu_open() or _survival.menu_open() or _tool_rack.menu_open() \
+				or _building.menu_open()
 		_player.set_input_enabled(not any_open)
 
 
@@ -282,6 +290,7 @@ func _register_debug() -> void:
 	_hazards.register_debug(_overlay, _console)
 	_sawing.register_debug(_overlay, _console)
 	_survival.register_debug(_overlay, _console)
+	_building.register_debug(_overlay, _console)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)
@@ -291,13 +300,3 @@ func _register_debug() -> void:
 			unstick_player()
 			return "back at camp")
 
-
-func _setup_scanner() -> void:
-	_scanner.name = "Scanner"
-	_scanner.config = SCANNER_CONFIG
-	add_child(_scanner)
-	_scanner.setup(_upgrades, _specimen_service)
-	_scanner.scanned.connect(func(count: int, range_m: float) -> void:
-		_hud.show_message("Scanner: %d find%s within %.0f m" % [count, "" if count == 1 else "s", range_m]
-				if range_m < 60.0 else "Scanner: %d buried find%s in the pit" % [count, "" if count == 1 else "s"]))
-	_scanner.scan_refused.connect(_hud.show_message)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"decor_campfire"
+display_name = "Campfire Ring"
+description = "A crackling campfire (B > Decor). It lights the night like a small lamppost."
+cost = 7000
+requires = &"decor_bunting"
+category = &"building"
+branch = "Decor"

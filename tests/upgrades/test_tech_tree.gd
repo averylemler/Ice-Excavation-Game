@@ -5,7 +5,7 @@ extends TestCase
 ## Production upgrades change the numbers they promise.
 
 const CONFIG: TechTreeConfig = preload("res://data/tech_tree/tech_tree_config.tres")
-const DIRS: PackedStringArray = ["res://data/upgrades", "res://data/upgrades/pit", "res://data/upgrades/automation"]
+const DIRS: PackedStringArray = ["res://data/upgrades", "res://data/upgrades/pit", "res://data/upgrades/automation", "res://data/upgrades/building"]
 
 var level: Node3D = null
 
@@ -34,11 +34,11 @@ func _category(id: StringName) -> TechCategory:
 	return null
 
 
-func test_ten_categories_in_avery_order() -> void:
+func test_eleven_categories_in_avery_order() -> void:
 	var ids: PackedStringArray = PackedStringArray()
 	for category: TechCategory in CONFIG.categories:
 		ids.append(String(category.id))
-	check_eq(",".join(ids), "tools,pack,skills,automation,production,survival,exploration,bearville,museum,trade", "categories")
+	check_eq(",".join(ids), "tools,pack,skills,automation,production,survival,exploration,bearville,museum,trade,building", "categories")
 	check_eq(_category(&"automation").branches, PackedStringArray(["Bears", "Robots"]), "automation has a bear path and a robot path")
 
 
@@ -55,7 +55,7 @@ func test_every_category_has_upgrades() -> void:
 		var count: int = 0
 		for def: UpgradeDefinition in _all_shop_upgrades():
 			count += 1 if def.category == category.id else 0
-		check(count >= 3, "%s has upgrades (%d)" % [category.id, count])
+		check(count >= 10, "%s has at least 10 upgrades (Avery, %d)" % [category.id, count])
 
 
 func test_layout_places_each_card_once_right_of_its_parent() -> void:

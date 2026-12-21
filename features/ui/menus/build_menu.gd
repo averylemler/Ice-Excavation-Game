@@ -14,8 +14,14 @@ signal toggled(is_open: bool)
 
 const COLUMNS: int = 4
 
-## Each {"id", "title", "blurb", "action": StringName, "owned": Callable -> bool, "locked_text"}.
+## Each {"id", "title", "blurb", "action": StringName, "owned": Callable -> bool, "locked_text"},
+## or with "pick": Callable instead of an action (called once the menu has
+## closed and the mouse is captured again, e.g. the Decor sub-menu's cards).
 var _entries: Array[Dictionary] = []
+## The heading. Set before adding to the tree.
+var title: String = "Build"
+## True for the B menu; false for a sub-menu that is only opened by code.
+var opens_with_key: bool = true
 var _panel: PanelContainer = PanelContainer.new()
 var _grid: GridContainer = GridContainer.new()
 
@@ -30,7 +36,7 @@ func _ready() -> void:
 	_panel.add_child(column)
 	var style: UiStyleConfig = UiStyle.config()
 	var head: HBoxContainer = HBoxContainer.new()
-	head.add_child(UiStyle.new_label("Build", 32, style.cream, true))
+	head.add_child(UiStyle.new_label(title, 32, style.cream, true))
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
@@ -76,6 +82,9 @@ func pick(index: int) -> void:
 	if not owned.call():
 		return
 	close()
+	if entry.has("pick"):
+		(entry["pick"] as Callable).call_deferred()
+		return
 	var action: StringName = entry["action"]
 	# After the level re-enabled walking and captured the mouse: press the
 	# entry's own key action so its placer handles it like the quick key.
@@ -97,7 +106,7 @@ func describe() -> PackedStringArray:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
-		if event.is_action_pressed(InputActions.BUILD_MENU) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if opens_with_key and event.is_action_pressed(InputActions.BUILD_MENU) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			open()
 			get_viewport().set_input_as_handled()
 		return
@@ -156,8 +165,8 @@ func _card(index: int) -> Button:
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	blurb.add_theme_constant_override("outline_size", 0)
 	column.add_child(blurb)
-	var action: StringName = entry["action"]
-	var key: String = UiStyle.key_name(action)
+	var action: StringName = entry.get("action", &"")
+	var key: String = UiStyle.key_name(action) if action != &"" else "?"
 	if owned and key != "?":
 		var quick: HBoxContainer = UiStyle.key_row(key, "quick key", style.small_size - 3, style.muted)
 		quick.alignment = BoxContainer.ALIGNMENT_CENTER

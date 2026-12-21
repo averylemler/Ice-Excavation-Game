@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 		var peer: int = str(child.name).to_int()
 		if player == null or _cooldown.has(peer) or not at_risk(player.global_position):
 			continue
-		if _rng.randf() < config.chance_per_check:
+		if _rng.randf() < config.chance_per_check * GameSession.upgrades.get_stat(StatIds.CAVE_IN_CHANCE, 1.0):
 			_apply_warning(peer, player.global_position)
 
 

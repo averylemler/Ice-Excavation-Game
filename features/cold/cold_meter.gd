@@ -132,7 +132,8 @@ func _process(delta: float) -> void:
 	elif drain > 0.0:
 		warmth = maxf(0.0, warmth - drain * delta)
 	else:
-		warmth = minf(config.max_warmth, warmth + config.recover_per_second * delta)
+		warmth = minf(config.max_warmth, warmth + config.recover_per_second * delta
+				* (_upgrades.get_stat(StatIds.WARMTH_RECOVER, 1.0) if _upgrades != null else 1.0))
 	if warmth <= 0.0:
 		_frozen_for += delta
 		if _frozen_for >= config.freeze_seconds:

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TechTreeConfig" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="TechTreeConfig" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://features/upgrades/tech_tree_config.gd" id="1"]
 [ext_resource type="Script" path="res://features/upgrades/tech_category.gd" id="2"]
@@ -83,6 +83,14 @@ blurb = "Better prices for every litre you sell."
 color = Color(0.6, 0.9, 0.5, 1)
 branches = PackedStringArray()
 
+[sub_resource type="Resource" id="c10"]
+script = ExtResource("2")
+id = &"building"
+display_name = "Building & Decor"
+blurb = "Light the night, cover holes, bridge the pit and make camp and Bearville pretty."
+color = Color(0.95, 0.65, 0.3, 1)
+branches = PackedStringArray("Lights", "Paths", "Decor")
+
 [resource]
 script = ExtResource("1")
-categories = Array[ExtResource("2")]([SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("c9")])
+categories = Array[ExtResource("2")]([SubResource("c0"), SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5"), SubResource("c6"), SubResource("c7"), SubResource("c8"), SubResource("c9"), SubResource("c10")])

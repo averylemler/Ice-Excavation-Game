@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"scanner_cooldown"
+add = 0.0
+multiply = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"scanner_quick"
+display_name = "Quick-Charge Scanner"
+description = "The Find Scanner recharges twice as fast."
+cost = 8000
+requires = &"scanner_1"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"exploration"

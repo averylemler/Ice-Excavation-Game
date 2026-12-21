@@ -59,6 +59,13 @@ func robot_world(index: int) -> Vector3:
 	return _terrain.to_global(Vector3(spot.x, dig_y, spot.y))
 
 
+## False at night when robot `index` has no light nearby (no lamppost, and
+## the team has no Robot Floodlights): it waits for morning. Every PC.
+func works_now(index: int) -> bool:
+	var lit: bool = GameSession.upgrades != null and GameSession.upgrades.is_owned(config.floodlight_upgrade)
+	return lit or AutomationWork.works(robot_world(index))
+
+
 ## Depth (m below the original surface) of robot `index`.
 func robot_depth(index: int) -> float:
 	var dig_y: float = robots[index]["dig_y"]
@@ -73,6 +80,8 @@ func status_text(index: int) -> String:
 		return "Done: reached the bottom"
 	if bin >= config.bin_capacity - 0.01:
 		return "Bin full: waiting for the hopper" if _hopper.placed else "Bin full: press E or set up a Hopper"
+	if not works_now(index):
+		return "Stopped for the night: put a lamppost near it"
 	return "Digging %.1f m down" % robot_depth(index)
 
 
@@ -147,7 +156,8 @@ func _process(delta: float) -> void:
 	if not Net.is_host() or _terrain == null:
 		return
 	for i: int in robots.size():
-		_apply_dig(i, delta)
+		if works_now(i):  # at night only with a light nearby (Avery)
+			_apply_dig(i, delta)
 		_launch_wait[i] -= delta
 		if _launch_wait[i] <= 0.0:
 			_launch_wait[i] = config.launch_seconds

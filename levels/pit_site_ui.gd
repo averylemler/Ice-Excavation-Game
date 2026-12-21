@@ -54,6 +54,14 @@ func set_player(player: PlayerController) -> void:
 	_player = player
 
 
+## Adds more cards to the end of the build menu (other systems' wiring, e.g.
+## PitSiteBuilding's lamppost, hole cover, bridge and decor).
+func add_build_entries(entries: Array[Dictionary]) -> void:
+	var all: Array[Dictionary] = _entries()
+	all.append_array(entries)
+	build_menu.set_entries(all)
+
+
 ## True while the build menu is open.
 func menu_open() -> bool:
 	return build_menu.is_open()
@@ -153,3 +161,16 @@ func _entries() -> Array[Dictionary]:
 			"action": InputActions.PLACE_BLOCK_COMPACTOR, "locked_text": shop,
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
 	]
+
+
+## Adds the Find Scanner (R) to `level` and shows what it found on the HUD.
+static func setup_scanner(level: Node3D, scanner: Scanner, upgrades: UpgradeService, specimens: SpecimenService,
+		config: ScannerConfig, hud: Hud) -> void:
+	scanner.name = "Scanner"
+	scanner.config = config
+	level.add_child(scanner)
+	scanner.setup(upgrades, specimens)
+	scanner.scanned.connect(func(count: int, range_m: float) -> void:
+		hud.show_message("Scanner: %d find%s within %.0f m" % [count, "" if count == 1 else "s", range_m]
+				if range_m < 60.0 else "Scanner: %d buried find%s in the pit" % [count, "" if count == 1 else "s"]))
+	scanner.scan_refused.connect(hud.show_message)

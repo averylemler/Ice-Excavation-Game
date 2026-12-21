@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+[ext_resource type="Script" path="res://features/upgrades/stat_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2")
+stat = &"bridge_count"
+add = 2.0
+multiply = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"more_bridges"
+display_name = "More Bridges"
+description = "Two more bridges, so every side of the camp can have one."
+cost = 20000
+requires = &"rim_bridge"
+modifiers = Array[ExtResource("2")]([SubResource("m0")])
+category = &"building"
+branch = "Paths"

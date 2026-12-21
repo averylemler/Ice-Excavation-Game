@@ -98,7 +98,7 @@ func _result(role: String) -> void:
 	var at: Vector3 = host_player.global_position.snapped(Vector3.ONE * 0.5) if host_player != null else Vector3.INF
 	var held: String = String((host_player as PlayerController).tool_user.tool.id) if host_player != null else "?"
 	var names: HopperNames = GameSession.hopper.names
-	var hauler: String = names.name_of(GameSession.workers.haul_hopper(0)) if not GameSession.workers.bears.is_empty() else "?"
+	var hauler: String = "none" if GameSession.workers.bears.is_empty() else names.name_of(GameSession.workers.haul_hopper(0))
 	print("RESULT %s hoppers=%s/%s hauler_to=%s host_player=%s holding=%s pit=%d ice=%d carves=%d money=%d peers=%d" % [role, names.name_of(1), names.name_of(2), hauler, at, held, GameSession.pit.seed,
 		hash(ice), GameSession.ice.total_carves, GameSession.economy.get_money(), Net.get_peers().size()])
 

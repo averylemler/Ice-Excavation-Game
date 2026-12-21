@@ -204,6 +204,7 @@ Nothing else may be an autoload without updating this table.
 | Player spawn / despawn | `features/player/player_spawner.gd` | done |
 | Aiming and swinging a tool, switching tools (wheel, Q, 1-9) | `features/tools/tool_user.gd` | done |
 | Tool ladder (toothpick -> mining laser, 13 tools): which tools the team owns, ladder order (`rank`) vs hardness it cuts (`tier`) | `data/tools/*.tres` (`rank`, `tier`, `starts_owned`), shop upgrades `data/upgrades/tool_*.tres` (`unlocks_tool`), `UpgradeService.owns_tool()` / `get_owned_tools()` | done |
+| Late tools keep part of each chip (`pack_share`, Steel Pickaxe 0.8 down to Mining Laser 0.25; early tools 1), rest lost as powder | `ToolDefinition.pack_share` in `data/tools/*.tres`; applied in `IceService._apply_carve` and `IceBlockService._apply_chip`; F3 Tool panel line; tests `tests/tools/test_pack_share.gd` | done |
 | Host refuses unowned tools, smallest chip size on coarse blocks | `features/ice/ice_service.gd` (`_apply_carve`), `min_chip_radius_cells` in `data/ice_config.tres` | done |
 | Tool hotbar at the bottom of the screen (icon slots, number keys, held tool's name) | `features/ui/hud/tool_bar.gd` (made by `hud.gd`), icons `assets/ui/icons/tool_<id>.png` | done |
 | First-person tool models + swing animation | models built from shapes in `features/tools/tool_models.gd`, shown and animated by `tool_view.gd` (style from `ToolDefinition.motion`: stab, swing, power, saw) | done (placeholder) |
@@ -703,6 +704,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Late tools (Steel Pickaxe on) put less ice in the pack per hit (`pack_share`, DECISIONS 2026-12-20) |
 | 2026-12-20 | Tool rack beside the tool shop: store tools off the hotbar, sell them back for half price or delete them (section 6.31) |
 | 2026-12-20 | Saw grid cuts: every closed cell pops out, scraps swept up, freed blocks go straight into the pack; no more 40 lbs carry limit (BUGS B-040, section 6.30) |
 | 2026-12-20 | Bearville: 41 buildings in three rings, about 6 per ice layer, 500 lbs a trip, no banked ice past the waiting building (BUGS B-029) |

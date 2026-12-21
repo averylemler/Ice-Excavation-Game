@@ -12,6 +12,7 @@ rank = 12
 starts_owned = false
 model = &"plasma_cutter"
 brush_radius = 0.45
+pack_share = 0.3
 roughness = 0.25
 bite_depth_ratio = 0.35
 swing_cooldown = 0.25

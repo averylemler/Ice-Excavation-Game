@@ -104,7 +104,8 @@ func debug_lines() -> PackedStringArray:
 	var parts: PackedStringArray = PackedStringArray()
 	for key: StringName in stats:
 		parts.append("%s=%.3f" % [key, stats[key]])
-	return PackedStringArray(["tool: %s (rank %d, cuts tier %d, beam %.2f m)" % [tool.id, tool.rank, tool.tier, tool.beam_length], " ".join(parts),
+	return PackedStringArray(["tool: %s (rank %d, cuts tier %d, beam %.2f m, pack share %.2f)" % [tool.id, tool.rank,
+			tool.tier, tool.beam_length, tool.pack_share], " ".join(parts),
 			"last hit %s" % last_hit_point.snapped(Vector3.ONE * 0.01)])
 
 

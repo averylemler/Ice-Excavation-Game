@@ -11,6 +11,7 @@ rank = 13
 tier = 9
 model = &"mining_laser"
 brush_radius = 0.25
+pack_share = 0.25
 roughness = 0.05
 bite_depth_ratio = 0.2
 beam_length = 2.0

@@ -10,6 +10,8 @@ What the player holds and swings. Section 6.3.
 | `tool_models.gd` | Placeholder first-person model per tool, built from shapes |
 | `tool_view.gd` | Shows the held tool's model + swing animation (stab, swing, rattle or a heat tool's hum) |
 
+**Pack share** (`pack_share` in the .tres): late tools put only part of each chip into the pack (DECISIONS "Late tools keep part of each chip").
+
 **Beam tools** (`beam_length > 0`: ice auger, steam lance, thermal lance, mining laser): the chip is a capsule from the hit into the ice (`CarveOp.length` / `axis`). DECISIONS "Late-game tools and beams".
 
 **Heat tools** (`melts = true` in the .tres): smooth melt, worth `water_value_ratio` of ice, kept only with the Water Canister (rule in `IceService._apply_carve`). DECISIONS "Heat tools".

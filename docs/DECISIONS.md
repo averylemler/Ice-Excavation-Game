@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-20: Late tools keep part of each chip (Avery)
+- **Ask (Avery):** "once it gets to like the steel pickaxe and beyond ... each hit is too much ice, so then the pack is filling up really quickly ... maybe 10 hits for the power chisel to fill up my 2,200 pound backpack ... with the early tools in the beginning, it's nice to have it where it is now."
+- **Decision:** each tool has a `pack_share`: the part of every chip's ice (and its value) that goes into the pack; the rest shatters into powder. Toothpick to Hand Saw stay at 1. Steel Pickaxe 0.8, Ice Auger 0.7, Power Chisel 0.6, Jackhammer 0.5, Thermal Drill 0.4, Plasma Cutter 0.3, Mining Laser 0.25. The power chisel now takes about 17 hits to fill that pack instead of 10.
+- **Why not smaller chips:** Avery likes that the big tools dig fast to go where they want; only the pack filling was the problem. Chips stay the same size, so digging speed is unchanged.
+- **Left alone:** saws (their blocks are deliberate and worth more), the Nano Scalpel (tiny chips), heat tools (a side branch; melt water is already worth only 20 %). All numbers are in `data/tools/*.tres`.
+- **Trade-off:** money per hit drops for late tools by the same share; money per trip to the bear stays the same. Retune with `pack_share` if income feels slow.
 ## 2026-12-20: Tool rack: store, sell back or delete tools (Avery)
 - **Ask (Avery):** "the ability for the player to edit their inventory and to remove tools. They can either delete the tool or put it in a chest for storage ... like a tool rack. Or they can sell it back to the shop. The tool shop, that is."
 - **Decision:** a tool rack stands beside the tool shop table. E opens a screen listing every tool the team owns: hang it on the rack (off the hotbar) or take it back, sell it to the shop for 50 % of its price (`sell_back_ratio`), or delete it (asks once more). Selling or deleting gives the tool's unlock upgrade back, so the tool can be bought again in the tech tree at full price.

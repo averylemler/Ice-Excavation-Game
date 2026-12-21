@@ -227,7 +227,7 @@ func _apply_chip(peer_id: int, id: int, hit_world: Vector3, aim_world: Vector3, 
 	var rate: float = get_block(id).value_per_litre
 	var out: Dictionary = _on_chip_applied(id, op.to_dict())
 	_on_chip_applied_remote.rpc(id, op.to_dict())
-	var litres: float = (out["cut"] as float) + (out["crumbs"] as float)
+	var litres: float = ((out["cut"] as float) + (out["crumbs"] as float)) * tool.pack_share
 	if litres > 0.0:
 		GameSession.inventory.host_add_ice(peer_id, litres, litres * rate)
 

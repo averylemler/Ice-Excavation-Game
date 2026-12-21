@@ -101,13 +101,14 @@ func test_paths_climb_a_ladder_where_a_step_is_too_tall() -> void:
 	var r: float = PitOutline.radius_at(pit, PI) - 4.0
 	var spot: Vector2 = c + Vector2(-r, 0.0)
 	var top_y: float = RobotBore.start_y(terrain, spot)
-	var flat: Dictionary = workers.paths.find(workers.shop_world(), terrain.to_global(Vector3(spot.x, top_y, spot.y)), [] as Array[Dictionary])
+	var flat: Dictionary = workers.paths.find(terrain.to_global(Vector3(spot.x + 10.0, top_y, spot.y)), terrain.to_global(Vector3(spot.x, top_y, spot.y)), [] as Array[Dictionary])
 	var flat_points: PackedVector3Array = flat["points"]
 	check(flat_points.size() <= 5, "over easy ground the route is pulled straight (%d points)" % flat_points.size())
 	for i: int in 12:  # a 3 m deep bore
 		GameSession.ice.host_machine_carve(RobotBore.bite_op(workers.config.dig, spot, top_y - i * workers.config.dig.bite_depth))
 	var bottom: Vector3 = terrain.to_global(Vector3(spot.x, RobotBore.start_y(terrain, spot), spot.y))
-	var from: Vector3 = workers.shop_world()
+	# From the ice beside the bore (the shop is up on the rim, past the pit wall).
+	var from: Vector3 = terrain.to_global(Vector3(spot.x + 10.0, top_y, spot.y))
 	var found: Dictionary = workers.paths.find(from, bottom, [] as Array[Dictionary])
 	var points: PackedVector3Array = found["points"]
 	var climbs: Array = found["climbs"]
@@ -121,7 +122,8 @@ func test_paths_climb_a_ladder_where_a_step_is_too_tall() -> void:
 func test_operator_faces_the_compactor() -> void:
 	var conveyor: ConveyorService = GameSession.conveyor
 	var at: Vector3 = workers.shop_world() + Vector3(-6.0, 0.0, 3.0)
-	conveyor._on_line_applied([] as Array[Dictionary], true, at, 0.0)
+	GameSession.upgrades.host_unlock(&"conveyor_line")
+	conveyor.host_build_compactor(at, 0.0)
 	workers.request_assign(0, WorkerService.Role.OPERATOR)
 	var view: WorkerView = (level.get_node("Automation") as PitSiteAutomation).worker_view
 	view._refresh()

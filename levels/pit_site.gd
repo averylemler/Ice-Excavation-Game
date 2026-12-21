@@ -101,6 +101,8 @@ func _ready() -> void:
 	_village_site.name = "Village"
 	add_child(_village_site)
 	_village_site.setup(_village, _economy, _upgrades, _pit, _bear_stand)  # the polar bear's stand and village
+	_village_site.stand_moved.connect(_automation.conveyor.retrace)  # belts can end at the stand
+	_automation.conveyor.retrace()
 	PitSiteUi.setup_scanner(self, _scanner, _upgrades, _specimen_service, SCANNER_CONFIG, _hud)
 	PitSiteLooks.attach(self, _upgrades, _museum, _village_site, _bear_stand, _camp_props, _terrain, _overlay)
 	add_child(_ui)

@@ -1,26 +1,30 @@
 # Automation
 
-Ice Robots, the Hopper and the conveyor line (Avery). Section 6.25.
+Ice Robots, Hoppers, Block Compactors, Trading Chutes and the conveyor lines between them (Avery). Section 6.25. Every machine and belt is built from a paid blueprint (`features/blueprints/`).
 
 | File | Job |
 |---|---|
-| `robot_service.gd` | Host: each placed robot bores straight down a bite at a time (slower in harder layers) until just above the ice's underside, never cutting the ice shell around a find. Its ice goes into its bin; with a hopper placed it launches the bin in chunks. E on a robot tips its bin into your pack. Save section `robots`, reset by a new pit |
-| `hopper_service.gd` | Host: the hopper beside the pit catches launched ice (it lands after its flight time). It never sells by itself (Avery): it holds the ice until a player takes it (E, into the pack) or a hauler bear fetches it, or puts it on the conveyor line in loads when belts join it to the compactor or the bear shop. When full, robots stop launching. Save section `hopper` |
-| `conveyor_belts.gd` | Base class of `ConveyorService`: belts laid on the snow outside the rim, the camp deck or the boardwalk, the Block Compactor, tracing the line |
-| `conveyor_service.gd` | Host: loads ride the line; the compactor presses blocks that sell for 1.6x once a belt carries them to the bear shop, else it keeps them (E or a hauler bear takes them). A line from the hopper straight to the shop sells loose ice there. Save section `conveyor` |
+| `robot_service.gd` | Host: each placed robot bores straight down a bite at a time (slower in harder layers) until just above the ice's underside, never cutting the ice shell around a find. Its ice goes into its bin; it launches the bin in chunks to the nearest hopper with room. E on a robot tips its bin into your pack. Save section `robots`, reset by a new pit |
+| `hopper_service.gd` | Host: the hoppers beside the pit (a list) catch launched ice (it lands after its flight time). A hopper never sells by itself (Avery): it holds the ice until a player takes it (E, into the pack) or a hauler bear fetches it, or puts it on its own conveyor line in loads. When every hopper is full, robots stop launching. Save section `hopper` |
+| `conveyor_belts.gd` | Base class of `ConveyorService`: the built belts, compactors and chutes, and `retrace()`, which traces every line (each hopper to a compactor, chute or the bear shop; each compactor's blocks to a chute or the shop) |
+| `conveyor_service.gd` | Host: loads ride each line; a compactor presses blocks worth 1.5x (plus `block_price` upgrades) and sends them down its own line or keeps them (E or a hauler bear takes them); chutes and the shop buy what arrives. Save section `conveyor` |
+| `automation_saves.gd` | Reads older one-hopper, one-compactor save sections as the newer lists |
+| `automation_kinds.gd` | The blueprint kinds (Hopper, Block Compactor, Trading Chute, belt): prices, ice, where they may go, what they build |
 | `robot_bore.gd` | Pure math: dig speed per layer, the bite's cut (`CarveOp.ROBOT_TIER`), where a robot may stand, start and bottom heights |
-| `automation_line.gd` | Pure math: traces the belts from the hopper to the compactor (belts laid either way round join), which way ice rides each belt (`flow`), snapping, points along the line |
-| `belt_arrows.gd` | The arrows on a belt: point and slide the way the ice rides. Green and sliding on the line from the hopper, still and orange on a loose belt (first click to second) |
-| `automation_line.gd` | Pure math: traces the belts from the hopper to the compactor or the bear shop, and from the compactor to the shop (belts laid either way round join), snapping, points along the line |
-| `automation_view.gd`, `automation_models.gd` | Robots (sinking with their bore, tripod and cable at the surface), flying ice chunks, hopper fill, belts with riding loads, compactor and its blocks. Placeholder shapes. Read-only, calls `request_*` |
-| `automation_placer.gd` | On the local player: G robot (place / pick up), V hopper, N belt (press at the start, then the end; a green post marks the start and a see-through belt with arrows shows the way, red if the length is wrong; N on a belt picks it up), M Block Compactor |
-| `automation_config.gd` (+ `data/automation/automation_config.tres`) | Every number: bore size, speed, find shell, bin, chunk size, flight time, hopper size, belt lengths and speed, block size and price |
-| `automation_cheats.gd` | `give_automation`, `robot_here`, `robot_dig <n>`, `robot_speed <x>`, `hopper_here`, `hopper_take`, `belts_clear`, `line_status` |
+| `automation_line.gd` | Pure math: traces belts from a machine to the machine that takes the ice (belts laid either way round join), the whole network (`trace_network`), which way ice rides each belt (`flow_all`: only connected lines turn a belt round, B-043), snapping, splitting long runs, machine ports |
+| `automation_work.gd` | The night rule: machines ask `AutomationWork.works(spot)`; the lighting system sets the rule |
+| `belt_arrows.gd` | The arrows on a belt: point and slide the way the ice rides. Green and sliding on a connected line, still and orange on a loose belt |
+| `automation_view.gd`, `automation_models.gd` | Robots (sinking with their bore, tripod and cable at the surface, aiming at the nearest hopper) and flying ice chunks; every model (placeholder shapes, the Trading Chute is the green bin with a gold coin) |
+| `yard_view.gd` | Hoppers (filling up), compactors, chutes, built belts with arrows, loads riding, "+$" pops. Each machine's body has meta `machine` = `h:<id>`, `c:<id>` or `t:<id>`. Read-only, calls `request_*` |
+| `automation_placer.gd`, `automation_preview.gd` | On the local player: G robot (place / pick up); building (B menu, or V hopper, M compactor): an outline where you look, left-click places the blueprint, wheel turns, Esc or right-click stops. Belts: click the machine it starts at (or the ground), click the ground for bends, click the machine it ends at (or E). X cancels a blueprint or takes a belt down. No N key |
+| `automation_config.gd` (+ `data/automation/automation_config.tres`) | Every number: bore size, speed, find shell, bin, chunk size, flight time, hopper size, belt lengths and speed, block size and price, blueprint prices and ice |
+| `automation_cheats.gd` | `give_automation`, `robot_here`, `robot_dig <n>`, `robot_speed <x>`, `hopper_here`, `compactor_here`, `chute_here`, `hopper_take`, `belts_clear`, `line_status` |
 
-- Upgrades (`data/upgrades/automation/`, one line in the tech tree): **Ice Robot** $3,000 -> **Hopper** $3,000 -> **Conveyor Belts + Block Compactor** $5,000 (from 7 m deep) -> **Second Ice Robot** $8,000 (from 12 m deep).
+- Upgrades (`data/upgrades/automation/`): **Ice Robot** $3,000 -> **Hopper** $3,000 -> **Conveyor Belts + Block Compactor** $5,000 (from 7 m deep) -> **Trading Chute** $8,000; **Second Ice Robot** $8,000 (from 12 m deep). Block price: **Hydraulic Press** +0.2, **Block Polisher** +0.3, **Block Engraver** +0.4.
+- Blueprint prices: first machine of a kind $500, each next one $1,000 more (built and blueprints count); belts $50 per metre. Plus ice from your pack.
 - Everything runs only while the game runs (nothing is caught up after time away), wherever the players are.
 - Robots leave `find_shell` (0.3 m) of ice around every find's box, so finds are still freed by hand. The shell boxes are set on the pit (`PitTerrain.set_shell_boxes`) by `levels/pit_site_automation.gd`.
-- Bear workers (`features/workers/`) reuse `RobotBore` to dig sectors and take ice from robot bins.
+- Bear workers (`features/workers/`) reuse `RobotBore` to dig sectors and take ice from robot bins, hoppers and compactors.
 - Wired into the level by `levels/pit_site_automation.gd`.
 
-**Debug:** F3 panels "Ice robots", "Hopper", "Conveyor line".
+**Debug:** F3 panels "Ice robots", "Hopper", "Conveyor line" (every line and compactor), "Blueprints".

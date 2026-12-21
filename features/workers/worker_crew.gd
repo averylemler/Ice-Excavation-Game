@@ -271,9 +271,7 @@ func _apply_bite_ice(bear: Dictionary, litres: float, value: float) -> void:
 func _deliver(amount: float, value: float) -> void:
 	if amount <= 0.01:
 		return
-	if GameSession.hopper != null and GameSession.hopper.placed and GameSession.hopper.host_room() >= amount:
-		GameSession.hopper.host_add(amount, value)
-	else:
+	if GameSession.hopper == null or not GameSession.hopper.placed or not GameSession.hopper.host_add(amount, value):
 		GameSession.economy.host_sell_ice(value, &"bear_haul", amount)
 
 

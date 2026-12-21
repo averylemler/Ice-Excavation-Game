@@ -25,6 +25,7 @@ func all() -> Dictionary:
 		"build_hole_cover": [_cover(), VIEW],
 		"build_bridge": [_bridge(), VIEW],
 		"build_decor": [PropKit.build(&"pine"), FRONT + Vector3(0.3, 0.1, 0)],
+		"build_trading_chute": [AutomationModels.chute(), VIEW],
 		"job_digger": [_pick(), FRONT],
 		"job_hauler": [_blocks(), VIEW],
 		"job_operator": [_operator(), VIEW],

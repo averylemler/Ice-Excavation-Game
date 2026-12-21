@@ -14,9 +14,11 @@ signal toggled(is_open: bool)
 
 const COLUMNS: int = 4
 
-## Each {"id", "title", "blurb", "action": StringName, "owned": Callable -> bool, "locked_text"},
-## or with "pick": Callable instead of an action (called once the menu has
-## closed and the mouse is captured again, e.g. the Decor sub-menu's cards).
+## Each {"id", "title", "blurb" (String, or Callable -> String for text that
+## changes, like the next price), "action": StringName, "owned": Callable -> bool,
+## "locked_text"}, or with "pick": Callable instead of an action (called once
+## the menu has closed and the mouse is captured again, e.g. the Decor
+## sub-menu's cards).
 var _entries: Array[Dictionary] = []
 ## The heading. Set before adding to the tree.
 var title: String = "Build"
@@ -151,7 +153,7 @@ func _card(index: int) -> Button:
 	card.add_child(column)
 	var id: StringName = entry["id"]
 	var title_text: String = entry["title"]
-	var blurb_text: String = entry["blurb"] if owned else entry["locked_text"]
+	var blurb_text: String = _text(entry["blurb"]) if owned else entry["locked_text"]
 	var icon: TextureRect = UiStyle.icon_rect("build_" + String(id), 60)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.modulate = Color.WHITE if owned else Color(1, 1, 1, 0.35)
@@ -172,3 +174,12 @@ func _card(index: int) -> Button:
 		quick.alignment = BoxContainer.ALIGNMENT_CENTER
 		column.add_child(quick)
 	return card
+
+
+# A blurb is a String, or a Callable that makes one (read each time the menu opens).
+func _text(blurb: Variant) -> String:
+	if blurb is Callable:
+		var made: String = (blurb as Callable).call()
+		return made
+	var text: String = blurb
+	return text

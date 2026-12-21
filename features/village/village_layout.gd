@@ -3,8 +3,8 @@ class_name VillageLayout
 ## VillageConfig.direction_degrees from the camp. A paved town square with a
 ## fire pit in the middle, special buildings at their own spots
 ## (special_spots), and homes in rings around the square, leaving a street
-## toward the camp where the bear arrives on the zipline. Also the zipline's
-## two ends and the bear's walking path to each building. World space (the
+## toward the camp where the bear walks in from its stand at the pit's edge.
+## Also the town pole, the stand, and the bear's walking paths. World space (the
 ## camp centre is the origin, the snow is at y = 0). Read from the pit's
 ## config each time, so it follows the pit size. Pure math, no nodes.
 
@@ -60,27 +60,35 @@ func home_spot_count() -> int:
 	return _home_spots().size()
 
 
-## Zipline end on the deck (top of the pole, world).
-func deck_pole_top() -> Vector3:
-	var at: Vector2 = _village.deck_pole_on_deck
-	return Vector3(at.x, _pit.deck_height + _village.deck_pole_height, at.y)
-
-
-## Zipline end in the town (top of the pole, world).
+## The top of the town pole (world).
 func village_pole_top() -> Vector3:
 	var p: Vector2 = _dir * (_rim + _village.village_pole_past_rim)
 	return Vector3(p.x, _village.village_pole_height, p.y)
 
 
-## Point on the rope at t (0 = deck, 1 = town), sagging in the middle.
-func rope_point(t: float) -> Vector3:
-	return deck_pole_top().lerp(village_pole_top(), t) + Vector3.DOWN * _village.rope_sag * 4.0 * t * (1.0 - t)
-
-
-## The bear's stand on the deck (world, on the deck boards).
+## The bear's stand at the pit's edge (world, on the snow): past the rim, to
+## the right of the town as you face it from the pit (Avery).
 func stand() -> Vector3:
-	var at: Vector2 = _village.stand_on_deck
-	return Vector3(at.x, _pit.deck_height, at.y)
+	var right: Vector2 = Vector2(-_dir.y, _dir.x)
+	var side: Vector2 = (_dir * _rim + right * _village.stand_right_of_town).normalized()
+	var p: Vector2 = side * (_rim_distance(side) + _village.stand_past_rim)
+	return Vector3(p.x, 0.0, p.y)
+
+
+## The way the bear walks on the snow from `home` (behind the stand) to the
+## foot of the town pole, keeping stand_past_rim outside the rim (world points).
+func stand_path(home: Vector3) -> PackedVector3Array:
+	var pole: Vector3 = village_pole_top()
+	var foot: Vector2 = Vector2(pole.x, pole.z)
+	var from: Vector2 = Vector2(home.x, home.z)
+	var path: PackedVector3Array = PackedVector3Array([home])
+	var steps: int = maxi(1, ceili(from.distance_to(foot) / 5.0))
+	for i: int in range(1, steps):
+		var dir: Vector2 = from.lerp(foot, float(i) / steps).normalized()
+		var p: Vector2 = dir * (_rim_distance(dir) + _village.stand_past_rim)
+		path.append(Vector3(p.x, 0.0, p.y))
+	path.append(Vector3(foot.x, 0.0, foot.y))
+	return path
 
 
 ## Walking path on the snow from the foot of the town pole to the spot in

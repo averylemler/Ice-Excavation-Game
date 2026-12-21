@@ -14,7 +14,8 @@ extends Node
 ## Every PC: the robot list changed (placed, picked up, dug, bin changed).
 signal robots_changed()
 ## Every PC: robot `index` threw `amount` litres to the hopper; it lands in `seconds`.
-signal launched(index: int, amount: float, seconds: float)
+## `to` is the hopper it aimed at (world, where it stands).
+signal launched(index: int, amount: float, seconds: float, to: Vector3)
 
 @export var config: AutomationConfig
 
@@ -35,7 +36,7 @@ var _progress: Array[float] = []
 var _launch_wait: Array[float] = []
 
 
-## The pit to dig and the hopper to launch at. Called by the level.
+## The pit to dig and the hoppers to launch at. Called by the level.
 func setup(terrain: PitTerrain, pit: PitConfig, hopper: HopperService) -> void:
 	_terrain = terrain
 	_pit = pit
@@ -240,8 +241,9 @@ func _apply_pick_up(peer_id: int, index: int) -> void:
 	if bin > 0.01 and not _hopper.placed:
 		Net.notify_peer(peer_id, "Empty its bin first (E), or set up a Hopper.")
 		return
-	if bin > 0.01:
-		_hopper.host_add(bin, _bin_value[index])
+	if bin > 0.01 and not _hopper.host_add(bin, _bin_value[index], robot_world(index)):
+		Net.notify_peer(peer_id, "Every hopper is full. Empty its bin first (E).")
+		return
 	var list: Array[Dictionary] = robots.duplicate(true)
 	list.remove_at(index)
 	_bin_value.remove_at(index)
@@ -292,21 +294,25 @@ func _apply_dig(index: int, delta: float) -> void:
 	_set_robots(list)
 
 
-## HOST ONLY. Robot `index` throws a chunk of its bin to the hopper, if it has room.
+## HOST ONLY. Robot `index` throws a chunk of its bin to the nearest hopper
+## with room, if there is one.
 func _apply_launch(index: int) -> void:
 	var bin: float = robots[index]["bin"]
 	if bin <= 0.01 or not _hopper.placed:
 		return
 	var amount: float = minf(bin, config.chunk_litres)
-	if _hopper.host_room() < amount:
+	var from: Vector3 = robot_world(index)
+	var target: int = _hopper.host_target(from, amount)
+	if target < 0:
 		return
 	var value: float = _bin_value[index] * amount / bin
 	_bin_value[index] -= value
-	var seconds: float = config.flight_base_seconds + config.flight_seconds_per_metre * robot_world(index).distance_to(_hopper.pos)
-	_hopper.host_catch_later(amount, value, seconds)
+	var to: Vector3 = _hopper.hoppers[target]["pos"]
+	var seconds: float = config.flight_base_seconds + config.flight_seconds_per_metre * from.distance_to(to)
+	_hopper.host_catch_later(target, amount, value, seconds)
 	_set_bin(index, bin - amount)
-	launched.emit(index, amount, seconds)
-	_on_launched_remote.rpc(index, amount, seconds)
+	launched.emit(index, amount, seconds, to)
+	_on_launched_remote.rpc(index, amount, seconds, to)
 
 
 func _set_robots(list: Array[Dictionary]) -> void:
@@ -326,8 +332,8 @@ func _on_robots_applied_remote(list: Array) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _on_launched_remote(index: int, amount: float, seconds: float) -> void:
-	launched.emit(index, amount, seconds)
+func _on_launched_remote(index: int, amount: float, seconds: float, to: Vector3) -> void:
+	launched.emit(index, amount, seconds, to)
 
 
 ## Every PC.

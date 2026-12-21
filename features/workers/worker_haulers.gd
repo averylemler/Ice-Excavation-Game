@@ -127,11 +127,15 @@ func _apply_start(index: int) -> void:
 		var bin: float = _robots.robots[k]["bin"]
 		_consider(best, Kind.ROBOT, k, bin)
 	var hopper: HopperService = GameSession.hopper
-	if hopper != null and hopper.placed and not to_hopper and not hopper.feeds_line():
-		_consider(best, Kind.HOPPER, 0, hopper.litres)
+	for h: int in (hopper.hoppers.size() if hopper != null and not to_hopper else 0):
+		if not hopper.feeds_line(h):
+			var held: float = hopper.hoppers[h]["litres"]
+			_consider(best, Kind.HOPPER, h, held)
 	var conveyor: ConveyorService = GameSession.conveyor
-	if conveyor != null and conveyor.compactor_placed and not conveyor.blocks_ride_to_store():
-		_consider(best, Kind.BLOCKS, 0, conveyor.blocks_litres())
+	for c: int in (conveyor.compactors.size() if conveyor != null else 0):
+		var id: int = conveyor.compactors[c]["id"]
+		if not conveyor.blocks_ride(id):
+			_consider(best, Kind.BLOCKS, c, conveyor.blocks_litres(c))
 	var kind: int = best[0]
 	var src: int = best[1]
 	if kind < 0:
@@ -178,9 +182,9 @@ func _apply_pickup(index: int) -> void:
 		Kind.ROBOT:
 			taken = _robots.host_take_from_bin(src, amount)
 		Kind.HOPPER:
-			taken = GameSession.hopper.host_take(amount)
+			taken = GameSession.hopper.host_take(amount, src)
 		Kind.BLOCKS:
-			taken = GameSession.conveyor.host_take_blocks(amount)
+			taken = GameSession.conveyor.host_take_blocks(amount, src)
 	list[index]["carry"] = taken.x
 	list[index]["value"] = taken.y
 	list[index]["picked"] = true
@@ -194,9 +198,9 @@ func _apply_deliver(index: int) -> void:
 	var value: float = trips[index]["value"]
 	var hopper: HopperService = GameSession.hopper
 	var to_hopper: bool = trips[index]["hopper"]
-	if carry > 0.01 and to_hopper and hopper != null and hopper.placed and hopper.host_room() >= carry:
-		hopper.host_add(carry, value)
-	elif carry > 0.01:
+	var handed: bool = carry > 0.01 and to_hopper and hopper != null and hopper.placed \
+			and hopper.host_add(carry, value, hopper.pos)
+	if carry > 0.01 and not handed:
 		var blocks: bool = (trips[index]["kind"] as int) == Kind.BLOCKS
 		GameSession.economy.host_sell_ice(value, &"bear_haul", carry,
 			GameSession.conveyor.block_layer_rate(carry, value) if blocks else -1.0)
@@ -222,10 +226,12 @@ func _pickup_world(kind: int, index: int) -> Vector3:
 		Kind.ROBOT:
 			return _robots.robot_world(index)
 		Kind.HOPPER:
-			var hopper: HopperService = GameSession.hopper
-			return hopper.pos + Basis(Vector3.UP, hopper.yaw) * Vector3(0.0, 0.0, 1.4)
-	var conveyor: ConveyorService = GameSession.conveyor
-	return conveyor.compactor_pos + Basis(Vector3.UP, conveyor.compactor_yaw) * Vector3(1.3, 0.0, 0.0)
+			var h: Dictionary = GameSession.hopper.hoppers[index]
+			var h_yaw: float = h["yaw"]
+			return (h["pos"] as Vector3) + Basis(Vector3.UP, h_yaw) * Vector3(0.0, 0.0, 1.4)
+	var c: Dictionary = GameSession.conveyor.compactors[index]
+	var c_yaw: float = c["yaw"]
+	return (c["pos"] as Vector3) + Basis(Vector3.UP, c_yaw) * Vector3(1.3, 0.0, 0.0)
 
 
 # Litres other haulers are on their way to pick up from (`kind`, `index`).

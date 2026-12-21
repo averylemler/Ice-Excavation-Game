@@ -1,8 +1,8 @@
 class_name VillageView
 extends Node3D
 ## Shows Bearville from VillageService: one VillageBuilding per
-## building in its ice colour, the zipline from the camp deck, the village
-## sign, and the polar bear, who rides over to build more of the next
+## building in its ice colour, the town pole, the village
+## sign, and the polar bear, who walks over to build more of the next
 ## building every 500 lbs of ice sold (BearTrip), so it rises every few sales. Buildings from
 ## a save or a join appear at once.
 ## READ-ONLY view: listens to VillageService; changes no game state.
@@ -13,7 +13,6 @@ signal bear_returned()
 
 const POLE_COLOR: Color = Color(0.42, 0.29, 0.18)
 const ROPE_COLOR: Color = Color(0.25, 0.22, 0.2)
-const ROPE_SEGMENTS: int = 16
 
 var bear: PolarBear = PolarBear.new()
 
@@ -23,7 +22,7 @@ var _pit_config: PitConfig = null
 var _layout: VillageLayout = null
 var _buildings: Array[VillageBuilding] = []
 var _trip: BearTrip = null
-var _zipline: Node3D = null
+var _pole: Node3D = null
 var _sign: Node3D = null
 var _home: Vector3 = Vector3.ZERO
 var _home_facing: float = 0.0
@@ -48,13 +47,13 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	service.reset.connect(_clear)
 
 
-## (Re)places the zipline, sign and every building for the current pit size
+## (Re)places the town pole, sign and every building for the current pit size
 ## (the rim moves with it). Called when a pit is built.
 func place() -> void:
 	_layout = VillageLayout.new(_config, _pit_config)
-	if _zipline != null:
-		_zipline.queue_free()
-	_zipline = _build_zipline()
+	if _pole != null:
+		_pole.queue_free()
+	_pole = _build_pole()
 	if _sign != null:
 		_sign.queue_free()
 	_sign = _build_sign()
@@ -75,6 +74,14 @@ func finish_all() -> void:
 		_buildings[i].set_progress(maxf(_buildings[i].progress, _target(i)))
 	_send_bear_home()
 	bear_returned.emit()
+
+
+## Moves where the bear waits behind the stand (the stand moved with the pit size).
+func set_home(home: Vector3, facing: float) -> void:
+	_home = home
+	_home_facing = facing
+	if _trip == null:
+		_send_bear_home()
 
 
 ## The village layout in use (debug teleport, tests).
@@ -209,26 +216,16 @@ func _send_bear_home() -> void:
 	bear.carry(Color.WHITE, false)
 
 
-func _build_zipline() -> Node3D:
+# The town pole the village sign hangs on (the bear's old zipline is gone:
+# its stand is at the pit's edge now and it walks to town).
+func _build_pole() -> Node3D:
 	var root: Node3D = Node3D.new()
-	root.name = "Zipline"
+	root.name = "TownPole"
 	add_child(root)
 	var wood: StandardMaterial3D = ShapeKit.mat(POLE_COLOR, 0.9)
-	var rope: StandardMaterial3D = ShapeKit.mat(ROPE_COLOR, 0.9)
-	var deck_top: Vector3 = _layout.deck_pole_top()
-	var village_top: Vector3 = _layout.village_pole_top()
-	for top: Vector3 in [deck_top, village_top]:
-		var bottom: float = _pit_config.deck_height if top == deck_top else 0.0
-		ShapeKit.stick(root, Vector3(top.x, bottom, top.z), top + Vector3.UP * 0.25, 0.09, wood)
-		ShapeKit.sphere(root, Vector3(0.22, 0.22, 0.22), rope, top)  # pulley
-		for rung: int in int((top.y - bottom) / 0.45):  # pegs the bear climbs
-			var y: float = bottom + 0.3 + rung * 0.45
-			ShapeKit.stick(root, Vector3(top.x - 0.18, y, top.z), Vector3(top.x + 0.18, y, top.z), 0.025, wood)
-	var last: Vector3 = _layout.rope_point(0.0)
-	for i: int in range(1, ROPE_SEGMENTS + 1):
-		var p: Vector3 = _layout.rope_point(float(i) / ROPE_SEGMENTS)
-		ShapeKit.stick(root, last, p, 0.02, rope)
-		last = p
+	var top: Vector3 = _layout.village_pole_top()
+	ShapeKit.stick(root, Vector3(top.x, 0.0, top.z), top + Vector3.UP * 0.25, 0.09, wood)
+	ShapeKit.sphere(root, Vector3(0.22, 0.22, 0.22), ShapeKit.mat(ROPE_COLOR, 0.9), top)
 	return root
 
 

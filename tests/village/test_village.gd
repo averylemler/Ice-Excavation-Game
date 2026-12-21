@@ -76,21 +76,17 @@ func test_bear_rides_over_and_builds() -> void:
 	var rim: float = view.layout().rim_distance()
 	check(Vector2(plot.x, plot.z).length() > rim + 2.0, "the village is past the pit rim")
 	var config: VillageConfig = village.config
-	var saved: Array[float] = [config.leave_delay, config.build_seconds, config.zip_speed, config.walk_speed, config.climb_speed]
+	var saved: Array[float] = [config.leave_delay, config.build_seconds, config.walk_speed]
 	config.leave_delay = 0.01
 	config.build_seconds = 0.3
-	config.zip_speed = 60.0
 	config.walk_speed = 40.0
-	config.climb_speed = 40.0
 	for i: int in 1500:
 		if not view.is_bear_away():
 			break
 		await wait_frames(1)
 	config.leave_delay = saved[0]
 	config.build_seconds = saved[1]
-	config.zip_speed = saved[2]
-	config.walk_speed = saved[3]
-	config.climb_speed = saved[4]
+	config.walk_speed = saved[2]
 	check(not view.is_bear_away(), "the bear came back")
 	check((b.get_node("Blocks") as MultiMeshInstance3D).multimesh.visible_instance_count == b.block_count(),
 			"the building is finished")

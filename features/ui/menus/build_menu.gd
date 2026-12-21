@@ -14,7 +14,8 @@ signal toggled(is_open: bool)
 
 const COLUMNS: int = 4
 
-## Each {"id", "title", "blurb", "action": StringName, "owned": Callable -> bool, "locked_text"}.
+## Each {"id", "title", "blurb" (String, or Callable -> String for text that
+## changes, like the next price), "action": StringName, "owned": Callable -> bool, "locked_text"}.
 var _entries: Array[Dictionary] = []
 var _panel: PanelContainer = PanelContainer.new()
 var _grid: GridContainer = GridContainer.new()
@@ -142,7 +143,7 @@ func _card(index: int) -> Button:
 	card.add_child(column)
 	var id: StringName = entry["id"]
 	var title_text: String = entry["title"]
-	var blurb_text: String = entry["blurb"] if owned else entry["locked_text"]
+	var blurb_text: String = _text(entry["blurb"]) if owned else entry["locked_text"]
 	var icon: TextureRect = UiStyle.icon_rect("build_" + String(id), 60)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon.modulate = Color.WHITE if owned else Color(1, 1, 1, 0.35)
@@ -163,3 +164,12 @@ func _card(index: int) -> Button:
 		quick.alignment = BoxContainer.ALIGNMENT_CENTER
 		column.add_child(quick)
 	return card
+
+
+# A blurb is a String, or a Callable that makes one (read each time the menu opens).
+func _text(blurb: Variant) -> String:
+	if blurb is Callable:
+		var made: String = (blurb as Callable).call()
+		return made
+	var text: String = blurb
+	return text

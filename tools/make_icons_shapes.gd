@@ -21,6 +21,7 @@ func all() -> Dictionary:
 		"build_hopper": [AutomationModels.hopper(), VIEW],
 		"build_conveyor_belt": [AutomationModels.belt(Vector3(-1.2, 0, 0), Vector3(1.2, 0, 0), true, 0.0), VIEW],
 		"build_block_compactor": [AutomationModels.compactor(), VIEW],
+		"build_trading_chute": [AutomationModels.chute(), VIEW],
 		"job_digger": [_pick(), FRONT],
 		"job_hauler": [_blocks(), VIEW],
 		"job_operator": [_operator(), VIEW],

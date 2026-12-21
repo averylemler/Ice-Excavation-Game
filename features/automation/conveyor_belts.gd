@@ -51,12 +51,12 @@ func setup(hopper: HopperService, store: Node3D = null, on_deck: Callable = Call
 
 ## True if the team bought the conveyor belts and Block Compactor.
 func has_line() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.line_upgrade)
+	return GameSession.owns(config.line_upgrade)
 
 
 ## True if the team bought the Trading Chute.
 func has_chute() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.chute_upgrade)
+	return GameSession.owns(config.chute_upgrade)
 
 
 ## The line that starts at machine `source` ("h:<id>" or "c:<id>"), or an

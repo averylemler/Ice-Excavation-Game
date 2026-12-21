@@ -134,7 +134,7 @@ func _depth() -> float:
 
 
 func _owns(upgrade: StringName) -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(upgrade)
+	return GameSession.owns(upgrade)
 
 
 # What the build menu offers. Ownership is read from each feature's service.

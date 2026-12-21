@@ -61,6 +61,8 @@ var _sawing: PitSiteSawing = PitSiteSawing.new()  # saw lines, ice blocks
 var _survival: PitSiteSurvival = PitSiteSurvival.new()  # death, game over, sleeping in the tent
 var _tool_rack: PitSiteToolRack = PitSiteToolRack.new()  # store, sell back or delete tools
 var _building: PitSiteBuilding = PitSiteBuilding.new()  # lampposts, hole covers, bridges, decor
+var _bucket: PitSiteBucket = PitSiteBucket.new()  # bucket lift rope and floor
+var _menu_checks: Array[Callable] = []  # one "is it open" check per menu (_watch_menus)
 
 
 func _ready() -> void:
@@ -90,7 +92,6 @@ func _ready() -> void:
 	add_child(_tool_rack)
 	_tool_rack.setup($Services, _shop_table, _overlay, _console)
 	_pit.pit_loading.connect(func() -> void: _loading.begin("Building a new pit"))
-	_terrain.ice_changed.connect(_on_ice_changed)
 	add_child(_chamber_site)
 	add_child(_stuck_guard)
 	_chamber_site.setup(self, _pit, _terrain, _surroundings.rock_material, _hud.show_message, unstick_player)
@@ -110,7 +111,8 @@ func _ready() -> void:
 	add_child(_building)
 	_building.setup($Services, _terrain, _pit, _ui, _hud.show_message)
 	_building.bind_clock(GameSession.day_night)
-	_machine_view.bind(_machines, _lift_world())
+	add_child(_bucket)
+	_bucket.setup(_machines, _machine_view, _terrain, _pit)  # the bucket lift's rope and floor
 	_rappel_view.bind(_rappel)
 	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
 	if new_size < 0 and Net.is_host() and SaveService.has_save():
@@ -134,10 +136,7 @@ func _ready() -> void:
 	_rumors.letter_delivered.connect(func(letter: RumorLetter) -> void:
 		_snowbird.deliver(_bear_stand.global_position + Vector3.UP * 1.05)
 		_hud.show_message("A snowbird dropped off a letter: \"%s\" (Tab > Letters)" % letter.title))
-	for menu_signal: Signal in [_shop.toggled, _console.toggled, _menu.toggled, _loading.toggled, _automation.menu_toggled,
-			_ui.menu_toggled, _survival.menu_toggled, _tool_rack.menu_toggled,
-			_building.menu_toggled]:
-		menu_signal.connect(_on_menu_toggled)
+	_watch_menus()
 	_spawner.local_player_spawned.connect(_on_local_player_spawned)
 	_spawner.start()
 	GameSettings.current().changed.connect(_apply_settings)
@@ -202,7 +201,7 @@ func _build_pit(_seed: int, fresh: bool) -> void:
 	_ice.reset_counters()
 	_specimen_service.set_specimens(_finds)
 	_specimen_service.recheck_all(_terrain)
-	_update_bucket_floor()
+	_bucket.update_floor()
 	_ui.place_dig_here_sign(_pit)
 	_loading.finish_after_meshing(_terrain.pending_rebuilds, 0.7)
 	Log.info(&"pit", "Built pit %d with %d finds in %d ms" % [_pit.seed, _finds.size(), Time.get_ticks_msec() - t0])
@@ -232,32 +231,6 @@ func _take_freed_finds_out() -> void:
 			_finds[i].take_out_of_ice()
 
 
-# Pit-space (x, z) of the bucket lift's rope.
-func _lift_spot() -> Vector2:
-	return _pit.config.camp_center + _machines.config.lift_from_camp
-
-
-func _lift_world() -> Vector3:
-	var lift: Vector2 = _lift_spot()
-	return _terrain.to_global(Vector3(lift.x, _terrain.surface_y(), lift.y))
-
-
-func _on_ice_changed(area: AABB) -> void:
-	var lift: Vector2 = _lift_spot()
-	if lift.x >= area.position.x - 0.5 and lift.x <= area.end.x + 0.5 \
-			and lift.y >= area.position.z - 0.5 and lift.y <= area.end.z + 0.5:
-		_update_bucket_floor()
-
-
-# Same on every PC: reads the ice below the lift's rope.
-func _update_bucket_floor() -> void:
-	var lift: Vector2 = _lift_spot()
-	var floor_y: float = _terrain.floor_height(lift.x, lift.y, _terrain.surface_y())
-	var world_y: float = _terrain.to_global(Vector3(lift.x, maxf(floor_y, 0.0), lift.y)).y
-	_machines.bucket_depth = -world_y
-	_machine_view.set_bucket_floor(world_y)
-
-
 func _on_local_player_spawned(player: PlayerController) -> void:
 	_player = player
 	_hud.bind_player(player)
@@ -275,12 +248,21 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
 
 
+# Every screen that stops the player walking while it is open: its "toggled"
+# signal and its "is it open" check. A new menu is one more line here.
+func _watch_menus() -> void:
+	for menu: Array in [[_shop.toggled, _shop.is_open], [_console.toggled, _console.is_open],
+			[_menu.toggled, _menu.is_open], [_loading.toggled, _loading.is_open],
+			[_automation.menu_toggled, _automation.menu_open], [_ui.menu_toggled, _ui.menu_open],
+			[_survival.menu_toggled, _survival.menu_open], [_tool_rack.menu_toggled, _tool_rack.menu_open],
+			[_building.menu_toggled, _building.menu_open]]:
+		(menu[0] as Signal).connect(_on_menu_toggled)
+		_menu_checks.append(menu[1] as Callable)
+
+
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
-		var any_open: bool = _shop.is_open() or _console.is_open() or _menu.is_open() or _loading.is_open() \
-				or _automation.menu_open() or _ui.menu_open() or _survival.menu_open() or _tool_rack.menu_open() \
-				or _building.menu_open()
-		_player.set_input_enabled(not any_open)
+		_player.set_input_enabled(not _menu_checks.any(func(is_open: Callable) -> bool: return is_open.call()))
 
 
 func _register_debug() -> void:

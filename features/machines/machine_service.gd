@@ -60,17 +60,17 @@ func bucket_capacity() -> float:
 
 
 func _stat(stat: StringName, base: float) -> float:
-	return GameSession.upgrades.get_stat(stat, base) if GameSession.upgrades != null else base
+	return GameSession.stat(stat, base)
 
 
 ## True if the team bought the lift / the compactor.
 func has_lift() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.lift_upgrade)
+	return GameSession.owns(config.lift_upgrade)
 
 
 ## True once the Ice Compactor upgrade is bought.
 func has_compactor() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.compactor_upgrade)
+	return GameSession.owns(config.compactor_upgrade)
 
 
 ## Asks to stand a ladder at a player's feet, facing yaw. Anyone may call.

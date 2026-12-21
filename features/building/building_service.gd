@@ -43,7 +43,7 @@ static func id_of(entry: Dictionary) -> StringName:
 ## True if the team bought the upgrade that unlocks piece `id`.
 func unlocked(id: StringName) -> bool:
 	var def: BuildPiece = piece(id)
-	return def != null and GameSession.upgrades != null and GameSession.upgrades.is_owned(def.upgrade)
+	return def != null and GameSession.owns(def.upgrade)
 
 
 ## How many of piece `id` the team may build (lamps and bridges grow with upgrades).
@@ -53,9 +53,9 @@ func limit(id: StringName) -> int:
 		return 0
 	var extra: StringName = StatIds.LAMP_COUNT if def.kind == BuildPiece.Kind.LAMP else (
 			StatIds.BRIDGE_COUNT if def.kind == BuildPiece.Kind.BRIDGE else &"")
-	if extra == &"" or GameSession.upgrades == null:
+	if extra == &"":
 		return def.base_count
-	return roundi(GameSession.upgrades.get_stat(extra, def.base_count))
+	return roundi(GameSession.stat(extra, def.base_count))
 
 
 ## How many of piece `id` stand now.
@@ -70,7 +70,7 @@ func light_radius(id: StringName) -> float:
 		return 0.0
 	if def.kind != BuildPiece.Kind.LAMP or GameSession.upgrades == null:
 		return def.light_radius
-	return GameSession.upgrades.get_stat(StatIds.LAMP_RADIUS, def.light_radius)
+	return GameSession.stat(StatIds.LAMP_RADIUS, def.light_radius)
 
 
 ## Asks to build piece `id` at `pos` (world: where you aim, or where you

@@ -49,7 +49,7 @@ func setup(terrain: PitTerrain) -> void:
 
 ## Beams the team may stand up (from upgrades; 0 = none bought).
 func beam_limit() -> int:
-	return roundi(GameSession.upgrades.get_stat(StatIds.SUPPORT_BEAMS, 0.0)) if GameSession.upgrades != null else 0
+	return roundi(GameSession.stat(StatIds.SUPPORT_BEAMS, 0.0))
 
 
 ## Height (m above `feet`, world) of the ice roof over it, or -1 if none
@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 		var peer: int = str(child.name).to_int()
 		if player == null or _cooldown.has(peer) or not at_risk(player.global_position):
 			continue
-		if _rng.randf() < config.chance_per_check * GameSession.upgrades.get_stat(StatIds.CAVE_IN_CHANCE, 1.0):
+		if _rng.randf() < config.chance_per_check * GameSession.stat(StatIds.CAVE_IN_CHANCE, 1.0):
 			_apply_warning(peer, player.global_position)
 
 

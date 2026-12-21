@@ -53,11 +53,6 @@ func bind(service: SawService, player: PlayerController) -> void:
 	add_child(view)
 
 
-## True while a line is being drawn or cut.
-func is_busy() -> bool:
-	return _drawing or _cutting
-
-
 ## Shows a line as if drawn (and `progress` m of it already cut), without
 ## cutting anything. For screenshots and tests.
 func show_preview(points_world: PackedVector3Array, normals_world: PackedVector3Array, progress: float) -> void:

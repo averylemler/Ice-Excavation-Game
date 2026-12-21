@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var target_y: float = _surface_y + 0.5
 	_player.global_position.y = minf(target_y, _player.global_position.y
-			+ GameSession.upgrades.get_stat(StatIds.TETHER_SPEED, _machines.config.tether_speed) * delta)
+			+ GameSession.stat(StatIds.TETHER_SPEED, _machines.config.tether_speed) * delta)
 	if _player.global_position.y >= target_y:
 		_pulling = false
 		_player.noclip = false

@@ -25,7 +25,7 @@ func bind(clock: DayNightService, collection: CollectionService) -> void:
 func todays_takings() -> int:
 	if GameSession.upgrades == null or _collection == null:
 		return 0
-	var per_kind: float = GameSession.upgrades.get_stat(StatIds.MUSEUM_TICKETS, 0.0)
+	var per_kind: float = GameSession.stat(StatIds.MUSEUM_TICKETS, 0.0)
 	var on_show: int = _collection.regular_progress().x + _collection.giant_progress().x
 	return roundi(per_kind * on_show)
 

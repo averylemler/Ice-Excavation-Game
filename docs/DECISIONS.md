@@ -2,6 +2,15 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-21: Combining PRs 52 to 55; shared helpers so the next upgrade touches fewer files (Avery)
+- **Ask (Avery):** before the upgrades go into main, check the code is healthy, not tangled, and easy to change and fix later.
+- **Merge order:** 52 (bears), 54 (tools), 53 (tech tree, Building & Decor), 55 (conveyors). 55 changed the hopper and compactor into lists, so it goes last and the hauler code from 52 is carried onto the lists (a stopped digger or robot is still fetched first, from any hopper or compactor).
+- **`GameSession.stat(id, base)` and `GameSession.owns(id)`:** "upgrades registered? then ask them, else the base value" was written out by hand 16 times for stats and 12 times for owned upgrades, and some copies had no null check. Every service now calls the two helpers. They hold no state and no rules, so `GameSession` still only hands out services.
+- **One list of menus in `levels/pit_site.gd`:** every screen that stops the player walking was named twice (its signal and its "is it open" check), and every PR that added a screen collided there. `_watch_menus()` has one line per screen.
+- **`levels/pit_site_bucket.gd`:** the bucket lift's rope and floor moved out of `pit_site.gd`, which was over 300 lines after the merge.
+- **Bridges for bears:** `PitSiteBuilding` called `WorkerPaths.set_walk_surfaces` through `has_method`/`call` because 52 was not merged when 53 was written. It is a normal typed call now.
+- **Left for later (needs its own thread):** `HopperService.placed / pos / litres` and `ConveyorService.compactor_placed / compactor_pos` still mirror the first machine for the bears ("Ice to: Hopper" always means the first hopper). Replacing them with "the nearest hopper" would remove the second copy of that state.
+
 ## 2026-12-20: Late tools keep part of each chip (Avery)
 - **Ask (Avery):** "once it gets to like the steel pickaxe and beyond ... each hit is too much ice, so then the pack is filling up really quickly ... maybe 10 hits for the power chisel to fill up my 2,200 pound backpack ... with the early tools in the beginning, it's nice to have it where it is now."
 - **Decision:** each tool has a `pack_share`: the part of every chip's ice (and its value) that goes into the pack; the rest shatters into powder. Toothpick to Hand Saw stay at 1. Steel Pickaxe 0.8, Ice Auger 0.7, Power Chisel 0.6, Jackhammer 0.5, Thermal Drill 0.4, Plasma Cutter 0.3, Mining Laser 0.25. The power chisel now takes about 17 hits to fill that pack instead of 10.

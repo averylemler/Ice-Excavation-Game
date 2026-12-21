@@ -185,7 +185,7 @@ func _build(bridge_length: float) -> void:
 # Glass Display Cases: every stand under glass once the team owns it (also
 # for upgrades bought before cases were visible: load fires stats_changed).
 func _apply_glass() -> void:
-	var on: bool = GameSession.upgrades != null and GameSession.upgrades.is_owned(config.glass_upgrade)
+	var on: bool = GameSession.owns(config.glass_upgrade)
 	for id: StringName in _exhibits:
 		_exhibits[id].set_glass(on)
 

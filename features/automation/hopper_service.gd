@@ -49,7 +49,7 @@ func setup(terrain: PitTerrain, pit: PitConfig, conveyor: ConveyorService) -> vo
 
 ## True if the team bought the hopper.
 func has_hopper() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.is_owned(config.hopper_upgrade)
+	return GameSession.owns(config.hopper_upgrade)
 
 
 ## Index in `hoppers` of hopper `id`, or -1.

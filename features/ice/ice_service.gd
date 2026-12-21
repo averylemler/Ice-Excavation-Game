@@ -48,7 +48,7 @@ func request_carve(hit_world: Vector3, aim_world: Vector3, tool_id: StringName) 
 
 ## True if the team owns the Water Canister (heat tools keep their melt water).
 func has_water_canister() -> bool:
-	return GameSession.upgrades != null and GameSession.upgrades.get_stat(StatIds.WATER_CANISTER, 0.0) >= 0.5
+	return GameSession.stat(StatIds.WATER_CANISTER, 0.0) >= 0.5
 
 
 ## Save / late-join data.

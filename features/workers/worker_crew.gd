@@ -50,7 +50,7 @@ func wage() -> int:
 
 ## A stat after tech tree upgrades (Bears and Bearville), or `base` without them.
 func upgrade(stat: StringName, base: float) -> float:
-	return GameSession.upgrades.get_stat(stat, base) if GameSession.upgrades != null else base
+	return GameSession.stat(stat, base)
 
 
 ## Bears with this role right now.

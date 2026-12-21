@@ -40,17 +40,6 @@ func set_length(length: float) -> void:
 	_place_marks()
 
 
-## Changes the arrows' look and slide speed (live line vs loose belt).
-func set_style(material: Material, speed: float) -> void:
-	_speed = speed
-	if material == _material:
-		return
-	_material = material
-	for mark: Node3D in _marks:
-		for arm: Node in mark.get_children():
-			(arm as MeshInstance3D).material_override = material
-
-
 ## Number of arrows drawn (tests).
 func count() -> int:
 	return _marks.size()

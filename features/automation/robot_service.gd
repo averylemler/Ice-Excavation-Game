@@ -47,7 +47,7 @@ func setup(terrain: PitTerrain, pit: PitConfig, hopper: HopperService) -> void:
 func robot_limit() -> int:
 	var count: int = 0
 	for id: StringName in config.robot_upgrades:
-		if GameSession.upgrades != null and GameSession.upgrades.is_owned(id):
+		if GameSession.owns(id):
 			count += 1
 	return count
 
@@ -63,7 +63,7 @@ func robot_world(index: int) -> Vector3:
 ## False at night when robot `index` has no light nearby (no lamppost, and
 ## the team has no Robot Floodlights): it waits for morning. Every PC.
 func works_now(index: int) -> bool:
-	var lit: bool = GameSession.upgrades != null and GameSession.upgrades.is_owned(config.floodlight_upgrade)
+	var lit: bool = GameSession.owns(config.floodlight_upgrade)
 	return lit or AutomationWork.works(robot_world(index))
 
 
@@ -121,20 +121,6 @@ func host_dig_now(bites: int) -> void:
 				_set_bin(i, 0.0)
 				_bin_value[i] = 0.0
 			_apply_dig(i, 1.0e9)
-
-
-## HOST ONLY: takes up to `amount` litres out of the fullest bin (a hauling
-## bear, WorkerService._apply_haul). Returns (litres, value).
-func host_take_from_fullest_bin(amount: float) -> Vector2:
-	assert(Net.is_host())
-	var best: int = -1
-	var most: float = 0.01
-	for i: int in robots.size():
-		var bin: float = robots[i]["bin"]
-		if bin > most:
-			best = i
-			most = bin
-	return host_take_from_bin(best, amount) if best >= 0 else Vector2.ZERO
 
 
 ## HOST ONLY: takes up to `amount` litres out of robot `index`'s bin (a
@@ -357,4 +343,4 @@ func _on_robots_applied(list: Array) -> void:
 
 # Automation upgrades that speed robots up (StatIds.ROBOT_DIG_SPEED).
 func _upgrade_speed() -> float:
-	return GameSession.upgrades.get_stat(StatIds.ROBOT_DIG_SPEED, 1.0) if GameSession.upgrades != null else 1.0
+	return GameSession.stat(StatIds.ROBOT_DIG_SPEED, 1.0)

@@ -39,7 +39,7 @@ func _rebuild() -> void:
 	for child: Node in get_children():
 		child.queue_free()
 	_lights.clear()
-	if GameSession.upgrades == null or not GameSession.upgrades.is_owned(_robots.config.floodlight_upgrade):
+	if not GameSession.owns(_robots.config.floodlight_upgrade):
 		return
 	for i: int in _robots.robots.size():
 		var spot: Vector2 = _robots.robots[i]["spot"]

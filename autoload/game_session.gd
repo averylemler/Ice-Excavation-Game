@@ -103,6 +103,18 @@ func end() -> void:
 	Log.info(&"app", "Game session ended")
 
 
+## Final value of one stat with the team's upgrades applied, or `base` when no
+## upgrades are registered (title screen, unit tests). Use this instead of
+## writing the null check for GameSession.upgrades again in every service.
+func stat(id: StringName, base: float) -> float:
+	return upgrades.get_stat(id, base) if upgrades != null else base
+
+
+## True if the team owns upgrade `id`; false when no upgrades are registered.
+func owns(id: StringName) -> bool:
+	return upgrades != null and upgrades.is_owned(id)
+
+
 ## True while a dig level is loaded and its services are registered.
 func is_active() -> bool:
 	return ice != null

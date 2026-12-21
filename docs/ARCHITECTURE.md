@@ -265,7 +265,7 @@ Nothing else may be an autoload without updating this table.
 | Tools work with a full pack (nothing collected, flashing "PACK FULL" warning) | `IceService._apply_carve` -> `InventoryService.host_warn_full` / signal `pack_full_warning`; flash in `Hud.flash_pack_warning` (`features/ui/hud/hud.gd`), tunables `pack_warning_*` in `data/ui/ui_style.tres`; tests `tests/tools/test_full_pack.gd` | done |
 | Selling ice, wallet | `features/economy/economy_service.gd` (`_apply_sell`, signal `ice_sold`), `wallet_state.gd`, `sell_station.gd` (on the `BearStand` node in the level) | done |
 | Prices | `data/economy.tres` (base), layer value in `data/pit/pit_config.tres`, `sell_price` upgrades; combined in `EconomyService` | done |
-| Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres` | done |
+| Upgrade purchase and effects | `features/upgrades/upgrade_service.gd`, `data/upgrades/*.tres`; services read a stat with `GameSession.stat(id, base)` and check an upgrade with `GameSession.owns(id)` (both safe when no upgrades are registered) | done |
 | Player stats with upgrades applied | `features/upgrades/stat_block.gd`, `stat_ids.gd` | done |
 | HUD (money, pack, progress) | `features/ui/hud/hud.gd`; stats card `stats_card.gd`; pit card `pit_hud.gd` | done |
 | **UI pass (Avery, 2026-12-15)** | | |
@@ -288,13 +288,13 @@ Nothing else may be an autoload without updating this table.
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
 | Unit tests for the pack, rumor letters and Find Scanner (no level needed) | `tests/inventory/test_inventory.gd`, `tests/rumors/test_rumors.gd`, `tests/scanner/test_scanner.gd` | done |
 | **Open pit** (section 6.12; the whole game since 2026-12-07) | | |
-| Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn`; debug panels and cheats `levels/pit_site_debug.gd`; the local player's gear (machine placer, tether, rappel placer) `levels/pit_player_gear.gd`; the chamber's wiring (build per pit, show when deep, slowed fall) `levels/pit_site_chamber.gd` | done |
+| Pit level assembly (services, camp, finds, ladders, UI) | `levels/pit_site.gd`, `levels/pit_site.tscn` (screens that stop walking while open: one line each in `_watch_menus()`); debug panels and cheats `levels/pit_site_debug.gd`; the local player's gear (machine placer, tether, rappel placer) `levels/pit_player_gear.gd`; the chamber's wiring (build per pit, show when deep, slowed fall) `levels/pit_site_chamber.gd` | done |
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
 | Pit sizes (Small / Standard / Large; co-op always Large): picked on the title screen or in Pit menu > Start a new pit, saved and synced with the seed | sizes `data/pit/pit_config.tres` (`sizes`, `default_size`, `coop_size`), class `features/pit/pit_size.gd`, `PitConfig.use_size()`, `PitService.size` / `request_new_pit(size)`; the camp is always at the world origin (`levels/pit_site.gd` `_place_camp`); hosting blocked outside a Large pit in `features/ui/menus/coop_tab.gd` | done |
 | Random find placement per new game (seeded, by layer): about one find per `find_spacing` x `find_spacing` m per layer (8 m at the top, 18 m at the bottom), spread apart, pools repeat in big pits | `features/pit/pit_layout.gd` (`find_count`, `_picks`, `find_spread`), started by `pit_service.gd`; tests `tests/pit/test_pit_density.gd` | done |
 | Giant final find in the chamber under the pit (one per seed from `final_finds`), claimed with E for its bonus | pick `PitLayout.final_find`; the cave, model, plaque and rope `features/pit/pit_chamber.gd` (`final_find_scale`, `chamber_*` in `pit_config.tres`); claim `PitService.request_claim_final` -> `_apply_claim_final` (pays, records, saved as `final_claimed`); slowed fall `PlayerController.fall_speed_limit`; cheats `pit_chamber`, `pit_bottom`, `pit_claim`; Chamber debug panel | done (4 placeholder models) |
 | Raised mounds near camp with small starter finds | `features/pit/pit_mounds.gd` (placement, shape), raised by `PitTerrain.add_mounds` / `PitVolume.add_shape`, numbers in `data/pit/pit_config.tres` (Mounds) | done |
-| "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site.gd` `_place_dig_here_sign()` | done |
+| "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site_ui.gd` `place_dig_here_sign()` | done |
 | Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd`; dense copies for carving and meshing `PitVolume.extract()` -> `features/pit/pit_region.gd` (`PitRegion.from_volume`) | done |
 | Cutting a chip or a find's hollow out of the pit (block skipping); filling in a mound's shape | `features/pit/pit_cut_shape.gd` (`cut`, `fill`) | done |
 | What a tool may cut (layer hardness, soft zone around finds, rock skin along the rim, camp posts) | `features/pit/pit_rules.gd`, message in `pit_terrain.gd` `blocked_message` | done |
@@ -308,7 +308,7 @@ Nothing else may be an autoload without updating this table.
 | Deeper ice is worth more (value-weighted pack) | `IceCarveResult.value_litres`, `InventoryService.host_add_ice` / `get_value`, `EconomyService` sell | done |
 | Several finds at once (focus find for the HUD, discovered / freed per find) | `features/specimen/specimen_service.gd` | done |
 | Ladders (place with L, climb, take down with E) | `features/machines/machine_service.gd`, `ladder.gd`, `machine_placer.gd`; climbing in `features/player/player_controller.gd` (`_ladder_speed`, `_ladder_climb`: S/Ctrl down, W toward where you look), layer `ladder` | done |
-| Bucket lift (sells ice sent up from the pit) | `features/machines/machine_service.gd`, `machine_view.gd`, upgrade `data/upgrades/pit/bucket_lift.tres` | done |
+| Bucket lift (sells ice sent up from the pit) | `features/machines/machine_service.gd`, `machine_view.gd`, rope spot and bucket floor `levels/pit_site_bucket.gd`, upgrade `data/upgrades/pit/bucket_lift.tres` | done |
 | Ice compactor | `features/machines/machine_service.gd`, `InventoryService.host_compact`, upgrade `data/upgrades/pit/ice_compactor.tres` | done |
 | Rumor letters (one per layer, the ancient civilization end goal) | `features/rumors/rumor_service.gd`, letters `data/rumors/*.tres` | done |
 | Snowbird that brings each letter (cosmetic) | `features/rumors/snowbird.gd`, started in `levels/pit_site.gd` | done (placeholder art) |

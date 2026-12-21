@@ -35,11 +35,6 @@ func depth_reached() -> float:
 	return depth
 
 
-## Depth of the next milestone (m), or -1 when every one is reached.
-func next_depth() -> float:
-	return config.depths[reached] if reached < config.depths.size() else -1.0
-
-
 ## Text for a milestone: "12 m: Blue Ice. Unlocks ...".
 func describe(index: int) -> String:
 	var title: String = config.titles[index] if index < config.titles.size() else "Milestone %d" % (index + 1)

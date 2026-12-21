@@ -44,11 +44,6 @@ func bind(tool_user: ToolUser) -> void:
 	_refresh()
 
 
-## Name of the held tool shown over the bar (tests).
-func held_name() -> String:
-	return _name.text
-
-
 func _refresh() -> void:
 	for child: Node in _row.get_children():
 		child.queue_free()

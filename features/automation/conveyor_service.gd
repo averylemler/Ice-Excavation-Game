@@ -276,4 +276,4 @@ func _on_sold_remote(sink: String, dollars: int) -> void:
 func _block_multiplier() -> float:
 	if GameSession.upgrades == null:
 		return config.block_value_multiplier
-	return GameSession.upgrades.get_stat(StatIds.BLOCK_PRICE, config.block_value_multiplier)
+	return GameSession.stat(StatIds.BLOCK_PRICE, config.block_value_multiplier)

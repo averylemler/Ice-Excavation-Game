@@ -167,6 +167,8 @@ func _build_sections() -> Dictionary:
 		sections["day_night"] = GameSession.day_night.get_snapshot()
 	if GameSession.blocks != null:
 		sections["ice_blocks"] = GameSession.blocks.get_snapshot()
+	if GameSession.tool_rack != null:
+		sections["tool_rack"] = GameSession.tool_rack.get_snapshot()
 	return sections
 
 
@@ -198,6 +200,8 @@ func apply_sections(sections: Dictionary) -> bool:
 		GameSession.cave_ins.load_snapshot(_section(sections, "cave_ins"))
 	GameSession.economy.load_snapshot(_section(sections, "economy"))
 	GameSession.upgrades.load_snapshot(_section(sections, "upgrades"))
+	if GameSession.tool_rack != null:  # older saves have none: an empty rack
+		GameSession.tool_rack.load_snapshot(_section(sections, "tool_rack"))
 	if GameSession.caves != null:
 		GameSession.caves.load_snapshot(_section(sections, "caves"))
 	GameSession.inventory.load_snapshot(_section(sections, "inventory"))

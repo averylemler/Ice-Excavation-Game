@@ -40,6 +40,8 @@ var saws: SawService = null
 var blocks: IceBlockService = null
 ## Who is asleep in the tent. Set by the level (PitSiteSurvival) right after begin().
 var sleep: SleepService = null
+## Tools hung on the tool rack, sold back or thrown away. Set by the level (PitSiteToolRack) right after begin().
+var tool_rack: ToolRackService = null
 
 
 ## Registers the services of the level that just loaded.
@@ -87,6 +89,7 @@ func end() -> void:
 	blocks = null
 	day_night = null
 	sleep = null
+	tool_rack = null
 	Log.info(&"app", "Game session ended")
 
 

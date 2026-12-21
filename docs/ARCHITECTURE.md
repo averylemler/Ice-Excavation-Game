@@ -108,7 +108,8 @@ res://
 │  ├─ village/                ← VillageConfig (building pace, ice colours)
 │  ├─ museum/                 ← MuseumConfig (halls, stands, labels)
 │  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
-│  ├─ sawing/                 ← SawConfig (groove width, block search, carry limit, block price bonus)
+│  ├─ sawing/                 ← SawConfig (groove width, block search, scrap thickness, block price bonus)
+│  ├─ tool_rack/              ← ToolRackConfig (sell-back share, where the rack stands)
 │  ├─ survival/               ← SurvivalConfig (sleeping bag, when you may sleep, fades)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  ├─ tech_tree/              ← TechTreeConfig (the shop's 10 tech tree categories, card sizes)
@@ -139,6 +140,7 @@ res://
 │  ├─ headlamp/               ← the player's lights deep in the pit
 │  ├─ daynight/               ← the day and night cycle (clock, sky, lanterns)
 │  ├─ sawing/                 ← saws cut drawn lines; the ice blocks they cut free
+│  ├─ tool_rack/              ← the tool rack: store, sell back or delete tools
 │  ├─ survival/               ← dying (cold nights, cave-ins), the game-over card, sleeping in the tent
 │  ├─ save/
 │  ├─ ui/
@@ -154,7 +156,7 @@ res://
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
-| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks). Set when the level loads, cleared when it unloads |
+| `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, saws and ice blocks, tool rack). Set when the level loads, cleared when it unloads |
 | `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, workers, milestones, day/night clock, sleep). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
 
@@ -219,6 +221,11 @@ Nothing else may be an autoload without updating this table.
 | Saw grid cuts (Avery 2026-12-20): one floor for every cut (median of the drawn line, B-040), line ends stretched to a nearby groove, scraps swept up, freed blocks straight into the pack (the rest stay for E) | `SawLine.surface_of` / `flatten` / `snap_ends` (`features/sawing/saw_line.gd`), `SawService._line_data` / `_credit`; scraps `features/pit/pit_sliver_sweep.gd` (from `PitBlockFinder.take`); `IceBlockService.host_collect`; dropping `features/sawing/ice_block_settler.gd`; tests `tests/sawing/test_saw_grid.gd` | done |
 | Finds hurt by a saw groove (damage checked over the whole groove) | `CarveOp.sweep` / `axis_points()`, sent through `IceService.announce_carve()` by `SawService` | done |
 | Saw debug panel, cheats, screenshots, tests | F3 "Saw"; cheats `saw_square`, `saw_split`, `blocks_list` in `features/sawing/saw_cheats.gd`; `tools/saw_shots.gd`; `tests/sawing/test_sawing.gd` | done |
+| **Tool rack** (section 6.31, Avery 2026-12-20) | | |
+| Take tools off the hotbar: hang them on the tool rack beside the shop (team-wide, saved), sell them back for half the shop price, or delete them; starter tools can only be stored, the hotbar keeps a digging tool | `features/tool_rack/tool_rack_service.gd` (`GameSession.tool_rack`, `request_store` / `request_take` / `request_sell` / `request_delete` -> `_apply` -> `_on_rack_applied`), numbers `data/tool_rack/tool_rack_config.tres`; selling gives the upgrade back with `UpgradeService.host_revoke` (signal `upgrade_revoked`, the shop sells it again) | done |
+| The rack in camp (a child of the shop table, stored tools on its pegs) and its E screen | `features/tool_rack/tool_rack_view.gd`, `tool_rack_panel.gd`; wiring `levels/pit_site_tool_rack.gd` | done |
+| Hotbar leaves racked tools out | `ToolUser.owned_tools()` / `_owns()` / signal `hotbar_changed` (`features/tools/tool_user.gd`), `features/ui/hud/tool_bar.gd` | done |
+| Tool rack debug panel, cheats, screenshots, tests | F3 "Tool rack"; cheats `rack_store`, `rack_take`, `tool_sell`, `tool_delete`, `rack_open` in `features/tool_rack/tool_rack_cheats.gd`; `tools/tool_rack_shots.gd`; `tests/tool_rack/test_tool_rack.gd` | done |
 | Loading every .tres in a data folder | `core/resource_catalog.gd` | done |
 | Ice data (the volume grid), litres removed | `features/ice/ice_volume.gd` | done |
 | Loose ice pieces auto-collected | `features/ice/ice_volume.gd` (`remove_loose_pieces`), limits in `data/ice_config.tres` | done |
@@ -661,6 +668,10 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** saws cut where the player draws (Avery 2026-12-19: "the player must cut large chunks into smaller pieces to be able to sell them"). **How it works:** with a saw held, `SawDrawer` adds the point under the crosshair every 4 cm while the tool button is held (one target only: the pit or one block), shows the line on the ice, and on release plays saw strokes for `length / saw_speed` seconds before calling `SawService.request_saw_line`. The host checks the tool, length and speed, straightens the line (`SawLine.simplify`) and sends it to every PC. Points of the line that dipped into older grooves are lifted back to the surface (`SawLine.flatten`), and a line into the pit that ends within 15 cm of a groove or hole is stretched to meet it (`SawLine.snap_ends`). Each straight piece becomes a groove (`SawSlot`, 9 cm wide, from just above the line to one flat bottom `saw_depth` below the median depth of the line as drawn, straight into the average surface; BUGS B-040). In the pit, `PitBlockFinder` then looks up to 1.2 m around the cut, only between the surface and the cut's bottom: any piece of ice touching the grooves that is walled in on every side is taken out and becomes an `IceBlock` (its own small grid in pit space), as if levered off its bed. Pieces stay in the pit if they reach the search box's edge, rock, a camp post, ice too hard for the saw or the soft ice around a find. Scraps up to 12 cm thick left beside the grooves are swept up (`PitSliverSweep`). Every freed block that fits goes straight into the sawing player's pack at 1.25x the value of chipped ice (`IceBlockService.host_collect`, Avery 2026-12-20); the rest drop straight down onto the pit or another block and E puts one in the pack once there is room. A block bigger than a whole pack must be sawn (or chipped) smaller; every cut or chip splits a block into its separate pieces with new ids (`IceBlockSettler` drops them). The groove itself is sawdust (lost); pieces up to 3 L and the swept scraps go into the pack as crumbs. **Flow:** `SawService.request_saw_line` -> `_apply_saw_line` -> `_on_saw_applied` (every PC: same grooves, same blocks, same ids); `IceBlockService.request_pick_up` / `request_chip` -> `_apply_*` -> `_on_removed_applied` / `_on_chip_applied`. Grooves are announced to finds and effects through `IceService.announce_carve` as beam ops with a `sweep`. **Files:** see `features/sawing/README.md`. **Save:** section `ice_blocks` (older saves: none). **Debug:** F3 "Saw" (lines cut, last cut's time, blocks, drawer state); cheats `saw_square [side] [tool]`, `saw_split <id> [tool]`, `blocks_list`.
 
+### 6.31 Tool rack
+
+**Responsibility:** taking tools off the hotbar (Avery 2026-12-20: "edit their inventory and remove tools. They can either delete the tool or put it in [storage] ... like a tool rack. Or they can sell it back to the tool shop"). Tools belong to the team (section 6.3), so the rack does too: `ToolRackService` keeps the list of owned tools hung on it, and `ToolUser.owned_tools()` (the hotbar, number keys, wheel) leaves those out. Selling pays `sell_back_ratio` (50 %) of the tool's shop price; deleting pays nothing. Both give the tool's unlock upgrade back (`UpgradeService.host_revoke`), so the shop sells the tool again at full price; upgrades bought after it stay owned. Starter tools (the toothpick) are free, so they can only be stored, and the hotbar always keeps one digging tool (not a heat tool, not a saw) so nobody is left unable to dig. The rack stands beside the tool shop table (its child, so it moves with the shop) and shows the stored tools on pegs; E on it opens `ToolRackPanel` (Delete asks once more). **Flow:** `ToolRackService.request_store / request_take / request_sell / request_delete` -> `_apply` (host: `refusal()` checks, money via `EconomyService.host_add_money`) -> `_on_rack_applied` (every PC) and `UpgradeService._on_revoke_applied`. **Files:** see `features/tool_rack/README.md`. **Save:** section `tool_rack` (older saves: an empty rack). **Debug:** F3 "Tool rack"; cheats `rack_store <id>`, `rack_take <id>`, `tool_sell <id>`, `tool_delete <id>`, `rack_open`.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -692,6 +703,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Tool rack beside the tool shop: store tools off the hotbar, sell them back for half price or delete them (section 6.31) |
 | 2026-12-20 | Saw grid cuts: every closed cell pops out, scraps swept up, freed blocks go straight into the pack; no more 40 lbs carry limit (BUGS B-040, section 6.30) |
 | 2026-12-20 | Bearville: 41 buildings in three rings, about 6 per ice layer, 500 lbs a trip, no banked ice past the waiting building (BUGS B-029) |
 | 2026-12-19 | Saws cut drawn lines; closed shapes pop out as ice blocks that must be sawn under 40 lbs to carry and sell (section 6.30) |

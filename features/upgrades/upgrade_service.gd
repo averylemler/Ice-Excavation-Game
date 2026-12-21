@@ -2,10 +2,14 @@ class_name UpgradeService
 extends Node
 ## Owns which upgrades the team has bought and computes final stats
 ## (base stats + owned upgrade modifiers). Upgrades are shared by the team.
-## Buying asks EconomyService to take the money first.
+## Buying asks EconomyService to take the money first. A tool's upgrade can
+## be given back when the tool is sold or deleted (host_revoke, ToolRackService).
 ## Must NOT change money directly or touch ice.
 
 signal upgrade_purchased(upgrade_id: StringName)
+## Emitted on every peer when the team gave an upgrade back (a tool sold or
+## deleted at the tool rack, ToolRackService).
+signal upgrade_revoked(upgrade_id: StringName)
 ## Emitted on every peer when final stats may have changed.
 signal stats_changed()
 ## Emitted on every peer when the team's set of tools changed (a tool was
@@ -152,6 +156,17 @@ func host_unlock(upgrade_id: StringName) -> void:
 		_grant(upgrade_id)
 
 
+## HOST ONLY (ToolRackService._apply_sell / _apply_delete). Takes an owned
+## upgrade away from the team on every PC; it can be bought again in the
+## shop. Upgrades bought after it stay owned.
+func host_revoke(upgrade_id: StringName) -> void:
+	assert(Net.is_host())
+	if is_owned(upgrade_id):
+		Log.info(&"upgrades", "Revoked '%s'" % upgrade_id)
+		_on_revoke_applied(upgrade_id)
+		_on_revoke_applied_remote.rpc(upgrade_id)
+
+
 ## Lines for the debug overlay's upgrades panel.
 func debug_lines() -> PackedStringArray:
 	var tools: PackedStringArray = PackedStringArray()
@@ -217,6 +232,22 @@ func _on_upgrade_applied(upgrade_id: StringName) -> void:
 	if not _owned.has(upgrade_id):
 		_owned.append(upgrade_id)
 	upgrade_purchased.emit(upgrade_id)
+	stats_changed.emit()
+	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
+	if def != null and def.unlocks_tool != &"":
+		tools_changed.emit()
+
+
+## Host -> other peers.
+@rpc("authority", "call_remote", "reliable")
+func _on_revoke_applied_remote(upgrade_id: StringName) -> void:
+	_on_revoke_applied(upgrade_id)
+
+
+## Every peer: forget the upgrade and tell listeners.
+func _on_revoke_applied(upgrade_id: StringName) -> void:
+	_owned.erase(upgrade_id)
+	upgrade_revoked.emit(upgrade_id)
 	stats_changed.emit()
 	var def: UpgradeDefinition = _definitions.get(upgrade_id, null)
 	if def != null and def.unlocks_tool != &"":

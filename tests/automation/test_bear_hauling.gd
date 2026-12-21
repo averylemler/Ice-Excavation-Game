@@ -116,9 +116,8 @@ func test_hauler_can_bring_ice_to_the_hopper() -> void:
 	hopper.host_build(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)), 0.0)
 	check(hopper.placed, "hopper placed")
 	workers.request_assign(0, WorkerService.Role.HAULER)
-	workers.request_haul_to(0, true)
-	var to_hopper: bool = workers.bears[0]["to_hopper"]
-	check(to_hopper, "hauler set to the hopper")
+	workers.request_haul_to(0, 1)
+	check_eq(workers.haul_hopper(0), 1, "hauler set to the hopper")
 	workers.request_assign(1, WorkerService.Role.DIGGER)
 	for i: int in 3:
 		workers._apply_dig(1, 1.0e9)

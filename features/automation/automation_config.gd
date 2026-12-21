@@ -57,6 +57,8 @@ extends Resource
 @export_group("Hopper")
 ## Litres the hopper holds. When full, robots stop launching (and digging once their bin is full).
 @export var hopper_capacity: float = 2000.0
+## Most letters in a hopper's name (it has to fit the sign and the bear list).
+@export var hopper_name_max: int = 20
 ## The hopper must stand at least this far (m) outside the rim, and at most this far.
 @export var yard_min_from_rim: float = 1.0
 @export var yard_max_from_rim: float = 30.0

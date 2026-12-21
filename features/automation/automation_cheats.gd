@@ -42,6 +42,12 @@ static func register(console: CheatConsole, robots: RobotService, hopper: Hopper
 	console.register(&"chute_here", "Build a Trading Chute on the snow you look at, free and at once (host)",
 		func(_args: PackedStringArray) -> String: return _build_here(get_placer, func(at: Vector3, yaw: float) -> void:
 			conveyor.host_build_chute(at, yaw)))
+	console.register(&"hopper_rename", "hopper_rename <hopper number> <name...>: call a hopper something else (no name: its number again)",
+		func(args: PackedStringArray) -> String:
+			if args.is_empty() or hopper.index_of(int(args[0])) < 0:
+				return "usage: hopper_rename <hopper number> <name...>"
+			hopper.names.request_rename(int(args[0]), " ".join(args.slice(1)))
+			return "asked")
 	console.register(&"hopper_take", "Fill your pack from the first Hopper (same as E on it)",
 		func(_args: PackedStringArray) -> String:
 			if hopper.hoppers.is_empty():

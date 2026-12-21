@@ -45,11 +45,11 @@ static func register(console: CheatConsole, workers: WorkerService, milestones: 
 			var spot: Vector2 = camp + Vector2(float(args[0]), float(args[1]))
 			workers.marks.request_mark(terrain.to_global(Vector3(spot.x, RobotBore.start_y(terrain, spot), spot.y)))
 			return "marks: %d" % workers.marks.count())
-	console.register(&"bear_haul_to", "bear_haul_to <bear 1..n> <shop|hopper>: where a hauler brings its ice",
+	console.register(&"bear_haul_to", "bear_haul_to <bear 1..n> <shop|hopper number>: where a hauler brings its ice",
 		func(args: PackedStringArray) -> String:
 			if args.size() < 2:
-				return "usage: bear_haul_to <bear> <shop|hopper>"
-			workers.request_haul_to(int(args[0]) - 1, args[1].to_lower() == "hopper")
+				return "usage: bear_haul_to <bear> <shop|hopper number>"
+			workers.request_haul_to(int(args[0]) - 1, int(args[1]))  # "shop" reads as 0: NO_HOPPER
 			return "asked")
 	console.register(&"bear_dig_find", "bear_dig_find <bear 1..n>: a digger bear digs out its find at once and waves at camp (host)",
 		func(args: PackedStringArray) -> String:

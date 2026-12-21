@@ -1,5 +1,5 @@
 class_name HopperService
-extends Node
+extends HopperList
 ## Host authority for the Hoppers: catchers beside the pit that Ice Robots
 ## launch their ice into (Avery: as many as you build, each from a paid
 ## blueprint). A hopper never sells on its own: with a conveyor line from it
@@ -8,32 +8,11 @@ extends Node
 ## into your pack). Hoppers stand OUTSIDE the pit's rim. Robots launch into
 ## the nearest hopper with room; when all are full they stop launching.
 ## request_* -> _apply_* (host) -> _on_*_applied (every PC). World space.
-## Saved as section "hopper", reset by a new pit.
+## The list itself (building, names, sending it) is HopperList. Saved as
+## section "hopper", reset by a new pit.
 ## Must NOT change money; packs only through InventoryService.host_*.
 
-## Every PC: a hopper was built, changed mode or its fill changed.
-signal hopper_changed()
-## Every PC: a hopper was built or removed (the conveyor lines trace again).
-signal layout_changed()
-
-## LINE when a connected conveyor line takes its ice (set by the host), else HOLD.
-enum Mode { HOLD, LINE }
-
-@export var config: AutomationConfig
-
-## Built hoppers: {"id": int, "pos": Vector3, "yaw": float, "litres": float, "mode": int}. Every PC.
-var hoppers: Array[Dictionary] = []
-## The first hopper, for older callers (bear haulers hand ice in there).
-var placed: bool = false
-var pos: Vector3 = Vector3.ZERO
-var yaw: float = 0.0
-var mode: int = Mode.HOLD
-var litres: float = 0.0
-
-var _terrain: PitTerrain = null
-var _pit: PitConfig = null
 var _conveyor: ConveyorService = null
-var _next_id: int = 1
 # Host only.
 var _values: Dictionary[int, float] = {}
 var _incoming: Array[Dictionary] = []  # {"t", "id", "litres", "value"} flying from robots
@@ -45,19 +24,6 @@ func setup(terrain: PitTerrain, pit: PitConfig, conveyor: ConveyorService) -> vo
 	_terrain = terrain
 	_pit = pit
 	_conveyor = conveyor
-
-
-## True if the team bought the hopper.
-func has_hopper() -> bool:
-	return GameSession.owns(config.hopper_upgrade)
-
-
-## Index in `hoppers` of hopper `id`, or -1.
-func index_of(id: int) -> int:
-	for i: int in hoppers.size():
-		if hoppers[i]["id"] == id:
-			return i
-	return -1
 
 
 ## HOST ONLY: litres hopper number `index` can still take (what is flying in counts).
@@ -105,13 +71,14 @@ func host_add(amount: float, value: float, near: Vector3 = Vector3.ZERO) -> bool
 	return true
 
 
-## HOST ONLY: a finished blueprint becomes a hopper at `at`, facing `facing`.
-func host_build(at: Vector3, facing: float) -> void:
+## HOST ONLY: a hauler bear tips ice into hopper `id`. Returns false if it
+## is gone or has no room.
+func host_add_to(id: int, amount: float, value: float) -> bool:
 	assert(Net.is_host())
-	var list: Array[Dictionary] = hoppers.duplicate(true)
-	list.append({"id": _next_id, "pos": at, "yaw": facing, "litres": 0.0, "mode": Mode.HOLD})
-	_next_id += 1
-	_set_hoppers(list)
+	if host_room(index_of(id)) < amount:
+		return false
+	_apply_catch(id, amount, value)
+	return true
 
 
 ## Asks to tip what hopper `id` holds into the caller's pack (E on it).
@@ -135,18 +102,6 @@ func feeds_line(index: int = 0) -> bool:
 		return false
 	var id: int = hoppers[index]["id"]
 	return _conveyor.hopper_connected(id)
-
-
-## Why a yard machine may not stand at `at` (world), or "" if it may: only
-## on the snow outside the rim, within reach of the pit. Same on every PC.
-func yard_refusal(at: Vector3) -> String:
-	var local: Vector3 = _terrain.to_local(at)
-	var out: float = PitOutline.distance(_pit, local.x, local.z)
-	if out < config.yard_min_from_rim:
-		return "Build this beside the pit, on the snow outside the rim."
-	if out > config.yard_max_from_rim:
-		return "Too far from the pit. Stay within %.0f m of the rim." % config.yard_max_from_rim
-	return ""
 
 
 func _process(delta: float) -> void:
@@ -194,7 +149,8 @@ func reset_for_new_pit() -> void:
 
 ## Save / late-join data (ice in the air is not kept).
 func get_snapshot() -> Dictionary:
-	return {"hoppers": hoppers.duplicate(true), "next_id": _next_id, "values": _values.duplicate()}
+	return {"hoppers": hoppers.duplicate(true), "next_id": _next_id, "values": _values.duplicate(),
+		"names": names.get_snapshot()}
 
 
 ## Restores get_snapshot() data (and older saves with one hopper).
@@ -205,6 +161,8 @@ func load_snapshot(data: Dictionary) -> void:
 	var list: Array = data.get("hoppers", [])
 	var next_id: int = data.get("next_id", 1)
 	_on_hoppers_applied(list, next_id)
+	var saved_names: Dictionary = data.get("names", {})
+	names.load_snapshot(saved_names)
 
 
 ## Lines for the debug overlay's "Hopper" panel.
@@ -212,7 +170,7 @@ func debug_lines() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray(["hoppers %s: %d built, %d chunks flying in" % [
 		"owned" if has_hopper() else "not bought", hoppers.size(), _incoming.size()]])
 	for h: Dictionary in hoppers:
-		out.append("  hopper %d at %s: %.0f / %.0f L, %s" % [h["id"], (h["pos"] as Vector3).snapped(Vector3.ONE * 0.1),
+		out.append("  #%d \"%s\" at %s: %.0f / %.0f L, %s" % [h["id"], names.name_of(h["id"] as int), (h["pos"] as Vector3).snapped(Vector3.ONE * 0.1),
 			h["litres"], config.hopper_capacity, Mode.keys()[h["mode"]]])
 	return out
 
@@ -269,51 +227,3 @@ func _apply_catch(id: int, amount: float, value: float) -> void:
 func _apply_release(index: int, line: Dictionary) -> void:
 	var taken: Vector2 = _apply_take(index, config.load_litres)  # its mode is already LINE
 	_conveyor.host_ride(line, taken.x, taken.y)
-
-
-func _set_hoppers(list: Array[Dictionary]) -> void:
-	_on_hoppers_applied(list, _next_id)
-	_on_hoppers_applied_remote.rpc(list, _next_id)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _on_hoppers_applied_remote(list: Array, next_id: int) -> void:
-	_on_hoppers_applied(list, next_id)
-
-
-## Every PC.
-func _on_hoppers_applied(list: Array, next_id: int) -> void:
-	hoppers.assign(list)
-	_next_id = maxi(next_id, 1)
-	layout_changed.emit()
-	_refresh()
-
-
-func _set_one(id: int, fill: float, p_mode: int) -> void:
-	_on_one_applied(id, fill, p_mode)
-	_on_one_applied_remote.rpc(id, fill, p_mode)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _on_one_applied_remote(id: int, fill: float, p_mode: int) -> void:
-	_on_one_applied(id, fill, p_mode)
-
-
-## Every PC.
-func _on_one_applied(id: int, fill: float, p_mode: int) -> void:
-	var index: int = index_of(id)
-	if index < 0:
-		return
-	hoppers[index]["litres"] = maxf(fill, 0.0)
-	hoppers[index]["mode"] = p_mode
-	_refresh()
-
-
-func _refresh() -> void:
-	placed = not hoppers.is_empty()
-	var first: Dictionary = hoppers[0] if placed else {"pos": Vector3.ZERO, "yaw": 0.0, "mode": Mode.HOLD, "litres": 0.0}
-	pos = first["pos"]
-	yaw = first["yaw"]
-	mode = first["mode"]
-	litres = first["litres"]
-	hopper_changed.emit()

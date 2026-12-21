@@ -4,28 +4,36 @@ extends CenterContainer
 ## every hired bear in a scrolling list, each with its outfit colour, its job
 ## and one icon button per job to reassign it, plus "Send home". A Hire
 ## button at the top with the next bear's price. Opens from the job board (E)
-## or by right-clicking a bear (that bear's row is highlighted).
+## or by right-clicking a bear (that bear's row is highlighted). A hauler's row
+## picks where it brings its ice: the bear shop or any hopper (Avery). Under
+## the list, every hopper's name: click one to rename it.
 ## Read-only UI: calls WorkerService.request_* only.
 
 ## Emitted when the list opens or closes (the level pauses walking).
 signal toggled(is_open: bool)
+## A hopper's name was clicked (the level opens the rename box).
+signal rename_requested(hopper_id: int)
 
 ## Jobs offered, in button order, with a short line about each.
 const JOBS: Array[Array] = [
 	[WorkerService.Role.DIGGER, "digger", "Digs its own patch (right-click the ice to pick it)"],
-	[WorkerService.Role.HAULER, "hauler", "Carries diggers' ice to the bear shop"],
+	[WorkerService.Role.HAULER, "hauler", "Carries ice to the bear shop, or the hopper you pick"],
 	[WorkerService.Role.OPERATOR, "operator", "Runs the Block Compactor (more $ a block)"],
 	[WorkerService.Role.IDLE, "idle", "Waits at camp"],
 	[WorkerService.Role.ARTIST, "artist", "Coming later"],
 ]
 
 var _workers: WorkerService = null
+var _hopper: HopperService = null
 var _panel: PanelContainer = PanelContainer.new()
 var _list: VBoxContainer = VBoxContainer.new()
 var _scroll: ScrollContainer = ScrollContainer.new()
 var _hire: Button = Button.new()
 var _summary: Label = null
 var _focus: int = -1
+var _hopper_row: HFlowContainer = HFlowContainer.new()
+var _shown: Array = []  # what the rows show now; they are only built again when it changes
+var _picking: bool = false  # a drop-off list is open: don't free it under the mouse
 
 
 func _ready() -> void:
@@ -59,11 +67,18 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_list)
 	column.add_child(_scroll)
+	_hopper_row.add_theme_constant_override("h_separation", 8)
+	column.add_child(_hopper_row)
 
 
-## Connects to the bear workers.
-func bind(workers: WorkerService) -> void:
+## Connects to the bear workers and the hoppers haulers can bring ice to.
+func bind(workers: WorkerService, hopper: HopperService) -> void:
 	_workers = workers
+	_hopper = hopper
+	for changed: Signal in [hopper.layout_changed, hopper.names.names_changed]:
+		changed.connect(func() -> void:
+			if visible:
+				_fill())
 	workers.bears_changed.connect(func() -> void:
 		if visible:
 			_fill())
@@ -80,6 +95,8 @@ func is_open() -> bool:
 ## Opens the list; `focus` is the bear to highlight (-1: none).
 func open(focus: int = -1) -> void:
 	_focus = focus
+	_picking = false
+	_shown = []
 	_fill()
 	visible = true
 	toggled.emit(true)
@@ -112,6 +129,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _fill() -> void:
+	_update_hire()
+	var now: Array = _state()
+	if _picking or now == _shown:
+		return  # a digger's bite changes the bears too, but nothing the rows show
+	_shown = now
+	_fill_hoppers()
 	for child: Node in _list.get_children():
 		child.queue_free()
 	var style: UiStyleConfig = UiStyle.config()
@@ -119,7 +142,31 @@ func _fill() -> void:
 		_list.add_child(UiStyle.new_label("No bears yet. Hire one from Bearville with the button above.", style.text_size, style.cream))
 	for i: int in _workers.bears.size():
 		_list.add_child(_row(i))
-	_update_hire()
+
+
+# Everything the rows show: each bear's job, pay, outfit and drop-off, and the hoppers' names.
+func _state() -> Array:
+	var state: Array = [_hopper.hoppers.map(func(h: Dictionary) -> String: return _hopper.names.name_of(h["id"] as int))]
+	for i: int in _workers.bears.size():
+		var bear: Dictionary = _workers.bears[i]
+		state.append([bear["role"], bear["unpaid"], bear["outfit"], _workers.haul_hopper(i)])
+	return state
+
+
+# "Hoppers:" and a button per hopper with its name; press it to rename it.
+func _fill_hoppers() -> void:
+	for child: Node in _hopper_row.get_children():
+		child.queue_free()
+	_hopper_row.visible = not _hopper.hoppers.is_empty()
+	var style: UiStyleConfig = UiStyle.config()
+	_hopper_row.add_child(UiStyle.new_label("Hoppers (click a name to rename it):", style.small_size, style.ice_blue))
+	for h: Dictionary in _hopper.hoppers:
+		var id: int = h["id"]
+		var button: Button = Button.new()
+		button.text = _hopper.names.name_of(id)
+		button.tooltip_text = "Rename this hopper"
+		button.pressed.connect(func() -> void: rename_requested.emit(id))
+		_hopper_row.add_child(button)
 
 
 func _update_hire() -> void:
@@ -158,8 +205,7 @@ func _row(index: int) -> PanelContainer:
 	for job: Array in JOBS:
 		line.add_child(_job_button(index, job, role))
 	if role == WorkerService.Role.HAULER:
-		var to_hopper: bool = bear.get("to_hopper", false)
-		line.add_child(_haul_to_button(index, to_hopper))
+		line.add_child(_haul_to_picker(index))
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(spacer)
@@ -197,14 +243,30 @@ func _job_button(index: int, job: Array, current: int) -> Button:
 	return button
 
 
-# A hauler's drop-off: press to switch between the bear shop and the hopper.
-func _haul_to_button(index: int, to_hopper: bool) -> Button:
-	var button: Button = Button.new()
-	button.custom_minimum_size = Vector2(120, 54)
-	button.text = "Ice to:\n%s" % ("Hopper" if to_hopper else "Bear shop")
-	button.tooltip_text = "Where this hauler brings the ice it picks up. Press to switch."
-	button.pressed.connect(func() -> void: _workers.request_haul_to(index, not to_hopper))
-	return button
+# A hauler's drop-off: "Ice to:" and a list of the bear shop and every hopper.
+func _haul_to_picker(index: int) -> VBoxContainer:
+	var style: UiStyleConfig = UiStyle.config()
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.add_child(UiStyle.new_label("Ice to:", style.small_size - 2, style.ice_blue))
+	var picker: OptionButton = OptionButton.new()
+	picker.name = "HaulTo"
+	picker.custom_minimum_size = Vector2(170, 0)
+	picker.clip_text = true
+	picker.fit_to_longest_item = false
+	picker.tooltip_text = "Where this hauler brings ice from diggers and robots"
+	picker.add_item("Bear shop", HopperNames.NO_HOPPER)
+	for h: Dictionary in _hopper.hoppers:
+		var id: int = h["id"]
+		picker.add_item(_hopper.names.name_of(id), id)
+	picker.select(picker.get_item_index(_workers.haul_hopper(index)))
+	picker.item_selected.connect(func(item: int) -> void: _workers.request_haul_to(index, picker.get_item_id(item)))
+	picker.get_popup().about_to_popup.connect(func() -> void: _picking = true)
+	picker.get_popup().popup_hide.connect(func() -> void:
+		_picking = false
+		_fill.call_deferred())
+	box.add_child(picker)
+	return box
 
 
 # Icon key: what each job icon means.

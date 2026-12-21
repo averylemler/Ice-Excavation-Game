@@ -25,6 +25,7 @@ flight_base_seconds = 1.2
 flight_seconds_per_metre = 0.03
 arc_height = 6.0
 hopper_capacity = 2000.0
+hopper_name_max = 20
 yard_min_from_rim = 1.0
 yard_max_from_rim = 30.0
 max_belts = 40

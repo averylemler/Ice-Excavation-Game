@@ -4,12 +4,13 @@ extends Node
 ## services (features/automation/), blueprints (features/blueprints/: the
 ## machines and belts are built from them), bear workers (features/workers/)
 ## and depth milestones (features/milestones/), their views, the building
-## keys and the bear list (job board E, right-click a bear) for the local player, the ice shell
+## keys, the bear list (job board E, right-click a bear) and the hopper rename
+## box (right-click a hopper) for the local player, the ice shell
 ## robots and bears leave around every find, and the debug panels and cheats.
 ## Owned by levels/pit_site.gd.
 ## Must NOT contain gameplay rules; those live in the services.
 
-## The bear list opened or closed (the level pauses walking).
+## The bear list or the rename box opened or closed (the level pauses walking).
 signal menu_toggled(is_open: bool)
 
 ## Where the bear job board stands on the camp deck (x, z from its centre).
@@ -26,6 +27,7 @@ var yard_view: YardView = YardView.new()
 var blueprint_view: BlueprintView = BlueprintView.new()
 var worker_view: WorkerView = WorkerView.new()
 var roster: BearRoster = BearRoster.new()
+var rename_box: HopperRenameBox = HopperRenameBox.new()
 
 var _terrain: PitTerrain = null
 var _placer: AutomationPlacer = null
@@ -84,8 +86,12 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	layer.layer = 5
 	add_child(layer)
 	layer.add_child(roster)
-	roster.bind(workers)
+	roster.bind(workers, hopper)
 	roster.toggled.connect(menu_toggled.emit)
+	layer.add_child(rename_box)
+	rename_box.bind(hopper)
+	rename_box.toggled.connect(menu_toggled.emit)
+	roster.rename_requested.connect(rename_box.open)
 	worker_view.board_used.connect(roster.open.bind(-1))
 	pit.pit_started.connect(_on_pit_started)
 	overlay.register_panel("Ice robots", robots.debug_lines)
@@ -100,9 +106,9 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	WorkerCheats.register(console, workers, milestones)
 
 
-## True while the bear list is open.
+## True while the bear list or the rename box is open.
 func menu_open() -> bool:
-	return roster.is_open()
+	return roster.is_open() or rename_box.is_open()
 
 
 ## The local player's automation keys (the level's hints read it), or null.
@@ -125,6 +131,7 @@ func set_player(player: PlayerController) -> void:
 	player.add_child(bears)
 	bears.bind(player, workers)
 	bears.role_menu_requested.connect(roster.open)
+	bears.hopper_rename_requested.connect(rename_box.open)
 
 
 # Every PC, after the level built the pit and buried its finds: nothing

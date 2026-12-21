@@ -6,7 +6,7 @@ extends Node
 ## their own, and sawn blocks left on the floor, Avery 2026-12-20). A hauler waits at its drop-off until a source holds
 ## min_trip_litres, walks there along a path (WorkerPaths, standing ladders
 ## where it can't step), picks up to haul_litres and brings it back: to the
-## bear shop, or for digger and robot ice to the hopper if the player set it
+## bear shop, or for digger and robot ice to the hopper the player picked
 ## (WorkerCrew.request_haul_to). Trip timing is WorkerHaul's; the host sends a
 ## trip when it starts, at the pickup and at the end, and every PC walks it
 ## the same way. Child "Haulers" of WorkerService.
@@ -31,7 +31,7 @@ const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks", "l
 
 ## Per bear: {} (not on a trip) or {"kind": int (Kind), "index": int (bear or
 ## robot), "path": PackedVector3Array (world, drop-off to pickup), "climbs",
-## "placed" (WorkerHaul), "hopper": bool (drops into the hopper), "t": float,
+## "placed" (WorkerHaul), "hopper": int (id of the hopper it drops into, or NO_HOPPER), "t": float,
 ## "carry": float, "value": float, "picked": bool}.
 var trips: Array[Dictionary] = []
 
@@ -85,12 +85,17 @@ func debug_line(index: int) -> String:
 		return ""
 	var now: Dictionary = trip(index)
 	if now.is_empty():
-		return " waiting at the shop"
+		return " waiting at %s" % _drop_name(_workers.haul_hopper(index))
 	var kind: int = now["kind"]
 	var carry: float = now["carry"]
 	var t: float = now["t"]
-	return " to %s %d, %s, carrying %.0f L" % [KIND_NAMES[kind], (now["index"] as int) + 1,
-		WorkerHaul.Leg.keys()[WorkerHaul.leg_at(_workers.config, now, t)], carry]
+	return " to %s %d, %s, carrying %.0f L, then to %s" % [KIND_NAMES[kind], (now["index"] as int) + 1,
+		WorkerHaul.Leg.keys()[WorkerHaul.leg_at(_workers.config, now, t)], carry, _drop_name(now["hopper"] as int)]
+
+
+# What the debug panel calls the drop-off `hopper_id`.
+func _drop_name(hopper_id: int) -> String:
+	return "the shop" if hopper_id == HopperNames.NO_HOPPER else GameSession.hopper.names.name_of(hopper_id)
 
 
 func _process(delta: float) -> void:
@@ -129,7 +134,8 @@ func _process(delta: float) -> void:
 ## digger's pile, a robot's bin), then the one with the most ice. A source
 ## it can't reach through open air (WorkerPaths) is skipped this time.
 func _apply_start(index: int) -> void:
-	var to_hopper: bool = _workers.hauls_to_hopper(index)
+	var picked: int = _workers.haul_hopper(index)
+	var to_hopper: bool = picked != HopperNames.NO_HOPPER
 	var options: Array[Array] = []  # [score, kind, index]
 	for i: int in _workers.bears.size():
 		var role: int = _workers.bears[i]["role"]
@@ -164,7 +170,7 @@ func _apply_start(index: int) -> void:
 			continue
 		var list: Array[Dictionary] = trips.duplicate(true)
 		list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
-			"hopper": drop_in_hopper, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
+			"hopper": picked if drop_in_hopper else HopperNames.NO_HOPPER, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
 		_set_trips(list)
 		return
 
@@ -206,14 +212,13 @@ func _apply_pickup(index: int) -> void:
 
 
 ## HOST ONLY. Back at the bear shop the ice is sold, or it goes into the
-## hopper (sold at the shop instead if the hopper is full or gone); the trip ends.
+## trip's hopper (sold at the shop instead if the hopper is full or gone); the trip ends.
 func _apply_deliver(index: int) -> void:
 	var carry: float = trips[index]["carry"]
 	var value: float = trips[index]["value"]
 	var hopper: HopperService = GameSession.hopper
-	var to_hopper: bool = trips[index]["hopper"]
-	var handed: bool = carry > 0.01 and to_hopper and hopper != null and hopper.placed \
-			and hopper.host_add(carry, value, hopper.pos)
+	var hopper_id: int = trips[index]["hopper"]
+	var handed: bool = carry > 0.01 and hopper != null and hopper.host_add_to(hopper_id, carry, value)
 	if carry > 0.01 and not handed:
 		var kind: int = trips[index]["kind"]
 		var rate: float = -1.0
@@ -256,9 +261,7 @@ func _pickup_world(kind: int, index: int) -> Vector3:
 		Kind.ROBOT:
 			return _robots.robot_world(index)
 		Kind.HOPPER:
-			var h: Dictionary = GameSession.hopper.hoppers[index]
-			var h_yaw: float = h["yaw"]
-			return (h["pos"] as Vector3) + Basis(Vector3.UP, h_yaw) * Vector3(0.0, 0.0, 1.4)
+			return GameSession.hopper.front_world(index)
 	if kind == Kind.LOOSE:
 		var block: IceBlock = GameSession.blocks.get_block(index)
 		var box: AABB = block.bounds() if block != null else AABB()

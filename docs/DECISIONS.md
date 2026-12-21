@@ -2,6 +2,15 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
+- **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
+- **The number is the hopper's id:** ids already count up in build order and are never reused in a pit, so only names players typed are stored (`HopperNames`). Saves from before names need no migration.
+- **`hopper_id` instead of `to_hopper` on each bear:** 0 (`NO_HOPPER`) is the bear shop. In older saves "to the hopper" always meant the first one, so it loads as hopper 1. Changing a bear's job keeps the pick.
+- **A full hopper:** the hauler's load is sold, as before, not tipped into another hopper, since the player picked this one.
+- **Renaming in the world is a right-click** (like giving a bear a job): the mouse is captured while walking, so a sign can't be clicked. In the bear list the name is a normal button. Both open the same box.
+- **The bear list is only rebuilt when something it shows changes:** every digger bite changes the bears, which would have closed an open drop-off list.
+- This removes the first-hopper mirror (`HopperService.pos / yaw`) that the entry below left for later. `ConveyorService.compactor_*` is still there.
+
 ## 2026-12-21: Combining PRs 52 to 55; shared helpers so the next upgrade touches fewer files (Avery)
 - **Ask (Avery):** before the upgrades go into main, check the code is healthy, not tangled, and easy to change and fix later.
 - **Merge order:** 52 (bears), 54 (tools), 53 (tech tree, Building & Decor), 55 (conveyors). 55 changed the hopper and compactor into lists, so it goes last and the hauler code from 52 is carried onto the lists (a stopped digger or robot is still fetched first, from any hopper or compactor).

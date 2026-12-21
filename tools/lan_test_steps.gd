@@ -26,6 +26,12 @@ func _run_host(coop: CoopService) -> void:
 	console.execute("unlock_tools")
 	GameSession.pit.host_start_pit(4242)
 	(GameSession.ice.block as PitTerrain).rebuild_all_now()
+	# Two hoppers and a hauler for the client to rename and send (Avery).
+	GameSession.hopper.host_build(Vector3(40.0, 0.0, 0.0), 0.0)
+	GameSession.hopper.host_build(Vector3(45.0, 0.0, 0.0), 0.0)
+	GameSession.hopper.names.request_rename(1, "Host's hopper")
+	console.execute("bear_hire")
+	GameSession.workers.request_assign(0, WorkerService.Role.HAULER)
 	coop.request_host()
 	print("STEP host: ", coop.status)
 	var t0: int = Time.get_ticks_msec()
@@ -64,6 +70,8 @@ func _run_client(coop: CoopService) -> void:
 		_chip(1.4, 0.1 + i * 0.06)
 		await _wait(0.35)
 	await _wait(0.5)
+	GameSession.hopper.names.request_rename(2, "Client's hopper")
+	GameSession.workers.request_haul_to(0, 2)
 	print("STEP client: pack ", GameSession.inventory.get_litres(Net.local_peer_id()))
 	GameSession.economy.request_sell()
 	await _wait(3.0)
@@ -89,7 +97,9 @@ func _result(role: String) -> void:
 	var host_player: Node3D = level.get_node_or_null("Players/1") as Node3D
 	var at: Vector3 = host_player.global_position.snapped(Vector3.ONE * 0.5) if host_player != null else Vector3.INF
 	var held: String = String((host_player as PlayerController).tool_user.tool.id) if host_player != null else "?"
-	print("RESULT %s host_player=%s holding=%s pit=%d ice=%d carves=%d money=%d peers=%d" % [role, at, held, GameSession.pit.seed,
+	var names: HopperNames = GameSession.hopper.names
+	var hauler: String = names.name_of(GameSession.workers.haul_hopper(0)) if not GameSession.workers.bears.is_empty() else "?"
+	print("RESULT %s hoppers=%s/%s hauler_to=%s host_player=%s holding=%s pit=%d ice=%d carves=%d money=%d peers=%d" % [role, names.name_of(1), names.name_of(2), hauler, at, held, GameSession.pit.seed,
 		hash(ice), GameSession.ice.total_carves, GameSession.economy.get_money(), Net.get_peers().size()])
 
 

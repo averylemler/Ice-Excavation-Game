@@ -80,17 +80,17 @@ func pickup_world(index: int) -> Vector3:
 
 
 ## Where hauler `index` hands in digger and robot ice (world): beside the
-## hopper if it was told to and the hopper is placed, else at the bear shop.
+## hopper the player picked for it, else at the bear shop.
 func drop_world(index: int) -> Vector3:
-	if hauls_to_hopper(index):
-		return _hopper.pos + Basis(Vector3.UP, _hopper.yaw) * Vector3(0.0, 0.0, 1.4)
-	return shop_world()
+	var at: int = _hopper.index_of(haul_hopper(index))
+	return _hopper.front_world(at) if at >= 0 else shop_world()
 
 
-## True if hauler `index` hands its ice to the hopper (it is placed).
-func hauls_to_hopper(index: int) -> bool:
-	var to_hopper: bool = bears[index]["to_hopper"]
-	return to_hopper and _hopper.placed
+## Id of the hopper hauler `index` hands its ice to, or HopperNames.NO_HOPPER
+## for the bear shop (also when its hopper is gone).
+func haul_hopper(index: int) -> int:
+	var id: int = bears[index]["hopper_id"]
+	return id if _hopper.index_of(id) >= 0 else HopperNames.NO_HOPPER
 
 
 ## The pit's ice (views, haulers).
@@ -163,6 +163,9 @@ func load_snapshot(data: Dictionary) -> void:
 	for entry: Dictionary in saved:
 		var bear: Dictionary = _bear(_int(entry, "role"), _int(entry, "outfit"))
 		bear.merge(entry, true)
+		if bear.get("to_hopper", false):
+			bear["hopper_id"] = 1  # older saves: "the hopper" was always the first one
+		bear.erase("to_hopper")
 		list.append(bear)
 	_on_bears_applied(list)
 	var saved_marks: Array = data.get("marks", [])

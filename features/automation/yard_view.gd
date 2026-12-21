@@ -148,9 +148,9 @@ func _update_signs() -> void:
 		fill.scale = Vector3(lerpf(0.4, 1.0, share), maxf(share, 0.01), lerpf(0.4, 1.0, share))
 		fill.position.y = 1.6 + share * 0.5
 		var line: Dictionary = _conveyor.line_from(key)
-		(_bodies[key]["sign"] as SignTag).text = "HOPPER\n%s\n%s" % [IceWeight.of(have, cap),
+		(_bodies[key]["sign"] as SignTag).text = "%s\n%s\n%s" % [_hopper.names.name_of(h["id"] as int), IceWeight.of(have, cap),
 				("belt to: " + _sink_name(line["sink"] as String)) if line["connected"] else "waiting for a hauler bear"]
-		body.prompt = "E: fill your pack from the hopper (%s)" % IceWeight.text(have)
+		body.prompt = "E: fill your pack from the hopper (%s)\nRight-click: rename this hopper" % IceWeight.text(have)
 	for c: Dictionary in _conveyor.compactors:
 		var key: String = "c:%d" % c["id"]
 		if not _bodies.has(key):

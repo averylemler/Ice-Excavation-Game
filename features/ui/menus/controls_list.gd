@@ -16,7 +16,7 @@ const ROWS: Array[Array] = [
 	[&"", "Wheel / 1-9", "Change tool"],
 	[&"interact", "", "Use, sell, open, climb"],
 	[&"build_menu", "", "Build menu: ladder, beam, rope, robot, hopper, belt, compactors, Trading Chute"],
-	[&"assign_role", "", "On a bear: open the bear list. On the ice: mark a dig spot for a digger bear"],
+	[&"assign_role", "", "On a bear: open the bear list. On a hopper: rename it. On the ice: mark a dig spot for a digger bear"],
 	[&"scan", "", "Find Scanner: buried finds glow"],
 	[&"tether", "", "Rescue tether: pulled up to camp"],
 	[&"dig_menu", "", "Pit menu: layers, letters, co-op, settings"],

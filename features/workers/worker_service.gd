@@ -3,14 +3,10 @@ extends WorkerCrew
 ## Host authority for bear workers hired from Bearville (Avery). Hiring,
 ## wages, roles and the bear list are in WorkerCrew (the base class); this is
 ## the work. Right-click a bear to give it a role:
-## - DIGGER: bores the spot a player marked (right-click the ice, WorkerMarks)
-##   or else the nearest free sector, like an Ice Robot (slower, wider, the
-##   same ice shell around finds). With a hauler at work its ice piles up
-##   beside it; without one it carries it to the hopper or the store itself.
-##   Where its bore opens under a deep ice roof it stands a support beam.
-## - HAULER: walks to the digger (or robot) with the most ice, climbs down
-##   (standing a ladder when the bore is too deep to step into) and carries
-##   the ice to the bear shop (WorkerHaulers).
+## - DIGGER: digs a staircase of ladders (WorkerStairs) at the spot a player
+##   marked (WorkerMarks) or the nearest free sector; its ice piles up for
+##   haulers or it carries it itself; it braces deep ice roofs with a beam.
+## - HAULER: carries ice from diggers, robots and machines (WorkerHaulers).
 ## - OPERATOR: runs the conveyor line: blocks sell for more.
 ## - ARTIST: coming later. IDLE bears wait at camp.
 ## request_* -> _apply_* (host) -> _on_bears_applied (every PC). Saved as
@@ -23,6 +19,8 @@ var marks: WorkerMarks = WorkerMarks.new()
 var haulers: WorkerHaulers = WorkerHaulers.new()
 ## How bears find their way (host).
 var paths: WorkerPaths = WorkerPaths.new()
+## Ladders and beams bears stand (host).
+var builds: WorkerBuilds = WorkerBuilds.new()
 ## Diggers digging out finds (child node "Diggers").
 var diggers: WorkerDiggers = WorkerDiggers.new()
 
@@ -62,6 +60,7 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	_shop = shop
 	day_left = config.day_seconds
 	paths.setup(config, terrain, pit)
+	builds.setup(self, terrain)
 	marks.setup(self, terrain, pit, robots)
 	haulers.setup(self, terrain, robots)
 	diggers.setup(self, terrain, pit)
@@ -99,10 +98,13 @@ func terrain() -> PitTerrain:
 	return _terrain
 
 
-## World position of bear `index`'s dig spot (the bottom of its bore). Every PC.
+## World position of bear `index`'s dig spot (the bottom of the stage of
+## its staircase it is digging). Every PC.
 func dig_world(index: int) -> Vector3:
-	var spot: Vector2 = bears[index]["spot"]
+	var centre: Vector2 = bears[index]["spot"]
+	var top: float = bears[index]["top"]
 	var dig_y: float = bears[index]["dig_y"]
+	var spot: Vector2 = WorkerStairs.spot_at(config, centre, top, dig_y)
 	return _terrain.to_global(Vector3(spot.x, dig_y, spot.y))
 
 
@@ -175,9 +177,12 @@ func debug_lines() -> PackedStringArray:
 
 
 ## HOST ONLY. Digger `index` works for `delta` seconds; a bite when enough is
-## done. Its ice piles up for the haulers (it waits on a full pile), or it
-## carries it itself when no hauler works. A finished digger moves on to the
-## next marked spot.
+## done. It digs a staircase of ladders (WorkerStairs) around its spot, and
+## stands a ladder in each stage it finishes. Over open air (a player dug
+## under it, or it broke into a tunnel) it climbs down to the floor first.
+## Its ice piles up for the haulers (it waits on a full pile), or it carries
+## it itself when no hauler works. A finished digger moves on to the next
+## marked spot.
 func _apply_dig(index: int, delta: float) -> void:
 	var bear: Dictionary = bears[index]
 	var done: bool = bear["done"]
@@ -187,24 +192,36 @@ func _apply_dig(index: int, delta: float) -> void:
 			_start_bore(list[index], index)
 			_set_bears(list)
 		return
+	var dig: AutomationConfig = config.dig
+	var centre: Vector2 = bear["spot"]
+	var top: float = bear["top"]
+	var dig_y: float = bear["dig_y"]
+	var landed: float = WorkerStairs.settle(config, _terrain, _pit, WorkerStairs.spot_at(config, centre, top, dig_y), dig_y)
+	if landed != dig_y:
+		var fell: Array[Dictionary] = bears.duplicate(true)
+		fell[index]["dig_y"] = landed
+		fell[index]["done"] = landed - dig.bite_depth * 2.0 < RobotBore.bottom_y(_pit, dig)
+		_set_bears(fell)
+		return
 	if pile_full(index):
 		return
-	var dig: AutomationConfig = config.dig
-	var dig_y: float = bear["dig_y"]
 	var layer: PitLayer = _pit.layers[_terrain.layer_index_at(dig_y - dig.bite_depth * 0.5)]
 	_progress[index] += RobotBore.rate(dig, layer.value_multiplier) * delta * upgrade(StatIds.BEAR_DIG_SPEED, 1.0)
 	if _progress[index] < RobotBore.bite_litres(dig):
 		return
 	_progress[index] = 0.0
-	var spot: Vector2 = bear["spot"]
-	var top: float = bear["top"]
-	var braced: bool = bear["beam"] or host_brace(_terrain.to_global(Vector3(spot.x, top, spot.y)))  # before the bite opens the roof
-	var result: IceCarveResult = GameSession.ice.host_machine_carve(RobotBore.bite_op(dig, spot, dig_y))
+	var spot: Vector2 = WorkerStairs.spot_at(config, centre, top, dig_y)
+	var braced: bool = bear["beam"] or builds.host_brace(_terrain.to_global(Vector3(spot.x, top, spot.y)))  # before the bite opens the roof
+	var result: IceCarveResult = GameSession.ice.host_machine_carve(WorkerStairs.bite_op(dig, spot, dig_y))
 	var list: Array[Dictionary] = bears.duplicate(true)
 	var now: Dictionary = list[index]
 	_apply_bite_ice(now, result.total_litres(), result.value_litres)
-	now["dig_y"] = dig_y - dig.bite_depth
-	now["done"] = dig_y - dig.bite_depth * 2.0 < RobotBore.bottom_y(_pit, dig)
+	var new_y: float = dig_y - dig.bite_depth
+	var stage: int = WorkerStairs.stage_at(config, top, dig_y)
+	if WorkerStairs.stage_at(config, top, new_y) > stage:
+		builds.host_stair_ladder(centre, top, stage, new_y)
+	now["dig_y"] = new_y
+	now["done"] = new_y - dig.bite_depth * 2.0 < RobotBore.bottom_y(_pit, dig)
 	now["beam"] = braced
 	_set_bears(list)
 
@@ -240,19 +257,6 @@ func _on_mark_added() -> void:
 			_start_bore(list[i], i)
 			_set_bears(list)
 			return
-
-
-## HOST ONLY. Where a bore opens at `mouth` (world) under a deep, unbraced
-## ice roof (a tunnel or cave, CaveInService.at_risk), a digger stands a
-## support beam beside the hole first. True if it stood one.
-func host_brace(mouth: Vector3) -> bool:
-	assert(Net.is_host())
-	var cave_ins: CaveInService = GameSession.cave_ins
-	if cave_ins == null or not cave_ins.at_risk(mouth):
-		return false
-	var toward: Vector3 = shop_world() - mouth
-	var side: Vector3 = Vector3(toward.z, 0.0, -toward.x).normalized() if Vector2(toward.x, toward.z).length() > 0.01 else Vector3.RIGHT
-	return cave_ins.host_place_bear_beam(mouth + side * (config.dig.bore_radius + 0.4))
 
 
 # Nearest free sector to the camp for bear `index` (WorkerSectors), clear of

@@ -133,6 +133,16 @@ func path_to_plot(index: int) -> PackedVector3Array:
 	return path
 
 
+## Where the bear artist's sculpture number `index` stands (world): in pairs
+## along both sides of the street from the square toward the camp, facing it.
+func street_spot(index: int) -> Transform3D:
+	var side: float = -1.0 if index % 2 == 0 else 1.0
+	var right: Vector2 = Vector2(-_dir.y, _dir.x) * side
+	var along: float = _village.square_radius + 3.0 + _village.street_spacing * floorf(index / 2.0)
+	var p: Vector2 = _centre - _dir * along + right * _village.street_side
+	return Transform3D(Basis(Vector3.UP, atan2(-right.x, -right.y)), Vector3(p.x, 0.0, p.y))
+
+
 ## Distance from the camp centre to the rim along the town direction.
 func rim_distance() -> float:
 	return _rim

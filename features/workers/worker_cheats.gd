@@ -15,7 +15,7 @@ static func register(console: CheatConsole, workers: WorkerService, milestones: 
 			GameSession.economy.host_add_money(workers.next_cost(), &"cheat")
 			workers.request_hire()
 			return "bears: %d" % workers.bears.size())
-	console.register(&"bear_role", "bear_role <bear 1..n> <idle|digger|hauler|operator>",
+	console.register(&"bear_role", "bear_role <bear 1..n> <idle|digger|hauler|operator|artist>",
 		func(args: PackedStringArray) -> String:
 			if args.size() < 2:
 				return "usage: bear_role <bear> <role>"

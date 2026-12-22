@@ -169,6 +169,10 @@ func _entries() -> Array[Dictionary]:
 		{"id": &"trading_chute", "title": "Trading Chute", "action": InputActions.PLACE_TRADING_CHUTE, "locked_text": shop,
 			"blurb": _blurb("Sells whatever a belt brings it.", &"chute"),
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_chute()},
+		_line_machine_entry(&"splitter", &"belt_splitter", "Shares one belt's ice between two belts out."),
+		_line_machine_entry(&"silo", &"storage_silo", "Holds ice when the line backs up, then feeds it out."),
+		_line_machine_entry(&"polisher", &"ice_polisher", "Polishes blocks so they sell for more. Deep ice turns clear."),
+		_line_machine_entry(&"sorter", &"ice_sorter", "Sends each kind of ice down its own belt. E: pick the belts."),
 	]
 
 
@@ -188,3 +192,11 @@ static func setup_scanner(level: Node3D, scanner: Scanner, upgrades: UpgradeServ
 # "Climb out of a hole. Needs 20 lbs of ice." (read each time the menu opens)
 func _blurb(text: String, kind: StringName) -> Callable:
 	return func() -> String: return "%s Needs %s." % [text, GameSession.blueprints.cost_text(kind)]
+
+
+# A line machine's card: it has no key of its own, so picking the card starts placing it.
+func _line_machine_entry(kind: StringName, icon: StringName, text: String) -> Dictionary:
+	var line_kind: String = AutomationKinds.LINE_KINDS[kind]
+	return {"id": icon, "title": LineMachineList.TITLES[line_kind], "locked_text": "Buy it in the tool shop first",
+		"blurb": _blurb(text, kind), "pick": _automation.start_placing.bind(kind),
+		"owned": func() -> bool: return GameSession.line_machines != null and GameSession.line_machines.has_kind(line_kind)}

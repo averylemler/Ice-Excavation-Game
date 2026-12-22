@@ -12,7 +12,7 @@ extends CenterContainer
 ## Emitted when the menu opens or closes (the level pauses walking).
 signal toggled(is_open: bool)
 
-const COLUMNS: int = 4
+const COLUMNS: int = 6
 
 ## Each {"id", "title", "blurb" (String, or Callable -> String for text that
 ## changes, like the next price), "action": StringName, "owned": Callable -> bool,

@@ -58,7 +58,7 @@ func hint() -> String:
 	return super()
 
 
-## Starts placing `kind` (&"hopper", &"ladder", &"belt", ...).
+## Starts placing `kind` (a BlueprintService kind: &"hopper", &"ladder", &"splitter", &"belt", ...).
 func start(kind: StringName) -> void:
 	_belt_from = Vector3.INF
 	_from_machine = ""

@@ -4,8 +4,10 @@ extends ConveyorBelts
 ## ConveyorBelts). Loads ride each line for length / belt_speed seconds and
 ## then reach its sink: a Block Compactor presses them into blocks worth
 ## block_value_multiplier times as much (1.5x, raised by Production
-## upgrades); a Trading Chute or the bear shop buys what arrives. A
-## compactor sends its blocks down its own line if it has one, else keeps
+## upgrades); a Trading Chute or the bear shop buys what arrives; a Belt
+## Splitter, Sorter, Storage Silo or Ice Polisher (LineMachineService) takes
+## it in and sends it on. A compactor sends its blocks down its own line if it
+## has one with room, else keeps
 ## them (Avery: machines don't sell on their own) until a hauler bear
 ## (host_take_blocks) or a player (E: into your pack) takes them. A full
 ## compactor stops the hopper lines that feed it.
@@ -15,9 +17,9 @@ extends ConveyorBelts
 
 ## Every PC: compactor `id`'s fill or stock of blocks changed.
 signal compactor_changed(id: int)
-## Every PC: a load of `amount` litres (a block if `block`) starts riding
-## the line from `source` for `seconds`.
-signal load_released(source: String, amount: float, seconds: float, block: bool)
+## Every PC: a load of `amount` litres starts riding
+## the line from `source` for `seconds`. `form` is its IceLoad.Form.
+signal load_released(source: String, amount: float, seconds: float, form: int)
 ## Every PC: compactor `id` pressed a block worth `dollars`.
 signal block_pressed(id: int, dollars: int)
 ## Every PC: machine `sink` ("t:<id>" or "shop") sold what a belt brought for `dollars`.
@@ -32,23 +34,23 @@ var blocks_pressed: int = 0
 var chute_dollars: int = 0
 
 # Host only.
-var _riding: Array[Dictionary] = []  # {"t", "litres", "value", "block", "source", "sink"}
-var _fill_value: Dictionary[int, float] = {}
-var _stock_value: Dictionary[int, float] = {}
+var _riding: Array[Dictionary] = []  # {"t", "load" (IceLoad), "source", "sink"}
+var _press: BlockPress = BlockPress.new()
+var _block_wait: Dictionary[int, float] = {}  # compactor id -> seconds until its next block may ride
 
 
-## HOST ONLY: true if `line` (from a hopper) can take another load: it runs
-## to a chute or the shop, or to a compactor with room for more blocks.
-func host_line_room(line: Dictionary) -> bool:
+## HOST ONLY: true if a load of `form` (IceLoad.Form) may set out on `line`
+## now: the machine at its end takes that form, has room and may work.
+func host_line_room(line: Dictionary, form: int = IceLoad.Form.LOOSE) -> bool:
 	var sink: String = line.get("sink", "")
-	if not sink.begins_with("c:"):
-		return sink != ""
-	var at: int = compactor_index(int(sink.substr(2)))
-	if at < 0:
-		return false
-	var stock: float = compactors[at]["stock"]
-	var id: int = compactors[at]["id"]
-	return blocks_ride(id) or stock < config.compactor_stock_litres
+	if sink == "" or not AutomationWork.works(machine_pos(sink)):
+		return false  # nothing there, or dark at night with no lamp nearby
+	if sink.begins_with("c:"):
+		var at: int = compactor_index(int(sink.substr(2)))
+		return at >= 0 and form == IceLoad.Form.LOOSE and (compactors[at]["stock"] as float) < config.compactor_stock_litres
+	if LineMachineList.is_key(sink):
+		return _line_machines.host_accepts(sink, form, _riding_to(sink))
+	return true
 
 
 ## Litres of pressed blocks waiting in compactor number `index` (in `compactors`).
@@ -71,11 +73,11 @@ func request_take_blocks(id: int) -> void:
 		_rpc_take_blocks.rpc_id(Net.HOST_PEER_ID, id)
 
 
-## HOST ONLY: a load of ice from a hopper starts riding `line`. Called from
-## HopperService._apply_release.
-func host_ride(line: Dictionary, amount: float, value: float) -> void:
+## HOST ONLY: `batch` (an IceLoad) starts riding `line`. Called by the
+## machine that sends it (HopperService, LineMachineService).
+func host_ride(line: Dictionary, batch: Dictionary) -> void:
 	assert(Net.is_host())
-	_start_ride(line, amount, value, false)
+	_start_ride(line, batch)
 
 
 func _process(delta: float) -> void:
@@ -86,6 +88,29 @@ func _process(delta: float) -> void:
 		if _riding[i]["t"] <= 0.0:
 			var entry: Dictionary = _riding.pop_at(i)
 			_apply_arrive(entry)
+	for c: Dictionary in compactors:
+		_tick_blocks(c["id"] as int, c["stock"] as float, delta)
+
+
+# Host: litres already on their way to machine `sink`.
+func _riding_to(sink: String) -> float:
+	var total: float = 0.0
+	for entry: Dictionary in _riding:
+		if entry["sink"] == sink:
+			total += (entry["load"] as Dictionary)["litres"]
+	return total
+
+
+# Host: compactor `id` puts its next waiting block on its line, if it has one with room.
+func _tick_blocks(id: int, waiting: float, delta: float) -> void:
+	_block_wait[id] = _block_wait.get(id, 0.0) - delta
+	if waiting <= 0.01 or _block_wait[id] > 0.0:
+		return
+	var line: Dictionary = line_from("c:%d" % id)
+	if not line["connected"] or not host_line_room(line, IceLoad.Form.BLOCK):
+		return
+	_block_wait[id] = config.release_seconds
+	_apply_release_block(id, line)
 
 
 ## Every PC, when a new pit is built: no belts, no machines, nothing riding.
@@ -97,18 +122,19 @@ func reset_for_new_pit() -> void:
 ## Save / late-join data (loads riding the belts are not kept).
 func get_snapshot() -> Dictionary:
 	return {"belts": belts.duplicate(true), "compactors": compactors.duplicate(true), "chutes": chutes.duplicate(true),
-		"next_id": _next_id, "fill_value": _fill_value.duplicate(), "stock_value": _stock_value.duplicate()}
+		"next_id": _next_id, "press": _press.to_dict()}
 
 
 ## Restores get_snapshot() data (and older saves with one compactor).
 func load_snapshot(data: Dictionary) -> void:
 	data = AutomationSaves.conveyor(data)
-	var fills: Dictionary = data.get("fill_value", {})
-	var stocks: Dictionary = data.get("stock_value", {})
-	_fill_value.assign(fills)
-	_stock_value.assign(stocks)
 	var belt_list: Array = data.get("belts", [])
 	var compactor_list: Array = data.get("compactors", [])
+	if data.has("press"):
+		_press.from_dict(data["press"] as Dictionary)
+	else:  # saved before blocks knew their layer
+		_press.from_older_save(compactor_list, data.get("fill_value", {}) as Dictionary,
+			data.get("stock_value", {}) as Dictionary, _block_multiplier())
 	var chute_list: Array = data.get("chutes", [])
 	var next_id: int = data.get("next_id", 1)
 	_on_layout_applied(belt_list, compactor_list, chute_list, next_id)
@@ -138,62 +164,59 @@ func _rpc_take_blocks(id: int) -> void:
 
 
 ## HOST ONLY. Puts a load on `line` and tells every PC to show it riding.
-func _start_ride(line: Dictionary, amount: float, value: float, block: bool) -> void:
+func _start_ride(line: Dictionary, batch: Dictionary) -> void:
 	var length: float = line["length"]
 	var seconds: float = length / maxf(config.belt_speed, 0.1)
-	_riding.append({"t": seconds, "litres": amount, "value": value, "block": block,
-		"source": line["source"], "sink": line["sink"]})
-	load_released.emit(line["source"], amount, seconds, block)
-	_on_load_remote.rpc(line["source"], amount, seconds, block)
+	var amount: float = batch["litres"]
+	var form: int = batch["form"]
+	_riding.append({"t": seconds, "load": batch, "source": line["source"], "sink": line["sink"]})
+	load_released.emit(line["source"], amount, seconds, form)
+	_on_load_remote.rpc(line["source"], amount, seconds, form)
 
 
-## HOST ONLY. A load reached the end of its line.
+## HOST ONLY. The next waiting block of compactor `id` rides off on `line`.
+func _apply_release_block(id: int, line: Dictionary) -> void:
+	var stock: IceStore = _press.stock(id)
+	if stock.batches.is_empty():
+		return
+	var block: Dictionary = stock.take_from(0, config.block_litres)
+	_set_compactor(id, _press.fill_litres(id), stock.litres())
+	_start_ride(line, block)
+
+
+## HOST ONLY. A load reached the end of its line. If its machine was taken
+## away mid-ride, the bear shop buys it.
 func _apply_arrive(entry: Dictionary) -> void:
 	var sink: String = entry["sink"]
-	var amount: float = entry["litres"]
-	var value: float = entry["value"]
-	var block: bool = entry["block"]
-	if sink.begins_with("c:") and not block and compactor_index(int(sink.substr(2))) >= 0:
-		_apply_press(compactor_index(int(sink.substr(2))), amount, value)
-	elif sink == "shop" or (sink.begins_with("t:") and machine_pos(sink) != Vector3.INF):
-		_apply_sale(sink, amount, value, block)
+	var batch: Dictionary = entry["load"]
+	if sink.begins_with("c:") and batch["form"] == IceLoad.Form.LOOSE and compactor_index(int(sink.substr(2))) >= 0:
+		_apply_press(compactor_index(int(sink.substr(2))), batch)
+	elif LineMachineList.is_key(sink) and _line_machines.host_arrive(sink, batch):
+		return
 	else:
-		_apply_sale("shop", amount, value, block)  # its machine was taken away mid-ride: the bear shop buys it
+		_apply_sale(sink if sink.begins_with("t:") and machine_pos(sink) != Vector3.INF else "shop", batch)
 
 
 ## HOST ONLY. A load reached compactor number `index`; full blocks are
-## pressed and kept, or sent down the compactor's own line.
-func _apply_press(index: int, amount: float, value: float) -> void:
-	var c: Dictionary = compactors[index].duplicate()
-	var id: int = c["id"]
-	var fill: float = (c["litres"] as float) + amount
-	var fill_value: float = _fill_value.get(id, 0.0) + value
-	var stock: float = c["stock"]
-	while fill >= config.block_litres:
-		var share: float = fill_value * config.block_litres / fill
-		fill_value -= share
-		fill -= config.block_litres
-		var worth: float = share * (_block_multiplier() + extra_multiplier)
+## pressed and wait to ride on or be fetched.
+func _apply_press(index: int, batch: Dictionary) -> void:
+	var id: int = compactors[index]["id"]
+	var made: PackedFloat32Array = _press.press(id, batch, config.block_litres, _block_multiplier() + extra_multiplier)
+	for worth: float in made:
 		var dollars: int = int(WalletState.sell_value(worth, GameSession.economy.get_price_per_litre()).x)
 		blocks_pressed += 1
 		block_dollars += dollars
-		var out: Dictionary = line_from("c:%d" % id)
-		if out["connected"]:
-			_start_ride(out, config.block_litres, worth, true)
-		else:
-			stock += config.block_litres
-			_stock_value[id] = _stock_value.get(id, 0.0) + worth
 		block_pressed.emit(id, dollars)
 		_on_block_remote.rpc(id, dollars)
-	_fill_value[id] = fill_value
-	_set_compactor(id, fill, stock)
+	_set_compactor(id, _press.fill_litres(id), _press.stock(id).litres())
 
 
 ## HOST ONLY. Ice (or a block) reached a Trading Chute or the bear shop, which buys it.
-func _apply_sale(sink: String, amount: float, value: float, block: bool) -> void:
+func _apply_sale(sink: String, batch: Dictionary) -> void:
+	var block: bool = batch["form"] != IceLoad.Form.LOOSE
 	var reason: StringName = &"trading_chute" if sink.begins_with("t:") else (&"ice_block" if block else &"belt_store")
-	var dollars: int = GameSession.economy.host_sell_ice(value, reason, amount,
-		block_layer_rate(amount, value) if block else -1.0)
+	var dollars: int = GameSession.economy.host_sell_ice(batch["value"] as float, reason, batch["litres"] as float,
+		IceLoad.rate(batch))
 	if sink.begins_with("t:"):
 		chute_dollars += dollars
 	sold_at.emit(sink, dollars)
@@ -211,15 +234,9 @@ func _apply_take_blocks(index: int, amount: float) -> Vector2:
 	if index < 0 or index >= compactors.size():
 		return Vector2.ZERO
 	var id: int = compactors[index]["id"]
-	var stock: float = compactors[index]["stock"]
-	if stock <= 0.01:
-		return Vector2.ZERO
-	var take: float = minf(stock, amount)
-	var value: float = _stock_value.get(id, 0.0) * take / stock
-	_stock_value[id] = _stock_value.get(id, 0.0) - value
-	var fill: float = compactors[index]["litres"]
-	_set_compactor(id, fill, stock - take)
-	return Vector2(take, value)
+	var taken: Dictionary = _press.stock(id).take(amount)
+	_set_compactor(id, _press.fill_litres(id), _press.stock(id).litres())
+	return Vector2(taken["litres"] as float, taken["value"] as float)
 
 
 ## HOST ONLY. Compactor `id`'s blocks go into `peer_id`'s pack, as much as fits.
@@ -258,8 +275,8 @@ func _on_compactor_applied(id: int, fill: float, stock: float) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _on_load_remote(source: String, amount: float, seconds: float, block: bool) -> void:
-	load_released.emit(source, amount, seconds, block)
+func _on_load_remote(source: String, amount: float, seconds: float, form: int) -> void:
+	load_released.emit(source, amount, seconds, form)
 
 
 @rpc("authority", "call_remote", "reliable")

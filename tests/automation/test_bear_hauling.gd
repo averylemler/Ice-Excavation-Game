@@ -145,6 +145,13 @@ func test_haulers_leave_robots_and_hoppers_alone() -> void:
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
 	workers.haulers.finish_plans()
 	check(workers.haulers.trip(0).is_empty(), "no trip to a robot or a hopper (Avery 2026-12-22)")
+	for i: int in 40:
+		workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+		workers.haulers.finish_plans()
+		hopper._process(WorkerHaulers.LOOK_SECONDS)
+	check_near(hopper.litres, 100.0, 0.01, "a hopper with no belt keeps its ice")
+	hopper.request_take(hopper.hoppers[0]["id"] as int)
+	check(hopper.litres < 100.0 and GameSession.inventory.get_litres(Net.local_peer_id()) > 0.0, "until a player takes it with E")
 
 
 # BUGS B-047: after selling, haulers jumped to their waiting spot, and back

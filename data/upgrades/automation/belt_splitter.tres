@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"belt_splitter"
+display_name = "Belt Splitter"
+description = "Build Belt Splitters (B menu): run a belt in and up to two belts out, and the ice is shared between them, so one Hopper can feed two Block Compactors."
+cost = 6000
+requires = &"conveyor_line"
+min_depth = 7.1
+category = &"production"

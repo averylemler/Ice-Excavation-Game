@@ -10,8 +10,14 @@ Ice Robots, Hoppers, Block Compactors, Trading Chutes and the conveyor lines bet
 | `hopper_names.gd` | What each hopper is called (child node `Names`): "Hopper N" in build order until a player renames it (`request_rename`; an empty name gives the number back) |
 | `conveyor_belts.gd` | Base class of `ConveyorService`: the built belts, compactors and chutes, and `retrace()`, which traces every line (each hopper to a compactor, chute or the bear shop; each compactor's blocks to a chute or the shop) |
 | `conveyor_service.gd` | Host: loads ride each line; a compactor presses blocks worth 1.5x (plus `block_price` upgrades) and sends them down its own line or keeps them (E or a hauler bear takes them); chutes and the shop buy what arrives. Save section `conveyor` |
+| `line_machine_list.gd` | Base class of `LineMachineService`: the built Belt Splitters, Storage Silos, Sorters and Ice Polishers, building one, a sorter's routes (`request_route`) |
+| `line_machine_service.gd` | Host: what each of them takes in and sends on: the splitter shares, the sorter sorts by pit layer, the silo stores, the polisher turns blocks into polished or clear ice. Save section `line_machines` |
+| `line_machine_view.gd`, `line_machine_models.gd` | Their looks: silo gauge, polishing wheel, signs, belt numbers on sorters. Read-only |
+| `line_machine_cheats.gd` | `give_line_machines`, `machine_here <kind>`, `machine_ice <id> <litres> <layer> [block]`, `sculpture_give` |
+| `ice_load.gd`, `ice_store.gd` | A batch of ice (form, pit layer, litres, value) and a store that keeps batches apart by form and layer |
+| `block_press.gd` | What each compactor is filling and has in stock, by layer |
 | `automation_saves.gd` | Reads older one-hopper, one-compactor save sections as the newer lists |
-| `automation_kinds.gd` | The blueprint kinds (Ice Robot, Hopper, Block Compactor, Trading Chute, belt): prices, ice, where they may go, what they build |
+| `automation_kinds.gd` | The blueprint kinds (Ice Robot, Hopper, Block Compactor, Trading Chute, the line machines, belt): prices, ice, where they may go, what they build |
 | `robot_bore.gd` | Pure math: dig speed per layer, the bite's cut (`CarveOp.ROBOT_TIER`), where a robot may stand, start and bottom heights |
 | `automation_line.gd` | Pure math: traces belts from a machine to the machine that takes the ice (belts laid either way round join), the whole network (`trace_network`), which way ice rides each belt (`flow_all`: only connected lines turn a belt round, B-043), snapping, splitting long runs, machine ports |
 | `automation_work.gd` | The night rule: machines ask `AutomationWork.works(spot)`; the lighting system sets the rule |
@@ -22,11 +28,11 @@ Ice Robots, Hoppers, Block Compactors, Trading Chutes and the conveyor lines bet
 | `automation_config.gd` (+ `data/automation/automation_config.tres`) | Every number: bore size, speed, find shell, bin, chunk size, flight time, hopper size, belt lengths and speed, block size and price, blueprint prices and ice |
 | `automation_cheats.gd` | `give_automation`, `robot_here`, `robot_dig <n>`, `robot_speed <x>`, `hopper_here`, `hopper_rename <n> <name>`, `compactor_here`, `chute_here`, `hopper_take`, `belts_clear`, `line_status` |
 
-- Upgrades (`data/upgrades/automation/`): **Ice Robot** $3,000 -> **Hopper** $3,000 -> **Conveyor Belts + Block Compactor** $5,000 (from 7 m deep) -> **Trading Chute** $8,000; **Second Ice Robot** $8,000 (from 12 m deep). Block price: **Hydraulic Press** +0.2, **Block Polisher** +0.3, **Block Engraver** +0.4.
+- Upgrades (`data/upgrades/automation/`): **Ice Robot** $3,000 -> **Hopper** $3,000 -> **Conveyor Belts + Block Compactor** $5,000 (from 7 m deep) -> **Trading Chute** $8,000; **Second Ice Robot** $8,000 (from 12 m deep). **Belt Splitter** $6,000 and **Storage Silo** $10,000 (7 m); **Sorter** $20,000 and **Ice Polisher** $30,000 (12 m); **Bear Artist** $150,000 (33 m). Block price: **Hydraulic Press** +0.2, **Block Polisher** +0.3, **Block Engraver** +0.4.
 - Blueprint prices: first machine of a kind $500, each next one $1,000 more (built and blueprints count); belts $50 per metre. Plus ice from your pack.
 - Everything runs only while the game runs (nothing is caught up after time away), wherever the players are.
 - Robots leave `find_shell` (0.3 m) of ice around every find's box, so finds are still freed by hand. The shell boxes are set on the pit (`PitTerrain.set_shell_boxes`) by `levels/pit_site_automation.gd`.
 - Bear workers (`features/workers/`) reuse `RobotBore` to dig sectors and take ice from robot bins, hoppers and compactors.
 - Wired into the level by `levels/pit_site_automation.gd`.
 
-**Debug:** F3 panels "Ice robots", "Hopper", "Conveyor line" (every line and compactor), "Blueprints".
+**Debug:** F3 panels "Ice robots", "Hopper", "Conveyor line" (every line and compactor), "Line machines", "Blueprints".

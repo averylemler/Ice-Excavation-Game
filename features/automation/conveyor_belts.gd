@@ -23,8 +23,9 @@ var compactors: Array[Dictionary] = []
 ## Built Trading Chutes: {"id": int, "pos": Vector3, "yaw": float}.
 var chutes: Array[Dictionary] = []
 ## Every line the belts make (AutomationLine.trace_network), connected or
-## not, with "source" "h:<id>" (a hopper) or "c:<id>" (a compactor's blocks)
-## and "sink" "c:<id>", "t:<id>" (a chute) or "shop". Every PC.
+## not, with "source" "h:<id>" (a hopper), "c:<id>" (a compactor's blocks) or
+## "<line machine>/<belt out>", and "sink" "c:<id>", "t:<id>" (a chute),
+## "shop" or a line machine's key. Every PC.
 var lines: Array[Dictionary] = []
 ## Where the bear shop takes ice off a belt (world; INF: none).
 var store_pos: Vector3 = Vector3.INF
@@ -34,16 +35,21 @@ var compactor_pos: Vector3 = Vector3.ZERO
 var compactor_yaw: float = 0.0
 
 var _hopper: HopperService = null
+var _line_machines: LineMachineService = null
 var _deck: Callable = Callable()
 var _store: Node3D = null
 var _next_id: int = 1
 
 
-## The hoppers lines start at (their positions and their yard rule), where
+## The hoppers lines start at (their positions and their yard rule), the
+## splitters, sorters, silos and polishers along them, where
 ## the bear shop takes ice off a belt, and `on_deck` (world point -> bool:
 ## the camp deck or boardwalk, where belts may also go). Called by the level.
-func setup(hopper: HopperService, store: Node3D = null, on_deck: Callable = Callable()) -> void:
+func setup(hopper: HopperService, line_machines: LineMachineService, store: Node3D = null,
+		on_deck: Callable = Callable()) -> void:
 	_hopper = hopper
+	_line_machines = line_machines
+	line_machines.layout_changed.connect(retrace)
 	_store = store
 	_deck = on_deck
 	hopper.layout_changed.connect(retrace)
@@ -86,11 +92,14 @@ func compactor_index(id: int) -> int:
 	return -1
 
 
-## Where machine `key` ("h:<id>", "c:<id>", "t:<id>", "shop") stands
+## Where machine `key` ("h:<id>", "c:<id>", "t:<id>", "shop", or one of
+## LineMachineList's) stands
 ## (world), or INF if it is gone.
 func machine_pos(key: String) -> Vector3:
 	if key == "shop":
 		return store_pos
+	if LineMachineList.is_key(key):
+		return _line_machines.pos_of(key) if _line_machines != null else Vector3.INF
 	var id: int = int(key.substr(2))
 	var list: Array[Dictionary] = compactors if key.begins_with("c:") else chutes
 	if key.begins_with("h:"):
@@ -183,9 +192,11 @@ func _on_layout_applied(belt_list: Array, compactor_list: Array, chute_list: Arr
 	retrace()
 
 
-## Traces every line again: hoppers first (to a compactor, a chute or the
-## shop), then each compactor's blocks (to a chute or the shop). Every PC;
-## the level calls it when the bear shop moves.
+## Traces every line again (AutomationLine.trace_network): each hopper to a
+## compactor, chute, the shop or a line machine that takes loose ice; each
+## compactor's blocks to a chute, the shop or a line machine; and each belt
+## out of a line machine to anything that takes ice. Every PC; the level calls
+## it when the bear shop moves.
 func retrace() -> void:
 	store_pos = _store.global_position if _store != null and _store.is_inside_tree() else Vector3.INF
 	compactor_placed = not compactors.is_empty()
@@ -193,19 +204,39 @@ func retrace() -> void:
 	compactor_yaw = compactors[0]["yaw"] if compactor_placed else 0.0
 	var takers: Array[Dictionary] = []
 	for chute: Dictionary in chutes:
-		takers.append({"key": "t:%d" % chute["id"], "pos": chute["pos"], "reach": AutomationLine.CHUTE_REACH})
+		takers.append(_end("t:%d" % chute["id"], chute["pos"] as Vector3, AutomationLine.CHUTE_REACH))
 	if store_pos != Vector3.INF:
-		takers.append({"key": "shop", "pos": store_pos, "reach": AutomationLine.STORE_REACH})
+		takers.append(_end("shop", store_pos, AutomationLine.STORE_REACH))
+	var polishers: Array[Dictionary] = []
+	for m: Dictionary in (_line_machines.machines if _line_machines != null else ([] as Array[Dictionary])):
+		var end: Dictionary = _end(m["key"] as String, m["pos"] as Vector3, AutomationLine.COMPACTOR_REACH)
+		if m["kind"] == LineMachineList.POLISHER:
+			polishers.append(end)
+		else:
+			takers.append(end)
 	var presses: Array[Dictionary] = []
 	for c: Dictionary in compactors:
-		presses.append({"key": "c:%d" % c["id"], "pos": c["pos"], "reach": AutomationLine.COMPACTOR_REACH})
+		presses.append(_end("c:%d" % c["id"], c["pos"] as Vector3, AutomationLine.COMPACTOR_REACH))
 	var sources: Array[Dictionary] = []
-	if _hopper != null:
-		for h: Dictionary in _hopper.hoppers:
-			sources.append({"key": "h:%d" % h["id"], "pos": h["pos"], "reach": AutomationLine.HOPPER_REACH,
-				"sinks": presses + takers})
+	for h: Dictionary in (_hopper.hoppers if _hopper != null else ([] as Array[Dictionary])):
+		sources.append(_start("h:%d" % h["id"], h["pos"] as Vector3, AutomationLine.HOPPER_REACH, presses + takers))
 	for c: Dictionary in compactors:
-		sources.append({"key": "c:%d" % c["id"], "pos": c["pos"], "reach": AutomationLine.COMPACTOR_REACH,
-			"sinks": takers})
+		sources.append(_start("c:%d" % c["id"], c["pos"] as Vector3, AutomationLine.COMPACTOR_REACH, takers + polishers))
+	for m: Dictionary in (_line_machines.machines if _line_machines != null else ([] as Array[Dictionary])):
+		var key: String = m["key"]
+		var sinks: Array[Dictionary] = (takers + (([] as Array[Dictionary]) if m["kind"] == LineMachineList.POLISHER else presses + polishers)) \
+				.filter(func(s: Dictionary) -> bool: return s["key"] != key)
+		for out: int in LineMachineList.outs(m["kind"] as String):
+			var source: Dictionary = _start("%s/%d" % [key, out], m["pos"] as Vector3, AutomationLine.COMPACTOR_REACH, sinks)
+			source["outward"] = true
+			sources.append(source)
 	lines = AutomationLine.trace_network(sources, belts, config.snap_distance * 0.5)
 	line_changed.emit()
+
+
+func _end(key: String, at: Vector3, reach: float) -> Dictionary:
+	return {"key": key, "pos": at, "reach": reach}
+
+
+func _start(key: String, at: Vector3, reach: float, sinks: Array[Dictionary]) -> Dictionary:
+	return {"key": key, "pos": at, "reach": reach, "sinks": sinks}

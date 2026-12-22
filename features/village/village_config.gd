@@ -57,6 +57,9 @@ extends Resource
 @export var ring_spots: PackedInt32Array = PackedInt32Array([10, 16])
 ## Half the width (degrees) of the street gap toward the camp.
 @export var street_half_angle: float = 22.0
+## Sculptures along the street: this far (m) from its middle, and from one pair to the next.
+@export var street_side: float = 2.3
+@export var street_spacing: float = 2.4
 ## Where each special building stands: x = radius from the square's middle
 ## (m), y = angle in degrees (0 = toward the camp, 180 = the far side).
 @export var special_spots: Dictionary[StringName, Vector2] = {}

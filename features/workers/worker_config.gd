@@ -79,6 +79,20 @@ extends Resource
 @export var operator_bonus: float = 0.25
 @export var max_operators: int = 2
 
+@export_group("Artist")
+## The shop upgrade that lets a bear be the artist (Avery), and how many can.
+@export var artist_upgrade: StringName = &"bear_artist"
+@export var max_artists: int = 1
+## Clear ice (L) in one sculpture (one block), and seconds to carve it.
+@export var sculpture_litres: float = 200.0
+@export var sculpt_seconds: float = 90.0
+## A sculpture sells for this many times what its clear ice would.
+@export var sculpture_value_multiplier: float = 2.5
+## Finished sculptures that wait beside the polisher before the artist stops,
+## and spots for them along the street in Bearville.
+@export var sculptures_waiting: int = 3
+@export var town_sculptures: int = 8
+
 @export_group("Paths")
 ## Bears find their way on a grid of cells this wide (m, WorkerPaths). They
 ## step up or down at most path_max_step (m) between cells; more is a ladder,

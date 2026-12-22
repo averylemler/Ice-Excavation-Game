@@ -20,7 +20,7 @@ const JOBS: Array[Array] = [
 	[WorkerService.Role.HAULER, "hauler", "Carries ice to the bear shop, or the hopper you pick"],
 	[WorkerService.Role.OPERATOR, "operator", "Runs the Block Compactor (more $ a block)"],
 	[WorkerService.Role.IDLE, "idle", "Waits at camp"],
-	[WorkerService.Role.ARTIST, "artist", "Coming later"],
+	[WorkerService.Role.ARTIST, "artist", "Carves clear ice into sculptures by an Ice Polisher"],
 ]
 
 var _workers: WorkerService = null
@@ -231,7 +231,11 @@ func _job_button(index: int, job: Array, current: int) -> Button:
 	button.add_theme_constant_override("icon_max_width", 40)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = "%s: %s" % [WorkerService.ROLE_NAMES[role], blurb]
-	button.disabled = role == WorkerService.Role.ARTIST
+	if role == WorkerService.Role.ARTIST and role != current:
+		var why: String = _workers.artist_refusal(index)
+		button.disabled = why != ""
+		if why != "":
+			button.tooltip_text = "Artist: " + why
 	if button.icon == null:
 		button.text = WorkerService.ROLE_NAMES[role].substr(0, 1)
 	if role == current:
@@ -275,7 +279,7 @@ func _legend() -> GridContainer:
 	var legend: GridContainer = GridContainer.new()
 	legend.columns = 2
 	legend.add_theme_constant_override("h_separation", 24)
-	for job: Array in JOBS.slice(0, 4):
+	for job: Array in JOBS:
 		var role: int = job[0]
 		var icon_name: String = job[1]
 		var item: HBoxContainer = HBoxContainer.new()

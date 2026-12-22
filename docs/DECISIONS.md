@@ -34,6 +34,17 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **The instant `request_place_*` calls are gone,** so nothing (a co-op friend's game included) can build without the ice. Bears still stand their own ladders and beams.
 - **Taking down is X** for covers and bridges: picking the card again while looking at one used to do it, which can't work when the card starts a blueprint.
 
+## 2026-12-22: Line machines and the bear artist (Avery)
+- **Ask (Avery):** Storage Silo, Belt Splitter, Ice Polisher and Sorter; an artist bear, bought as a shop upgrade, instead of a Sculpture Press; sculptures need clear ice made from the lower levels, never the top ones. No generator, no Ice Elevator.
+- **Clear ice starts at Blue Ice (12 m, the 4th of 7 layers):** Avery said "any of the lower levels". One number, `clear_min_layer`. The three top layers still polish and sell for more, but never turn clear.
+- **Ice carries its layer:** hoppers, belts and compactors used to keep only litres and dollars. Loads are now `IceLoad` batches kept apart by layer. A batch gets its layer once, when it lands in a hopper: the deepest layer worth no more per litre than the batch (packs and robot bins only know litres and value). After that nothing is averaged, and a block pressed from mixed ice counts as its **shallowest** layer; that is what the Sorter is for. Known limit: a pack or bin that already mixes snow with very deep ice reads as a layer in between.
+- **One service for four machines:** they all take a load, hold it and send it on. `LineMachineList` / `LineMachineService` hold the shared part and the few rules that differ.
+- **Belts out are numbered by the order they were laid from the machine,** so the splitter and sorter need no ports to aim at. Belts laid either way round still join hoppers and compactors, but a belt out of a line machine must be started at it, and nothing else may use that belt to send ice back in.
+- **Blocks go to the compactor's stock first, then ride out,** so a blocked line stacks blocks for a hauler instead of stopping the press at once.
+- **Haulers leave these machines alone:** Avery's rule from the same day is that haulers only fetch from digger bears and compactors no belt empties. A silo or polisher with no belt out is emptied with E.
+- **Artist:** one per team, from 33 m. 200 L of clear ice, 90 s, worth 2.5x that ice. The polisher holds 400 L back for it so belts can't sell it all first. Sculptures in Bearville earn nothing; they are for looks and stay in every later pit.
+- **Alternatives:** clear ice by dollar value (wrong for mixed ice); separate services per machine (four copies of the same code).
+
 ## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
 - **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
 - **The number is the hopper's id:** ids already count up in build order and are never reused in a pit, so only names players typed are stored (`HopperNames`). Saves from before names need no migration.

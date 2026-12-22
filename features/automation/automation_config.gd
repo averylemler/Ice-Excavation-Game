@@ -44,6 +44,34 @@ extends Resource
 ## down (Avery).
 @export var sign_height: float = 2.3
 
+@export_group("Line machines")
+## Shop upgrades that unlock the Belt Splitter, Sorter, Storage Silo and Ice Polisher.
+@export var splitter_upgrade: StringName = &"belt_splitter"
+@export var sorter_upgrade: StringName = &"ice_sorter"
+@export var silo_upgrade: StringName = &"storage_silo"
+@export var polisher_upgrade: StringName = &"ice_polisher"
+## Litres of ice from your pack that build each one.
+@export var splitter_build_litres: float = 100.0
+@export var sorter_build_litres: float = 150.0
+@export var silo_build_litres: float = 300.0
+@export var polisher_build_litres: float = 250.0
+## Litres a Belt Splitter or Sorter holds on its way through (room for a few blocks).
+@export var pass_litres: float = 600.0
+## Litres a Storage Silo holds.
+@export var silo_litres: float = 10000.0
+## Litres of blocks waiting to be polished before the line into the polisher stops.
+@export var polisher_queue_litres: float = 600.0
+## Litres of polished blocks an Ice Polisher keeps when nothing takes them away.
+@export var polisher_stock_litres: float = 2000.0
+## Seconds an Ice Polisher works on one block, which is then worth this many times more.
+@export var polish_seconds: float = 6.0
+@export var polish_value_multiplier: float = 1.5
+## Only blocks made of ice from this pit layer or deeper (0 = the top layer)
+## polish into clear ice, the kind sculptures need (Avery). 3 = Blue Ice, 12 m.
+@export var clear_min_layer: int = 3
+## Clear ice (L) a polisher keeps back for the bear artist while one is at work.
+@export var artist_reserve_litres: float = 400.0
+
 @export_group("Launching")
 ## A robot throws its ice to the hopper in chunks of up to this many litres,
 ## at most one chunk per launch_seconds.

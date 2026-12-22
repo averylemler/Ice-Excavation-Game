@@ -16,6 +16,8 @@ extends Node
 ## Air made when the pit was made (find hollows and hidden caves, through
 ## PitTerrain.subtract_shape -> mark_initial) doesn't count: no spoilers.
 ## Neither does air outside the rim or under the ice.
+## Columns are scanned a few at a time (dug_map_ms_per_frame): doing a whole new
+## or loaded pit in one frame froze the game for about 0.4 s (BUGS B-052).
 ## Child of PitTerrain. Reads the volume; must NOT change it.
 
 var _terrain: PitTerrain = null
@@ -31,6 +33,8 @@ var _initial: Dictionary[Vector3i, PackedByteArray] = {}
 var _rows_above: int = 0
 var _dirty_cols: Dictionary[Vector2i, bool] = {}
 var _all_dirty: bool = false
+## A whole pit being scanned: the chunk columns (chunk x, z) still to do.
+var _chunk_cols: Array[Vector2i] = []
 var _upload_wait: float = 0.0
 var _uploads: int = 0
 ## Columns with a dug run, kept up to date by _scan(): counting all of them for
@@ -56,6 +60,7 @@ func bind(terrain: PitTerrain) -> void:
 	_image = Image.create_from_data(_cols.x, _cols.y, false, Image.FORMAT_RGBF, _data.to_byte_array())
 	_texture = ImageTexture.create_from_image(_image)
 	_dirty_cols.clear()
+	_chunk_cols.clear()
 	_initial.clear()
 	_all_dirty = false
 	var mat: ShaderMaterial = terrain.material as ShaderMaterial
@@ -108,7 +113,8 @@ func column_at(x: float, z: float) -> Vector2:
 ## Recomputes every column now and uploads the map (tests, tools).
 func rebuild_now() -> void:
 	_all_dirty = true
-	_flush()
+	_scan_some(INF)
+	_upload()
 
 
 ## Number of columns with a dug run.
@@ -119,16 +125,19 @@ func dug_columns() -> int:
 ## Lines for the debug overlay's ice panel.
 func debug_lines() -> PackedStringArray:
 	var dug: int = dug_columns()
-	return PackedStringArray(["dug map %dx%d columns, %d dug, %d uploads, last update %.1f ms" % [
+	return PackedStringArray(["dug map %dx%d columns, %d dug, %d uploads, last step %.1f ms" % [
 			_cols.x, _cols.y, dug, _uploads, _last_ms]])
 
 
 func _process(delta: float) -> void:
 	_upload_wait -= delta
-	if _upload_wait > 0.0 or (_dirty_cols.is_empty() and not _all_dirty):
+	if _upload_wait > 0.0 or (_dirty_cols.is_empty() and _chunk_cols.is_empty() and not _all_dirty):
 		return
-	_upload_wait = 1.0 / maxf(_terrain.config.dug_map_updates_per_second, 0.1)
-	_flush()
+	var t0: int = Time.get_ticks_usec()
+	if _scan_some(_terrain.config.dug_map_ms_per_frame):
+		_upload_wait = 1.0 / maxf(_terrain.config.dug_map_updates_per_second, 0.1)
+		_upload()
+	_last_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
 func _on_ice_changed(area: AABB) -> void:
@@ -146,35 +155,45 @@ func _on_ice_changed(area: AABB) -> void:
 			_dirty_cols[Vector2i(cx, cz)] = true
 
 
-func _flush() -> void:
+# Scans columns that changed for about `budget_ms`. True once all are done.
+func _scan_some(budget_ms: float) -> bool:
 	var t0: int = Time.get_ticks_usec()
 	if _all_dirty:
+		_all_dirty = false
 		_data.fill(0.0)
 		_dug = 0
-		for col: Vector2i in _columns_with_changes():
-			_scan(col)
-		_all_dirty = false
-	else:
-		for col: Vector2i in _dirty_cols:
-			_scan(col)
-	_dirty_cols.clear()
+		_dirty_cols.clear()
+		_chunk_cols = _changed_chunk_columns()
+	var per: int = maxi(1, _terrain.volume.chunk_cells / _cells)
+	while not _chunk_cols.is_empty():
+		var chunk: Vector2i = _chunk_cols.pop_back()
+		for dz: int in per:
+			for dx: int in per:
+				var col: Vector2i = chunk * per + Vector2i(dx, dz)
+				if col.x < _cols.x and col.y < _cols.y:
+					_scan(col)
+		if (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			return _chunk_cols.is_empty() and _dirty_cols.is_empty()
+	for col: Vector2i in _dirty_cols.keys():
+		_scan(col)
+		_dirty_cols.erase(col)
+		if (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			break
+	return _dirty_cols.is_empty()
+
+
+# Sends the map to the ice shader.
+func _upload() -> void:
 	_image.set_data(_cols.x, _cols.y, false, Image.FORMAT_RGBF, _data.to_byte_array())
 	_texture.update(_image)
 	_uploads += 1
-	_last_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
-# Every column that crosses a changed chunk.
-func _columns_with_changes() -> Array[Vector2i]:
-	var v: PitVolume = _terrain.volume
-	var per: int = maxi(1, v.chunk_cells / _cells)
+# Every chunk column (chunk x, z) with a changed chunk in it.
+func _changed_chunk_columns() -> Array[Vector2i]:
 	var seen: Dictionary[Vector2i, bool] = {}
-	for key: Vector3i in v.changed_chunks():
-		for dz: int in per:
-			for dx: int in per:
-				var col: Vector2i = Vector2i(key.x * per + dx, key.z * per + dz)
-				if col.x < _cols.x and col.y < _cols.y:
-					seen[col] = true
+	for key: Vector3i in _terrain.volume.changed_chunks():
+		seen[Vector2i(key.x, key.z)] = true
 	return seen.keys()
 
 

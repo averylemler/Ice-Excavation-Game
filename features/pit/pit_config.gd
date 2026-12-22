@@ -25,6 +25,8 @@ extends Resource
 ## (per second) a dig updates it for the ice shader.
 @export var dug_map_cells: int = 4
 @export var dug_map_updates_per_second: float = 6.0
+## Time per frame for working the map out (ms), so a new pit doesn't freeze.
+@export var dug_map_ms_per_frame: float = 3.0
 ## Sealed pockets (PitAirMap, BUGS B-033): air is joined into pockets in
 ## blocks this many grid cells wide (must divide chunk_cells), and a dig
 ## updates which chunks can be seen at most this often (per second).

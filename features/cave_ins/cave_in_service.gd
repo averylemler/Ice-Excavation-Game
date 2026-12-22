@@ -4,10 +4,10 @@ extends Node
 ## a player standing under an ice roof (a tunnel or a cave, not the open pit)
 ## may hear it creak: a few seconds later the roof comes down as rubble ice.
 ## A player still under it loses part of their pack and scrambles back to
-## camp. Support beams (upgrade, B to stand one) stop cave-ins around them.
+## camp. Support beams (upgrade, built from a blueprint) stop cave-ins around them.
 ## Host: _process rolls the checks -> _apply_warning() -> _apply_collapse()
 ## -> _on_*_applied() on every PC (the rubble is the same ice everywhere).
-## Beams: request_place_beam() / request_remove_beam() -> _apply_*() ->
+## Beams: host_build_beam() / request_remove_beam() -> _apply_*() ->
 ## _on_beams_applied() (whole list). Saved as section "cave_ins" (beams),
 ## reset by a new pit. Must NOT change money; packs only via InventoryService.host_*.
 
@@ -82,12 +82,16 @@ func at_risk(feet: Vector3) -> bool:
 			and not is_braced(feet) and not _near_find(feet)
 
 
-## Asks to stand a beam at `feet` (world). Anyone may call (BeamPlacer).
-func request_place_beam(feet: Vector3) -> void:
-	if Net.is_host():
-		_apply_place_beam(Net.local_peer_id(), feet)
-	else:
-		_rpc_request_place_beam.rpc_id(Net.HOST_PEER_ID, feet)
+## Why a beam can't stand at `feet` (world), or "". Every PC.
+func beam_refusal(feet: Vector3) -> String:
+	return "Point at the floor under an ice roof (a tunnel or cave)." if roof_above(feet, config.beam_max_height) < 0.0 else ""
+
+
+## HOST ONLY: a beam's blueprint was filled with ice (BeamKinds). It is
+## `height` m tall if the roof has been dug away meanwhile.
+func host_build_beam(feet: Vector3, height: float) -> void:
+	assert(Net.is_host())
+	_apply_build_beam(feet, height)
 
 
 ## Beams the players stood up (bear beams don't count toward beam_limit).
@@ -169,34 +173,17 @@ func _process(delta: float) -> void:
 
 ## Client -> host.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_place_beam(feet: Vector3) -> void:
-	if Net.is_host():
-		_apply_place_beam(multiplayer.get_remote_sender_id(), feet)
-
-
-## Client -> host.
-@rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_remove_beam(index: int) -> void:
 	if Net.is_host():
 		_apply_remove_beam(index)
 
 
-## HOST ONLY. The only place beams are stood up.
-func _apply_place_beam(peer_id: int, feet: Vector3) -> void:
-	if beam_limit() <= 0:
-		Net.notify_peer(peer_id, "You need Support Beams first (shop).")
-		return
-	if player_beam_count() >= beam_limit():
-		Net.notify_peer(peer_id, "All %d support beams are up. Press E on one to take it down." % beam_limit())
-		return
-	var height: float = roof_above(feet, config.beam_max_height)
-	if height < 0.0:
-		Net.notify_peer(peer_id, "Stand under an ice roof (a tunnel or cave) to put up a beam.")
-		return
+## HOST ONLY. The only place the team's beams are stood up.
+func _apply_build_beam(feet: Vector3, height: float) -> void:
+	var roof: float = roof_above(feet, config.beam_max_height)
 	var list: Array = beams.duplicate(true)
-	list.append({"pos": feet, "height": height})
+	list.append({"pos": feet, "height": roof if roof > 0.0 else height})
 	_set_beams(list)
-	Net.notify_peer(peer_id, "Support beam up (%d / %d). No cave-ins within %.0f m." % [player_beam_count(), beam_limit(), config.beam_radius])
 
 
 ## HOST ONLY. The only place bear beams are stood up.

@@ -8,5 +8,6 @@ upgrade = &"rappel_hooks"
 max_ropes = 4
 climb_speed = 6.0
 min_drop = 2.0
-edge_search = 2.5
+edge_search = 6.0
+rope_build_litres = 8.0
 top_extra = 1.0

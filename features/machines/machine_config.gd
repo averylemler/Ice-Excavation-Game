@@ -10,11 +10,14 @@ extends Resource
 @export var ladder_top_extra: float = 1.0
 ## Ladders shorter than this are refused (you are already near the top).
 @export var ladder_min_height: float = 1.5
-## Ladders stand this far in front of the player who places them (m).
+## A ladder leans this far behind its foot spot (m), so you climb from in front.
 @export var ladder_offset: float = 0.45
 ## Ladders hauler bears stand in bores so they can reach a digger
 ## (WorkerService). They don't count toward max_ladders.
 @export var max_bear_ladders: int = 10
+
+## Litres of ice from your pack that build a ladder.
+@export var ladder_build_litres: float = 10.0
 
 @export_group("Bucket lift")
 ## Shop upgrade that unlocks the lift (data/upgrades/pit/).
@@ -33,6 +36,8 @@ extends Resource
 @export var compactor_upgrade: StringName = &"ice_compactor"
 ## Loose ice is pressed to 1/ratio of its space (worth the same).
 @export var compact_ratio: float = 2.5
+## Litres of ice from your pack that build it (and move it: it is built again).
+@export var compactor_build_litres: float = 30.0
 
 @export_group("Rescue tether")
 ## Shop upgrade that unlocks the tether (data/upgrades/pit/).

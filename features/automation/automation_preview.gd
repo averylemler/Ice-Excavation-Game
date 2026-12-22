@@ -1,13 +1,11 @@
 class_name AutomationPreview
 extends Node3D
-## What the placer shows while you build: a see-through outline of the
-## machine where you look (red where it can't go), a glowing post where a
-## belt will start, and a see-through belt with sliding arrows from the
-## last bend to where you look (red if it can't go there), pointing the way
-## the ice will ride. Owned by AutomationPlacer. Looks only.
+## What the placer shows while you lay a belt: a glowing post where it will
+## start, and a see-through belt with sliding arrows from the last bend to
+## where you look (red if it can't go there), pointing the way the ice will
+## ride. Everything else uses BlueprintGhost. Owned by AutomationPlacer. Looks only.
 ## Must NOT change game state.
 
-var _ghosts: Dictionary[StringName, Node3D] = {}
 var _belt: Node3D = null
 var _strip: MeshInstance3D = null
 var _arrows: BeltArrows = null
@@ -28,8 +26,6 @@ func setup(speed: float) -> void:
 
 ## Hides everything.
 func hide_all() -> void:
-	for ghost: Node3D in _ghosts.values():
-		ghost.visible = false
 	if _belt != null:
 		_belt.visible = false
 		_start.visible = false
@@ -38,15 +34,6 @@ func hide_all() -> void:
 ## The see-through belt (tests): visible while a belt is being laid.
 func belt() -> Node3D:
 	return _belt
-
-
-## Shows machine `kind`'s outline at `at` facing `yaw`, red unless `fits`.
-func show_machine(kind: StringName, at: Vector3, yaw: float, fits: bool) -> void:
-	hide_all()
-	var ghost: Node3D = _ghost(kind)
-	ghost.visible = true
-	ghost.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
-	BlueprintLook.set_tint(ghost, BlueprintLook.GHOST_TINT if fits else BlueprintLook.BAD_TINT)
 
 
 ## Shows the post where a belt will start.
@@ -71,14 +58,3 @@ func show_belt(a: Vector3, b: Vector3, fits: bool) -> void:
 	_strip.position = Vector3(0.0, 0.0, -length * 0.5)
 	_arrows.set_length(length)
 	_strip.material_override = AutomationModels.material("ghost" if fits else "ghost_bad")
-
-
-func _ghost(kind: StringName) -> Node3D:
-	if _ghosts.has(kind):
-		return _ghosts[kind]
-	var model: Node3D = AutomationModels.hopper() if kind == &"hopper" else (
-			AutomationModels.chute() if kind == &"chute" else AutomationModels.compactor())
-	add_child(model)
-	BlueprintLook.make_ghost(model)
-	_ghosts[kind] = model
-	return model

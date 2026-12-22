@@ -132,7 +132,7 @@ func test_hauler_fetches_from_an_ice_robot() -> void:
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
 	var r: float = PitOutline.radius_at(pit, PI) - 4.0
-	robots.request_place(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)))
+	robots.host_build(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)))
 	robots.host_dig_now(6)
 	var bin: float = robots.robots[0]["bin"]
 	check(bin > workers.config.min_trip_litres, "the robot's bin has ice (%.0f L)" % bin)

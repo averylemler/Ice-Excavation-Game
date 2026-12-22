@@ -1,6 +1,6 @@
 class_name AutomationKinds
-## The automation machines that are built from blueprints (Avery): the
-## Hopper, the Block Compactor, the Trading Chute and conveyor belts. Makes
+## The automation machines that are built from blueprints (Avery): the Ice
+## Robot, the Hopper, the Block Compactor, the Trading Chute and conveyor belts. Makes
 ## one BlueprintKind for each from AutomationConfig's numbers and the
 ## services that own the built machines. Called once by the level.
 ## Must NOT hold game state.
@@ -10,7 +10,8 @@ const MACHINE_GAP: float = 2.2
 
 
 ## Registers every automation kind with `blueprints`.
-static func register(blueprints: BlueprintService, hopper: HopperService, conveyor: ConveyorService) -> void:
+static func register(blueprints: BlueprintService, hopper: HopperService, conveyor: ConveyorService,
+		robots: RobotService) -> void:
 	var config: AutomationConfig = conveyor.config
 	var shop: String = "Buy it in the tool shop first."
 	var h: BlueprintKind = _machine(&"hopper", "Hopper", config.hopper_build_litres, config)
@@ -35,6 +36,28 @@ static func register(blueprints: BlueprintService, hopper: HopperService, convey
 		k.refusal = func(a: Vector3, _b: Vector3) -> String: return _machine_refusal(a, hopper, conveyor, blueprints)
 		blueprints.register_kind(k)
 	blueprints.register_kind(_belt(config, conveyor))
+	blueprints.register_kind(_robot(config, robots))
+
+
+# Ice Robots stand on the ice inside the pit. Free: the shop sold the robot.
+static func _robot(config: AutomationConfig, robots: RobotService) -> BlueprintKind:
+	var k: BlueprintKind = BlueprintKind.new()
+	k.id = &"robot"
+	k.title = "Ice Robot"
+	k.litres = config.robot_build_litres
+	k.limit = robots.robot_limit
+	k.unlocked = func() -> bool: return robots.robot_limit() > 0
+	k.built_count = func() -> int: return robots.robots.size()
+	k.fit = func(aim: BlueprintAim) -> Dictionary:
+		var at: Vector3 = robots.start_point(aim.pos)
+		return BlueprintAim.spot(at, at, aim.yaw)
+	k.refusal = func(a: Vector3, _b: Vector3) -> String: return robots.place_refusal(a)
+	k.build = func(a: Vector3, _b: Vector3, _yaw: float) -> void: robots.host_build(a)
+	k.model = func(_a: Vector3, _b: Vector3) -> Node3D:
+		var root: Node3D = AutomationModels.robot(config.bore_radius)
+		root.add_child(AutomationModels.tripod())
+		return root
+	return k
 
 
 static func _machine(id: StringName, title: String, litres: float, config: AutomationConfig) -> BlueprintKind:

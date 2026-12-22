@@ -129,12 +129,11 @@ func test_camp_deck_and_round_rim_cannot_be_dug() -> void:
 
 func test_ladder_lift_and_compactor() -> void:
 	var machines: MachineService = GameSession.machines
-	machines.request_place_ladder(Vector3(3.0, -3.0, 3.0), 0.0)
+	machines.host_build_ladder(Vector3(3.0, -3.0, 3.0), 0.0)
 	check_eq(machines.ladders.size(), 1, "ladder placed in the pit")
 	var height: float = machines.ladders[0]["height"]
 	check_near(height, 4.0, 0.01, "reaches 1 m above the surface")
-	machines.request_place_ladder(Vector3(3.0, 0.0, 3.0), 0.0)
-	check_eq(machines.ladders.size(), 1, "no ladder on the surface")
+	check(machines.ladder_refusal(Vector3(3.0, 0.0, 3.0)) != "", "no ladder on the surface")
 	machines.request_remove_ladder(0)
 	check_eq(machines.ladders.size(), 0, "taken down")
 	GameSession.inventory.host_add_ice(1, 30.0, 60.0)
@@ -160,7 +159,7 @@ func test_ladder_lift_and_compactor() -> void:
 
 func test_save_and_load_pit() -> void:
 	_shaft(10.0, 12.0, terrain.surface_y() - 2.0)
-	GameSession.machines.request_place_ladder(Vector3(6.0, -2.0, 6.0), 1.0)
+	GameSession.machines.host_build_ladder(Vector3(6.0, -2.0, 6.0), 1.0)
 	var ice_before: PackedByteArray = terrain.to_bytes()
 	var seed: int = GameSession.pit.seed
 	check(SaveService.save_now(), "saved")

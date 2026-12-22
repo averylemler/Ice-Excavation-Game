@@ -105,16 +105,22 @@ func test_cave_in_and_support_beams() -> void:
 	# Support beams
 	console.execute("cave_goto %d" % index)
 	await wait_frames(2)
-	service.request_place_beam(player.global_position)
+	var plans: BlueprintService = GameSession.blueprints
+	var foot: Vector3 = player.global_position
+	plans.request_place(&"support_beam", foot, foot + Vector3.UP * 2.0, 0.0)
+	plans.host_finish_all()
 	check(service.beams.is_empty(), "no beams before buying them")
 	GameSession.upgrades.host_unlock(&"support_beams")
 	check_eq(service.beam_limit(), 6, "six beams")
 	var spot: Vector3 = player.global_position
-	service.request_place_beam(spot)
+	plans.request_place(&"support_beam", spot, spot + Vector3.UP * 2.0, 0.0)
+	check(service.beams.is_empty(), "only a blueprint until it is filled with ice")
+	plans.host_finish_all()
 	check_eq(service.beams.size(), 1, "a beam stands")
 	check(not service.at_risk(spot), "no cave-ins next to it")
 	check_eq(hazards.cave_in_view.beam_nodes().size(), 1, "the beam is drawn")
-	service.request_place_beam(Vector3(0.0, 30.0, 0.0))
+	plans.request_place(&"support_beam", Vector3(0.0, 30.0, 0.0), Vector3(0.0, 32.0, 0.0), 0.0)
+	plans.host_finish_all()
 	check_eq(service.beams.size(), 1, "no beam without a roof")
 	SaveService.save_now()
 	service.reset_for_new_pit()

@@ -67,6 +67,8 @@ func _make(bp: Dictionary) -> Dictionary:
 	body.name = "Blueprint%d" % bp["id"]
 	body.set_meta(&"blueprint_id", bp["id"])
 	add_child(body)
+	if not kind.solid:
+		body.collision_layer = PhysicsLayers.INTERACTABLE
 	var flat: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
 	if kind.is_run and flat.length() > 0.01:
 		body.global_transform = Transform3D(Basis.looking_at(flat.normalized(), Vector3.UP), a)
@@ -89,7 +91,7 @@ func _make(bp: Dictionary) -> Dictionary:
 	body.add_child(shape)
 	var sign: SignTag = null
 	if not kind.is_run:
-		sign = SignTag.make(body, Vector3(0.0, box.end.y + 0.7, 0.0), "", BlueprintLook.GHOST_TINT)
+		sign = SignTag.make(body, Vector3(0.0, minf(box.end.y + 0.7, kind.sign_height), 0.0), "", BlueprintLook.GHOST_TINT)
 	var nodes: Dictionary = {"body": body, "solid": solid, "ghost": ghost, "sign": sign, "box": box,
 		"shown": clampf((bp["have"] as float) / maxf(bp["need"] as float, 0.01), 0.0, 1.0)}
 	var id: int = bp["id"]
@@ -102,9 +104,10 @@ func _label(bp: Dictionary, nodes: Dictionary) -> void:
 	var kind: BlueprintKind = _service.kind(bp["kind"] as StringName)
 	var need: float = bp["need"]
 	var have: float = bp["have"]
+	var paid: int = bp["paid"]
 	var body: Interactable = nodes["body"]
-	body.prompt = "E: fill the %s blueprint with ice from your pack (%s)   X: cancel it (%s back)" % [
-		kind.title, IceWeight.of(have, need), Format.money(bp["paid"] as int)]
+	body.prompt = "E: fill the %s blueprint with ice from your pack (%s)   X: cancel it%s" % [
+		kind.title, IceWeight.of(have, need), " (%s back)" % Format.money(paid) if paid > 0 else ""]
 	var sign: SignTag = nodes["sign"]
 	if sign != null:
 		sign.text = "%s BLUEPRINT\nice %s\nE: fill with ice" % [kind.title.to_upper(), IceWeight.of(have, need)]

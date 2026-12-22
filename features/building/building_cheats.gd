@@ -4,7 +4,7 @@ class_name BuildingCheats
 
 
 ## Adds this system's commands to the console.
-static func register(console: CheatConsole, service: BuildingService, lights: NightLight, placer: BuildingPlacer) -> void:
+static func register(console: CheatConsole, service: BuildingService, lights: NightLight, get_placer: Callable) -> void:
 	console.register(&"build_list", "List everything built around camp",
 		func(_args: PackedStringArray) -> String:
 			var lines: PackedStringArray = []
@@ -20,9 +20,10 @@ static func register(console: CheatConsole, service: BuildingService, lights: Ni
 			var id: StringName = StringName(args[0])
 			if service.piece(id) == null:
 				return "no piece '%s'" % id
-			var player: PlayerController = placer.get_parent() as PlayerController
-			if player == null:
+			var placer: BlueprintPlacer = get_placer.call() as BlueprintPlacer
+			if placer == null:
 				return "needs a player"
+			var player: PlayerController = placer.get_parent() as PlayerController
 			var yaw: float = player.camera.global_rotation.y + PI
 			var hit: Dictionary = placer.aim()
 			var at: Vector3 = player.global_position if service.piece(id).kind == BuildPiece.Kind.BRIDGE or hit.is_empty() else hit["pos"]
@@ -41,7 +42,7 @@ static func register(console: CheatConsole, service: BuildingService, lights: Ni
 			return "cleared")
 	console.register(&"lit_here", "Is there light where you stand at night? (lamps, lanterns, campfires)",
 		func(_args: PackedStringArray) -> String:
-			var player: Node3D = placer.get_parent() as Node3D
+			var player: Node3D = get_placer.call() as Node3D
 			if player == null:
 				return "needs a player"
 			return "lit: %s, machines would work now: %s" % [lights.is_lit(player.global_position),

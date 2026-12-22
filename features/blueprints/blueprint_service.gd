@@ -1,17 +1,21 @@
 class_name BlueprintService
 extends Node
 ## Host authority for blueprints (Avery): you pay to place a glowing outline
-## of a machine or a belt, then fill it with ice from your pack (E) until it
+## of anything you can build, then fill it with ice from your pack (E) until it
 ## is built; it stays where it is, saved, until it is built or cancelled (X:
 ## the money and the ice come back). Machines cost first_price for the first
 ## of a kind and price_step more for each one after; runs (belts) cost per
 ## metre. What each kind is comes from BlueprintKind (registered by the
 ## system that owns it). Blueprints are world space: {"id": int, "kind":
-## StringName, "a": Vector3, "b": Vector3 (runs; = a for machines), "yaw":
+## StringName, "a": Vector3, "b": Vector3 (its other end: a run, a rope, a bridge; = a if it has none), "yaw":
 ## float, "need": float, "have": float (litres), "paid": int}.
 ## request_* -> _apply_* (host) -> _on_blueprints_applied (every PC).
 ## Saved as section "blueprints", reset by a new pit.
 ## Must NOT change money or packs except through EconomyService and InventoryService.
+
+## Two blueprints can't stand closer than this (m): a second click would only
+## put one inside the other.
+const SAME_SPOT: float = 0.3
 
 ## Every PC: a blueprint was placed, filled, built or cancelled.
 signal blueprints_changed()
@@ -79,8 +83,25 @@ func refusal(kind_id: StringName, a: Vector3, b: Vector3) -> String:
 	var why: String = kind_refusal(kind_id)
 	if why != "":
 		return why
+	if not kind(kind_id).is_run:
+		for bp: Dictionary in blueprints:
+			if (bp["a"] as Vector3).distance_to(a) < SAME_SPOT and not _kind_of(bp).is_run:
+				return "There is a blueprint here already. Press E on it to fill it with ice."
 	var because: String = kind(kind_id).refusal.call(a, b)
 	return because
+
+
+## What the next `kind_id` costs, for hints and build menu cards:
+## "$500 + 404 lbs of ice" (belts: per metre).
+func cost_text(kind_id: StringName) -> String:
+	var k: BlueprintKind = kind(kind_id)
+	if k == null:
+		return ""
+	var ice: String = "%s of ice" % IceWeight.text(k.litres)
+	if k.is_run:
+		return "%s + %s per metre" % [Format.money(int(k.price_per_metre)), ice]
+	var price: int = price_of(kind_id)
+	return ice if price <= 0 else "%s + %s" % [Format.money(price), ice]
 
 
 ## Why no `kind_id` can be placed anywhere right now (not bought, or all
@@ -91,8 +112,9 @@ func kind_refusal(kind_id: StringName) -> String:
 		return "Nothing to build."
 	if not k.unlocked.call():
 		return k.locked_text
-	if count_of(kind_id) >= k.max_count:
-		return "You have all %d of the %s you can build." % [k.max_count, k.title]
+	var most: int = k.most()
+	if count_of(kind_id) >= most:
+		return "%s: you have all %d you can build. Take one down first." % [k.title, most]
 	return ""
 
 
@@ -185,18 +207,18 @@ func _apply_place(peer_id: int, kind_id: StringName, a: Vector3, b: Vector3, yaw
 		Net.notify_peer(peer_id, why)
 		return
 	var price: int = price_of(kind_id, a, b)
-	if not GameSession.economy.host_try_spend(price, &"blueprint"):
+	if price > 0 and not GameSession.economy.host_try_spend(price, &"blueprint"):
 		Net.notify_peer(peer_id, "Placing this %s costs %s. You don't have enough money yet." % [
 			kind(kind_id).title, Format.money(price)])
 		return
 	var list: Array[Dictionary] = blueprints.duplicate(true)
-	var bp: Dictionary = {"id": _next_id, "kind": kind_id, "a": a, "b": b if kind(kind_id).is_run else a,
+	var bp: Dictionary = {"id": _next_id, "kind": kind_id, "a": a, "b": b,
 		"yaw": yaw, "need": litres_of(kind_id, a, b), "have": 0.0, "paid": price}
 	list.append(bp)
 	_next_id += 1
 	_set_blueprints(list)
-	Net.notify_peer(peer_id, "%s blueprint placed (%s). Walk up to it and press E to fill it with ice from your pack." % [
-		kind(kind_id).title, Format.money(price)])
+	Net.notify_peer(peer_id, "%s blueprint placed%s. Press E on it to fill it with ice from your pack." % [
+		kind(kind_id).title, " (%s)" % Format.money(price) if price > 0 else ""])
 
 
 ## HOST ONLY. Pours `peer_id`'s pack into blueprint `id`; for a belt, what
@@ -250,7 +272,8 @@ func _apply_cancel(peer_id: int, id: int) -> void:
 	var list: Array[Dictionary] = blueprints.duplicate(true)
 	list.remove_at(index)
 	_set_blueprints(list)
-	Net.notify_peer(peer_id, "%s blueprint cancelled: %s back." % [_kind_of(bp).title, Format.money(paid)])
+	Net.notify_peer(peer_id, "%s blueprint cancelled%s." % [_kind_of(bp).title,
+		": %s back" % Format.money(paid) if paid > 0 else ""])
 
 
 # HOST ONLY. A full blueprint becomes the real thing.

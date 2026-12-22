@@ -6,11 +6,11 @@ class_name PitSiteDebug
 
 
 ## Debug overlay panels and cheats of every system in the pit level.
-## `get_player` and `get_rappel_placer` return the local player's nodes or null.
+## `get_player` and `get_placer` return the local player's nodes or null.
 static func register(overlay: DebugOverlay, console: CheatConsole, coop: CoopService, terrain: PitTerrain,
 		cold_cases: ColdCaseService, village_site: VillageSite, museum: Museum, expedition: ExpeditionService,
 		scanner: Scanner,
-		chamber: PitChamber, get_player: Callable, get_rappel_placer: Callable) -> void:
+		chamber: PitChamber, get_player: Callable, get_placer: Callable) -> void:
 	overlay.register_panel("Pit", GameSession.pit.debug_lines)
 	overlay.register_panel("Chamber", chamber.debug_lines)
 	overlay.register_panel("Machines", GameSession.machines.debug_lines)
@@ -32,7 +32,7 @@ static func register(overlay: DebugOverlay, console: CheatConsole, coop: CoopSer
 			get_player)
 	MachineCheats.register(console, GameSession.machines, GameSession.upgrades)
 	overlay.register_panel("Rappel", GameSession.rappel.debug_lines)
-	RappelCheats.register(console, GameSession.rappel, GameSession.upgrades, get_rappel_placer)
+	RappelCheats.register(console, GameSession.rappel, GameSession.upgrades, get_placer)
 	RumorCheats.register(console, GameSession.rumors)
 
 

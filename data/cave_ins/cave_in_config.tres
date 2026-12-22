@@ -16,4 +16,5 @@ pack_lost = 0.5
 find_clearance = 1.0
 beam_radius = 5.0
 beam_max_height = 4.0
+beam_build_litres = 12.0
 max_bear_beams = 12

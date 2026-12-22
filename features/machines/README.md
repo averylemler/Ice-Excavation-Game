@@ -8,7 +8,7 @@ Things you place or unlock in the open pit to get around and move ice. Section 6
 | `machine_config.gd` (+ `data/pit/machine_config.tres`) | Ladder count and height, lift position, bucket size and trip time, compaction ratio |
 | `ladder.gd` | A ladder node: rails, rungs, a climb zone (layer `ladder`), and a backboard you press E on to take it down |
 | `machine_view.gd` | Crane, rope, bucket and compactor models with their "press E" spots. Read-only, calls `request_*` |
-| `machine_placer.gd` | On the local player: L places a ladder where you look, C places the compactor |
+| `machine_kinds.gd` | Blueprint kinds: L places a ladder at the foot of the wall you look at, C the compactor |
 | `tether.gd` | On the local player: T and the camp winch pulls you straight up to the deck (Rescue Tether upgrade) |
 | `machine_cheats.gd` | `give_machines`, `ladders_clear`, `bucket_send` |
 

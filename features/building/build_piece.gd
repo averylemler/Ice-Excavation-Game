@@ -18,6 +18,8 @@ enum Kind { LAMP, COVER, BRIDGE, DECOR }
 ## How many the team may build before upgrades (lamps and bridges add with
 ## stats lamp_count / bridge_count).
 @export var base_count: int = 12
+## Litres of ice from your pack that build it.
+@export var build_litres: float = 10.0
 ## Radius (m) of its solid footprint, and its height (decor and lamps).
 @export var footprint: float = 0.4
 @export var height: float = 1.6

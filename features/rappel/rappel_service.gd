@@ -4,7 +4,7 @@ extends Node
 ## rim, each with a rope hanging straight down to the floor below. Ropes are
 ## climbed like ladders but much faster (RappelConfig.climb_speed).
 ## Follows request_* -> _apply_* (host) -> _on_*_applied (every PC).
-## Must NOT move players or change money; RappelPlacer finds the spot and
+## Must NOT move players or change money; RappelKinds finds the spot and
 ## RappelView draws the ropes.
 
 ## Every PC: the full rope list changed. Each: {"top": Vector3 (world, the hook), "bottom": float (world y)}.
@@ -20,12 +20,15 @@ func has_hooks() -> bool:
 	return GameSession.owns(config.upgrade)
 
 
-## Asks to hang a rope from a hook at `top` down to world height `bottom_y`. Anyone may call.
-func request_place_rope(top: Vector3, bottom_y: float) -> void:
-	if Net.is_host():
-		_apply_place_rope(Net.local_peer_id(), top, bottom_y)
-	else:
-		_rpc_place_rope.rpc_id(Net.HOST_PEER_ID, top, bottom_y)
+## Why a rope can't hang from `top` down to world height `bottom_y`, or "". Every PC.
+func rope_refusal(top: Vector3, bottom_y: float) -> String:
+	return "Point past the edge of a drop to hang a rope over it." if top.y - bottom_y < config.min_drop else ""
+
+
+## HOST ONLY: a rope's blueprint was filled with ice (RappelKinds).
+func host_build_rope(top: Vector3, bottom_y: float) -> void:
+	assert(Net.is_host())
+	_apply_build_rope(top, bottom_y)
 
 
 ## Asks to pull rope `index` up. Anyone may call.
@@ -67,28 +70,13 @@ func debug_lines() -> PackedStringArray:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_place_rope(top: Vector3, bottom_y: float) -> void:
-	if Net.is_host():
-		_apply_place_rope(multiplayer.get_remote_sender_id(), top, bottom_y)
-
-
-@rpc("any_peer", "call_remote", "reliable")
 func _rpc_remove_rope(index: int) -> void:
 	if Net.is_host():
 		_apply_remove_rope(index)
 
 
 ## HOST ONLY.
-func _apply_place_rope(peer_id: int, top: Vector3, bottom_y: float) -> void:
-	if not has_hooks():
-		Net.notify_peer(peer_id, "Buy Rappel Hooks in the shop first.")
-		return
-	if top.y - bottom_y < config.min_drop:
-		Net.notify_peer(peer_id, "Stand at the edge of a drop and look over it to hang a rope.")
-		return
-	if ropes.size() >= config.max_ropes:
-		Net.notify_peer(peer_id, "All %d ropes are hanging. Press E on a hook to pull one up." % config.max_ropes)
-		return
+func _apply_build_rope(top: Vector3, bottom_y: float) -> void:
 	var list: Array[Dictionary] = ropes.duplicate(true)
 	list.append({"top": top, "bottom": bottom_y})
 	_set_ropes(list)

@@ -4,8 +4,8 @@ extends CenterContainer
 ## (ladder, support beam, rappel rope, ice compactor, Ice Robot, Hopper,
 ## conveyor belt, Block Compactor) with its icon, what it does and its quick
 ## key. Things the team has not bought yet are greyed out. Picking one closes
-## the menu and presses that thing's own key action, so it is placed exactly
-## like the quick key does (where you were looking). The entries come from the
+## the menu and starts placing it: its blueprint follows the mouse until you
+## click (BlueprintPlacer), the same for every card (Avery). The entries come from the
 ## level (it knows which services own what).
 ## READ-ONLY UI: never changes game state itself.
 
@@ -44,7 +44,7 @@ func _ready() -> void:
 	head.add_child(spacer)
 	head.add_child(UiStyle.key_row(UiStyle.key_name(InputActions.BUILD_MENU), "Close", style.small_size, style.muted))
 	column.add_child(head)
-	column.add_child(UiStyle.new_label("Look where it should go, then pick it. Number keys work too.", style.small_size, style.ice_blue))
+	column.add_child(UiStyle.new_label("Pick something, point where it should go, click, then fill it with ice (E).", style.small_size, style.ice_blue))
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 10)
 	_grid.add_theme_constant_override("v_separation", 10)

@@ -178,11 +178,11 @@ func test_town_waits_for_deeper_ice() -> void:
 func test_buildings_rise_in_stages() -> void:
 	var view: VillageView = site.view
 	var trip: float = village.trip_litres()
-	check_near(IceWeight.lbs(trip), 500.0, 0.01, "the bear goes to build every 500 lbs (Avery)")
+	check_near(IceWeight.lbs(trip), 750.0, 0.01, "the bear goes to build every 750 lbs (Avery: between 500 and 1000)")
 	var saved_first: float = village.config.first_building_litres
 	village.config.first_building_litres = trip * 4.0  # a building that takes four trips
 	village.host_add_sale(trip * 0.9, 2)
-	check(not view.is_bear_away(), "less than 500 lbs stored: the bear waits")
+	check(not view.is_bear_away(), "less than 750 lbs stored: the bear waits")
 	check_eq(view.building_nodes().size(), 0, "nothing started yet")
 	village.host_add_sale(trip * 1.1, 2)
 	check_eq(village.buildings.size(), 0, "half paid: not finished")
@@ -190,7 +190,7 @@ func test_buildings_rise_in_stages() -> void:
 	check_near(village.built_fraction(), 0.5, 0.001, "two trips' worth to build")
 	check_eq(village.next_grade, 2, "its ice so far")
 	check_eq(view.building_nodes().size(), 1, "the next building is on the plot")
-	check(view.is_bear_away(), "500 lbs stored: the bear goes to build")
+	check(view.is_bear_away(), "750 lbs stored: the bear goes to build")
 	console.execute("village_finish")
 	var b: VillageBuilding = view.building_nodes()[0]
 	check_eq(b.blocks_shown(), b.blocks_at(0.5), "half of its blocks are up")
@@ -208,9 +208,9 @@ func test_buildings_rise_in_stages() -> void:
 	check_near(village.toward, trip * 0.5, 0.01, "the rest counts toward the next building")
 	console.execute("village_finish")
 	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].block_count(), "first building finished")
-	check_eq(view.building_nodes().size(), 1, "less than 500 lbs left over: the next one isn't started")
+	check_eq(view.building_nodes().size(), 1, "less than 750 lbs left over: the next one isn't started")
 	village.host_add_sale(trip * 0.2, 0)
-	check(not view.is_bear_away(), "the bear waits for 500 lbs")
+	check(not view.is_bear_away(), "the bear waits for 750 lbs")
 	village.host_add_sale(trip * 0.4, 0)
 	check(view.is_bear_away(), "a few sales later it goes to build")
 	check_eq(view.building_nodes().size(), 2, "and starts the next building")

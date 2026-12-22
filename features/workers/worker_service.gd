@@ -6,7 +6,7 @@ extends WorkerCrew
 ## - DIGGER: digs a staircase of ladders (WorkerStairs) at the spot a player
 ##   marked (WorkerMarks) or the nearest free sector; its ice piles up for
 ##   haulers or it carries it itself; it braces deep ice roofs with a beam.
-## - HAULER: carries ice from diggers, robots and machines (WorkerHaulers).
+## - HAULER: carries ice from diggers and compactors (WorkerHaulers).
 ## - OPERATOR: runs the conveyor line: blocks sell for more.
 ## - ARTIST: coming later. IDLE bears wait at camp.
 ## request_* -> _apply_* (host) -> _on_bears_applied (every PC). Saved as
@@ -62,7 +62,7 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	paths.setup(config, terrain, pit)
 	builds.setup(self, terrain)
 	marks.setup(self, terrain, pit, robots)
-	haulers.setup(self, terrain, robots)
+	haulers.setup(self, terrain)
 	diggers.setup(self, terrain, pit)
 
 
@@ -79,7 +79,7 @@ func pickup_world(index: int) -> Vector3:
 	return at if at != Vector3.INF else dig_world(index)
 
 
-## Where hauler `index` hands in digger and robot ice (world): beside the
+## Where hauler `index` hands in digger ice (world): beside the
 ## hopper the player picked for it, else at the bear shop.
 func drop_world(index: int) -> Vector3:
 	var at: int = _hopper.index_of(haul_hopper(index))

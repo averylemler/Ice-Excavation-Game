@@ -149,7 +149,7 @@ func _update_signs() -> void:
 		fill.position.y = 1.6 + share * 0.5
 		var line: Dictionary = _conveyor.line_from(key)
 		(_bodies[key]["sign"] as SignTag).text = "%s\n%s\n%s" % [_hopper.names.name_of(h["id"] as int), IceWeight.of(have, cap),
-				("belt to: " + _sink_name(line["sink"] as String)) if line["connected"] else "waiting for a hauler bear"]
+				("belt to: " + _sink_name(line["sink"] as String)) if line["connected"] else "lay a belt from here"]
 		body.prompt = "E: fill your pack from the hopper (%s)\nRight-click: rename this hopper" % IceWeight.text(have)
 	for c: Dictionary in _conveyor.compactors:
 		var key: String = "c:%d" % c["id"]

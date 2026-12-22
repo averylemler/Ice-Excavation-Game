@@ -5,7 +5,7 @@ Ice Robots, Hoppers, Block Compactors, Trading Chutes and the conveyor lines bet
 | File | Job |
 |---|---|
 | `robot_service.gd` | Host: each placed robot bores straight down a bite at a time (slower in harder layers) until just above the ice's underside, never cutting the ice shell around a find. Its ice goes into its bin; it launches the bin in chunks to the nearest hopper with room. E on a robot tips its bin into your pack. Save section `robots`, reset by a new pit |
-| `hopper_service.gd` | Host: the hoppers beside the pit (a list) catch launched ice (it lands after its flight time). A hopper never sells by itself (Avery): it holds the ice until a player takes it (E, into the pack) or a hauler bear fetches it, or puts it on its own conveyor line in loads. When every hopper is full, robots stop launching. Save section `hopper` |
+| `hopper_service.gd` | Host: the hoppers beside the pit (a list) catch launched ice (it lands after its flight time). A hopper never sells by itself (Avery): it holds the ice until a player takes it (E, into the pack), or puts it on its own conveyor line in loads. When every hopper is full, robots stop launching. Save section `hopper` |
 | `hopper_list.gd` | Base class of `HopperService`: the built hoppers, building one, where it may stand, sending the list to every PC |
 | `hopper_names.gd` | What each hopper is called (child node `Names`): "Hopper N" in build order until a player renames it (`request_rename`; an empty name gives the number back) |
 | `conveyor_belts.gd` | Base class of `ConveyorService`: the built belts, compactors and chutes, and `retrace()`, which traces every line (each hopper to a compactor, chute or the bear shop; each compactor's blocks to a chute or the shop) |

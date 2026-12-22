@@ -29,8 +29,12 @@ var surface_world_y: float = 0.0
 ## Metres from the surface down to where the bucket rests. Set by the level
 ## from the ice on every PC (same everywhere).
 var bucket_depth: float = 0.0
+## World point on the ice surface under the lift's arm. Set by the level.
+var lift_world: Vector3 = Vector3.ZERO
 
 var _bucket_value: float = 0.0
+var _bucket_rate: float = -1.0  # host: the ice layer's own value per litre (blocks), or -1
+var _bucket_by_bear: bool = false  # host: a bear's load sells without a message
 var _phase_left: float = 0.0  # host only
 
 
@@ -41,8 +45,8 @@ func _process(delta: float) -> void:
 	if _phase_left > 0.0:
 		return
 	if bucket_phase == Phase.UP:
-		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres)
-		for peer: int in Net.get_peers():
+		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres, _bucket_rate)
+		for peer: int in (Net.get_peers() if not _bucket_by_bear else ([] as Array[int])):
 			Net.notify_peer(peer, "The bucket lift sold %s of ice for $%d" % [IceWeight.tag(bucket_litres), dollars])
 		_set_bucket(0.0, 0.0, Phase.DOWN, trip_seconds())
 	else:
@@ -112,6 +116,23 @@ func request_load_bucket() -> void:
 		_apply_load_bucket(Net.local_peer_id())
 	else:
 		_rpc_load_bucket.rpc_id(Net.HOST_PEER_ID)
+
+
+## World position under the lift's rope where the bucket rests.
+func bucket_world() -> Vector3:
+	return Vector3(lift_world.x, surface_world_y - bucket_depth, lift_world.z)
+
+
+## HOST ONLY. A hauler bear tips up to `litres` (worth `value`, `rate`: see
+## EconomyService.host_sell_ice) into the waiting bucket and sends it up.
+## Returns the litres that fit, 0 while the bucket is away.
+func host_load_bucket(litres: float, value: float, rate: float) -> float:
+	assert(Net.is_host())
+	if bucket_phase != Phase.BOTTOM or litres <= 0.01:
+		return 0.0
+	var take: float = minf(litres, bucket_capacity())
+	_apply_send_bucket(take, value * take / litres, rate, true)
+	return take
 
 
 ## Asks to put the compactor at a spot (moves it if already placed). Anyone may call.
@@ -258,9 +279,15 @@ func _apply_load_bucket(peer_id: int) -> void:
 	var take: float = minf(have, bucket_capacity())
 	var value: float = GameSession.inventory.get_value(peer_id) * take / have
 	GameSession.inventory.host_remove_ice(peer_id, take)
-	_bucket_value = value
-	_set_bucket(take, value, Phase.UP, trip_seconds())
+	_apply_send_bucket(take, value, -1.0, false)
 	Net.notify_peer(peer_id, "Bucket loaded with %s. Up it goes!" % IceWeight.tag(take))
+
+
+## HOST ONLY. The only place a loaded bucket starts its way up.
+func _apply_send_bucket(litres: float, value: float, rate: float, by_bear: bool) -> void:
+	_bucket_rate = rate
+	_bucket_by_bear = by_bear
+	_set_bucket(litres, value, Phase.UP, trip_seconds())
 
 
 ## HOST ONLY.

@@ -51,8 +51,8 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 		print("the hauler found no way down")
 		tree.quit()
 		return
-	var path: PackedVector3Array = trip["path"]
-	print("hauler path: %d points, %d ladders" % [path.size(), (trip["climbs"] as Array).size()])
+	var path: PackedVector3Array = trip["out"]["path"]
+	print("hauler path: %d points, %d ladders" % [path.size(), (trip["out"]["climbs"] as Array).size()])
 	_step(haulers, 0, WorkerHaul.path_seconds(workers.config, path) * 0.8)
 	for i: int in 3:
 		view._process(0.0)
@@ -80,7 +80,7 @@ func _step(haulers: WorkerHaulers, index: int, seconds: float) -> void:
 		trip["t"] = (trip["t"] as float) + dt
 		haulers._apply_ladders(index)
 		t += dt
-	haulers._on_trips_applied(haulers.trips.duplicate(true))
+	haulers._on_trips_applied(haulers.trips.duplicate(true), haulers.rests.duplicate(true))
 
 
 func _look(from: Vector3, at: Vector3) -> void:

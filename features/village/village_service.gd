@@ -115,7 +115,7 @@ func trip_litres() -> float:
 
 
 ## How much of the next building the bear should have built (0..1): only
-## whole trips' worth of ice (trip_litres), so it rides over every 500 lbs.
+## whole trips' worth of ice (trip_litres), so it rides over every 750 lbs.
 func built_fraction() -> float:
 	if is_complete():
 		return 0.0

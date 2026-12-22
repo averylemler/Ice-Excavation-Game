@@ -26,10 +26,10 @@ extends Resource
 ## lodge, great_hall.
 @export var plan: Array[StringName] = []
 ## The bear rides over to build once it has this many pounds of ice stored
-## toward the next building (Avery: 1000 lbs, then 500 lbs so it builds less
-## each trip), so every few sales, not after each one, and not only after a
+## toward the next building (Avery: 1000 lbs was too rarely, 500 lbs too
+## often, so in between), so every few sales, not after each one, and not only after a
 ## whole stage of a big building. It also goes whenever a building is paid off.
-@export var trip_lbs: float = 500.0
+@export var trip_lbs: float = 750.0
 ## While the next building waits for deeper ice, the bear builds it no
 ## further than this share (0..1), so it can't look finished.
 @export var waiting_fraction: float = 0.75

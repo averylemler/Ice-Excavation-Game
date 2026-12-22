@@ -254,7 +254,7 @@ func _haul_to_picker(index: int) -> VBoxContainer:
 	picker.custom_minimum_size = Vector2(170, 0)
 	picker.clip_text = true
 	picker.fit_to_longest_item = false
-	picker.tooltip_text = "Where this hauler brings ice from diggers and robots"
+	picker.tooltip_text = "Where this hauler brings ice from digger bears"
 	picker.add_item("Bear shop", HopperNames.NO_HOPPER)
 	for h: Dictionary in _hopper.hoppers:
 		var id: int = h["id"]

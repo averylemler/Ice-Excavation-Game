@@ -4,8 +4,8 @@ extends HopperList
 ## launch their ice into (Avery: as many as you build, each from a paid
 ## blueprint). A hopper never sells on its own: with a conveyor line from it
 ## connected (ConveyorService) it puts its ice on the belts in loads (LINE);
-## otherwise it holds it (HOLD) for hauler bears (host_take) or a player (E:
-## into your pack). Hoppers stand OUTSIDE the pit's rim. Robots launch into
+## otherwise it holds it (HOLD) for a player (E: into your pack); hauler bears
+## don't empty hoppers (Avery 2026-12-22). Hoppers stand OUTSIDE the pit's rim. Robots launch into
 ## the nearest hopper with room; when all are full they stop launching.
 ## request_* -> _apply_* (host) -> _on_*_applied (every PC). World space.
 ## The list itself (building, names, sending it) is HopperList. Saved as
@@ -87,21 +87,6 @@ func request_take(id: int) -> void:
 		_apply_take_into_pack(Net.local_peer_id(), id)
 	else:
 		_rpc_take.rpc_id(Net.HOST_PEER_ID, id)
-
-
-## HOST ONLY: a hauler bear takes up to `amount` litres from hopper number
-## `index`. Returns (litres, value).
-func host_take(amount: float, index: int = 0) -> Vector2:
-	assert(Net.is_host())
-	return _apply_take(index, amount)
-
-
-## True if a connected conveyor line takes hopper number `index`'s ice (haulers leave it).
-func feeds_line(index: int = 0) -> bool:
-	if index < 0 or index >= hoppers.size() or _conveyor == null:
-		return false
-	var id: int = hoppers[index]["id"]
-	return _conveyor.hopper_connected(id)
 
 
 func _process(delta: float) -> void:
@@ -196,8 +181,8 @@ func _apply_take_into_pack(peer_id: int, id: int) -> void:
 	inventory.host_add_ice(peer_id, taken.x, taken.y)
 
 
-## HOST ONLY. The only place ice leaves a hopper (by hand, by bear or onto
-## its line): up to `amount` L with its share of the value, as (litres, value).
+## HOST ONLY. The only place ice leaves a hopper (by hand or onto its
+## line): up to `amount` L with its share of the value, as (litres, value).
 func _apply_take(index: int, amount: float) -> Vector2:
 	if index < 0 or index >= hoppers.size():
 		return Vector2.ZERO

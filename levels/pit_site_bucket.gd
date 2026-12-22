@@ -19,7 +19,8 @@ func setup(machines: MachineService, view: MachineView, terrain: PitTerrain, pit
 	_terrain = terrain
 	_pit = pit
 	_terrain.ice_changed.connect(_on_ice_changed)
-	_view.bind(_machines, _lift_world())
+	_machines.lift_world = _lift_world()
+	_view.bind(_machines, _machines.lift_world)
 
 
 ## Reads the ice below the lift's rope and sets the bucket's floor (after a pit is built).
@@ -36,9 +37,12 @@ func _lift_spot() -> Vector2:
 	return _pit.config.camp_center + _machines.config.lift_from_camp
 
 
+# On the ice's surface. Its height is the machines' (the ice isn't built yet
+# when the level sets the lift up: BUGS B-048).
 func _lift_world() -> Vector3:
 	var lift: Vector2 = _lift_spot()
-	return _terrain.to_global(Vector3(lift.x, _terrain.surface_y(), lift.y))
+	var at: Vector3 = _terrain.to_global(Vector3(lift.x, 0.0, lift.y))
+	return Vector3(at.x, _machines.surface_world_y, at.z)
 
 
 func _on_ice_changed(area: AABB) -> void:

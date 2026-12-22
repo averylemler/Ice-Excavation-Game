@@ -5,20 +5,25 @@ class_name BuildingRules
 ## Must NOT touch the scene tree or game state.
 
 
-## Pit-space height a cover of `size` m centred on pit-space (x, z) would rest
-## at: the highest ice under its edges, looking down from `top`. NAN if there
-## is no hole there (the middle is less than `min_drop` lower than the edges)
-## or the edges have nothing to rest on.
-static func cover_height(terrain: PitTerrain, x: float, z: float, top: float, size: float, min_drop: float) -> float:
+## Pit-space heights of the ice under the edges of a cover of `size` m centred
+## on pit-space (x, z) and turned by `yaw`, looking down from `top`.
+static func edge_heights(terrain: PitTerrain, x: float, z: float, top: float, size: float, yaw: float = 0.0) -> Array[float]:
 	var half: float = size * 0.5
-	var rest: float = -INF
-	var resting: int = 0
 	var edges: Array[float] = []
 	for offset: Vector2 in [Vector2(-half, -half), Vector2(half, -half), Vector2(-half, half), Vector2(half, half),
 			Vector2(0.0, -half), Vector2(0.0, half), Vector2(-half, 0.0), Vector2(half, 0.0)]:
-		var h: float = terrain.floor_height(x + offset.x, z + offset.y, top)
-		edges.append(h)
-		rest = maxf(rest, h)
+		var at: Vector2 = offset.rotated(-yaw)
+		edges.append(terrain.floor_height(x + at.x, z + at.y, top))
+	return edges
+
+
+## Pit-space height that cover would rest at: the highest ice under its
+## edges. NAN if there is no hole there (the middle is less than `min_drop`
+## lower than the edges) or the edges have nothing to rest on.
+static func cover_height(terrain: PitTerrain, x: float, z: float, top: float, size: float, min_drop: float, yaw: float = 0.0) -> float:
+	var edges: Array[float] = edge_heights(terrain, x, z, top, size, yaw)
+	var rest: float = edges.max()
+	var resting: int = 0
 	for h: float in edges:
 		resting += 1 if h >= rest - 0.35 else 0
 	if rest < 0.0 or resting < 2:

@@ -49,8 +49,8 @@ extends Resource
 @export var mark_remove_distance: float = 1.5
 
 @export_group("Hauler")
-## A hauling bear walks to the digger bear (or Ice Robot) with the most ice
-## waiting, climbs down, picks up to haul_litres and carries it to the bear
+## A hauling bear walks to the digger bear (or Block Compactor) with the most
+## ice waiting, climbs down, picks up to haul_litres and carries it to the bear
 ## shop (Avery). It only sets out for at least min_trip_litres.
 @export var haul_litres: float = 60.0
 @export var min_trip_litres: float = 15.0
@@ -67,11 +67,31 @@ extends Resource
 @export var ladder_wall_gap: float = 0.15
 @export var ladder_redo_depth: float = 1.0
 
+## Haulers tip ice into the bucket lift when both the ice and the bucket are
+## at least this deep (m) and the whole way between them is too, so they only
+## use it where it saves them the climb out. They stop this far from it (m).
+@export var lift_min_depth: float = 2.0
+@export var lift_stand_gap: float = 0.9
+
 @export_group("Operator")
 ## Each bear running the conveyor line adds this to the blocks' price
 ## multiplier, for up to max_operators bears.
 @export var operator_bonus: float = 0.25
 @export var max_operators: int = 2
+
+@export_group("Artist")
+## The shop upgrade that lets a bear be the artist (Avery), and how many can.
+@export var artist_upgrade: StringName = &"bear_artist"
+@export var max_artists: int = 1
+## Clear ice (L) in one sculpture (one block), and seconds to carve it.
+@export var sculpture_litres: float = 200.0
+@export var sculpt_seconds: float = 90.0
+## A sculpture sells for this many times what its clear ice would.
+@export var sculpture_value_multiplier: float = 2.5
+## Finished sculptures that wait beside the polisher before the artist stops,
+## and spots for them along the street in Bearville.
+@export var sculptures_waiting: int = 3
+@export var town_sculptures: int = 8
 
 @export_group("Paths")
 ## Bears find their way on a grid of cells this wide (m, WorkerPaths). They
@@ -83,6 +103,8 @@ extends Resource
 @export var path_max_step: float = 0.7
 @export var path_ladder_cost: float = 8.0
 @export var path_max_cells: int = 12000
+## Path searches are spread over frames, this long (ms) in each.
+@export var path_ms_per_frame: float = 3.0
 ## Searches stay within this far (m) of the box around both ends of a walk.
 @export var path_margin: float = 10.0
 ## A bear stands only where this much open air is above the ice (m). Columns

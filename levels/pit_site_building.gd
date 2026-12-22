@@ -4,8 +4,8 @@ extends Node
 ## category): makes the BuildingService (under Services, so its RPC path
 ## matches on every PC), its view, the night-light rule machines follow
 ## (GameSession.lights, AutomationWork), the build menu cards (Lamppost,
-## Hole cover, Bridge, Decor) and the Decor sub-menu, the local player's
-## BuildingPlacer, the bridges' walk surfaces for the bears, the nightfall
+## Hole cover, Bridge, Decor; their blueprints: BuildingKinds) and the Decor
+## sub-menu, the bridges' walk surfaces for the bears, the nightfall
 ## hint, and the "Building" debug panel and cheats. Owned by levels/pit_site.gd.
 ## Must NOT contain gameplay rules (they live in BuildingService and NightLight).
 
@@ -19,19 +19,23 @@ var view: BuildingView = BuildingView.new()
 var lights: NightLight = null
 var decor_menu: BuildMenu = BuildMenu.new()
 
-var _placer: BuildingPlacer = BuildingPlacer.new()
+var _automation: PitSiteAutomation = null  # owns the local player's builder
 var _show_message: Callable = Callable()
 
 
 ## Makes the service under `services` and wires everything. Call after the
 ## level's PitSiteUi is set up (it adds cards to its build menu).
-func setup(services: Node, terrain: PitTerrain, pit: PitService, ui: PitSiteUi, show_message: Callable) -> void:
+func setup(services: Node, terrain: PitTerrain, pit: PitService, ui: PitSiteUi,
+		automation: PitSiteAutomation, show_message: Callable) -> void:
 	name = "Building"
 	_show_message = show_message
+	_automation = automation
 	service.name = "BuildingService"
 	services.add_child(service)
 	service.setup(terrain, pit.config)
 	GameSession.building = service
+	BuildingKinds.register(GameSession.blueprints, service)
+	automation.take_downs[&"building_index"] = service.request_remove
 	lights = NightLight.new(service, DAY_NIGHT_CONFIG.lantern_spots)
 	GameSession.lights = lights
 	AutomationWork.set_rule(lights.works_at_night)
@@ -58,15 +62,7 @@ func setup(services: Node, terrain: PitTerrain, pit: PitService, ui: PitSiteUi, 
 		"locked_text": "Buy decor in the shop's Building and Decor tab", "pick": decor_menu.open,
 		"owned": func() -> bool: return _cards(BuildPiece.Kind.DECOR).any(func(c: Dictionary) -> bool: return (c["owned"] as Callable).call())})
 	ui.add_build_entries(main)
-	_placer.name = "BuildingPlacer"
-	add_child(_placer)  # not under the player: joining a game replaces them (BUGS B-046)
-	_placer.message.connect(show_message)
 	GameSession.session_ending.connect(func() -> void: AutomationWork.set_rule(Callable()))
-
-
-## The local player spawned: the builder acts for them.
-func set_player(player: PlayerController) -> void:
-	_placer.bind(service, player)
 
 
 ## Wires the clock's nightfall hint. Call once the day/night service exists.
@@ -87,7 +83,7 @@ func register_debug(overlay: DebugOverlay, console: CheatConsole) -> void:
 		var lines: PackedStringArray = service.debug_lines()
 		lines.append_array(view.debug_lines())
 		return lines)
-	BuildingCheats.register(console, service, lights, _placer)
+	BuildingCheats.register(console, service, lights, _automation.placer)
 
 
 # One card per piece of `kind`.
@@ -97,8 +93,9 @@ func _cards(kind: BuildPiece.Kind) -> Array[Dictionary]:
 		if def.kind != kind:
 			continue
 		var id: StringName = def.id
-		list.append({"id": id, "title": def.title, "blurb": def.blurb, "locked_text": "Buy it in the shop's Building and Decor tab",
-			"pick": _placer.place.bind(id), "owned": func() -> bool: return service.unlocked(id)})
+		list.append({"id": id, "title": def.title, "locked_text": "Buy it in the shop's Building and Decor tab",
+			"blurb": func() -> String: return "%s Needs %s." % [def.blurb, GameSession.blueprints.cost_text(id)],
+			"pick": _automation.start_placing.bind(id), "owned": func() -> bool: return service.unlocked(id)})
 	return list
 
 

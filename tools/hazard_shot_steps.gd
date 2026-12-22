@@ -49,7 +49,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	await _shot("12_chest_opened")
 	console.execute("unlock_upgrade support_beams")
 	var spot: Vector3 = player.global_position + (-player.global_basis.z) * 1.2
-	GameSession.cave_ins.request_place_beam(spot)
+	GameSession.cave_ins.host_build_beam(spot, 2.5)
 	await _frames(10)
 	await _shot("13_support_beam")
 	console.execute("cold_off")

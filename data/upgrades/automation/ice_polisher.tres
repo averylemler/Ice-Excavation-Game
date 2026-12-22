@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_polisher"
+display_name = "Ice Polisher"
+description = "Build Ice Polishers (B menu): run a belt from a Block Compactor into one and its blocks sell for 1.5 times more. Blocks made only of Blue Ice or deeper turn into clear ice, the kind sculptures are carved from."
+cost = 30000
+requires = &"belt_splitter"
+min_depth = 12.1
+category = &"production"

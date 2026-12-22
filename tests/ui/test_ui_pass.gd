@@ -77,7 +77,7 @@ func test_build_menu_bear_list_and_hints_in_the_level() -> void:
 	await wait_for_loading_screen(level)
 	var ui: PitSiteUi = level.get_node("Ui") as PitSiteUi
 	var lines: PackedStringArray = ui.build_menu.describe()
-	check_eq(lines.size(), 13, "13 things to build: 9 machines (the Trading Chute is new) and 4 Building & Decor cards")
+	check_eq(lines.size(), 17, "17 things to build: 13 machines (4 line machines are new) and 4 Building & Decor cards")
 	check(lines.has("Decor:no"), "the Decor card is there, locked before buying decor")
 	check(lines.has("Ladder:yes"), "ladders need nothing")
 	check(lines.has("Ice Robot:no"), "no robot before buying one")
@@ -87,6 +87,7 @@ func test_build_menu_bear_list_and_hints_in_the_level() -> void:
 	await wait_frames(12)
 	var hints: String = (level.get_node("%Hud") as Hud).shown_hints()
 	check(hints.contains("|Chip the ice") and hints.contains("B|Build"), "hints show chipping and the build menu: %s" % hints)
+	await _check_corner()
 	var automation: PitSiteAutomation = level.get_node("Automation") as PitSiteAutomation
 	GameSession.economy.host_add_money(1000000, &"test")
 	GameSession.milestones.host_reach(50.0)
@@ -99,3 +100,25 @@ func test_build_menu_bear_list_and_hints_in_the_level() -> void:
 	await wait_frames(2)
 	check_eq(automation.roster.describe(), PackedStringArray(["Bear 1: Idle"]), "a hired bear is listed")
 	automation.roster.close()
+
+
+# The warmth meter is never under the control tips, and the tips can be hidden (Avery).
+func _check_corner() -> void:
+	var hud: Hud = level.get_node("%Hud") as Hud
+	var hazards: PitSiteHazards = level.get_node("Hazards") as PitSiteHazards
+	var old_path: String = GameSettings.path
+	GameSettings.path = "user://test_settings.cfg"
+	GameSettings.current().set_control_tips(true)
+	hazards.cold.set_warmth(20.0)
+	await wait_frames(3)
+	var tips: Control = hud.find_children("*", "ContextHints", true, false)[0].get_parent() as Control
+	var warmth: Control = hazards.warmth_card()
+	check(warmth.is_visible_in_tree() and tips.is_visible_in_tree(), "warmth and tips both show")
+	check(not warmth.get_global_rect().intersects(tips.get_global_rect()), "the tips don't cover the warmth meter")
+	GameSettings.current().set_control_tips(false)
+	await wait_frames(2)
+	check(not hud.are_tips_shown() and warmth.is_visible_in_tree(), "tips off: only the warmth meter stays")
+	GameSettings.current().set_control_tips(true)
+	hazards.cold.set_warmth(hazards.cold.config.max_warmth)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
+	GameSettings.path = old_path

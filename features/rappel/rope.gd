@@ -24,20 +24,7 @@ func setup(p_index: int, top: Vector3, bottom_y: float, climb_speed: float, top_
 	name = "Rope%d" % index
 	position = top
 	var length: float = maxf(0.1, top.y - bottom_y)
-	var cord: CylinderMesh = CylinderMesh.new()
-	cord.top_radius = 0.02
-	cord.bottom_radius = 0.02
-	cord.height = length
-	cord.radial_segments = 6
-	_mesh(cord, Vector3(0.0, -length * 0.5, 0.0), rope_mat)
-	var stake: BoxMesh = BoxMesh.new()
-	stake.size = Vector3(0.06, 0.5, 0.06)
-	_mesh(stake, Vector3(0.0, -0.05, 0.0), metal_mat)
-	var ring: TorusMesh = TorusMesh.new()
-	ring.inner_radius = 0.05
-	ring.outer_radius = 0.08
-	var ring_view: MeshInstance3D = _mesh(ring, Vector3(0.0, 0.18, 0.0), metal_mat)
-	ring_view.rotation.x = PI * 0.5
+	add_model(self, length, rope_mat, metal_mat)
 	var zone: Area3D = Area3D.new()
 	zone.collision_layer = PhysicsLayers.LADDER
 	zone.collision_mask = 0
@@ -63,10 +50,12 @@ func setup(p_index: int, top: Vector3, bottom_y: float, climb_speed: float, top_
 	hook.interacted.connect(func() -> void: pull_up_requested.emit(index))
 
 
-func _mesh(mesh: Mesh, at: Vector3, material: Material) -> MeshInstance3D:
-	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = mesh
-	view.material_override = material
-	view.position = at
-	add_child(view)
-	return view
+## Adds a hook with a rope hanging `length` m down to `parent` (also its blueprint).
+static func add_model(parent: Node3D, length: float, rope_mat: Material, metal_mat: Material) -> void:
+	ShapeKit.cylinder(parent, 0.02, 0.02, length, rope_mat, Vector3(0.0, -length * 0.5, 0.0))
+	ShapeKit.box(parent, Vector3(0.06, 0.5, 0.06), metal_mat, Vector3(0.0, -0.05, 0.0))
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = 0.05
+	ring.outer_radius = 0.08
+	var ring_view: MeshInstance3D = ShapeKit.add(parent, ring, metal_mat, Vector3(0.0, 0.18, 0.0))
+	ring_view.rotation.x = PI * 0.5

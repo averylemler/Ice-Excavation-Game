@@ -22,7 +22,7 @@ var _conveyor: ConveyorService = null
 var _robots: RobotService = null
 var _nodes: Array[Dictionary] = []  # {"body": Interactable, "bear": PolarBear, "sign": SignTag}
 var _board: WorkerBoard = WorkerBoard.new()
-var _walked: Array[float] = []  # seconds into each bear's trip, on this PC
+var _walked: Array[float] = []  # seconds into each bear's trip (or rest after it), on this PC
 var _dug_walk: Array[float] = []  # seconds into each digger's walk, on this PC
 var _hop: float = 0.0
 var _marks: Node3D = Node3D.new()
@@ -44,6 +44,7 @@ func bind(workers: WorkerService, robots: RobotService, hopper: HopperService, c
 	workers.marks.marks_changed.connect(_show_marks)
 	_marks.name = "DigMarks"
 	add_child(_marks)
+	workers.artist.sculptures_changed.connect(_refresh)
 	hopper.hopper_changed.connect(_refresh)
 	conveyor.line_changed.connect(_refresh)
 	_board.interacted.connect(board_used.emit)
@@ -116,19 +117,17 @@ func _on_jobs_changed() -> void:
 		_dug_walk[i] = walk["t"] if not walk.is_empty() else 0.0
 
 
-# Moves hauler `index` along its trip, or keeps it by the shop.
+# Moves hauler `index` along its trip, or to where it waits for the next one.
 func _walk(index: int, body: Node3D, delta: float) -> void:
 	var trip: Dictionary = _workers.haulers.trip(index)
 	var bear: PolarBear = _nodes[index]["bear"]
-	var shop: Vector3 = _workers.drop_world(index)
-	if trip.is_empty():
-		body.global_position = shop + Vector3(1.0 + index * 0.9, 0.0, 0.6)
-		bear.face(shop - body.global_position)
-		return
 	var unpaid: bool = _workers.bears[index]["unpaid"]
 	_walked.resize(_nodes.size())
 	if not unpaid:
 		_walked[index] += delta
+	if trip.is_empty():
+		_rest(index, body, unpaid)
+		return
 	var pose: Array = WorkerHaul.trip_pose(_workers.config, trip, _walked[index])
 	var at: Vector3 = pose[0]
 	var toward: Vector3 = pose[1]
@@ -137,16 +136,34 @@ func _walk(index: int, body: Node3D, delta: float) -> void:
 	if not climbing and Vector2(toward.x - at.x, toward.z - at.z).length() > 0.05:
 		bear.face(toward - at)
 	var leg: int = WorkerHaul.leg_at(_workers.config, trip, _walked[index])
-	bear.pose = PolarBear.Pose.STAND if unpaid or leg == WorkerHaul.Leg.PICK_UP else PolarBear.Pose.WALK
+	var still: bool = unpaid or leg == WorkerHaul.Leg.PICK_UP or leg == WorkerHaul.Leg.DONE
+	bear.pose = PolarBear.Pose.STAND if still else PolarBear.Pose.WALK
 	var carry: float = trip["carry"]
 	bear.carry(Color(0.8, 0.92, 1.0), carry > 0.01)
+
+
+# Hauler `index` between trips: strolls from where it handed its ice in to
+# its waiting spot (BUGS B-047), then turns back to face the drop-off.
+func _rest(index: int, body: Node3D, unpaid: bool) -> void:
+	var rest: Dictionary = _workers.haulers.rest(index)
+	var bear: PolarBear = _nodes[index]["bear"]
+	var to: Vector3 = rest["to"]
+	body.global_position = WorkerHaul.rest_at(_workers.config, rest, _walked[index])
+	var walking: bool = body.global_position.distance_to(to) > 0.02
+	bear.pose = PolarBear.Pose.WALK if walking and not unpaid else PolarBear.Pose.STAND
+	bear.carry(Color(0.8, 0.92, 1.0), false)
+	var drop: Vector3 = rest["drop"]
+	if walking:
+		bear.face(to - body.global_position)
+	elif drop != Vector3.INF:
+		bear.face(drop - body.global_position)
 
 
 func _on_trips_changed() -> void:
 	_walked.resize(_workers.haulers.trips.size())
 	for i: int in _walked.size():
 		var trip: Dictionary = _workers.haulers.trip(i)
-		_walked[i] = trip["t"] if not trip.is_empty() else 0.0
+		_walked[i] = trip["t"] if not trip.is_empty() else _workers.haulers.rest(i)["t"]
 
 
 func _show_marks() -> void:
@@ -190,6 +207,11 @@ func _refresh() -> void:
 			_walk(i, body, 0.0)
 		if role == WorkerService.Role.OPERATOR and _conveyor.compactor_placed:
 			bear.face(_conveyor.compactor_pos - at)  # looks at the machine it runs
+		_dress(_nodes[i], role == WorkerService.Role.ARTIST)
+		if role == WorkerService.Role.ARTIST and _workers.artist.stand_world() != Vector3.INF:
+			bear.face(_workers.artist.block_world() - at)
+			if _workers.artist.carving.is_empty():
+				bear.pose = PolarBear.Pose.STAND  # waiting for clear ice
 		(_nodes[i]["sign"] as SignTag).text = "BEAR %d\n%s%s" % [i + 1, WorkerService.ROLE_NAMES[role], "\nUNPAID" if unpaid else ""]
 
 
@@ -204,6 +226,8 @@ func _work_spot(index: int, role: int) -> Vector3:
 			if _conveyor.compactor_placed:
 				var side: Vector3 = Basis(Vector3.UP, _conveyor.compactor_yaw) * Vector3(1.3, 0.0, 0.4 + index * 0.2)
 				return _conveyor.compactor_pos + side
+		WorkerService.Role.ARTIST:
+			return _workers.artist.stand_world()
 	return Vector3.INF
 
 
@@ -242,7 +266,29 @@ func _make_bear(index: int) -> Dictionary:
 	bear.add_child(vest)
 	add_child(body)
 	body.visible = false
-	return {"body": body, "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
+	return {"body": body, "crew": [hat, vest], "artist": _artist_outfit(bear), "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
+
+
+# The artist's beret, paint-spotted smock and chisel (hidden on other bears).
+func _artist_outfit(bear: PolarBear) -> Array[MeshInstance3D]:
+	var red: StandardMaterial3D = ShapeKit.mat(Color(0.75, 0.15, 0.2), 0.9)
+	var beret: MeshInstance3D = ShapeKit.sphere(bear, Vector3(0.58, 0.16, 0.54), red, Vector3(0.07, 1.67, 0.0))
+	beret.rotation.z = -0.25
+	var parts: Array[MeshInstance3D] = [beret, ShapeKit.sphere(bear, Vector3.ONE * 0.07, red, Vector3(0.09, 1.77, 0.0)),
+		ShapeKit.box(bear, Vector3(0.66, 0.6, 0.56), ShapeKit.mat(Color(0.93, 0.9, 0.82), 0.95), Vector3(0.0, 0.85, 0.03)),
+		ShapeKit.stick(bear, Vector3(0.42, 0.75, 0.3), Vector3(0.42, 1.1, 0.45), 0.03, AutomationModels.material("metal"))]
+	var paints: Array[Color] = [Color(0.2, 0.6, 0.95), Color(0.95, 0.6, 0.2), Color(0.35, 0.75, 0.4)]
+	for i: int in paints.size():
+		parts.append(ShapeKit.sphere(bear, Vector3(0.1, 0.1, 0.03), ShapeKit.mat(paints[i]), Vector3(-0.17 + i * 0.16, 0.75 + (i % 2) * 0.18, 0.315)))
+	return parts
+
+
+# Work clothes, or the artist's.
+func _dress(nodes: Dictionary, artist: bool) -> void:
+	for part: MeshInstance3D in nodes["crew"]:
+		part.visible = not artist
+	for part: MeshInstance3D in nodes["artist"]:
+		part.visible = artist
 
 
 # E on a bear: a digger waving at camp leads the way to its find.

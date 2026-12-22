@@ -29,8 +29,12 @@ var surface_world_y: float = 0.0
 ## Metres from the surface down to where the bucket rests. Set by the level
 ## from the ice on every PC (same everywhere).
 var bucket_depth: float = 0.0
+## World point on the ice surface under the lift's arm. Set by the level.
+var lift_world: Vector3 = Vector3.ZERO
 
 var _bucket_value: float = 0.0
+var _bucket_rate: float = -1.0  # host: the ice layer's own value per litre (blocks), or -1
+var _bucket_by_bear: bool = false  # host: a bear's load sells without a message
 var _phase_left: float = 0.0  # host only
 
 
@@ -41,8 +45,8 @@ func _process(delta: float) -> void:
 	if _phase_left > 0.0:
 		return
 	if bucket_phase == Phase.UP:
-		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres)
-		for peer: int in Net.get_peers():
+		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres, _bucket_rate)
+		for peer: int in (Net.get_peers() if not _bucket_by_bear else ([] as Array[int])):
 			Net.notify_peer(peer, "The bucket lift sold %s of ice for $%d" % [IceWeight.tag(bucket_litres), dollars])
 		_set_bucket(0.0, 0.0, Phase.DOWN, trip_seconds())
 	else:
@@ -73,12 +77,27 @@ func has_compactor() -> bool:
 	return GameSession.owns(config.compactor_upgrade)
 
 
-## Asks to stand a ladder at a player's feet, facing yaw. Anyone may call.
-func request_place_ladder(foot: Vector3, yaw: float) -> void:
-	if Net.is_host():
-		_apply_place_ladder(Net.local_peer_id(), foot, yaw)
-	else:
-		_rpc_place_ladder.rpc_id(Net.HOST_PEER_ID, foot, yaw)
+## How tall a ladder standing at `foot` (world) is: up past the ice surface.
+func ladder_height(foot: Vector3) -> float:
+	return surface_world_y + config.ladder_top_extra - foot.y
+
+
+## Why a ladder can't stand at `foot`, or "". Every PC.
+func ladder_refusal(foot: Vector3) -> String:
+	return "Ladders go down in the pit: point at the bottom of a wall." if ladder_height(foot) < config.ladder_min_height else ""
+
+
+## HOST ONLY: a ladder's blueprint was filled with ice (MachineKinds).
+func host_build_ladder(foot: Vector3, yaw: float) -> void:
+	assert(Net.is_host())
+	_apply_build_ladder(foot, yaw)
+
+
+## HOST ONLY: the compactor's blueprint was filled with ice. There is one:
+## building it again moves it.
+func host_build_compactor(pos: Vector3, yaw: float) -> void:
+	assert(Net.is_host())
+	_apply_build_compactor(pos, yaw)
 
 
 ## Player ladders standing (bear ladders don't count toward max_ladders).
@@ -114,12 +133,21 @@ func request_load_bucket() -> void:
 		_rpc_load_bucket.rpc_id(Net.HOST_PEER_ID)
 
 
-## Asks to put the compactor at a spot (moves it if already placed). Anyone may call.
-func request_place_compactor(pos: Vector3, yaw: float) -> void:
-	if Net.is_host():
-		_apply_place_compactor(Net.local_peer_id(), pos, yaw)
-	else:
-		_rpc_place_compactor.rpc_id(Net.HOST_PEER_ID, pos, yaw)
+## World position under the lift's rope where the bucket rests.
+func bucket_world() -> Vector3:
+	return Vector3(lift_world.x, surface_world_y - bucket_depth, lift_world.z)
+
+
+## HOST ONLY. A hauler bear tips up to `litres` (worth `value`, `rate`: see
+## EconomyService.host_sell_ice) into the waiting bucket and sends it up.
+## Returns the litres that fit, 0 while the bucket is away.
+func host_load_bucket(litres: float, value: float, rate: float) -> float:
+	assert(Net.is_host())
+	if bucket_phase != Phase.BOTTOM or litres <= 0.01:
+		return 0.0
+	var take: float = minf(litres, bucket_capacity())
+	_apply_send_bucket(take, value * take / litres, rate, true)
+	return take
 
 
 ## Asks to press the ice in your pack. Anyone may call.
@@ -171,12 +199,6 @@ func debug_lines() -> PackedStringArray:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_place_ladder(foot: Vector3, yaw: float) -> void:
-	if Net.is_host():
-		_apply_place_ladder(multiplayer.get_remote_sender_id(), foot, yaw)
-
-
-@rpc("any_peer", "call_remote", "reliable")
 func _rpc_remove_ladder(index: int) -> void:
 	if Net.is_host():
 		_apply_remove_ladder(index)
@@ -189,28 +211,15 @@ func _rpc_load_bucket() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_place_compactor(pos: Vector3, yaw: float) -> void:
-	if Net.is_host():
-		_apply_place_compactor(multiplayer.get_remote_sender_id(), pos, yaw)
-
-
-@rpc("any_peer", "call_remote", "reliable")
 func _rpc_compact() -> void:
 	if Net.is_host():
 		_apply_compact(multiplayer.get_remote_sender_id())
 
 
-## HOST ONLY.
-func _apply_place_ladder(peer_id: int, foot: Vector3, yaw: float) -> void:
-	var height: float = surface_world_y + config.ladder_top_extra - foot.y
-	if height < config.ladder_min_height:
-		Net.notify_peer(peer_id, "Ladders go down in the pit: stand at the bottom of a wall.")
-		return
-	if player_ladder_count() >= config.max_ladders:
-		Net.notify_peer(peer_id, "All %d ladders are in use. Press E on one to take it down." % config.max_ladders)
-		return
+## HOST ONLY. The only place players' ladders go up.
+func _apply_build_ladder(foot: Vector3, yaw: float) -> void:
 	var list: Array[Dictionary] = ladders.duplicate(true)
-	list.append({"pos": foot, "yaw": yaw, "height": height})
+	list.append({"pos": foot, "yaw": yaw, "height": ladder_height(foot)})
 	_set_ladders(list)
 
 
@@ -258,16 +267,19 @@ func _apply_load_bucket(peer_id: int) -> void:
 	var take: float = minf(have, bucket_capacity())
 	var value: float = GameSession.inventory.get_value(peer_id) * take / have
 	GameSession.inventory.host_remove_ice(peer_id, take)
-	_bucket_value = value
-	_set_bucket(take, value, Phase.UP, trip_seconds())
+	_apply_send_bucket(take, value, -1.0, false)
 	Net.notify_peer(peer_id, "Bucket loaded with %s. Up it goes!" % IceWeight.tag(take))
 
 
+## HOST ONLY. The only place a loaded bucket starts its way up.
+func _apply_send_bucket(litres: float, value: float, rate: float, by_bear: bool) -> void:
+	_bucket_rate = rate
+	_bucket_by_bear = by_bear
+	_set_bucket(litres, value, Phase.UP, trip_seconds())
+
+
 ## HOST ONLY.
-func _apply_place_compactor(peer_id: int, pos: Vector3, yaw: float) -> void:
-	if not has_compactor():
-		Net.notify_peer(peer_id, "Buy the Ice Compactor in the shop first.")
-		return
+func _apply_build_compactor(pos: Vector3, yaw: float) -> void:
 	_on_compactor_applied(true, pos, yaw)
 	_on_compactor_applied_remote.rpc(true, pos, yaw)
 

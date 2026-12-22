@@ -178,11 +178,11 @@ func test_town_waits_for_deeper_ice() -> void:
 func test_buildings_rise_in_stages() -> void:
 	var view: VillageView = site.view
 	var trip: float = village.trip_litres()
-	check_near(IceWeight.lbs(trip), 500.0, 0.01, "the bear goes to build every 500 lbs (Avery)")
+	check_near(IceWeight.lbs(trip), 750.0, 0.01, "the bear goes to build every 750 lbs (Avery: between 500 and 1000)")
 	var saved_first: float = village.config.first_building_litres
 	village.config.first_building_litres = trip * 4.0  # a building that takes four trips
 	village.host_add_sale(trip * 0.9, 2)
-	check(not view.is_bear_away(), "less than 500 lbs stored: the bear waits")
+	check(not view.is_bear_away(), "less than 750 lbs stored: the bear waits")
 	check_eq(view.building_nodes().size(), 0, "nothing started yet")
 	village.host_add_sale(trip * 1.1, 2)
 	check_eq(village.buildings.size(), 0, "half paid: not finished")
@@ -190,7 +190,7 @@ func test_buildings_rise_in_stages() -> void:
 	check_near(village.built_fraction(), 0.5, 0.001, "two trips' worth to build")
 	check_eq(village.next_grade, 2, "its ice so far")
 	check_eq(view.building_nodes().size(), 1, "the next building is on the plot")
-	check(view.is_bear_away(), "500 lbs stored: the bear goes to build")
+	check(view.is_bear_away(), "750 lbs stored: the bear goes to build")
 	console.execute("village_finish")
 	var b: VillageBuilding = view.building_nodes()[0]
 	check_eq(b.blocks_shown(), b.blocks_at(0.5), "half of its blocks are up")
@@ -208,10 +208,53 @@ func test_buildings_rise_in_stages() -> void:
 	check_near(village.toward, trip * 0.5, 0.01, "the rest counts toward the next building")
 	console.execute("village_finish")
 	check_eq(view.building_nodes()[0].blocks_shown(), view.building_nodes()[0].block_count(), "first building finished")
-	check_eq(view.building_nodes().size(), 1, "less than 500 lbs left over: the next one isn't started")
+	check_eq(view.building_nodes().size(), 1, "less than 750 lbs left over: the next one isn't started")
 	village.host_add_sale(trip * 0.2, 0)
-	check(not view.is_bear_away(), "the bear waits for 500 lbs")
+	check(not view.is_bear_away(), "the bear waits for 750 lbs")
 	village.host_add_sale(trip * 0.4, 0)
 	check(view.is_bear_away(), "a few sales later it goes to build")
 	check_eq(view.building_nodes().size(), 2, "and starts the next building")
 	village.config.first_building_litres = saved_first
+
+
+func test_lampposts_spread_out_and_grow_with_the_town() -> void:
+	var decor: VillageDecor = site.view.decor
+	check_eq(decor.lamp_count(), 0, "no lampposts before Town Street Lamps")
+	GameSession.upgrades.host_unlock(&"town_lamps")
+	var first: int = decor.lamp_count()
+	check_eq(first, village.config.first_lamps, "a few lampposts from the start")
+	console.execute("village_build 41 6")
+	site.view.finish_all()
+	await wait_frames(2)
+	check(decor.lamp_count() >= first + 10, "more as the bear builds (%d)" % decor.lamp_count())
+	var layout: VillageLayout = site.view.layout()
+	var spots: Array[Vector3] = []
+	for lamp: Dictionary in decor.lamp_plan():
+		spots.append(lamp["pos"])
+	for i: int in spots.size():
+		for j: int in i:
+			check(spots[i].distance_to(spots[j]) >= village.config.lamp_spacing, "lampposts %d and %d apart" % [i, j])
+		for b: int in village.config.plan.size():
+			check(spots[i].distance_to(layout.plot(b)) > VillageBuildings.footprint(village.config.plan[b]), "lamppost %d clear of building %d" % [i, b])
+	for i: int in spots.size() - 2:  # never three in a row in one line
+		var a: Vector3 = (spots[i + 1] - spots[i]).normalized()
+		var b: Vector3 = (spots[i + 2] - spots[i + 1]).normalized()
+		check(absf(a.dot(b)) < 0.995, "lampposts %d to %d are not in one line" % [i, i + 2])
+
+
+func test_posters_hang_on_the_pole_then_lampposts_and_the_lodge() -> void:
+	var decor: VillageDecor = site.view.decor
+	GameSession.upgrades.host_unlock(&"recruiting_posters")
+	check_eq(decor.posters().size(), 1, "one poster on the town pole at first")
+	GameSession.upgrades.host_unlock(&"town_lamps")
+	var on_lamps: int = decor.posters().size()
+	check_eq(on_lamps, 4, "then on both sides of every third lamppost")
+	console.execute("village_build 41 6")
+	site.view.finish_all()
+	await wait_frames(2)
+	var on_lodge: int = 0
+	for poster: Node3D in decor.posters():
+		if poster.get_parent() is VillageBuilding and (poster.get_parent() as VillageBuilding).kind == &"lodge":
+			on_lodge += 1
+	check_eq(on_lodge, 2, "two on the lodge's front wall")
+	check(decor.posters().size() > on_lamps + 2, "and on more lampposts")

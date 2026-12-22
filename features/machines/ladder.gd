@@ -22,12 +22,7 @@ func setup(p_index: int, foot: Vector3, yaw: float, height: float, offset: float
 	name = "Ladder%d" % index
 	rotation.y = yaw
 	position = foot + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, -offset)
-	for side: float in [-1.0, 1.0]:
-		_mesh(Vector3(0.05, height, 0.05), Vector3(side * WIDTH * 0.5, height * 0.5, 0.0), wood)
-	var y: float = RUNG_SPACING
-	while y < height:
-		_mesh(Vector3(WIDTH, 0.04, 0.04), Vector3(0.0, y, 0.0), wood)
-		y += RUNG_SPACING
+	add_model(self, height, wood)
 	# Climb zone in front of the ladder (toward the player who placed it).
 	var zone: Area3D = Area3D.new()
 	zone.collision_layer = PhysicsLayers.LADDER
@@ -54,11 +49,11 @@ func setup(p_index: int, foot: Vector3, yaw: float, height: float, offset: float
 	board.interacted.connect(func() -> void: take_down_requested.emit(index))
 
 
-func _mesh(size: Vector3, at: Vector3, material: Material) -> void:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = box
-	view.material_override = material
-	view.position = at
-	add_child(view)
+## Adds a ladder's rails and rungs, `height` m tall, to `parent` (also its blueprint).
+static func add_model(parent: Node3D, height: float, wood: Material) -> void:
+	for side: float in [-1.0, 1.0]:
+		ShapeKit.box(parent, Vector3(0.05, height, 0.05), wood, Vector3(side * WIDTH * 0.5, height * 0.5, 0.0))
+	var y: float = RUNG_SPACING
+	while y < height:
+		ShapeKit.box(parent, Vector3(WIDTH, 0.04, 0.04), wood, Vector3(0.0, y, 0.0))
+		y += RUNG_SPACING

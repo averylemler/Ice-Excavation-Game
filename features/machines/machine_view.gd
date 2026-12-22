@@ -89,7 +89,7 @@ func _on_bucket_changed(litres: float, phase: int, seconds: float) -> void:
 
 
 func _on_compactor_changed(placed: bool, pos: Vector3, yaw: float) -> void:
-	_compactor.global_position = pos + Vector3.UP * 0.45
+	_compactor.global_position = pos
 	_compactor.rotation.y = yaw
 	_compactor.visible = placed and _service.has_compactor()
 
@@ -136,10 +136,16 @@ func _build_compactor() -> void:
 	box.size = Vector3(0.8, 0.9, 0.8)
 	shape.shape = box
 	_compactor.add_child(shape)
-	_box(_compactor, Vector3(0.8, 0.9, 0.8), Vector3.ZERO, machine_material, true)
-	_box(_compactor, Vector3(0.6, 0.12, 0.6), Vector3(0.0, 0.5, 0.0), metal_material, true)
+	shape.position.y = 0.45
+	add_compactor_model(_compactor, machine_material, metal_material)
 	add_child(_compactor)
 	_compactor.visible = false
+
+
+## Adds the compactor's look to `parent`, standing on its origin (also its blueprint).
+static func add_compactor_model(parent: Node3D, body: Material, metal: Material) -> void:
+	ShapeKit.box(parent, Vector3(0.8, 0.9, 0.8), body, Vector3(0.0, 0.45, 0.0))
+	ShapeKit.box(parent, Vector3(0.6, 0.12, 0.6), metal, Vector3(0.0, 0.95, 0.0))
 
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material, local: bool = false) -> void:

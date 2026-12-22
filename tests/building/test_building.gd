@@ -41,7 +41,7 @@ func _ice_spot() -> Vector3:
 
 func test_robots_stop_at_night_without_a_lamp() -> void:
 	GameSession.upgrades.host_unlock(&"ice_robot")
-	GameSession.robots._apply_place(1, _ice_spot())
+	GameSession.robots.host_build(_ice_spot())
 	check_eq(GameSession.robots.robots.size(), 1, "a robot stands on the ice")
 	check(GameSession.robots.works_now(0), "it digs by day")
 	_night()
@@ -67,11 +67,15 @@ func test_camp_lanterns_light_the_deck_and_bright_bulbs_reach_further() -> void:
 
 
 func test_only_bought_pieces_can_be_built_up_to_the_limit() -> void:
-	building._apply_place(1, &"lamppost", _ice_spot(), 0.0)
+	var plans: BlueprintService = GameSession.blueprints
+	plans.request_place(&"lamppost", _ice_spot(), _ice_spot(), 0.0)
+	plans.host_finish_all()
 	check_eq(building.pieces.size(), 0, "no lampposts before the upgrade")
 	GameSession.upgrades.host_unlock(&"lampposts")
 	for i: int in 8:
-		building._apply_place(1, &"lamppost", _ice_spot() + Vector3(i, 0.0, 0.0), 0.0)
+		var at: Vector3 = _ice_spot() + Vector3(i, 0.0, 0.0)
+		plans.request_place(&"lamppost", at, at, 0.0)
+	plans.host_finish_all()
 	check_eq(building.count(&"lamppost"), 6, "six lampposts at first")
 	GameSession.upgrades.host_unlock(&"lamp_crates")
 	check_eq(building.limit(&"lamppost"), 12, "Crate of Lamps: twelve")

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bear_artist"
+display_name = "Bear Artist"
+description = "Give one of your bears the Artist job. Beside an Ice Polisher it carves clear ice into sculptures. Sell them, or put them up along the street in Bearville."
+cost = 150000
+requires = &"ice_polisher"
+min_depth = 33.1
+category = &"automation"
+branch = "Bears"

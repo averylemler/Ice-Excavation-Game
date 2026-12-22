@@ -11,12 +11,13 @@ static func register(console: CheatConsole, rappel: RappelService, upgrades: Upg
 				return "host only"
 			upgrades.host_unlock(rappel.config.upgrade)
 			return "rappel hooks unlocked")
-	console.register(&"rope_here", "Hang a rope over the edge in front of you (same as H)",
+	console.register(&"rope_here", "Start placing a rope (same as H; blueprints_build builds it without ice)",
 		func(_args: PackedStringArray) -> String:
-			var placer: RappelPlacer = get_placer.call() as RappelPlacer
+			var placer: BlueprintPlacer = get_placer.call() as BlueprintPlacer
 			if placer == null:
 				return "no local player"
-			return "asked for a rope at %s" % placer.place().snapped(Vector3.ONE * 0.1))
+			placer.start(&"rappel_rope")
+			return "placing: click past an edge")
 	console.register(&"ropes_clear", "Pull up every rope",
 		func(_args: PackedStringArray) -> String:
 			for i: int in range(rappel.ropes.size() - 1, -1, -1):

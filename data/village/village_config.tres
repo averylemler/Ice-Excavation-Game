@@ -10,7 +10,7 @@ first_building_litres = 500.0
 building_growth = 1.12
 buildings_per_layer = PackedInt32Array(2, 11, 17, 23, 29, 35, 41)
 plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"ice_tower", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"lodge", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"great_hall"])
-trip_lbs = 500.0
+trip_lbs = 750.0
 waiting_fraction = 0.75
 family_every = 3
 layer_colors = Array[Color]([Color(0.96, 0.97, 1, 1), Color(0.86, 0.92, 0.97, 1), Color(0.62, 0.86, 0.96, 1), Color(0.36, 0.66, 0.95, 1), Color(0.2, 0.38, 0.88, 1), Color(0.14, 0.16, 0.3, 1), Color(0.62, 0.38, 0.98, 1)])
@@ -22,6 +22,8 @@ square_radius = 4.0
 ring_radii = PackedFloat32Array(8.5, 14, 20)
 ring_spots = PackedInt32Array(10, 18, 26)
 street_half_angle = 22.0
+street_side = 2.3
+street_spacing = 2.4
 special_spots = Dictionary[StringName, Vector2]({
 &"fire_pit": Vector2(0, 0),
 &"great_hall": Vector2(25, 180),
@@ -29,6 +31,13 @@ special_spots = Dictionary[StringName, Vector2]({
 &"lodge": Vector2(8.5, 180),
 &"town_square": Vector2(0, 0)
 })
+first_lamps = 5
+lamp_every = 3
+lamp_spacing = 5.0
+lamp_wall_gap = 0.6
+lamp_path_gap = 0.7
+poster_lamp_every = 3
+poster_height = 1.55
 stand_past_rim = 4.0
 stand_right_of_town = 26.0
 village_pole_past_rim = 1.5

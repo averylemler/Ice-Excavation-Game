@@ -13,7 +13,7 @@ extends Node
 signal bears_changed()
 
 enum Role { IDLE, DIGGER, HAULER, OPERATOR, ARTIST }
-const ROLE_NAMES: PackedStringArray = ["Idle", "Digger", "Hauler", "Conveyor operator", "Artist (coming later)"]
+const ROLE_NAMES: PackedStringArray = ["Idle", "Digger", "Hauler", "Conveyor operator", "Artist"]
 
 @export var config: WorkerConfig
 
@@ -69,6 +69,15 @@ func count_working(role: int) -> int:
 		if _int(bear, "role") == role and not bear["unpaid"]:
 			count += 1
 	return count
+
+
+## Why bear `index` can't be the artist, or "" if it can. Every PC.
+func artist_refusal(index: int) -> String:
+	if not GameSession.owns(config.artist_upgrade):
+		return "Buy the Bear Artist in the tool shop first."
+	if _role_of(index) != Role.ARTIST and count_role(Role.ARTIST) >= config.max_artists:
+		return "You already have a bear artist."
+	return ""
 
 
 ## Asks to hire one more bear (the host checks money and depth).
@@ -152,8 +161,10 @@ func _apply_assign(peer_id: int, index: int, role: int) -> void:
 	if index < 0 or index >= bears.size() or role < 0 or role > Role.ARTIST:
 		return
 	if role == Role.ARTIST:
-		Net.notify_peer(peer_id, "The bear artist is coming in a later update.")
-		return
+		var why: String = artist_refusal(index)
+		if why != "":
+			Net.notify_peer(peer_id, why)
+			return
 	if role == Role.OPERATOR and count_role(Role.OPERATOR) >= config.max_operators and _role_of(index) != Role.OPERATOR:
 		Net.notify_peer(peer_id, "The line only needs %d operators." % config.max_operators)
 		return

@@ -13,7 +13,7 @@ const CHUTE_SIZE: Vector3 = Vector3(1.3, 1.1, 1.3)
 static var _materials: Dictionary[String, StandardMaterial3D] = {}
 
 
-## A shared material by name: robot, metal, dark, belt, hopper, ice, compactor, chute, gold,
+## A shared material by name: robot, metal, dark, belt, hopper, ice, clear, polished, compactor, chute, splitter, sorter, silo, polisher, gold,
 ## glow, arrow_live / arrow_idle (belt arrows on / off the line), ghost /
 ## ghost_bad (the see-through belt while laying one; bad = can't go there).
 static func material(kind: String) -> StandardMaterial3D:
@@ -52,6 +52,32 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.1
 			m.metallic_specular = 0.9
+		"clear":
+			m.albedo_color = Color(0.45, 0.85, 1.0, 0.55)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.02
+			m.metallic_specular = 1.0
+			m.emission_enabled = true
+			m.emission = Color(0.2, 0.55, 0.8)
+			m.emission_energy_multiplier = 0.6
+		"polished":
+			m.albedo_color = Color(0.93, 0.97, 1.0, 0.95)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.03
+			m.metallic_specular = 1.0
+		"splitter":
+			m.albedo_color = Color(0.93, 0.55, 0.15)
+			m.roughness = 0.5
+		"sorter":
+			m.albedo_color = Color(0.52, 0.34, 0.75)
+			m.roughness = 0.5
+		"silo":
+			m.albedo_color = Color(0.75, 0.8, 0.85)
+			m.metallic = 0.5
+			m.roughness = 0.4
+		"polisher":
+			m.albedo_color = Color(0.12, 0.6, 0.68)
+			m.roughness = 0.4
 		"glow":
 			m.albedo_color = Color(1.0, 0.85, 0.4)
 			m.emission_enabled = true

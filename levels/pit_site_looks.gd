@@ -3,7 +3,7 @@ class_name PitSiteLooks
 ## how things look): makes the UpgradeLooks node, registers its anchors (the
 ## museum, its giant finds hall, Bearville's square, the bear's stand, the
 ## camp) and adds the Robot Floodlights view, museum ticket income and the "Upgrade looks" debug
-## panel. The museum's glass cases are the museum's own (Museum._apply_glass).
+## panel. Bearville's lampposts and posters are VillageDecor's; the museum's glass cases are the museum's own (Museum._apply_glass).
 ## Must NOT contain gameplay rules.
 
 
@@ -16,6 +16,7 @@ static func attach(level: Node3D, upgrades: UpgradeService, museum: Museum, vill
 	looks.add_anchor(&"museum", museum.front_anchor)
 	looks.add_anchor(&"museum_giant", museum.giant_anchor)
 	looks.add_anchor(&"bearville", village.view.looks_anchor)
+	village.view.decor.bind(upgrades, looks.footprints(&"bearville"))
 	looks.add_anchor(&"bear_stand", stand)
 	looks.add_anchor(&"camp", camp)
 	if GameSession.robots != null:

@@ -89,6 +89,8 @@ func hints() -> Array[Dictionary]:
 		return list
 	var placer: AutomationPlacer = _automation.placer()
 	if placer != null and placer.mode() != &"":
+		if placer.problem() != "":
+			list.append({"key": "", "text": placer.problem()})
 		list.append({"key": "Click", "text": placer.hint()})
 		if placer.is_laying_belt():
 			_add(list, InputActions.INTERACT, "Done laying this belt")
@@ -141,32 +143,36 @@ func _owns(upgrade: StringName) -> bool:
 func _entries() -> Array[Dictionary]:
 	var shop: String = "Buy it in the tool shop first"
 	return [
-		{"id": &"ladder", "title": "Ladder", "blurb": "Climb out of a hole. Stand at the foot of a wall.",
+		{"id": &"ladder", "title": "Ladder", "blurb": _blurb("Climb out of a hole. Point at the foot of a wall.", &"ladder"),
 			"action": InputActions.PLACE_LADDER, "owned": func() -> bool: return true, "locked_text": ""},
-		{"id": &"support_beam", "title": "Support beam", "blurb": "Holds up an ice roof: no cave-ins near it.",
+		{"id": &"support_beam", "title": "Support beam", "blurb": _blurb("Holds up an ice roof: no cave-ins near it.", &"support_beam"),
 			"action": InputActions.PLACE_BEAM, "locked_text": shop,
 			"owned": func() -> bool: return GameSession.cave_ins != null and GameSession.cave_ins.beam_limit() > 0},
-		{"id": &"rappel_rope", "title": "Rappel rope", "blurb": "Hang a rope over the edge in front of you.",
+		{"id": &"rappel_rope", "title": "Rappel rope", "blurb": _blurb("Hangs over the edge you point at.", &"rappel_rope"),
 			"action": InputActions.PLACE_ROPE, "locked_text": shop,
 			"owned": func() -> bool: return GameSession.rappel != null and GameSession.rappel.has_hooks()},
-		{"id": &"ice_compactor", "title": "Ice compactor", "blurb": "Squeeze the ice in your pack to carry more.",
+		{"id": &"ice_compactor", "title": "Ice compactor", "blurb": _blurb("Squeeze the ice in your pack to carry more.", &"ice_compactor"),
 			"action": InputActions.PLACE_MACHINE, "locked_text": shop,
 			"owned": func() -> bool: return GameSession.machines != null and GameSession.machines.has_compactor()},
-		{"id": &"ice_robot", "title": "Ice Robot", "blurb": "Digs on its own where you look. Again on a robot: pick it up.",
-			"action": InputActions.PLACE_ROBOT, "locked_text": shop,
+		{"id": &"ice_robot", "title": "Ice Robot", "blurb": _blurb("Digs on its own. G on a robot picks it up.", &"robot"),
+			"action": InputActions.PLACE_ROBOT, "pick": _automation.start_placing.bind(&"robot"), "locked_text": shop,
 			"owned": func() -> bool: return GameSession.robots != null and GameSession.robots.robot_limit() > 0},
 		{"id": &"hopper", "title": "Hopper", "action": InputActions.PLACE_HOPPER, "locked_text": shop,
-			"blurb": func() -> String: return "Robots fire their ice into it. " + _blueprint_cost(&"hopper"),
+			"blurb": _blurb("Robots fire their ice into it.", &"hopper"),
 			"owned": func() -> bool: return GameSession.hopper != null and GameSession.hopper.has_hopper()},
 		{"id": &"conveyor_belt", "title": "Conveyor belt", "action": InputActions.PLACE_BELT, "locked_text": shop,
-			"blurb": func() -> String: return "Click the machine it starts at, then the ground, then the machine it ends at. " + _blueprint_cost(&"belt"),
+			"blurb": _blurb("Click the machine it starts at, then the ground, then the machine it ends at.", &"belt"),
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
 		{"id": &"block_compactor", "title": "Block Compactor", "action": InputActions.PLACE_BLOCK_COMPACTOR, "locked_text": shop,
-			"blurb": func() -> String: return "Presses belt ice into blocks that sell for more. " + _blueprint_cost(&"compactor"),
+			"blurb": _blurb("Presses belt ice into blocks that sell for more.", &"compactor"),
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_line()},
 		{"id": &"trading_chute", "title": "Trading Chute", "action": InputActions.PLACE_TRADING_CHUTE, "locked_text": shop,
-			"blurb": func() -> String: return "Sells whatever a belt brings it. " + _blueprint_cost(&"chute"),
+			"blurb": _blurb("Sells whatever a belt brings it.", &"chute"),
 			"owned": func() -> bool: return GameSession.conveyor != null and GameSession.conveyor.has_chute()},
+		_line_machine_entry(&"splitter", &"belt_splitter", "Shares one belt's ice between two belts out."),
+		_line_machine_entry(&"silo", &"storage_silo", "Holds ice when the line backs up, then feeds it out."),
+		_line_machine_entry(&"polisher", &"ice_polisher", "Polishes blocks so they sell for more. Deep ice turns clear."),
+		_line_machine_entry(&"sorter", &"ice_sorter", "Sends each kind of ice down its own belt. E: pick the belts."),
 	]
 
 
@@ -183,12 +189,14 @@ static func setup_scanner(level: Node3D, scanner: Scanner, upgrades: UpgradeServ
 	scanner.scan_refused.connect(hud.show_message)
 
 
-# "Next: $1,500 + 200 lbs of ice" for a blueprint kind (belts: per metre).
-func _blueprint_cost(kind: StringName) -> String:
-	var blueprints: BlueprintService = GameSession.blueprints
-	if blueprints == null or blueprints.kind(kind) == null:
-		return ""
-	var k: BlueprintKind = blueprints.kind(kind)
-	if k.is_run:
-		return "%s + %s of ice per metre." % [Format.money(int(k.price_per_metre)), IceWeight.text(k.litres)]
-	return "Next one: %s + %s of ice." % [Format.money(blueprints.price_of(kind)), IceWeight.text(k.litres)]
+# "Climb out of a hole. Needs 20 lbs of ice." (read each time the menu opens)
+func _blurb(text: String, kind: StringName) -> Callable:
+	return func() -> String: return "%s Needs %s." % [text, GameSession.blueprints.cost_text(kind)]
+
+
+# A line machine's card: it has no key of its own, so picking the card starts placing it.
+func _line_machine_entry(kind: StringName, icon: StringName, text: String) -> Dictionary:
+	var line_kind: String = AutomationKinds.LINE_KINDS[kind]
+	return {"id": icon, "title": LineMachineList.TITLES[line_kind], "locked_text": "Buy it in the tool shop first",
+		"blurb": _blurb(text, kind), "pick": _automation.start_placing.bind(kind),
+		"owned": func() -> bool: return GameSession.line_machines != null and GameSession.line_machines.has_kind(line_kind)}

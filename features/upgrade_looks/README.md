@@ -12,3 +12,5 @@ Anchors (registered by `levels/pit_site_looks.gd`): `museum` (`Museum.front_anch
 Looks that are part of one system's own models live in that system: glass cases over every museum stand (`Museum._apply_glass`, `MuseumExhibit.set_glass`, upgrade `MuseumConfig.glass_upgrade`) and robot floodlights (`features/automation/robot_lamps.gd`). Props are built in `core/prop_kit.gd`, `prop_kit_town.gd`, `prop_kit_museum.gd`.
 
 **Debug:** F3 "Upgrade looks" (what is showing where); cheat `unlock_all_upgrades`. Screenshots before / after / at night: `tools/upgrade_look_shots.gd`.
+
+Bearville's lampposts and recruiting posters are not in the list: `features/village/village_decor.gd` puts them up. It keeps clear of the props here through `UpgradeLooks.footprints()` (each look's `radius`).

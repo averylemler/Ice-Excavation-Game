@@ -2,6 +2,49 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
+- **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
+- **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.
+- **It stays down:** after tipping its load in, a hauler waits by the bucket and its next trip starts there. That is what saves the climbing.
+- **Trips have two walks** (`out`, `home`) instead of one path walked both ways, because they no longer start and end in the same place. When the bear is at its drop-off one search still does for both.
+- **Builder bear:** 750 lbs a trip, halfway between 1000 (too rarely) and 500 (too often).
+
+## 2026-12-22: The player moves by "push out of the ice" near ice (BUGS B-052)
+- **Ask (Avery):** fix the root cause of the lag close to any find, and anywhere similar spikes could arise.
+- **Decision:** `IceMover` replaces `move_and_slide()` only while ice is within 0.1 m. Each step is at most 12 cm (the body's radius is 35 cm), then the body is pushed out of what it overlaps. If it can't fit, it stays where it was; it is never pushed through a surface.
+- **Alternatives measured (one step beside the skull):** fewer slides per move (7 to 4.5 ms, still too slow); skipping most moves while blocked (halved the average, not the worst steps); Jolt physics (about half, and B-006 found players could pass through ice with it); spheres instead of a capsule (no steady gain). An overlap check costs about 0.04 ms, a sweep about 1 ms.
+- **At most 3 physics steps per frame (was 8):** below 20 FPS the game now slows down a little instead of getting slower and slower trying to catch up.
+- **Bears wait a moment before setting out:** their path search is spread over frames (`WorkerPathQueue`, 3 ms each), so a long walk takes a second or two to plan instead of freezing the game. A search keeps the columns as it first read them, so digging meanwhile can't mix them up.
+- **Trade-off:** `is_on_floor()` and `is_on_wall()` only know about `move_and_slide()`, so other code must ask `PlayerController.is_on_ground()`.
+
+## 2026-12-22: Cave-ins you can see coming; tips switch; Bearville lampposts and posters (Avery)
+- **Ask (Avery):** more warning to put a beam up; see the ice cave in around you before it goes dark and the game-over screen shows; control tips can be turned off and must not cover the temperature warning; lampposts spread naturally and more of them as the bear builds; posters on the lodge or on lampposts, not on a board in front of an igloo.
+- **12 s of warning** instead of 3: long enough to read the card, open the build menu and stand a beam. A beam ends the cave-in the moment it stands, not only when the time is up.
+- **Caught is decided when the ice starts to fall,** not when it lands. The player is then held still (they can look around), so nobody dies after seeming to get away, and nobody misses the collapse.
+- **The screen is black before the rubble fills in,** because a camera inside the ice sees out through it.
+- **The countdown moved into a child node** (`CaveInCollapse`) and runs in `_process`, not on a timer: it stops when the game is paused, and a new pit cancels it.
+- **Warmth meter and tips share one column** in the HUD corner instead of two fixed positions, so they can't overlap at any number of tips.
+- **Lampposts come from a seeded search** that avoids doors, the bear's paths, walls and other props, with room kept for buildings not built yet, so they never move as the town grows. No real lights, as before: a dozen and a half lights would cost frame rate.
+
+## 2026-12-21: Everything is placed the same way (Avery)
+- **Ask (Avery):** picking a build menu card should give a blueprint that follows the mouse, placed exactly where you click and then made out of ice from the pack; "this mechanic should be the same across all buildable items".
+- **Everything is a BlueprintKind:** ladder, support beam, rope, ice compactor, robot, lamppost, hole cover, bridge and decor register one next to the hopper, chute and belts. A new buildable needs a kind and a card, nothing in the placer. The kind's `fit` turns "where you look" into a spot (the foot of a wall, over a hole, past an edge, from the deck) and its `model` is both the outline and the blueprint.
+- **One placer:** `BlueprintPlacer` replaces `MachinePlacer`, `RappelPlacer`, `BeamPlacer` and `BuildingPlacer`; `AutomationPlacer` extends it with belts and the quick keys.
+- **Cost:** what was free to place still costs no money, only a little ice (ladder 10 L, rope 8 L, beam 12 L, lamppost 15 L, cover 20 L, robot and compactor 30 L, bridge 60 L, decor 8 to 30 L), all under one starter pack. A little for ladders on purpose: you may need one to get out. Numbers are in each system's `data/*.tres`.
+- **The instant `request_place_*` calls are gone,** so nothing (a co-op friend's game included) can build without the ice. Bears still stand their own ladders and beams.
+- **Taking down is X** for covers and bridges: picking the card again while looking at one used to do it, which can't work when the card starts a blueprint.
+
+## 2026-12-22: Line machines and the bear artist (Avery)
+- **Ask (Avery):** Storage Silo, Belt Splitter, Ice Polisher and Sorter; an artist bear, bought as a shop upgrade, instead of a Sculpture Press; sculptures need clear ice made from the lower levels, never the top ones. No generator, no Ice Elevator.
+- **Clear ice starts at Blue Ice (12 m, the 4th of 7 layers):** Avery said "any of the lower levels". One number, `clear_min_layer`. The three top layers still polish and sell for more, but never turn clear.
+- **Ice carries its layer:** hoppers, belts and compactors used to keep only litres and dollars. Loads are now `IceLoad` batches kept apart by layer. A batch gets its layer once, when it lands in a hopper: the deepest layer worth no more per litre than the batch (packs and robot bins only know litres and value). After that nothing is averaged, and a block pressed from mixed ice counts as its **shallowest** layer; that is what the Sorter is for. Known limit: a pack or bin that already mixes snow with very deep ice reads as a layer in between.
+- **One service for four machines:** they all take a load, hold it and send it on. `LineMachineList` / `LineMachineService` hold the shared part and the few rules that differ.
+- **Belts out are numbered by the order they were laid from the machine,** so the splitter and sorter need no ports to aim at. Belts laid either way round still join hoppers and compactors, but a belt out of a line machine must be started at it, and nothing else may use that belt to send ice back in.
+- **Blocks go to the compactor's stock first, then ride out,** so a blocked line stacks blocks for a hauler instead of stopping the press at once.
+- **Haulers leave these machines alone:** Avery's rule from the same day is that haulers only fetch from digger bears and compactors no belt empties. A silo or polisher with no belt out is emptied with E.
+- **Artist:** one per team, from 33 m. 200 L of clear ice, 90 s, worth 2.5x that ice. The polisher holds 400 L back for it so belts can't sell it all first. Sculptures in Bearville earn nothing; they are for looks and stay in every later pit.
+- **Alternatives:** clear ice by dollar value (wrong for mixed ice); separate services per machine (four copies of the same code).
+
 ## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
 - **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
 - **The number is the hopper's id:** ids already count up in build order and are never reused in a pit, so only names players typed are stored (`HopperNames`). Saves from before names need no migration.

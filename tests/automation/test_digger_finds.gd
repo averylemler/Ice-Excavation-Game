@@ -44,6 +44,7 @@ func _run_until(phase: int) -> void:
 		if _phase() == phase:
 			return
 		workers.diggers.host_tick(0, 1.0e6)
+		workers.path_queue.finish_all()
 
 
 func test_digger_digs_around_the_nearest_find_and_waves_at_camp() -> void:
@@ -82,6 +83,9 @@ func test_e_on_the_waving_digger_leads_the_way_then_it_digs_the_next_find() -> v
 	var first: int = workers.diggers.job(0)["find"]
 	workers.diggers.request_guide(0)
 	check_eq(_phase(), WorkerDiggers.Phase.GUIDE, "E: the bear shows the way")
+	workers.diggers.host_tick(0, 0.0)  # asks for its path
+	workers.path_queue.finish_all()
+	workers.diggers.host_tick(0, 0.0)
 	var walk: Dictionary = workers.diggers.job(0)["walk"]
 	var path: PackedVector3Array = walk["path"]
 	check(path.size() >= 2, "along a path")

@@ -1,35 +1,32 @@
 class_name AutomationPlacer
-extends Node3D
-## The local player's building keys for automation (Avery's build flow). G
-## puts an Ice Robot on the ice you look at (or picks it up). Picking a
-## Hopper, Block Compactor or Trading Chute (B menu, or V / M) shows a
-## see-through outline where you look: left-click places its paid
-## blueprint, the mouse wheel turns it, Esc or right-click stops. Picking a
-## conveyor belt: click the machine it starts from (or the ground), then
-## click the ground for each bend, and click a machine to end it there (or
-## press E to stop). Each run is a paid belt blueprint, with arrows the way
-## the ice will ride. X on a blueprint cancels it; X on a belt takes it down.
+extends BlueprintPlacer
+## The local player's builder with everything automation adds to it: conveyor
+## belts and the quick keys (L, C, H, G, V, M). Everything else follows the
+## mouse and is placed by BlueprintPlacer. Picking a conveyor belt: click the
+## machine it starts from (or the ground), then click the ground for each
+## bend, and click a machine to end it there (or press E to stop). Each run
+## is a paid belt blueprint, with arrows the way the ice will ride. X on a
+## belt takes it down. G on a robot picks it up.
 ## Added to the local player by the level. Only calls request_*.
 ## Must NOT change game state.
 
-## Emitted with a hint for the HUD.
-signal message(text: String)
-## Emitted when placing starts or stops (the level holds the tools meanwhile).
-signal placing_changed(active: bool)
-
-## Machines that build from a blueprint (BlueprintService kinds).
-const MACHINE_KINDS: Array[StringName] = [&"hopper", &"compactor", &"chute"]
 const BELT: StringName = &"belt"
+## Build menu / quick key action -> the blueprint kind it starts.
+const KEYS: Dictionary[StringName, StringName] = {
+	InputActions.PLACE_LADDER: &"ladder",
+	InputActions.PLACE_MACHINE: &"ice_compactor",
+	InputActions.PLACE_ROPE: &"rappel_rope",
+	InputActions.PLACE_BEAM: &"support_beam",
+	InputActions.PLACE_HOPPER: &"hopper",
+	InputActions.PLACE_BELT: BELT,
+	InputActions.PLACE_BLOCK_COMPACTOR: &"compactor",
+	InputActions.PLACE_TRADING_CHUTE: &"chute",
+}
 ## A belt starts or ends this far (m) from a machine's centre, by kind.
 const PORTS: Dictionary[String, float] = {"h": 1.35, "c": 1.0, "t": 1.0, "shop": 1.4}
-const TURN_STEP: float = PI / 12.0
 
 var _robots: RobotService = null
 var _conveyor: ConveyorService = null
-var _blueprints: BlueprintService = null
-var _player: PlayerController = null
-var _mode: StringName = &""
-var _yaw: float = 0.0
 ## Belt mode: where the next belt starts (INF: not started), and the machine it started on.
 var _belt_from: Vector3 = Vector3.INF
 var _from_machine: String = ""
@@ -40,16 +37,12 @@ var _preview: AutomationPreview = AutomationPreview.new()
 func bind(robots: RobotService, conveyor: ConveyorService, blueprints: BlueprintService, player: PlayerController) -> void:
 	_robots = robots
 	_conveyor = conveyor
-	_blueprints = blueprints
-	_player = player
+	bind_builder(blueprints, player, robots.config.place_reach)
+	take_downs[&"belt_index"] = conveyor.request_remove_belt
+	take_downs[&"robot_index"] = robots.request_pick_up
 	_preview.name = "Preview"
 	add_child(_preview)
 	_preview.setup(conveyor.config.belt_speed)
-
-
-## The kind being placed (&"hopper", &"belt", ...) or &"" (not placing).
-func mode() -> StringName:
-	return _mode
 
 
 ## True while a belt's start is set and its end is not.
@@ -62,74 +55,44 @@ func hint() -> String:
 	if _mode == BELT:
 		return "Click the machine the belt starts from (or the ground)" if _belt_from == Vector3.INF \
 				else "Click the ground for a bend, click a machine to end the belt there. E: done. Esc: stop"
-	if _mode != &"":
-		return "Left-click: place the %s blueprint (%s)   Wheel: turn   Esc: stop" % [
-			_blueprints.kind(_mode).title, Format.money(_blueprints.price_of(_mode))]
-	return ""
+	return super()
 
 
-## Starts placing `kind` (&"hopper", &"compactor", &"chute" or &"belt").
+## Starts placing `kind` (a BlueprintService kind: &"hopper", &"ladder", &"splitter", &"belt", ...).
 func start(kind: StringName) -> void:
-	var why: String = _blueprints.kind_refusal(kind)
-	if why != "":
-		message.emit(why)
-		return
-	_mode = kind
 	_belt_from = Vector3.INF
 	_from_machine = ""
-	_yaw = _player.global_rotation.y
-	placing_changed.emit(true)
-	message.emit(hint())
+	_preview.hide_all()
+	super(kind)
+	if _mode == BELT:
+		message.emit(hint())
 
 
 ## Stops placing.
 func stop() -> void:
-	if _mode == &"":
-		return
-	_mode = &""
 	_belt_from = Vector3.INF
 	_preview.hide_all()
-	placing_changed.emit(false)
+	super()
 
 
-## Where the player looks (world) and what is there: {"pos", "collider"}, or
-## empty if nothing is within reach.
-func aim() -> Dictionary:
-	var camera: Camera3D = _player.camera
-	var from: Vector3 = camera.global_position
-	var to: Vector3 = from - camera.global_basis.z * _robots.config.place_reach
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to,
-			PhysicsLayers.WORLD | PhysicsLayers.ICE | PhysicsLayers.ICE_WALK | PhysicsLayers.INTERACTABLE)
-	query.exclude = [_player.get_rid()]
-	query.collide_with_areas = false
-	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
-	return {} if hit.is_empty() else {"pos": hit["position"], "collider": hit["collider"]}
-
-
-## G: picks up the robot in view, or puts one on the ice in view.
-func place_robot() -> void:
-	var hit: Dictionary = aim()
-	if hit.is_empty():
-		message.emit("Look at the ice where the robot should dig.")
-		return
-	var collider: Object = hit["collider"]
-	if collider is Node and (collider as Node).has_meta(&"robot_index"):
-		var index: int = (collider as Node).get_meta(&"robot_index")
+## G: picks up the robot in view, or starts placing one.
+func robot_key() -> void:
+	var collider: Node = aim().get("collider") as Node
+	if collider != null and collider.has_meta(&"robot_index"):
+		var index: int = collider.get_meta(&"robot_index")
 		_robots.request_pick_up(index)
 	else:
-		var at: Vector3 = hit["pos"]
-		_robots.request_place(at)
+		start(&"robot")
 
 
-## Left-click while placing: places the machine blueprint, or the next belt run.
+## Left-click while placing: places the blueprint, or the next belt run.
 func click() -> void:
+	if _mode != BELT:
+		super()
+		return
 	var hit: Dictionary = aim()
 	if hit.is_empty():
 		message.emit("Look at the snow beside the pit.")
-		return
-	var aimed: Vector3 = hit["pos"]
-	if _mode != BELT:
-		_blueprints.request_place(_mode, aimed, aimed, _yaw)
 		return
 	var target: Object = hit["collider"]
 	var machine: String = _machine_of(target)
@@ -153,37 +116,19 @@ func finish_belt() -> void:
 	stop()
 
 
-## X: cancels the blueprint in view, or takes down the belt in view.
-func cancel_in_view() -> void:
-	var hit: Dictionary = aim()
-	var collider: Object = hit.get("collider")
-	if collider is Node and (collider as Node).has_meta(&"blueprint_id"):
-		var id: int = (collider as Node).get_meta(&"blueprint_id")
-		_blueprints.request_cancel(id)
-	elif collider is Node and (collider as Node).has_meta(&"belt_index"):
-		var index: int = (collider as Node).get_meta(&"belt_index")
-		_conveyor.request_remove_belt(index)
-		message.emit("Belt taken down.")
-
-
 ## The preview (tests, debug).
 func preview() -> AutomationPreview:
 	return _preview
 
 
-func _process(_delta: float) -> void:
-	if _mode == &"" or _player == null:
-		return
-	if not _player.input_enabled:
-		stop()  # a menu opened
+# Belts show a post where they start and a see-through belt; the rest is an outline.
+func _show_preview() -> void:
+	if _mode != BELT:
+		super()
 		return
 	var hit: Dictionary = aim()
 	if hit.is_empty():
 		_preview.hide_all()
-		return
-	var at: Vector3 = hit["pos"]
-	if _mode != BELT:
-		_preview.show_machine(_mode, at, _yaw, _blueprints.refusal(_mode, at, at) == "")
 		return
 	var target: Object = hit["collider"]
 	var machine: String = _machine_of(target)
@@ -196,45 +141,28 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _mode == &"" or _player == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
-	var mouse: InputEventMouseButton = event as InputEventMouseButton
-	if mouse != null and mouse.pressed:
-		match mouse.button_index:
-			MOUSE_BUTTON_LEFT:
-				click()
-			MOUSE_BUTTON_RIGHT:
-				stop()
-			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				_yaw += TURN_STEP * (1.0 if mouse.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
-			_:
-				return
-	elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(InputActions.TOGGLE_MOUSE):
-		stop()
-	elif event.is_action_pressed(InputActions.INTERACT) and _mode == BELT:
+	if _mode == BELT and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.is_action_pressed(InputActions.INTERACT):
 		finish_belt()
-	else:
+		get_viewport().set_input_as_handled()
 		return
-	get_viewport().set_input_as_handled()
+	super(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _player == null or not _player.input_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event.is_action_pressed(InputActions.PLACE_ROBOT):
-		place_robot()
-	elif event.is_action_pressed(InputActions.PLACE_HOPPER):
-		start(&"hopper")
-	elif event.is_action_pressed(InputActions.PLACE_BELT):
-		start(BELT)
-	elif event.is_action_pressed(InputActions.PLACE_BLOCK_COMPACTOR):
-		start(&"compactor")
-	elif event.is_action_pressed(InputActions.PLACE_TRADING_CHUTE):
-		start(&"chute")
+		robot_key()
 	elif event.is_action_pressed(InputActions.CANCEL_BLUEPRINT):
 		cancel_in_view()
 	else:
-		return
+		var kind: StringName = &""
+		for action: StringName in KEYS:
+			if event.is_action_pressed(action):
+				kind = KEYS[action]
+		if kind == &"":
+			return
+		start(kind)
 	get_viewport().set_input_as_handled()
 
 

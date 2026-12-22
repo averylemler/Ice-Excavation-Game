@@ -26,10 +26,10 @@ extends Resource
 ## lodge, great_hall.
 @export var plan: Array[StringName] = []
 ## The bear rides over to build once it has this many pounds of ice stored
-## toward the next building (Avery: 1000 lbs, then 500 lbs so it builds less
-## each trip), so every few sales, not after each one, and not only after a
+## toward the next building (Avery: 1000 lbs was too rarely, 500 lbs too
+## often, so in between), so every few sales, not after each one, and not only after a
 ## whole stage of a big building. It also goes whenever a building is paid off.
-@export var trip_lbs: float = 500.0
+@export var trip_lbs: float = 750.0
 ## While the next building waits for deeper ice, the bear builds it no
 ## further than this share (0..1), so it can't look finished.
 @export var waiting_fraction: float = 0.75
@@ -57,9 +57,28 @@ extends Resource
 @export var ring_spots: PackedInt32Array = PackedInt32Array([10, 16])
 ## Half the width (degrees) of the street gap toward the camp.
 @export var street_half_angle: float = 22.0
+## Sculptures along the street: this far (m) from its middle, and from one pair to the next.
+@export var street_side: float = 2.3
+@export var street_spacing: float = 2.4
 ## Where each special building stands: x = radius from the square's middle
 ## (m), y = angle in degrees (0 = toward the camp, 180 = the far side).
 @export var special_spots: Dictionary[StringName, Vector2] = {}
+
+@export_group("Lampposts and posters")
+## With Town Street Lamps the town starts with this many lampposts (along the
+## street and around the square) ...
+@export var first_lamps: int = 5
+## ... and gets one more beside every Nth building the bear finishes.
+@export var lamp_every: int = 3
+## Lampposts keep at least this far (m) from each other,
+@export var lamp_spacing: float = 5.0
+## this far from walls, and this far from the paths the bear walks.
+@export var lamp_wall_gap: float = 0.6
+@export var lamp_path_gap: float = 0.7
+## With Recruiting Posters every Nth lamppost carries a poster on both sides (the lodge
+## has two on its front wall), hung this high (m).
+@export var poster_lamp_every: int = 3
+@export var poster_height: float = 1.55
 
 @export_group("Stand and town pole")
 ## The bear's stand (the shop that buys ice) is at the pit's edge (Avery):

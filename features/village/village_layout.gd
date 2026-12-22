@@ -55,6 +55,18 @@ func centre() -> Vector3:
 	return Vector3(_centre.x, 0.0, _centre.y)
 
 
+## World point `radius` metres from the middle of the square, `degrees` round
+## it from the street (0 = toward the camp).
+func around_square(radius: float, degrees: float) -> Vector3:
+	return _world(Vector2(radius, degrees))
+
+
+## World point for `local` in the square's own space (VillageView.looks_anchor:
+## +z toward the camp).
+func from_square(local: Vector3) -> Vector3:
+	return centre() + Basis(Vector3.UP, atan2(-_dir.x, -_dir.y)) * local
+
+
 ## Number of home spots around the square (tests, debug).
 func home_spot_count() -> int:
 	return _home_spots().size()
@@ -119,6 +131,16 @@ func path_to_plot(index: int) -> PackedVector3Array:
 		path.append(_world(Vector2(between, turn * float(i) / steps)))
 	path.append(_world(Vector2(spot.x - standoff, spot.y)))
 	return path
+
+
+## Where the bear artist's sculpture number `index` stands (world): in pairs
+## along both sides of the street from the square toward the camp, facing it.
+func street_spot(index: int) -> Transform3D:
+	var side: float = -1.0 if index % 2 == 0 else 1.0
+	var right: Vector2 = Vector2(-_dir.y, _dir.x) * side
+	var along: float = _village.square_radius + 3.0 + _village.street_spacing * floorf(index / 2.0)
+	var p: Vector2 = _centre - _dir * along + right * _village.street_side
+	return Transform3D(Basis(Vector3.UP, atan2(-right.x, -right.y)), Vector3(p.x, 0.0, p.y))
 
 
 ## Distance from the camp centre to the rim along the town direction.

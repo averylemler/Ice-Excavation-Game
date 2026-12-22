@@ -2,10 +2,15 @@ class_name BuildingView
 extends Node3D
 ## Shows what the team built around camp (BuildingService): lampposts that
 ## glow after dark, hole covers that flip up like a trap door, plank bridges
-## and decor. E on a lamp or decor takes it down; E on a hole cover flips it.
-## Every piece's body carries meta "building_index" so the placer can tell
-## what you look at. Rebuilt whenever the list changes (it is short).
+## and decor. E on a lamp or decor takes it down; E on a hole
+## cover opens or closes it (aim at the hole or the raised planks).
+## Every piece's body carries meta "building_index" so X can take
+## it down. Rebuilt whenever the list changes (it is short).
 ## READ-ONLY view: only calls request_* on the service.
+
+## The raised planks of an open cover stand across the hole from you, just out
+## of arm's reach: E on them works from this much (m) in front of them.
+const RAISED_REACH: float = 1.0
 
 var _service: BuildingService = null
 var _lights: Array[OmniLight3D] = []
@@ -93,7 +98,7 @@ func _cover(index: int, entry: Dictionary) -> Node3D:
 	var size: float = _service.config.cover_size
 	var open: bool = entry["open"]
 	var body: Interactable = Interactable.new()
-	body.prompt = "Press E to %s the hole cover" % ("close" if open else "open")
+	body.prompt = "Press E to %s the hole cover   X: take it down" % ("close" if open else "open")
 	var lid: Node3D = PropKit.hole_cover(body, size)
 	lid.rotation.x = -PI * 0.5 if open else 0.0
 	var shape: CollisionShape3D = CollisionShape3D.new()
@@ -103,7 +108,13 @@ func _cover(index: int, entry: Dictionary) -> Node3D:
 	shape.position.y = 0.08
 	body.add_child(shape)
 	body.interacted.connect(_service.request_toggle.bind(index))
-	if open:  # still answers E, but you can climb down through it
+	if open:  # still answers E (over the hole and on the raised planks), but you can climb down through it
+		var raised: CollisionShape3D = CollisionShape3D.new()
+		var planks: BoxShape3D = BoxShape3D.new()
+		planks.size = Vector3(size, size, RAISED_REACH)
+		raised.shape = planks
+		raised.position = Vector3(0.0, size * 0.5, (RAISED_REACH - size) * 0.5)
+		body.add_child(raised)
 		body.ready.connect(func() -> void: body.collision_layer = PhysicsLayers.INTERACTABLE)
 	return body
 

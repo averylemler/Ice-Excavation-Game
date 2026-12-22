@@ -121,7 +121,7 @@ func test_digging_deeper_reaches_milestones_and_is_saved() -> void:
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
 	var r: float = PitOutline.radius_at(pit, PI) - 4.0
-	robots.request_place(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)))
+	robots.host_build(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)))
 	robots.host_dig_now(25)
 	check(milestones.depth_reached() > 3.1, "the robot's bore counts (%.1f m)" % milestones.depth_reached())
 	check_eq(milestones.reached, 1, "first milestone")

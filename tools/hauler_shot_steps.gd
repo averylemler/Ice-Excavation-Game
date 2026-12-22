@@ -43,15 +43,17 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var haulers: WorkerHaulers = workers.haulers
 	# Hauler 1 halfway down the ladder.
 	haulers._process(WorkerHaulers.LOOK_SECONDS)
+	haulers.finish_plans()
 	var trip: Dictionary = haulers.trip(0)
-	var path: PackedVector3Array = trip["path"]
-	var shop: Vector3 = path[0]
+	var path: PackedVector3Array = trip["out"]["path"]
+	var shop: Vector3 = workers.shop_world()
 	var bottom: Vector3 = path[path.size() - 1]
 	var out: float = WorkerHaul.path_seconds(workers.config, path)
 	_step(haulers, 0, out * 0.9)
 	await _frames(3)
 	haulers._process(WorkerHaulers.LOOK_SECONDS)  # hauler 2 sets out
-	var path2: PackedVector3Array = haulers.trip(2)["path"]
+	haulers.finish_plans()
+	var path2: PackedVector3Array = haulers.trip(2)["out"]["path"]
 	_step(haulers, 2, WorkerHaul.path_seconds(workers.config, path2) * 0.4)
 	for i: int in 3:
 		view._process(0.0)
@@ -93,7 +95,7 @@ func _step(haulers: WorkerHaulers, index: int, seconds: float) -> void:
 		trip["t"] = (trip["t"] as float) + dt
 		t += dt
 	haulers._process(0.0)
-	haulers._on_trips_applied(haulers.trips.duplicate(true))
+	haulers._on_trips_applied(haulers.trips.duplicate(true), haulers.rests.duplicate(true))
 
 
 # A fourth bear digs out a find and waves at camp.

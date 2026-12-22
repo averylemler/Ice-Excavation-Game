@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_sorter"
+display_name = "Sorter"
+description = "Build Sorters (B menu): one belt in, up to three belts out, and you pick which belt each kind of ice rides (E on it). Keep deep ice apart so its blocks turn clear."
+cost = 20000
+requires = &"belt_splitter"
+min_depth = 12.1
+category = &"production"

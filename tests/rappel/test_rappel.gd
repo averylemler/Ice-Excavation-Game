@@ -32,8 +32,14 @@ func _view() -> RappelView:
 	return level.find_children("*", "RappelView", true, false)[0] as RappelView
 
 
-func _placer() -> RappelPlacer:
-	return player.find_children("*", "RappelPlacer", true, false)[0] as RappelPlacer
+func _placer() -> BlueprintPlacer:
+	return player.find_children("*", "AutomationPlacer", true, false)[0] as BlueprintPlacer
+
+
+# Places a rope's blueprint and builds it.
+func _rope(top: Vector3, bottom_y: float) -> void:
+	GameSession.blueprints.request_place(&"rappel_rope", top, Vector3(top.x, bottom_y, top.z), 0.0)
+	GameSession.blueprints.host_finish_all()
 
 
 # A floor up in the sky with a 5 m ledge on its -X side; edge at x = -1.
@@ -56,13 +62,13 @@ func _box(center: Vector3, size: Vector3) -> void:
 
 func test_ropes_need_the_hooks_and_have_a_limit() -> void:
 	var top: Vector3 = Vector3(0.0, SKY + 5.0, 0.0)
-	rappel.request_place_rope(top, SKY)
+	_rope(top, SKY)
 	check_eq(rappel.ropes.size(), 0, "no rope without Rappel Hooks")
 	GameSession.upgrades.host_unlock(rappel.config.upgrade)
-	rappel.request_place_rope(top, top.y - 1.0)
+	_rope(top, top.y - 1.0)
 	check_eq(rappel.ropes.size(), 0, "no rope over a tiny drop")
 	for i: int in rappel.config.max_ropes + 1:
-		rappel.request_place_rope(top + Vector3.RIGHT * i, SKY)
+		_rope(top + Vector3.RIGHT * i, SKY)
 	check_eq(rappel.ropes.size(), rappel.config.max_ropes, "at most %d ropes" % rappel.config.max_ropes)
 	await wait_frames(1)
 	check_eq(_view().shown_count(), rappel.config.max_ropes, "every rope is drawn")
@@ -84,10 +90,16 @@ func test_hang_a_rope_over_the_edge_and_climb_it_fast() -> void:
 	player.rotation = Vector3(0.0, -PI * 0.5, 0.0)  # facing +X, over the edge
 	player.velocity = Vector3.ZERO
 	await wait_frames(4)
-	var top: Vector3 = _placer().place()
+	player.camera.look_at(Vector3(1.5, SKY + 0.5, 0.0))  # over the edge, at the floor below
+	_placer().start(&"rappel_rope")
+	_placer().click()
+	check_eq(rappel.ropes.size(), 0, "a blueprint until it is filled with ice")
+	GameSession.inventory.host_add_ice(Net.local_peer_id(), 60.0)
+	GameSession.blueprints.request_fill(GameSession.blueprints.blueprints[0]["id"] as int)
 	check_eq(rappel.ropes.size(), 1, "a rope hangs over the edge")
 	if rappel.ropes.is_empty():
 		return
+	var top: Vector3 = rappel.ropes[0]["top"]
 	check(top.x > -1.0 and top.x < 0.0, "just past the edge (x %.2f)" % top.x)
 	var bottom: float = rappel.ropes[0]["bottom"]
 	check_near(bottom, SKY + 0.5, 0.15, "reaches the floor below")

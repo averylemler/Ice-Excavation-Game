@@ -32,6 +32,15 @@ func _run_host(coop: CoopService) -> void:
 	GameSession.hopper.names.request_rename(1, "Host's hopper")
 	console.execute("bear_hire")
 	GameSession.workers.request_assign(0, WorkerService.Role.HAULER)
+	# Line machines the client gets when joining, one with ice in it, a sculpture.
+	var machines: LineMachineService = GameSession.line_machines
+	GameSession.economy.host_add_money(20000, &"cheat")
+	GameSession.upgrades.host_unlock(&"belt_splitter")
+	machines.host_build(LineMachineList.SORTER, Vector3(40.0, 0.0, 10.0), 0.0)
+	machines.host_build(LineMachineList.SILO, Vector3(45.0, 0.0, 10.0), 0.0)
+	machines.host_build(LineMachineList.POLISHER, Vector3(50.0, 0.0, 10.0), 0.0)
+	machines.host_arrive("b:2", IceLoad.loose(600.0, 600.0))
+	GameSession.workers.artist.host_give()
 	coop.request_host()
 	print("STEP host: ", coop.status)
 	var t0: int = Time.get_ticks_msec()
@@ -66,6 +75,7 @@ func _run_client(coop: CoopService) -> void:
 		await _wait(1.0)
 	print("STEP client: ", coop.status, " id ", Net.local_peer_id(), " sync ", coop.last_sync_bytes, " bytes")
 	await _wait(1.0)
+	await _use_line_machines()
 	for i: int in 10:
 		_chip(1.4, 0.1 + i * 0.06)
 		await _wait(0.35)
@@ -81,6 +91,40 @@ func _run_client(coop: CoopService) -> void:
 	var seen: Vector3 = host_player.global_position if host_player != null else Vector3.INF
 	print("STEP client: players visible ", players, ", host player at ", seen.snapped(Vector3.ONE * 0.1))
 	_result("client")
+
+
+## The client sets a sorter's belt, carries ice from the silo into a Belt
+## Splitter's blueprint of its own until it stands, and sells the sculpture.
+func _use_line_machines() -> void:
+	var machines: LineMachineService = GameSession.line_machines
+	var plans: BlueprintService = GameSession.blueprints
+	machines.request_route(1, 0, 2)
+	var at: Vector3 = Vector3(40.0, 0.0, 16.0)
+	plans.request_place(&"splitter", at, at, 0.0)
+	await _wait(0.5)
+	for i: int in 12:
+		if plans.blueprints.is_empty():
+			break
+		machines.request_take(2)
+		await _wait(0.3)
+		plans.request_fill(plans.blueprints[0]["id"] as int)
+		await _wait(0.3)
+	var waiting: Array[Dictionary] = GameSession.workers.artist.waiting()
+	print("STEP client: machines %d, blueprints left %d, sculptures to sell %d" % [machines.machines.size(), plans.blueprints.size(), waiting.size()])
+	if not waiting.is_empty():
+		GameSession.workers.artist.request_sell(waiting[0]["id"] as int)
+
+
+# What this PC knows of the line machines: kinds, ice, the sorter's first
+# route, blueprints and sculptures left.
+func _line_machines() -> String:
+	var machines: LineMachineService = GameSession.line_machines
+	var parts: PackedStringArray = PackedStringArray()
+	for m: Dictionary in machines.machines:
+		parts.append("%s%.0f" % [m["kind"], m["litres"]])
+	var routes: PackedInt32Array = machines.machine(1).get("routes", PackedInt32Array([-1]))
+	return "%s/route%d/plans%d/art%d" % ["+".join(parts), routes[0], GameSession.blueprints.blueprints.size(),
+		GameSession.workers.artist.sculptures.size()]
 
 
 ## Chips the pit's top at (x, z) metres from a spot 7.5 m west of the camp's
@@ -99,7 +143,7 @@ func _result(role: String) -> void:
 	var held: String = String((host_player as PlayerController).tool_user.tool.id) if host_player != null else "?"
 	var names: HopperNames = GameSession.hopper.names
 	var hauler: String = "none" if GameSession.workers.bears.is_empty() else names.name_of(GameSession.workers.haul_hopper(0))
-	print("RESULT %s hoppers=%s/%s hauler_to=%s host_player=%s holding=%s pit=%d ice=%d carves=%d money=%d peers=%d" % [role, names.name_of(1), names.name_of(2), hauler, at, held, GameSession.pit.seed,
+	print("RESULT %s machines=%s hoppers=%s/%s hauler_to=%s host_player=%s holding=%s pit=%d ice=%d carves=%d money=%d peers=%d" % [role, _line_machines(), names.name_of(1), names.name_of(2), hauler, at, held, GameSession.pit.seed,
 		hash(ice), GameSession.ice.total_carves, GameSession.economy.get_money(), Net.get_peers().size()])
 
 

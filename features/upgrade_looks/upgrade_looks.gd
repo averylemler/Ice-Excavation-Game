@@ -52,6 +52,16 @@ func refresh() -> void:
 			_shown.erase(i)
 
 
+## Ground every look at `anchor` takes up, owned or not: x, z (m, in the
+## anchor's space) and radius, for whoever puts other things there.
+func footprints(anchor: StringName) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for look: UpgradeLook in config.looks:
+		if look.anchor == anchor:
+			out.append(Vector3(look.offset.x, look.offset.z, look.radius))
+	return out
+
+
 ## How many looks are showing (tests, debug).
 func shown_count() -> int:
 	return _shown.size()

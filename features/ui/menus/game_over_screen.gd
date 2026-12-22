@@ -30,6 +30,19 @@ func _ready() -> void:
 	_root.visible = false
 
 
+## Goes fully black over `seconds` after `delay`, without the card (buried by
+## a cave-in). open() then carries on from black.
+func black_out(delay: float, seconds: float) -> void:
+	_card.modulate.a = 0.0
+	_root.color = Color(0.0, 0.0, 0.0, 0.0)
+	_root.visible = true
+	if _fade != null:
+		_fade.kill()
+	_fade = create_tween()
+	_fade.tween_interval(delay)
+	_fade.tween_property(_root, "color:a", 1.0, seconds)
+
+
 ## Fades in to `color` over `seconds`, then shows the card. alone: offer
 ## the last save (`has_save`) and the title screen; else waking up at camp.
 func open(title: String, tip: String, alone: bool, has_save: bool, color: Color, seconds: float) -> void:
@@ -42,14 +55,15 @@ func open(title: String, tip: String, alone: bool, has_save: bool, color: Color,
 		_add_button("Quit to the title screen", title_pressed)
 	else:
 		_add_button("Wake up at camp", wake_pressed)
-	_root.color = Color(color, 0.0)
+	var dark: float = _root.color.a if _root.visible else 0.0  # already black: stay black
+	_root.color = Color(color, dark)
 	_card.modulate.a = 0.0
 	_root.visible = true
 	if _fade != null:
 		_fade.kill()
 	_fade = create_tween()
 	_fade.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_fade.tween_property(_root, "color:a", color.a, seconds)
+	_fade.tween_property(_root, "color:a", maxf(color.a, dark), seconds)
 	_fade.tween_property(_card, "modulate:a", 1.0, 0.4)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

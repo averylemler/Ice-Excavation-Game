@@ -16,6 +16,9 @@ var fall_speed_limit: float = INF
 ## Walking speed multiplier (1 = normal). The level's ColdMeter lowers it
 ## while the player is freezing deep in the pit.
 var speed_scale: float = 1.0
+## True while falling ice holds the player down (cave-in): they can look
+## around but not walk, jump or climb. teleport_to() frees them.
+var pinned: bool = false
 ## Id of the tool in this player's hands. Set by the owning PC, synced to the
 ## others (player.tscn Sync) so friends see which tool you hold.
 var held_tool: StringName = &"":
@@ -94,6 +97,7 @@ func teleport_to(pos: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	_climb_left = 0.0
+	pinned = false
 
 
 ## True while climbing a ledge or step.
@@ -132,6 +136,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if pinned:
+		return
 	var wish: Vector2 = Vector2.ZERO
 	if input_enabled:
 		wish = Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,

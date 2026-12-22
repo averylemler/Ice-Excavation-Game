@@ -29,6 +29,13 @@ special_spots = Dictionary[StringName, Vector2]({
 &"lodge": Vector2(8.5, 180),
 &"town_square": Vector2(0, 0)
 })
+first_lamps = 5
+lamp_every = 3
+lamp_spacing = 5.0
+lamp_wall_gap = 0.6
+lamp_path_gap = 0.7
+poster_lamp_every = 3
+poster_height = 1.55
 stand_past_rim = 4.0
 stand_right_of_town = 26.0
 village_pole_past_rim = 1.5

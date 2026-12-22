@@ -10,6 +10,8 @@ extends Resource
 @export var default_volume: float = 0.8
 ## Mouse sensitivity multiplier range (1 = PlayerConfig.mouse_sensitivity).
 @export var sensitivity_range: Vector2 = Vector2(0.25, 3.0)
+## Control tips (bottom left corner) shown on first start.
+@export var default_control_tips: bool = true
 
 @export_group("Ice weight")
 ## Unit for ice weights on first start: 0 = pounds, 1 = kilograms (Avery).

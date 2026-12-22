@@ -2,17 +2,21 @@ class_name CaveInService
 extends Node
 ## Cave-ins and support beams. Deep in the pit (CaveInConfig.from_depth),
 ## a player standing under an ice roof (a tunnel or a cave, not the open pit)
-## may hear it creak: a few seconds later the roof comes down as rubble ice.
-## A player still under it loses part of their pack and scrambles back to
-## camp. Support beams (upgrade, B to stand one) stop cave-ins around them.
-## Host: _process rolls the checks -> _apply_warning() -> _apply_collapse()
-## -> _on_*_applied() on every PC (the rubble is the same ice everywhere).
+## may hear it creak. It cracks for warning_seconds: time to run, or to stand
+## a support beam (upgrade, B), which stops it at once. Then the ice falls for
+## fall_seconds, and anyone it caught lies buried and dies.
+## Host: _process rolls the checks -> CaveInCollapse (child node) runs it.
 ## Beams: request_place_beam() / request_remove_beam() -> _apply_*() ->
 ## _on_beams_applied() (whole list). Saved as section "cave_ins" (beams),
 ## reset by a new pit. Must NOT change money; packs only via InventoryService.host_*.
 
 ## Every PC: the roof over `spot` (world) is creaking; it falls in warning_seconds.
 signal warned(peer_id: int, spot: Vector3)
+## Every PC: the roof over `spot` holds after all: a beam (`braced`) or luck.
+signal settled(spot: Vector3, braced: bool)
+## Every PC: the roof is coming down on `spot` for fall_seconds. `trapped`
+## are the players under it: too late for them (they can only watch).
+signal falling(spot: Vector3, trapped: PackedInt32Array)
 ## Every PC: rubble came down at `spot` (world).
 signal collapsed(spot: Vector3)
 ## Every PC: `peer_id` was caught under the rubble and died: cause &"crushed"
@@ -21,6 +25,8 @@ signal collapsed(spot: Vector3)
 signal caught(peer_id: int, cause: StringName)
 ## Every PC: the list of standing beams changed.
 signal beams_changed()
+## Every PC: a new pit; cave-ins on their way are forgotten.
+signal pit_reset()
 
 @export var config: CaveInConfig
 ## The Players node (host reads where everyone stands).
@@ -33,6 +39,7 @@ var disabled: bool = false
 
 var _terrain: PitTerrain = null
 var _wait: float = 0.0
+var _collapse: CaveInCollapse = CaveInCollapse.new()
 var _cooldown: Dictionary[int, float] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -40,11 +47,19 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	assert(config != null, "CaveInService needs a CaveInConfig")
 	_rng.randomize()
+	_collapse.name = "Collapse"  # the same RPC path on every PC
+	add_child(_collapse)
+	_collapse.warned.connect(warned.emit)
+	_collapse.settled.connect(settled.emit)
+	_collapse.falling.connect(falling.emit)
+	_collapse.collapsed.connect(collapsed.emit)
+	_collapse.caught.connect(caught.emit)
 
 
 ## The pit's ice, for roofs and rubble. Called by the level.
 func setup(terrain: PitTerrain) -> void:
 	_terrain = terrain
+	_collapse.setup(config, terrain, players_root, is_braced, _near_find)
 
 
 ## Beams the team may stand up (from upgrades; 0 = none bought).
@@ -55,15 +70,7 @@ func beam_limit() -> int:
 ## Height (m above `feet`, world) of the ice roof over it, or -1 if none
 ## within `max_height`. Same answer on every PC (reads the ice data).
 func roof_above(feet: Vector3, max_height: float) -> float:
-	if _terrain == null:
-		return -1.0
-	var step: float = _terrain.cell_size() * 2.0
-	var h: float = 1.2
-	while h <= max_height:
-		if _terrain.sample(_terrain.to_local(feet + Vector3.UP * h)) < 0.0:
-			return h
-		h += step
-	return -1.0
+	return CaveInRoof.height(_terrain, feet, max_height) if _terrain != null else -1.0
 
 
 ## True if a standing beam holds up the roof at `spot` (world).
@@ -117,13 +124,16 @@ func request_remove_beam(index: int) -> void:
 ## HOST ONLY (cheats, tests): starts a cave-in over `feet` (world) right away.
 func host_start_cave_in(peer_id: int, feet: Vector3) -> void:
 	assert(Net.is_host())
-	_apply_warning(peer_id, feet)
+	_cooldown[peer_id] = config.cooldown_seconds
+	_collapse.host_start(peer_id, feet)
 
 
 ## Every PC: forgets the beams (a new pit).
 func reset_for_new_pit() -> void:
 	beams.clear()
+	_collapse.clear()
 	beams_changed.emit()
+	pit_reset.emit()
 
 
 ## Save / late-join data.
@@ -141,13 +151,14 @@ func load_snapshot(data: Dictionary) -> void:
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"beams %d / %d (+%d by bears)%s" % [player_beam_count(), beam_limit(), beams.size() - player_beam_count(), "  cave-ins OFF" if disabled else ""],
-		"next check in %.1f s, cooldowns %s" % [_wait, str(_cooldown)],
+		"next check in %.1f s, cooldowns %s, cave-ins on their way %d" % [_wait, str(_cooldown), _collapse.count()],
 	])
 
 
 func _process(delta: float) -> void:
 	if not Net.is_host() or players_root == null or _terrain == null:
 		return
+	_collapse.host_step(delta)
 	for peer: int in _cooldown.keys():
 		_cooldown[peer] -= delta
 		if _cooldown[peer] <= 0.0:
@@ -164,7 +175,7 @@ func _process(delta: float) -> void:
 		if player == null or _cooldown.has(peer) or not at_risk(player.global_position):
 			continue
 		if _rng.randf() < config.chance_per_check * GameSession.stat(StatIds.CAVE_IN_CHANCE, 1.0):
-			_apply_warning(peer, player.global_position)
+			host_start_cave_in(peer, player.global_position)
 
 
 ## Client -> host.
@@ -226,62 +237,10 @@ func _set_beams(list: Array) -> void:
 	_on_beams_applied_remote.rpc(list)
 
 
-## HOST ONLY. The roof over `feet` starts to go; it falls warning_seconds later.
-func _apply_warning(peer_id: int, feet: Vector3) -> void:
-	_cooldown[peer_id] = config.cooldown_seconds
-	_on_warning_applied(peer_id, feet)
-	_on_warning_applied_remote.rpc(peer_id, feet)
-	await get_tree().create_timer(config.warning_seconds).timeout
-	if is_inside_tree() and Net.is_host():
-		_apply_collapse(feet)
-
-
-## HOST ONLY. Rubble fills the spot unless a beam went up meanwhile; anyone
-## still under it is caught.
-func _apply_collapse(feet: Vector3) -> void:
-	if is_braced(feet) or _near_find(feet):
-		return
-	_on_collapse_applied(feet)
-	_on_collapse_applied_remote.rpc(feet)
-	for child: Node in players_root.get_children():
-		var player: Node3D = child as Node3D
-		if player == null or player.global_position.distance_to(feet) > config.rubble_radius:
-			continue
-		var peer: int = str(child.name).to_int()
-		var inventory: InventoryService = GameSession.inventory
-		var lost: float = inventory.get_litres(peer) * config.pack_lost
-		if lost > 0.0:
-			inventory.host_remove_ice(peer, lost)
-			if Net.is_online():  # alone, the game is over anyway
-				Net.notify_peer(peer, "The cave-in buried %s of your ice." % IceWeight.tag(lost))
-		var cause: StringName = &"crushed" if player.global_position.distance_to(feet) <= config.crush_radius \
-				else &"suffocated"
-		_on_caught_applied(peer, cause)
-		_on_caught_applied_remote.rpc(peer, cause)
-
-
 ## Host -> other peers.
 @rpc("authority", "call_remote", "reliable")
 func _on_beams_applied_remote(list: Array) -> void:
 	_on_beams_applied(list)
-
-
-## Host -> other peers.
-@rpc("authority", "call_remote", "reliable")
-func _on_warning_applied_remote(peer_id: int, feet: Vector3) -> void:
-	_on_warning_applied(peer_id, feet)
-
-
-## Host -> other peers.
-@rpc("authority", "call_remote", "reliable")
-func _on_collapse_applied_remote(feet: Vector3) -> void:
-	_on_collapse_applied(feet)
-
-
-## Host -> other peers.
-@rpc("authority", "call_remote", "reliable")
-func _on_caught_applied_remote(peer_id: int, cause: StringName) -> void:
-	_on_caught_applied(peer_id, cause)
 
 
 ## Every PC: store the beam list.
@@ -292,26 +251,6 @@ func _on_beams_applied(list: Array) -> void:
 		if beam != null and beam.has("pos"):
 			beams.append(beam)
 	beams_changed.emit()
-
-
-## Every PC: the roof creaks.
-func _on_warning_applied(peer_id: int, feet: Vector3) -> void:
-	warned.emit(peer_id, feet)
-
-
-## Every PC: the same rubble ice fills the spot.
-func _on_collapse_applied(feet: Vector3) -> void:
-	if _terrain != null:
-		var centre: Vector3 = _terrain.to_local(feet + Vector3.UP * config.rubble_radius * 0.8)
-		var r: float = config.rubble_radius
-		_terrain.fill_shape(AABB(centre - Vector3.ONE * r, Vector3.ONE * r * 2.0),
-				func(p: Vector3) -> float: return p.distance_to(centre) - r)
-	collapsed.emit(feet)
-
-
-## Every PC: someone was caught and died (their own PC ends their game).
-func _on_caught_applied(peer_id: int, cause: StringName) -> void:
-	caught.emit(peer_id, cause)
 
 
 # Near a find's soft zone: rubble there would fill the find's hollow.

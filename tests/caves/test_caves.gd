@@ -89,13 +89,31 @@ func test_cave_in_and_support_beams() -> void:
 	check(index >= 0, "a deep cave's roof can fall in")
 	var feet: Vector3 = player.global_position
 	GameSession.inventory.host_add_ice(Net.local_peer_id(), 40.0, 40.0)
-	service.config.warning_seconds = 0.05
+	var alert: CaveInAlert = hazards.cave_in_alert()
+	check(service.config.warning_seconds >= 10.0, "at least 10 s of warning, time to stand a beam")
+	var usual: Vector3 = Vector3(service.config.warning_seconds, service.config.fall_seconds, service.config.buried_seconds)
+	service.config.warning_seconds = 0.3
+	service.config.fall_seconds = 0.4
+	service.config.buried_seconds = 0.2
 	console.execute("cave_in")
-	await tree.create_timer(0.3).timeout
-	service.config.warning_seconds = 3.0
+	await wait_frames(3)
+	check(alert.text().contains("Move away"), "the warning says what to do: '%s'" % alert.text())
+	check(hazards.cave_in_view.effects()[0].crack_steps() > 0, "cracks show in the ice")
+	var death: PlayerDeath = (level.get_node("Survival") as PitSiteSurvival).death
+	var fell: Array[PackedInt32Array] = []
+	service.falling.connect(func(_spot: Vector3, trapped: PackedInt32Array) -> void: fell.append(trapped))
+	while fell.is_empty():
+		await tree.process_frame
+	check(fell[0].has(Net.local_peer_id()), "the player under it is trapped")
+	check(player.pinned and not death.dead, "they watch the ice come down before they die")
+	check_eq(alert.text(), "", "the warning is gone once the ice falls")
+	while not death.dead and Time.get_ticks_msec() < 600000:
+		await tree.process_frame
+	service.config.warning_seconds = usual.x
+	service.config.fall_seconds = usual.y
+	service.config.buried_seconds = usual.z
 	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
 	check(terrain.sample(terrain.to_local(feet + Vector3.UP)) < 0.0, "rubble fills the spot")
-	var death: PlayerDeath = (level.get_node("Survival") as PitSiteSurvival).death
 	check(death.dead, "the caught player died")
 	check(death.cause == &"crushed" or death.cause == &"suffocated", "crushed or buried (%s)" % death.cause)
 	check(SaveService.saves_held(), "saves are held after dying")
@@ -114,6 +132,16 @@ func test_cave_in_and_support_beams() -> void:
 	check_eq(service.beams.size(), 1, "a beam stands")
 	check(not service.at_risk(spot), "no cave-ins next to it")
 	check_eq(hazards.cave_in_view.beam_nodes().size(), 1, "the beam is drawn")
+	service.request_remove_beam(0)
+	var held: Array[bool] = []
+	service.settled.connect(func(_spot: Vector3, braced: bool) -> void: held.append(braced))
+	service.host_start_cave_in(Net.local_peer_id(), spot)
+	await wait_frames(2)
+	check(alert.text().contains("support beam"), "with a beam to spare the warning says to put it up")
+	service.request_place_beam(spot)
+	await wait_frames(2)
+	check_eq(held, [true] as Array[bool], "a beam during the warning stops the cave-in at once")
+	check(hazards.cave_in_view.effects().is_empty() and alert.text() == "", "cracks and warning end")
 	service.request_place_beam(Vector3(0.0, 30.0, 0.0))
 	check_eq(service.beams.size(), 1, "no beam without a roof")
 	SaveService.save_now()

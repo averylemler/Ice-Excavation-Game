@@ -6,6 +6,9 @@ extends Node3D
 ## set_progress(); a building can stand partly built for a while (the bear
 ## adds to it with every sale). Cosmetic. Must NOT change game state.
 
+## The last block went on (also for buildings shown finished at once).
+signal finished()
+
 var kind: StringName = &"igloo"
 var grade: int = 0
 ## Share of the blocks shown (0..1).
@@ -54,6 +57,7 @@ func set_ice(p_grade: int, color: Color, glow: float) -> void:
 
 ## Shows the first `fraction` of the blocks (0 = nothing yet, 1 = finished).
 func set_progress(fraction: float) -> void:
+	var was_done: bool = progress >= 1.0
 	progress = clampf(fraction, 0.0, 1.0)
 	_multi.multimesh.visible_instance_count = blocks_at(progress)
 	var done: bool = progress >= 1.0
@@ -64,6 +68,8 @@ func set_progress(fraction: float) -> void:
 			(child as StaticBody3D).collision_layer = PhysicsLayers.WORLD if done else 0
 	if _family != null:
 		_family.visible = done
+	if done and not was_done:
+		finished.emit()
 
 
 ## Puts a little bear family (a parent and a cub) beside the door.

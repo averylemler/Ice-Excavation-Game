@@ -12,6 +12,9 @@ const KINDS: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house", &"fire_p
 		&"ice_tower", &"lodge", &"great_hall", &"tower"]
 ## Homes (a bear family may move in next to one).
 const HOMES: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house"]
+## Where posters hang on the lodge's front wall, left and right of the door
+## (in the building's space; its sign is above the door).
+const LODGE_POSTERS: Array[Vector3] = [Vector3(-1.5, 0.95, 1.54), Vector3(1.5, 0.95, 1.54)]
 const BLOCK: Vector3 = Vector3(0.42, 0.28, 0.26)
 
 

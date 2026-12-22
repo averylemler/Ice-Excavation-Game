@@ -1,7 +1,7 @@
 class_name SettingsPanel
 extends ScrollContainer
 ## Settings controls (volume, mouse sensitivity, graphics level, ice weight
-## unit), used by the
+## unit, control tips on or off), used by the
 ## title screen and the pit menu's Settings tab, and a Controls button that
 ## shows every key (ControlsList). Writes to GameSettings only.
 ## Scrolls vertically so the long controls list never runs off the screen;
@@ -11,6 +11,7 @@ var _volume: HSlider = HSlider.new()
 var _sensitivity: HSlider = HSlider.new()
 var _quality: OptionButton = OptionButton.new()
 var _weight_unit: OptionButton = OptionButton.new()
+var _control_tips: CheckButton = CheckButton.new()
 var _volume_label: Label = Label.new()
 var _sensitivity_label: Label = Label.new()
 var _box: VBoxContainer = VBoxContainer.new()
@@ -58,6 +59,10 @@ func _ready() -> void:
 	_weight_unit.selected = _weight_unit.get_item_index(settings.weight_unit)
 	_weight_unit.item_selected.connect(func(i: int) -> void: settings.set_weight_unit(_weight_unit.get_item_id(i)))
 	_box.add_child(_weight_unit)
+	_control_tips.text = "Control tips (bottom left)"
+	_control_tips.button_pressed = settings.control_tips
+	_control_tips.toggled.connect(func(on: bool) -> void: settings.set_control_tips(on))
+	_box.add_child(_control_tips)
 	_box.add_child(HSeparator.new())
 	var controls: ControlsList = ControlsList.new()
 	controls.visible = false

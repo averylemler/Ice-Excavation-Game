@@ -39,7 +39,7 @@ func test_buying_shows_the_look_and_a_loaded_save_shows_it_too() -> void:
 	check_eq(_looks().shown_count(), 0, "nothing owned, nothing shown")
 	GameSession.upgrades.host_unlock(&"fish_market")
 	check_eq(_looks().shown_count(), 1, "the fish market stall appears in Bearville")
-	var owned: Dictionary = {"owned": PackedStringArray(["owls_appraisal", "ice_broker_1", "recruiting_posters"])}
+	var owned: Dictionary = {"owned": PackedStringArray(["owls_appraisal", "ice_broker_1", "honey_bakery"])}
 	GameSession.upgrades.load_snapshot(owned)  # like an old save with upgrades bought before looks existed
 	check_eq(_looks().shown_count(), 3, "every owned upgrade's look shows after loading, the fish market's is gone")
 

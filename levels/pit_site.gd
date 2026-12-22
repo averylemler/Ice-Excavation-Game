@@ -83,6 +83,7 @@ func _ready() -> void:
 	_pit.pit_started.connect(_build_pit)
 	add_child(_hazards)
 	_hazards.setup(self, _terrain, _spawn_point, _hud.show_message)  # after _build_pit: caves are carved into its ice
+	_hud.add_corner_card(_hazards.warmth_card())
 	add_child(_survival)
 	_survival.setup($Services, _camp_props, _spawn_point, _hazards, _hud.show_message)
 	add_child(_automation)

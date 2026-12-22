@@ -162,7 +162,7 @@ func _apply_take_find(index: int, from: Vector3) -> bool:
 	var from_y: float = first["from"]
 	var start: Vector3 = _terrain.to_global(Vector3(spot.x, from_y, spot.y))
 	list[index] = {"find": find, "phase": Phase.MOVE, "plan": plan, "col": 0, "dig_y": from_y,
-		"walk": _workers.paths.walk(from, start), "beamed": false}
+		"walk": _walk_soon(from, start), "beamed": false}
 	_set_jobs(list)
 	return true
 
@@ -233,9 +233,7 @@ func _apply_walk(index: int, delta: float) -> void:
 	walk["t"] = t
 	if walk["blocked"]:
 		if t >= RETRY_SECONDS:
-			var again: Array[Dictionary] = jobs.duplicate(true)
-			again[index]["walk"] = _workers.paths.walk(walk["from"] as Vector3, walk["to"] as Vector3)
-			_set_jobs(again)
+			_apply_search(index, walk)
 		return
 	_workers.builds.host_stand_ladders(walk, WorkerHaul.climbs_reached(_workers.config, walk, t))
 	var path: PackedVector3Array = walk["path"]
@@ -251,6 +249,29 @@ func _apply_walk(index: int, delta: float) -> void:
 			Net.notify_peer(peer, "Bear %d found something! Press E on it at camp and it will show you the way." % (index + 1))
 
 
+## HOST ONLY. Digger `index` stands still while its path is searched, a
+## little every frame (WorkerPathQueue); then it sets off, or waits again.
+func _apply_search(index: int, walk: Dictionary) -> void:
+	var from: Vector3 = walk["from"]
+	var to: Vector3 = walk["to"]
+	var key: StringName = StringName("dig %d %s %s" % [index, from, to])
+	var machines: MachineService = GameSession.machines
+	_workers.path_queue.request(key, from, to, machines.ladders if machines != null else ([] as Array[Dictionary]))
+	var path: Dictionary = _workers.path_queue.take(key)
+	if path.is_empty():
+		return
+	var list: Array[Dictionary] = jobs.duplicate(true)
+	list[index]["walk"] = WorkerPaths.walk_along(path, from, to)
+	_set_jobs(list)
+
+
+# A walk whose path is still to be searched (_apply_search, from the next tick).
+static func _walk_soon(from: Vector3, to: Vector3) -> Dictionary:
+	var walk: Dictionary = WorkerPaths.walk_along({"found": false, "climbs": []}, from, to)
+	walk["t"] = RETRY_SECONDS
+	return walk
+
+
 ## HOST ONLY. The waving digger walks the player to its find.
 func _apply_guide(peer_id: int, index: int) -> void:
 	if index < 0 or index >= jobs.size() or jobs[index].is_empty():
@@ -260,7 +281,7 @@ func _apply_guide(peer_id: int, index: int) -> void:
 		return
 	var list: Array[Dictionary] = jobs.duplicate(true)
 	list[index]["phase"] = Phase.GUIDE
-	list[index]["walk"] = _workers.paths.walk(camp_spot(index), work_world(index))
+	list[index]["walk"] = _walk_soon(camp_spot(index), work_world(index))
 	_set_jobs(list)
 	Net.notify_peer(peer_id, "Follow bear %d to the find. It left a block of ice around it for you to chip away." % (index + 1))
 
@@ -270,7 +291,7 @@ func _report(index: int, next: Dictionary) -> void:
 	next["phase"] = Phase.REPORT
 	next["col"] = (next["plan"] as Array).size() - 1
 	var bottom: Vector3 = _terrain.to_global(WorkerFinds.stand_at(next["plan"] as Array, next["col"] as int, next["dig_y"] as float))
-	next["walk"] = _workers.paths.walk(bottom, camp_spot(index))
+	next["walk"] = _walk_soon(bottom, camp_spot(index))
 
 
 # Finds other diggers are on.

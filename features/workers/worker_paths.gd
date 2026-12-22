@@ -28,6 +28,9 @@ const NEW_LADDER: int = -2
 ## Where bears can stand (columns of floors).
 var floors: WorkerFloors = WorkerFloors.new()
 
+## The path of the last finished search.
+var result: Dictionary = {}
+
 var _config: WorkerConfig = null
 var _ladder_offset: float = 0.45
 var _top_extra: float = 1.0
@@ -35,6 +38,17 @@ var _down_to: float = 0.0  # per search: how deep columns are read (world y)
 var _feet: Dictionary[Vector3i, Vector3] = {}  # per search: new ladder foot by its top node
 var _links: Dictionary[Vector3i, Array] = {}  # per search: node -> [[node, ladder index], ...]
 var _box: Rect2 = Rect2()  # per search: columns outside it (world x, z) are not searched
+# The rest of a search's state, so it can be spread over many frames.
+var _seen: Dictionary[Vector2i, PackedFloat32Array] = {}  # columns as first read: digging meanwhile can't mix them up
+var _came: Dictionary[Vector3i, Vector3i] = {}
+var _how: Dictionary[Vector3i, int] = {}
+var _cost: Dictionary[Vector3i, float] = {}
+var _closed: Dictionary[Vector3i, bool] = {}
+var _heap: WorkerHeap = WorkerHeap.new()
+var _goal: Vector3i = NONE
+var _from: Vector3 = Vector3.ZERO
+var _to: Vector3 = Vector3.ZERO
+var _ladders: Array[Dictionary] = []
 
 
 ## The bears' numbers, the pit's ice and layout. Called by WorkerService.
@@ -52,51 +66,81 @@ func set_walk_surfaces(boxes: Array[AABB]) -> void:
 	floors.set_walk_surfaces(boxes)
 
 
-## A path from `from` to `to` (world) through open air. `ladders` are the
-## standing ladders ({"pos", "yaw", "height"}, MachineService). "found" is
-## false (and "points" empty) if there is no way within path_max_cells.
+## A path from `from` to `to` (world) through open air, searched in one go
+## (0.1 s or more for a long one: during play use WorkerPathQueue).
+## `ladders` are the standing ladders ({"pos", "yaw", "height"},
+## MachineService). "found" is false (and "points" empty) if there is no way
+## within path_max_cells.
 func find(from: Vector3, to: Vector3, ladders: Array[Dictionary]) -> Dictionary:
+	begin(from, to, ladders)
+	advance(INF)
+	return result
+
+
+## A pathfinder for one search of its own, sharing this one's map of floors.
+func fork() -> WorkerPaths:
+	var other: WorkerPaths = WorkerPaths.new()
+	other.floors = floors
+	other._config = _config
+	other._ladder_offset = _ladder_offset
+	other._top_extra = _top_extra
+	return other
+
+
+## Starts a search (see find()); then call advance() until it is done.
+func begin(from: Vector3, to: Vector3, ladders: Array[Dictionary]) -> void:
 	_down_to = minf(from.y, to.y)
 	_feet.clear()
+	_seen.clear()
+	_came.clear()
+	_cost.clear()
+	_closed.clear()
+	_heap = WorkerHeap.new()
+	_from = from
+	_to = to
+	_ladders = ladders
+	result = _no_path()
 	var start: Vector3i = _node_at(from)
-	var goal: Vector3i = _node_at(to)
-	if start == NONE or goal == NONE:
-		return _no_path()
+	_goal = _node_at(to)
+	_how = {start: WALKED}
+	if start == NONE or _goal == NONE:
+		return
 	_links = _ladder_links(ladders)
 	var margin: float = _config.path_margin
 	_box = Rect2(Vector2(minf(from.x, to.x), minf(from.z, to.z)), Vector2(absf(from.x - to.x), absf(from.z - to.z))).grow(margin)
-	var came: Dictionary[Vector3i, Vector3i] = {}
-	var how: Dictionary[Vector3i, int] = {start: WALKED}
-	var cost: Dictionary[Vector3i, float] = {start: 0.0}
-	var closed: Dictionary[Vector3i, bool] = {}
-	var heap: WorkerHeap = WorkerHeap.new()
-	heap.push(_flat(start, goal), start)
-	while not heap.is_empty() and closed.size() < _config.path_max_cells:
-		var at: Vector3i = heap.pop()
-		if closed.has(at):
+	_cost[start] = 0.0
+	_heap.push(_flat(start, _goal), start)
+
+
+## Searches on for about `budget_ms`. True when done; the path is in `result`.
+func advance(budget_ms: float) -> bool:
+	var t0: int = Time.get_ticks_usec()
+	while not _heap.is_empty() and _closed.size() < _config.path_max_cells:
+		if (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			return false
+		var at: Vector3i = _heap.pop()
+		if _closed.has(at):
 			continue
-		closed[at] = true
-		if at == goal:
-			return WorkerRoute.build(self, from, to, _walk_back(came, goal), how, ladders)
-		for edge: Array in _edges(at, ladders):
+		_closed[at] = true
+		if at == _goal:
+			result = WorkerRoute.build(self, _from, _to, _walk_back(_came, _goal), _how, _ladders)
+			return true
+		for edge: Array in _edges(at, _ladders):
 			var next: Vector3i = edge[0]
-			var total: float = cost[at] + (edge[1] as float)
-			if not closed.has(next) and total < cost.get(next, INF):
-				cost[next] = total
-				came[next] = at
-				how[next] = edge[2]
+			var total: float = _cost[at] + (edge[1] as float)
+			if not _closed.has(next) and total < _cost.get(next, INF):
+				_cost[next] = total
+				_came[next] = at
+				_how[next] = edge[2]
 				_push_foot(next, edge)
-				heap.push(total + _flat(next, goal), next)
-	return _no_path()
+				_heap.push(total + _flat(next, _goal), next)
+	return true
 
 
-## A one-way walk (WorkerHaul) from `from` to `to` along a path among the
-## standing ladders, plus "blocked": true (and a one-point path) if there is
-## no way through open air, "from" and "to" to look again later.
-func walk(from: Vector3, to: Vector3) -> Dictionary:
-	var machines: MachineService = GameSession.machines
-	var ladders: Array[Dictionary] = machines.ladders if machines != null else ([] as Array[Dictionary])
-	var path: Dictionary = find(from, to, ladders)
+## A one-way walk (WorkerHaul) along `path` (see find()), plus "blocked":
+## true (and a one-point path) if there is no way through open air, "from"
+## and "to" to look again later.
+static func walk_along(path: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
 	var found: bool = path["found"]
 	var points: PackedVector3Array = path["points"] if found else PackedVector3Array([from])
 	return {"path": points, "climbs": path["climbs"], "placed": 0, "t": 0.0, "blocked": not found, "from": from, "to": to}
@@ -104,7 +148,7 @@ func walk(from: Vector3, to: Vector3) -> Dictionary:
 
 ## World height of `node`'s floor.
 func node_y(node: Vector3i) -> float:
-	return floors.floors(Vector2i(node.x, node.y), _down_to)[node.z * 2]
+	return _column(Vector2i(node.x, node.y))[node.z * 2]
 
 
 ## World point on `node`'s floor at its column's centre.
@@ -132,7 +176,7 @@ func clear(a: Vector3i, b: Vector3i) -> bool:
 	for k: int in range(1, steps + 1):
 		var t: float = float(k) / steps
 		var p: Vector3 = pa.lerp(pb, t)
-		var list: PackedFloat32Array = floors.floors(floors.cell_of(p), _down_to)
+		var list: PackedFloat32Array = _column(floors.cell_of(p))
 		var i: int = WorkerFloors.nearest(list, last, _config.path_max_step)
 		if i < 0 or absf(list[i * 2] - p.y) > _config.path_max_step or list[i * 2 + 1] - list[i * 2] < _config.path_headroom:
 			return false
@@ -140,10 +184,17 @@ func clear(a: Vector3i, b: Vector3i) -> bool:
 	return true
 
 
+# Column `cell`'s floors as this search first read them.
+func _column(cell: Vector2i) -> PackedFloat32Array:
+	if not _seen.has(cell):
+		_seen[cell] = floors.floors(cell, _down_to)
+	return _seen[cell]
+
+
 ## Seconds-weighted metres of the edges out of `at`: [[node, cost, how, foot], ...].
 func _edges(at: Vector3i, ladders: Array[Dictionary]) -> Array[Array]:
 	var out: Array[Array] = []
-	var here: PackedFloat32Array = floors.floors(Vector2i(at.x, at.y), _down_to)
+	var here: PackedFloat32Array = _column(Vector2i(at.x, at.y))
 	var y: float = here[at.z * 2]
 	var ceiling: float = here[at.z * 2 + 1]
 	for step: Vector2i in NEIGHBOURS:
@@ -151,7 +202,7 @@ func _edges(at: Vector3i, ladders: Array[Dictionary]) -> Array[Array]:
 		if not _box.has_point(floors.centre(cell)):
 			continue
 		var diagonal: bool = step.x != 0 and step.y != 0
-		var list: PackedFloat32Array = floors.floors(cell, _down_to)
+		var list: PackedFloat32Array = _column(cell)
 		for k: int in list.size() / 2:
 			var ny: float = list[k * 2]
 			var nc: float = list[k * 2 + 1]
@@ -179,7 +230,7 @@ func _edges(at: Vector3i, ladders: Array[Dictionary]) -> Array[Array]:
 
 # True if column `cell` has a floor a bear at `y` can step onto.
 func _can_step(cell: Vector2i, y: float) -> bool:
-	return WorkerFloors.nearest(floors.floors(cell, _down_to), y, _config.path_max_step) >= 0
+	return WorkerFloors.nearest(_column(cell), y, _config.path_max_step) >= 0
 
 
 # Where a new ladder between `a` (floor y, ceiling) and `b` (floor ny, nc),
@@ -248,7 +299,7 @@ func has_ladder(foot: Vector3, low_y: float, high_y: float, ladders: Array[Dicti
 # below it, else the nearest floor of a neighbouring column. NONE if none.
 func _node_at(point: Vector3) -> Vector3i:
 	var cell: Vector2i = floors.cell_of(point)
-	var list: PackedFloat32Array = floors.floors(cell, _down_to)
+	var list: PackedFloat32Array = _column(cell)
 	for k: int in list.size() / 2:
 		if list[k * 2] <= point.y + _config.path_max_step:
 			return Vector3i(cell.x, cell.y, k) if point.y - list[k * 2] <= _config.path_headroom else NONE
@@ -261,7 +312,7 @@ func _node_at(point: Vector3) -> Vector3i:
 
 # The floor of column `cell` within reach of world height `y`, or NONE.
 func _node_near(cell: Vector2i, y: float) -> Vector3i:
-	var k: int = WorkerFloors.nearest(floors.floors(cell, _down_to), y, _config.path_max_step + 0.3)
+	var k: int = WorkerFloors.nearest(_column(cell), y, _config.path_max_step + 0.3)
 	return Vector3i(cell.x, cell.y, k) if k >= 0 else NONE
 
 
@@ -279,15 +330,3 @@ func _flat(a: Vector3i, b: Vector3i) -> float:
 
 func _no_path() -> Dictionary:
 	return {"found": false, "points": PackedVector3Array(), "climbs": []}
-
-
-## True if `world` (x, z) is on the camp deck or the boardwalk from it toward
-## the museum (the camp centre is the world origin). Belts may run there too.
-static func on_deck(pit: PitConfig, terrain: PitTerrain, world: Vector3, half_width: float, past_rim: float) -> bool:
-	var local: Vector3 = terrain.to_local(world)
-	if pit.camp_rect().has_point(Vector2(local.x, local.z)):
-		return true
-	var flat: Vector2 = Vector2(world.x, world.z)
-	var dir: Vector2 = Vector2.from_angle(deg_to_rad(pit.walkway_degrees))
-	var along: float = flat.dot(dir)
-	return along > 0.0 and absf(flat.cross(dir)) < half_width and along < pit.outline_radius + past_rim

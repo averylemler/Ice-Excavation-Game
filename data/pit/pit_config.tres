@@ -159,6 +159,7 @@ chunk_cells = 16
 buried_ice_draw_distance = 12.0
 dug_map_cells = 4
 dug_map_updates_per_second = 6.0
+dug_map_ms_per_frame = 3.0
 air_block_cells = 4
 air_map_updates_per_second = 4.0
 air_cells_above = 24

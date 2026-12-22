@@ -38,6 +38,7 @@ func after_each() -> void:
 func _run_trip() -> float:
 	var t: float = 0.0
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.haulers.finish_plans()
 	check(not workers.haulers.trip(0).is_empty(), "the hauler set out")
 	while not workers.haulers.trip(0).is_empty() and t < 300.0:
 		workers.haulers._process(0.25)
@@ -71,6 +72,7 @@ func test_hauler_walks_instead_of_standing_still() -> void:
 	for i: int in 3:
 		workers._apply_dig(1, 1.0e9)
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.haulers.finish_plans()
 	var view: WorkerView = (level.get_node("Automation") as PitSiteAutomation).worker_view
 	var body: Node3D = view.bear_body(0)
 	var start: Vector3 = body.global_position
@@ -141,6 +143,7 @@ func test_haulers_leave_robots_and_hoppers_alone() -> void:
 	hopper.host_add(100.0, 100.0)
 	workers.request_assign(0, WorkerService.Role.HAULER)
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.haulers.finish_plans()
 	check(workers.haulers.trip(0).is_empty(), "no trip to a robot or a hopper (Avery 2026-12-22)")
 
 
@@ -163,6 +166,7 @@ func test_hauler_never_jumps_between_trips() -> void:
 	var trips: int = 0
 	var was_out: bool = false
 	for i: int in 6000:
+		workers.path_queue.step(workers.config.path_ms_per_frame)  # its way is searched while it strolls
 		workers.haulers._process(0.05)
 		view._process(0.05)
 		worst = maxf(worst, body.global_position.distance_to(last))
@@ -171,7 +175,9 @@ func test_hauler_never_jumps_between_trips() -> void:
 		if was_out and not out:
 			trips += 1
 		was_out = out
-		if not out:
+		if out:
+			rested = 0.0
+		else:
 			rested += 0.05
 			if rested > 3.0:  # long enough to stroll to its spot: more ice, another trip
 				if trips >= 2:
@@ -213,6 +219,7 @@ func test_hauler_sends_deep_ice_up_the_bucket_lift() -> void:
 	machines.set_process(false)
 	var money: int = GameSession.economy.get_money()
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.haulers.finish_plans()
 	check(workers.haulers.trip(0).get("lift", false) as bool, "it plans to use the lift")
 	var t: float = 0.0
 	while machines.bucket_phase == MachineService.Phase.BOTTOM and t < 120.0:
@@ -225,6 +232,7 @@ func test_hauler_sends_deep_ice_up_the_bucket_lift() -> void:
 	check_eq(GameSession.economy.get_money(), money, "not sold before it reaches the top")
 	# The next load waits for the bucket to come back.
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.haulers.finish_plans()
 	var out: PackedVector3Array = workers.haulers.trip(0)["out"]["path"]
 	check(out[0].distance_to(start) < 0.05, "the next trip starts where it stands")
 	for i: int in 200:

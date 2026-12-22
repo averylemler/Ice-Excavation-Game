@@ -16,6 +16,7 @@ var definition: SpecimenDefinition = null
 
 var _points: PackedVector3Array = PackedVector3Array()  # specimen-local
 var _normals: PackedVector3Array = PackedVector3Array()
+var _probes: PackedVector3Array = PackedVector3Array()  # just outside each point, in the ice's space
 var _exposed: PackedByteArray = PackedByteArray()
 var _exposed_count: int = 0
 var _debug_points: MeshInstance3D = null
@@ -34,10 +35,12 @@ func setup(p_definition: SpecimenDefinition) -> void:
 	_exposed.fill(0)
 	_exposed_count = 0
 	_bounds = AABB()
-	var probes: PackedVector3Array = probe_positions_block()
-	if not probes.is_empty():
-		_bounds = AABB(probes[0], Vector3.ZERO)
-		for p: Vector3 in probes:
+	_probes.resize(_points.size())
+	for i: int in _points.size():  # a find never moves, so work these out once
+		_probes[i] = transform * (_points[i] + _normals[i] * definition.exposure_probe_distance)
+	if not _probes.is_empty():
+		_bounds = AABB(_probes[0], Vector3.ZERO)
+		for p: Vector3 in _probes:
 			_bounds = _bounds.expand(p)
 	_build_collision()
 	SpecimenSurface.apply(self)  # cosmetic only
@@ -84,9 +87,8 @@ func update_exposure(volume: IceTerrain, area: Variant) -> bool:
 	var box: AABB = area if area is AABB else AABB()
 	var check_all: bool = not area is AABB
 	var changed: bool = false
-	var probe: float = definition.exposure_probe_distance
-	for i: int in _points.size():
-		var p_block: Vector3 = transform * (_points[i] + _normals[i] * probe)
+	for i: int in _probes.size():
+		var p_block: Vector3 = _probes[i]
 		if not check_all and not box.has_point(p_block):
 			continue
 		var now: int = 1 if volume.sample(p_block) > 0.0 else 0
@@ -102,10 +104,7 @@ func update_exposure(volume: IceTerrain, area: Variant) -> bool:
 ## Points just outside the surface, in block space (where the exposure probe
 ## looks). Used by the specimen_reveal cheat to carve the specimen free.
 func probe_positions_block() -> PackedVector3Array:
-	var out: PackedVector3Array = PackedVector3Array()
-	for i: int in _points.size():
-		out.append(transform * (_points[i] + _normals[i] * definition.exposure_probe_distance))
-	return out
+	return _probes
 
 
 ## Fraction of the specimen that is uncovered, 0..1.

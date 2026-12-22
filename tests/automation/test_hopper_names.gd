@@ -54,6 +54,7 @@ func _hire_crew() -> void:
 func _run_trip() -> void:
 	var t: float = 0.0
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.haulers.finish_plans()
 	check(not workers.haulers.trip(0).is_empty(), "the hauler set out")
 	while not workers.haulers.trip(0).is_empty() and t < 300.0:
 		workers.haulers._process(0.25)

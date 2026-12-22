@@ -9,6 +9,14 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Trips have two walks** (`out`, `home`) instead of one path walked both ways, because they no longer start and end in the same place. When the bear is at its drop-off one search still does for both.
 - **Builder bear:** 750 lbs a trip, halfway between 1000 (too rarely) and 500 (too often).
 
+## 2026-12-22: The player moves by "push out of the ice" near ice (BUGS B-052)
+- **Ask (Avery):** fix the root cause of the lag close to any find, and anywhere similar spikes could arise.
+- **Decision:** `IceMover` replaces `move_and_slide()` only while ice is within 0.1 m. Each step is at most 12 cm (the body's radius is 35 cm), then the body is pushed out of what it overlaps. If it can't fit, it stays where it was; it is never pushed through a surface.
+- **Alternatives measured (one step beside the skull):** fewer slides per move (7 to 4.5 ms, still too slow); skipping most moves while blocked (halved the average, not the worst steps); Jolt physics (about half, and B-006 found players could pass through ice with it); spheres instead of a capsule (no steady gain). An overlap check costs about 0.04 ms, a sweep about 1 ms.
+- **At most 3 physics steps per frame (was 8):** below 20 FPS the game now slows down a little instead of getting slower and slower trying to catch up.
+- **Bears wait a moment before setting out:** their path search is spread over frames (`WorkerPathQueue`, 3 ms each), so a long walk takes a second or two to plan instead of freezing the game. A search keeps the columns as it first read them, so digging meanwhile can't mix them up.
+- **Trade-off:** `is_on_floor()` and `is_on_wall()` only know about `move_and_slide()`, so other code must ask `PlayerController.is_on_ground()`.
+
 ## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
 - **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
 - **The number is the hopper's id:** ids already count up in build order and are never reused in a pit, so only names players typed are stored (`HopperNames`). Saves from before names need no migration.

@@ -50,6 +50,16 @@ func options(trips: Array[Dictionary], skipped: Dictionary[Vector2i, float]) -> 
 	return out
 
 
+## True if source (`kind`, `index`) is still there.
+func exists(kind: int, index: int) -> bool:
+	match kind:
+		Kind.DIGGER:
+			return index < _workers.bears.size() and (_workers.bears[index]["role"] as int) == WorkerService.Role.DIGGER
+		Kind.BLOCKS:
+			return GameSession.conveyor != null and index < GameSession.conveyor.compactors.size()
+	return GameSession.blocks != null and GameSession.blocks.get_block(index) != null
+
+
 ## Where a hauler picks up from source (`kind`, `index`) (world).
 func pickup_world(kind: int, index: int) -> Vector3:
 	if kind == Kind.DIGGER:

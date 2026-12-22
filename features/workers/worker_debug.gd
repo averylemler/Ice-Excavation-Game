@@ -22,6 +22,7 @@ static func lines(workers: WorkerService) -> PackedStringArray:
 	lines.append(workers.marks.debug_line())
 	lines.append("walk grid: %d columns read, cell %.2f m, headroom %.1f m" % [workers.paths.floors.cached_count(),
 		workers.config.path_cell, workers.config.path_headroom])
+	lines.append(workers.path_queue.debug_line())
 	return lines
 
 

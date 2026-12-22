@@ -65,3 +65,19 @@ func test_a_tunnel_inside_a_mound_is_in_the_map() -> void:
 	var run: Vector2 = terrain.dug_map.column_at(c.x + 0.3, c.z)
 	check(run.x < -0.3 and run.x > -0.9, "tunnel top about 0.6 m above the flat surface (%.2f)" % run.x)
 	check(run.y > run.x and run.y < 0.1, "tunnel bottom below its top, above the surface (%.2f)" % run.y)
+
+
+func test_a_whole_pit_is_mapped_over_several_frames() -> void:
+	# BUGS B-052: a new or loaded pit's map took about 0.4 s in one frame.
+	var map: PitDugMap = terrain.dug_map
+	var c: Vector2 = terrain.config.camp_center + Vector2(8.0, 5.0)
+	GameSession.ice.host_carve_exact(CarveOp.create(Vector3(c.x, terrain.surface_y() - 0.9, c.y), 0.35, 0.3, 1))
+	map.rebuild_now()
+	var whole: PackedFloat32Array = map._data.duplicate()
+	map._all_dirty = true
+	var steps: int = 1
+	while not map._scan_some(0.5):
+		steps += 1
+	check(steps > 5, "done in small steps (%d)" % steps)
+	check(map._data == whole, "the same map as made in one go")
+	check(map.dug_columns() > 0, "with the dug pocket in it")

@@ -115,7 +115,7 @@ func test_climbs_out_of_a_pit_dug_in_the_ice() -> void:
 	for i: int in 90:  # stop once out
 		await wait_frames(2)
 		best_y = maxf(best_y, player.global_position.y)
-		if player.is_on_floor() and player.global_position.y > top_y - 0.3:
+		if player.is_on_ground() and player.global_position.y > top_y - 0.3:
 			break
 	Input.action_release(InputActions.MOVE_FORWARD)
 	Input.action_release(InputActions.JUMP)
@@ -187,7 +187,7 @@ func test_walks_down_and_up_steps_dug_into_the_ice() -> void:
 	await wait_frames(30)
 	check(highest > ground_y - 0.3, "walked back up to the surface (%.2f)" % highest)
 	check(lowest > bottom_y - 0.3, "never fell through the ice (lowest %.2f)" % lowest)
-	check(player.is_on_floor(), "standing on the ground at the end")
+	check(player.is_on_ground(), "standing on the ground at the end")
 
 
 ## A 4 m ladder-style climb zone (no meta = ladder speed) with a floor below.

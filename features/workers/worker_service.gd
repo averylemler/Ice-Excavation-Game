@@ -19,6 +19,8 @@ var marks: WorkerMarks = WorkerMarks.new()
 var haulers: WorkerHaulers = WorkerHaulers.new()
 ## How bears find their way (host).
 var paths: WorkerPaths = WorkerPaths.new()
+## Searches paths a little each frame (host).
+var path_queue: WorkerPathQueue = WorkerPathQueue.new()
 ## Ladders and beams bears stand (host).
 var builds: WorkerBuilds = WorkerBuilds.new()
 ## Diggers digging out finds (child node "Diggers").
@@ -60,6 +62,7 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	_shop = shop
 	day_left = config.day_seconds
 	paths.setup(config, terrain, pit)
+	path_queue.setup(paths)
 	builds.setup(self, terrain)
 	marks.setup(self, terrain, pit, robots)
 	haulers.setup(self, terrain)
@@ -112,6 +115,7 @@ func _process(delta: float) -> void:
 	_follow_clock()
 	if not Net.is_host() or _terrain == null or bears.is_empty():
 		return
+	path_queue.step(config.path_ms_per_frame)
 	if _clock != null:
 		day_left = _clock.seconds_to_sunrise()  # paid in _on_sunrise
 	else:
@@ -147,6 +151,7 @@ func reset_for_new_pit() -> void:
 		list.append(_bear(Role.IDLE, _int(bear, "outfit")))
 	_on_bears_applied(list)
 	marks.reset_for_new_pit()
+	path_queue.clear()
 
 
 ## Save / late-join data.

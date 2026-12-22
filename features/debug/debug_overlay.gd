@@ -25,6 +25,9 @@ func _ready() -> void:
 	bg.add_child(_box)
 	_add_label(_fps)
 	add_child(bg)
+	# Only while the overlay is open: timing the graphics card costs a little.
+	visibility_changed.connect(func() -> void:
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), visible))
 	if not OS.is_debug_build():
 		queue_free()
 
@@ -49,7 +52,7 @@ func _process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	_timer = REFRESH_SECONDS
-	_fps.text = "FPS %d   (F3 hide, ~ console)" % Engine.get_frames_per_second()
+	_fps.text = "FPS %d   (F3 hide, ~ console)\n%s" % [Engine.get_frames_per_second(), _speed_line()]
 	# One label per panel, changed only when its text changed: laying out the
 	# whole overlay's text again 5 times a second made the game stutter while
 	# it was open (BUGS B-033).
@@ -63,6 +66,18 @@ func _process(delta: float) -> void:
 		var text: String = "== %s ==\n%s" % [panel["title"], "\n".join(lines)]
 		if label.text != text:
 			label.text = text
+
+
+# Where a frame's time goes, so a screenshot of a slow spot shows which part
+# is slow (BUGS B-052 took longer to find without it).
+func _speed_line() -> String:
+	var view: RID = get_viewport().get_viewport_rid()
+	return "graphics card %.1f ms, drawing setup %.1f ms, scripts %.1f ms, physics %.1f ms, draw calls %d" % [
+		RenderingServer.viewport_get_measured_render_time_gpu(view),
+		RenderingServer.viewport_get_measured_render_time_cpu(view),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))]
 
 
 func _add_label(label: Label) -> void:

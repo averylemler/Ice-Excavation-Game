@@ -20,8 +20,8 @@ extends Node
 signal trips_changed()
 
 const LOOK_SECONDS: float = 0.5
-## Sources a hauler tries to find a way to before waiting for the next look.
-const MAX_TRIES: int = 3
+## A source that moved this far (m) while the way was searched: search again.
+const SOURCE_MOVED: float = 1.0
 ## A source no hauler could find a way to is left alone this long (s).
 const UNREACHABLE_SECONDS: float = 10.0
 
@@ -39,6 +39,7 @@ var _workers: WorkerService = null
 var _sources: WorkerSources = WorkerSources.new()
 var _routes: WorkerRoutes = WorkerRoutes.new()
 var _look: float = 0.0  # host
+var _plans: Dictionary[int, Dictionary] = {}  # host: hauler -> the trip whose way is being searched (WorkerRoutes.ask)
 var _unreachable: Dictionary[Vector2i, float] = {}  # host: (kind, index) -> seconds until tried again
 
 
@@ -83,10 +84,13 @@ func on_bears_changed() -> void:
 	if changed:
 		list.clear()
 		waits.clear()
+		_plans.clear()
 	list.resize(bears.size())
 	waits.resize(bears.size())
 	for i: int in bears.size():
 		var role: int = bears[i]["role"]
+		if role != WorkerService.Role.HAULER:
+			_plans.erase(i)
 		if role != WorkerService.Role.HAULER and not (list[i].is_empty() and waits[i].is_empty()):
 			list[i] = {}
 			waits[i] = {}
@@ -144,7 +148,9 @@ func _process(delta: float) -> void:
 				waits[i] = rest(i)
 				_set_trips(trips, waits)
 			rests[i]["t"] = (rests[i]["t"] as float) + delta
-			if look:
+			if _plans.has(i):
+				_apply_plan(i)
+			elif look:
 				_apply_start(i)
 			continue
 		var t: float = (trips[i]["t"] as float) + delta
@@ -157,33 +163,74 @@ func _process(delta: float) -> void:
 			_apply_deliver(i)
 
 
-## HOST ONLY. Hauler `index` sets out for the best source (WorkerSources)
-## from where it is resting. A source it can't reach through open air
-## (WorkerPaths) is skipped this time.
+## HOST ONLY. Hauler `index` picks the best source (WorkerSources) no other
+## hauler is on, and its way there and back starts being searched, a little
+## every frame (WorkerPathQueue). It goes on strolling meanwhile.
 func _apply_start(index: int) -> void:
-	var picked: int = _workers.haul_hopper(index)
-	var resting: Dictionary = rest(index)
-	var from: Vector3 = WorkerHaul.rest_at(_workers.config, resting, resting["t"] as float)
-	for option: Array in _sources.options(trips, _unreachable).slice(0, MAX_TRIES):
-		var kind: int = option[1]
-		var src: int = option[2]
-		var source: Vector2i = Vector2i(kind, src)
-		var into: int = picked if kind == WorkerSources.Kind.DIGGER else HopperNames.NO_HOPPER
-		var to_shop: bool = into == HopperNames.NO_HOPPER
-		var drop: Vector3 = _workers.shop_world() if to_shop else _workers.drop_world(index)
-		var pickup: Vector3 = _sources.pickup_world(kind, src)
-		var at_drop: bool = (resting["drop"] as Vector3).is_equal_approx(drop)
-		var way: Dictionary = _routes.plan(index, source, from, pickup, drop, at_drop, to_shop)
-		if way.is_empty() and not at_drop:  # cut off where it stands: start over from the drop-off
-			way = _routes.plan(index, source, _wait_spot(index, drop), pickup, drop, true, to_shop)
-		if way.is_empty():
-			_unreachable[source] = UNREACHABLE_SECONDS
-			continue
-		var list: Array[Dictionary] = trips.duplicate(true)
-		list[index] = {"kind": kind, "index": src, "hopper": into, "t": 0.0, "carry": 0.0, "value": 0.0, "rate": -1.0, "picked": false}
-		list[index].merge(way)
-		_set_trips(list, rests)
+	var taken: Array[Dictionary] = trips.duplicate()
+	taken.append_array(_plans.values())
+	var options: Array[Array] = _sources.options(taken, _unreachable)
+	if options.is_empty():
 		return
+	var kind: int = options[0][1]
+	var src: int = options[0][2]
+	var into: int = _workers.haul_hopper(index) if kind == WorkerSources.Kind.DIGGER else HopperNames.NO_HOPPER
+	var to_shop: bool = into == HopperNames.NO_HOPPER
+	var drop: Vector3 = _workers.shop_world() if to_shop else _workers.drop_world(index)
+	var resting: Dictionary = rest(index)
+	var at_drop: bool = (resting["drop"] as Vector3).is_equal_approx(drop)
+	_plans[index] = _routes.ask(Vector2i(kind, src), _rest_spot(index), _sources.pickup_world(kind, src), drop, at_drop, to_shop)
+	_plans[index].merge({"kind": kind, "index": src, "hopper": into, "picked": false, "restart": false})
+
+
+## HOST ONLY. Hauler `index` is waiting for its way: once it is found the
+## trip starts from wherever the bear is by now, unless the source has gone
+## or moved meanwhile. A source it can't reach through open air is left
+## alone for a while.
+func _apply_plan(index: int) -> void:
+	var plan: Dictionary = _plans[index]
+	var kind: int = plan["kind"]
+	var src: int = plan["index"]
+	var restart: bool = plan["restart"]
+	var from: Vector3 = plan["from"] if restart else _rest_spot(index)
+	var way: Dictionary = _routes.plan(index, plan, from)
+	if plan["lost"]:
+		_plans.erase(index)  # forgotten (a new pit): choose again
+		return
+	if way.has("wait"):
+		return
+	_plans.erase(index)
+	if not _sources.exists(kind, src) or _sources.pickup_world(kind, src).distance_to(plan["pickup"] as Vector3) > SOURCE_MOVED:
+		return
+	if way.is_empty():
+		if plan["at_drop"]:
+			_unreachable[Vector2i(kind, src)] = UNREACHABLE_SECONDS
+			return
+		# Cut off where it stands: start over from the drop-off.
+		var drop: Vector3 = plan["drop"]
+		var again: Dictionary = _routes.ask(Vector2i(kind, src), _wait_spot(index, drop), plan["pickup"] as Vector3, drop, true, plan["may_lift"] as bool)
+		again.merge({"kind": kind, "index": src, "hopper": plan["hopper"], "picked": false, "restart": true})
+		_plans[index] = again
+		return
+	var list: Array[Dictionary] = trips.duplicate(true)
+	list[index] = {"kind": kind, "index": src, "hopper": plan["hopper"], "t": 0.0, "carry": 0.0, "value": 0.0, "rate": -1.0, "picked": false}
+	list[index].merge(way)
+	_set_trips(list, rests)
+
+
+## Finishes every way being searched now and sets the haulers off: for tests
+## and screenshot tools, which don't wait for frames. Never call it in play.
+func finish_plans() -> void:
+	while not _plans.is_empty():
+		for index: int in _plans.keys():
+			_apply_plan(index)
+		_workers.path_queue.finish_all()
+
+
+# Where hauler `index`, between trips, is standing right now.
+func _rest_spot(index: int) -> Vector3:
+	var resting: Dictionary = rest(index)
+	return WorkerHaul.rest_at(_workers.config, resting, resting["t"] as float)
 
 
 ## HOST ONLY. The hauler stands each new ladder on its way when it gets there.

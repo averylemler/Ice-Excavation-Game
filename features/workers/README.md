@@ -11,6 +11,7 @@ Hired bear workers (Avery). Section 6.26.
 | `worker_diggers.gd` | Host: diggers' find jobs (child node `Diggers`): walk to the nearest find, dig around it, run to camp and wave, lead the player there (E, `request_guide`), then the next find |
 | `worker_finds.gd` | Pure math: the nearest find a digger can reach, and the columns that dig it out (a staircase of ladders beside it, a ring round it and its top, leaving the ice shell), where the digger stands |
 | `worker_paths.gd` | Pathfinding for walking bears, through open air only: A* between floors of neighbouring columns; a climb too tall to step is a ladder, only in an open shaft (stood when reached); standing ladders are walked; no way means no path. `set_walk_surfaces` for bridges |
+| `worker_path_queue.gd` | Runs path searches a little each frame, so a bear setting out never freezes the game |
 | `worker_floors.gd` | Where a bear can stand: each 0.5 m column's floors (ice, deck, boardwalk, snow, walk surfaces) with at least 1.3 m of air above, read from the ice and cached |
 | `worker_route.gd` | Pure: the nodes a search found as points to walk and ladders to climb, pulled straight over easy ground |
 | `worker_heap.gd` | The A* search's min-heap |

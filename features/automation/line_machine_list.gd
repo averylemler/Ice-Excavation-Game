@@ -78,12 +78,6 @@ func pos_of(key: String) -> Vector3:
 	return m["pos"] if not m.is_empty() else Vector3.INF
 
 
-## Where a bear stands to use machine `id` (world): at its side.
-func side_world(id: int) -> Vector3:
-	var m: Dictionary = machine(id)
-	return (m["pos"] as Vector3) + Basis(Vector3.UP, m["yaw"] as float) * Vector3(1.4, 0.0, 0.0)
-
-
 ## Asks for sorter `id` to send pit layer `layer` down its belt number `out`.
 func request_route(id: int, layer: int, out: int) -> void:
 	if Net.is_host():

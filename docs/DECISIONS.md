@@ -9,6 +9,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **One service for four machines:** they all take a load, hold it and send it on. `LineMachineList` / `LineMachineService` hold the shared part and the few rules that differ.
 - **Belts out are numbered by the order they were laid from the machine,** so the splitter and sorter need no ports to aim at. Belts laid either way round still join hoppers and compactors, but a belt out of a line machine must be started at it, and nothing else may use that belt to send ice back in.
 - **Blocks go to the compactor's stock first, then ride out,** so a blocked line stacks blocks for a hauler instead of stopping the press at once.
+- **Haulers leave these machines alone:** Avery's rule from the same day is that haulers only fetch from digger bears and compactors no belt empties. A silo or polisher with no belt out is emptied with E.
 - **Artist:** one per team, from 33 m. 200 L of clear ice, 90 s, worth 2.5x that ice. The polisher holds 400 L back for it so belts can't sell it all first. Sculptures in Bearville earn nothing; they are for looks and stay in every later pit.
 - **Alternatives:** clear ice by dollar value (wrong for mixed ice); separate services per machine (four copies of the same code).
 

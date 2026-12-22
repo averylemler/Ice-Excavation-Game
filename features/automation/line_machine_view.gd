@@ -143,7 +143,7 @@ func _belts_text(m: Dictionary) -> String:
 		if line["connected"]:
 			names.append(("%d: " % (out + 1) if m["kind"] == LineMachineList.SORTER else "to: ") + YardView.sink_name(line["sink"] as String))
 	if names.is_empty():
-		return "start a belt here" if LineMachineList.outs(m["kind"] as String) > 1 else "waiting for a hauler bear"
+		return "start a belt here"
 	if m["stuck"]:
 		names.append("waiting: no room ahead")
 	return "\n".join(names)

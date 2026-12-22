@@ -142,7 +142,7 @@ func test_sorter_polisher_and_clear_ice() -> void:
 	var deep: Dictionary = machines.machine(3)
 	check_eq([_num(top, "ready"), _num(top, "clear")], [400.0, 0.0], "top layer blocks are polished but never clear")
 	check_eq([_num(deep, "ready"), _num(deep, "clear")], [400.0, 400.0], "deep blocks turn clear")
-	var batch: Dictionary = machines.host_take(3, 200.0)
+	var batch: Dictionary = machines._apply_take(3, 200.0)
 	var config: AutomationConfig = machines.config
 	check_near(_num(batch, "value"), 200.0 * _value(6) * config.block_value_multiplier * config.polish_value_multiplier, 1.0, "polished blocks are worth more")
 	check_near(IceLoad.rate(batch), _value(6), 0.01, "Bearville still sees the layer it came from")
@@ -195,7 +195,7 @@ func test_artist_needs_the_upgrade_and_carves_clear_ice() -> void:
 	_run(20.0)
 	artist._process(0.1)
 	check_eq(artist.carving.get("layer", -1), 4, "it carves clear ice")
-	check_near(machines.waiting(1), 200.0, 0.1, "the other clear ice is kept for it; only the polished block can go")
+	check_near(machines._kept(machines.machine(1)), 400.0, 0.1, "the other clear ice is kept for it; only the polished block can go")
 	artist._process(workers.config.sculpt_seconds)
 	artist._process(0.1)
 	artist._process(workers.config.sculpt_seconds)
@@ -219,7 +219,7 @@ func test_artist_needs_the_upgrade_and_carves_clear_ice() -> void:
 	check_eq(artist.in_town(), 1, "and is saved")
 
 
-func test_blueprints_boxes_and_haulers() -> void:
+func test_blueprints_and_boxes() -> void:
 	var blueprints: BlueprintService = GameSession.blueprints
 	for kind: StringName in AutomationKinds.LINE_KINDS:
 		check(blueprints.kind_refusal(kind) != "", "%s is locked before buying it" % kind)
@@ -245,14 +245,8 @@ func test_blueprints_boxes_and_haulers() -> void:
 	(automation.sculpture_view.body(0) as Interactable).interact()
 	check(automation.sculpture_box.is_open(), "E on a sculpture opens its box")
 	automation.sculpture_box.close()
-	# A hauler empties a silo no belt leaves.
+	# E on a silo: its ice goes into the pack (haulers leave it alone).
 	var silo: int = machines.machines[2]["id"]
-	machines.host_arrive(machines.machine(silo)["key"] as String, IceLoad.loose(60.0, 60.0 * _value(2)))
-	(level.get_node("%CheatConsole") as CheatConsole).execute("bear_hire")
-	var workers: WorkerService = GameSession.workers
-	workers.request_assign(0, WorkerService.Role.HAULER)
-	var money: int = GameSession.economy.get_money()
-	for step: int in 600:
-		workers.haulers._process(0.25)
-	check_near(_num(machines.machine(silo), "litres"), 0.0, 0.1, "the hauler fetched the silo's ice")
-	check(GameSession.economy.get_money() > money, "and sold it")
+	machines.host_arrive(machines.machine(silo)["key"] as String, IceLoad.loose(20.0, 20.0 * _value(2)))
+	machines.request_take(silo)
+	check_near(_num(machines.machine(silo), "litres"), 0.0, 0.1, "E takes a silo's ice into the pack")

@@ -30,10 +30,10 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var y: float = terrain.global_position.y + terrain.surface_y()
 	var c: Vector2 = PitOutline.centre(pit)
 	var shop: Vector3 = GameSession.workers.shop_world()
-	var angle: float = atan2(shop.z - c.y, shop.x - c.x) - 0.45
+	var angle: float = atan2(shop.z - c.y, shop.x - c.x) - 0.3
 	var out: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
-	var side: Vector3 = out.cross(Vector3.UP)
-	var base: Vector3 = Vector3(c.x, y, c.y) + out * (PitOutline.radius_at(pit, angle) + 9.0)
+	var side: Vector3 = -out.cross(Vector3.UP)
+	var base: Vector3 = Vector3(c.x, y, c.y) + out * (PitOutline.radius_at(pit, angle) + 6.0)
 	var yaw: float = atan2(out.x, out.z)
 	var hopper: HopperService = GameSession.hopper
 	var conveyor: ConveyorService = GameSession.conveyor

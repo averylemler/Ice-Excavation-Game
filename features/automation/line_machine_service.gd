@@ -9,8 +9,8 @@ extends LineMachineList
 ## is kept back for the bear artist while one is at work. ConveyorService asks
 ## host_accepts() before a load sets out and hands it over with
 ## host_arrive(); loads leave through ConveyorService.host_ride(). Any
-## machine's ice can also be taken by hand (request_take) or, from silos and
-## polishers with no belt out, by a hauler bear (host_take).
+## machine's ice can also be taken by hand (request_take); hauler bears leave
+## these machines alone (Avery: they only fetch from diggers and compactors).
 ## request_* -> _apply_* (host) -> _on_*_applied (every PC). World space.
 ## Saved as section "line_machines", reset by a new pit.
 ## Must NOT change money; packs only through InventoryService.host_*.
@@ -59,24 +59,6 @@ func host_arrive(key: String, batch: Dictionary) -> bool:
 		return false
 	_apply_store(m["id"] as int, batch)
 	return true
-
-
-## Litres of ice a hauler may fetch from machine `id`: what waits in a silo or
-## polisher whose belt goes nowhere (less the clear ice kept for the artist).
-func waiting(id: int) -> float:
-	var m: Dictionary = machine(id)
-	if m.is_empty() or _conveyor.line_from("%s/0" % m["key"])["connected"]:
-		return 0.0
-	if m["kind"] == SILO:
-		return m["litres"]
-	return (m["ready"] as float) - _kept(m) if m["kind"] == POLISHER else 0.0
-
-
-## HOST ONLY: a hauler takes up to `amount` of what waiting() offers. Returns
-## the batch (IceLoad) it carries off.
-func host_take(id: int, amount: float) -> Dictionary:
-	assert(Net.is_host())
-	return _apply_take(id, minf(amount, waiting(id)))
 
 
 ## HOST ONLY: the bear artist takes `amount` litres of clear ice from polisher
@@ -151,7 +133,7 @@ func _tick_send(m: Dictionary) -> void:
 			_wait[line["source"]] = config.release_seconds
 			_apply_send(id, at, line)
 			return
-	var stuck: bool = not resting and waiting(id) <= 0.01 and m["kind"] != POLISHER
+	var stuck: bool = not resting and m["kind"] != POLISHER
 	if stuck != m["stuck"]:
 		_set_one(id, {"stuck": stuck})
 
@@ -241,7 +223,7 @@ func _apply_polish(id: int) -> void:
 	_send_totals(id)
 
 
-## HOST ONLY. Up to `amount` litres leave machine `id`, by hand or by bear.
+## HOST ONLY. Up to `amount` litres leave machine `id` by hand.
 ## From a polisher only what is polished, and never the artist's clear ice.
 func _apply_take(id: int, amount: float) -> Dictionary:
 	var store: IceStore = _store(id)

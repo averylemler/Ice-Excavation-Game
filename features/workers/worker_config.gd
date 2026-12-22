@@ -49,8 +49,8 @@ extends Resource
 @export var mark_remove_distance: float = 1.5
 
 @export_group("Hauler")
-## A hauling bear walks to the digger bear (or Ice Robot) with the most ice
-## waiting, climbs down, picks up to haul_litres and carries it to the bear
+## A hauling bear walks to the digger bear (or Block Compactor) with the most
+## ice waiting, climbs down, picks up to haul_litres and carries it to the bear
 ## shop (Avery). It only sets out for at least min_trip_litres.
 @export var haul_litres: float = 60.0
 @export var min_trip_litres: float = 15.0
@@ -66,6 +66,12 @@ extends Resource
 ## by a longer one once the digger is this much deeper than its foot (m).
 @export var ladder_wall_gap: float = 0.15
 @export var ladder_redo_depth: float = 1.0
+
+## Haulers tip ice into the bucket lift when both the ice and the bucket are
+## at least this deep (m) and the whole way between them is too, so they only
+## use it where it saves them the climb out. They stop this far from it (m).
+@export var lift_min_depth: float = 2.0
+@export var lift_stand_gap: float = 0.9
 
 @export_group("Operator")
 ## Each bear running the conveyor line adds this to the blocks' price

@@ -1,7 +1,7 @@
 extends TestCase
 ## Hauler bears (BUGS B-028, Avery): a hauler walks to a digger, takes its
 ## piled ice and sells it at the bear shop (or tips it into the hopper when
-## told to), standing a ladder in a bore too deep to step into. Players mark
+## told to, or sends it up the bucket lift from deep in the pit), standing a ladder in a bore too deep to step into. Players mark
 ## where diggers start (right-click the ice). Diggers stand a support beam
 ## where their bore opens under a deep ice roof.
 
@@ -126,22 +126,115 @@ func test_hauler_can_bring_ice_to_the_hopper() -> void:
 	check(hopper.litres > litres, "the ice went into the hopper")
 
 
-func test_hauler_fetches_from_an_ice_robot() -> void:
+func test_haulers_leave_robots_and_hoppers_alone() -> void:
 	GameSession.upgrades.host_unlock(&"ice_robot")
+	GameSession.upgrades.host_unlock(&"ice_hopper")
 	var robots: RobotService = GameSession.robots
+	var hopper: HopperService = GameSession.hopper
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
-	var r: float = PitOutline.radius_at(pit, PI) - 4.0
-	robots.request_place(terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y)))
+	var r: float = PitOutline.radius_at(pit, PI)
+	robots.request_place(terrain.to_global(Vector3(c.x - r + 4.0, terrain.surface_y(), c.y)))
 	robots.host_dig_now(6)
-	var bin: float = robots.robots[0]["bin"]
-	check(bin > workers.config.min_trip_litres, "the robot's bin has ice (%.0f L)" % bin)
+	check((robots.robots[0]["bin"] as float) > workers.config.min_trip_litres, "the robot's bin has ice")
+	hopper.host_build(terrain.to_global(Vector3(c.x - r - 4.0, terrain.surface_y(), c.y)), 0.0)
+	hopper.host_add(100.0, 100.0)
 	workers.request_assign(0, WorkerService.Role.HAULER)
+	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	check(workers.haulers.trip(0).is_empty(), "no trip to a robot or a hopper (Avery 2026-12-22)")
+
+
+# BUGS B-047: after selling, haulers jumped to their waiting spot, and back
+# to the counter for the next trip.
+func test_hauler_never_jumps_between_trips() -> void:
+	workers.request_assign(0, WorkerService.Role.HAULER)
+	workers.request_assign(1, WorkerService.Role.DIGGER)
+	for i: int in 3:
+		workers._apply_dig(1, 1.0e9)
+	var view: WorkerView = (level.get_node("Automation") as PitSiteAutomation).worker_view
+	var body: Node3D = view.bear_body(0)
+	view.set_process(false)
+	workers.haulers.set_process(false)
+	workers.set_process(false)
+	view._process(0.0)
+	var last: Vector3 = body.global_position
+	var worst: float = 0.0
+	var rested: float = 0.0
+	var trips: int = 0
+	var was_out: bool = false
+	for i: int in 6000:
+		workers.haulers._process(0.05)
+		view._process(0.05)
+		worst = maxf(worst, body.global_position.distance_to(last))
+		last = body.global_position
+		var out: bool = not workers.haulers.trip(0).is_empty()
+		if was_out and not out:
+			trips += 1
+		was_out = out
+		if not out:
+			rested += 0.05
+			if rested > 3.0:  # long enough to stroll to its spot: more ice, another trip
+				if trips >= 2:
+					break
+				rested = 0.0
+				for k: int in 3:
+					workers._apply_dig(1, 1.0e9)
+	check(trips >= 2, "%d trips" % trips)
+	check(worst <= workers.config.walk_speed * 0.05 * 1.6, "it only ever walks (biggest step in 0.05 s: %.2f m)" % worst)
+	var spot: Vector3 = workers.haulers.rest(0)["to"]
+	check(last.distance_to(spot) < 0.05, "and ends at its waiting spot")
+
+
+func test_hauler_sends_deep_ice_up_the_bucket_lift() -> void:
+	GameSession.upgrades.host_unlock(&"bucket_lift")
+	var machines: MachineService = GameSession.machines
+	check_near(machines.lift_world.y, 0.0, 0.01, "the crane stands on the ice (BUGS B-048)")
+	var rope: Vector3 = terrain.to_local(machines.lift_world)
+	# An open hole 5 m deep under the rope, with the digger's ice at its far side.
+	for x: int in 5:
+		for y: int in 6:
+			var hole: CarveOp = CarveOp.create(Vector3(rope.x + x * 1.0, rope.y - y * 0.8, rope.z), 1.2, 0.0, 0, 0.0, 0.0)
+			hole.tier = CarveOp.ROBOT_TIER
+			GameSession.ice.host_machine_carve(hole)
+	check(machines.bucket_depth > 4.0, "the bucket hangs %.1f m down" % machines.bucket_depth)
+	workers.request_assign(0, WorkerService.Role.HAULER)
+	workers.request_assign(1, WorkerService.Role.DIGGER)
+	var list: Array[Dictionary] = workers.bears.duplicate(true)
+	list[1]["marked"] = true
+	list[1]["spot"] = Vector2(rope.x + 4.0, rope.z)
+	list[1]["dig_y"] = terrain.floor_height(rope.x + 4.0, rope.z, terrain.surface_y())
+	list[1]["top"] = list[1]["dig_y"]
+	list[1]["pile"] = 200.0
+	list[1]["pile_value"] = 200.0
+	workers._set_bears(list)
+	workers.diggers.host_drop(1)
+	workers.set_process(false)
+	workers.haulers.set_process(false)
+	machines.set_process(false)
 	var money: int = GameSession.economy.get_money()
-	_run_trip()
-	var after: float = robots.robots[0]["bin"]
-	check_near(bin - after, minf(bin, workers.config.haul_litres), 0.01, "hauler took ice from the robot's bin")
-	check(GameSession.economy.get_money() > money, "and sold it at the bear shop")
+	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	check(workers.haulers.trip(0).get("lift", false) as bool, "it plans to use the lift")
+	var t: float = 0.0
+	while machines.bucket_phase == MachineService.Phase.BOTTOM and t < 120.0:
+		workers.haulers._process(0.1)
+		t += 0.1
+	check_near(machines.bucket_litres, workers.config.haul_litres, 0.01, "its load rides up in the bucket")
+	check(workers.haulers.trip(0).is_empty(), "the trip is over: it stays down there")
+	var start: Vector3 = workers.haulers.rest(0)["to"]
+	check(start.y < -workers.config.lift_min_depth, "resting beside the bucket, %.1f m down" % -start.y)
+	check_eq(GameSession.economy.get_money(), money, "not sold before it reaches the top")
+	# The next load waits for the bucket to come back.
+	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	var out: PackedVector3Array = workers.haulers.trip(0)["out"]["path"]
+	check(out[0].distance_to(start) < 0.05, "the next trip starts where it stands")
+	for i: int in 200:
+		workers.haulers._process(0.1)
+	check(workers.haulers.trip(0).get("picked", false) as bool, "it waits with its load while the bucket is away")
+	for i: int in 40:
+		machines._process(0.5)
+	check(GameSession.economy.get_money() > money, "the lift sold the first load at the top")
+	workers.haulers._process(0.1)
+	check_near(machines.bucket_litres, workers.config.haul_litres, 0.01, "and the second load goes up")
 
 
 func test_digger_starts_where_the_player_marked() -> void:

@@ -123,22 +123,6 @@ func host_dig_now(bites: int) -> void:
 			_apply_dig(i, 1.0e9)
 
 
-## HOST ONLY: takes up to `amount` litres out of robot `index`'s bin (a
-## hauler bear that walked there). Returns (litres, value).
-func host_take_from_bin(index: int, amount: float) -> Vector2:
-	assert(Net.is_host())
-	if index < 0 or index >= robots.size():
-		return Vector2.ZERO
-	var bin: float = robots[index]["bin"]
-	if bin <= 0.01:
-		return Vector2.ZERO
-	var take: float = minf(bin, amount)
-	var value: float = _bin_value[index] * take / bin
-	_bin_value[index] -= value
-	_set_bin(index, bin - take)
-	return Vector2(take, value)
-
-
 func _process(delta: float) -> void:
 	if not Net.is_host() or _terrain == null:
 		return

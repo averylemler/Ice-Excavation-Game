@@ -22,7 +22,7 @@ var _conveyor: ConveyorService = null
 var _robots: RobotService = null
 var _nodes: Array[Dictionary] = []  # {"body": Interactable, "bear": PolarBear, "sign": SignTag}
 var _board: WorkerBoard = WorkerBoard.new()
-var _walked: Array[float] = []  # seconds into each bear's trip, on this PC
+var _walked: Array[float] = []  # seconds into each bear's trip (or rest after it), on this PC
 var _dug_walk: Array[float] = []  # seconds into each digger's walk, on this PC
 var _hop: float = 0.0
 var _marks: Node3D = Node3D.new()
@@ -116,19 +116,17 @@ func _on_jobs_changed() -> void:
 		_dug_walk[i] = walk["t"] if not walk.is_empty() else 0.0
 
 
-# Moves hauler `index` along its trip, or keeps it by the shop.
+# Moves hauler `index` along its trip, or to where it waits for the next one.
 func _walk(index: int, body: Node3D, delta: float) -> void:
 	var trip: Dictionary = _workers.haulers.trip(index)
 	var bear: PolarBear = _nodes[index]["bear"]
-	var shop: Vector3 = _workers.drop_world(index)
-	if trip.is_empty():
-		body.global_position = shop + Vector3(1.0 + index * 0.9, 0.0, 0.6)
-		bear.face(shop - body.global_position)
-		return
 	var unpaid: bool = _workers.bears[index]["unpaid"]
 	_walked.resize(_nodes.size())
 	if not unpaid:
 		_walked[index] += delta
+	if trip.is_empty():
+		_rest(index, body, unpaid)
+		return
 	var pose: Array = WorkerHaul.trip_pose(_workers.config, trip, _walked[index])
 	var at: Vector3 = pose[0]
 	var toward: Vector3 = pose[1]
@@ -137,16 +135,34 @@ func _walk(index: int, body: Node3D, delta: float) -> void:
 	if not climbing and Vector2(toward.x - at.x, toward.z - at.z).length() > 0.05:
 		bear.face(toward - at)
 	var leg: int = WorkerHaul.leg_at(_workers.config, trip, _walked[index])
-	bear.pose = PolarBear.Pose.STAND if unpaid or leg == WorkerHaul.Leg.PICK_UP else PolarBear.Pose.WALK
+	var still: bool = unpaid or leg == WorkerHaul.Leg.PICK_UP or leg == WorkerHaul.Leg.DONE
+	bear.pose = PolarBear.Pose.STAND if still else PolarBear.Pose.WALK
 	var carry: float = trip["carry"]
 	bear.carry(Color(0.8, 0.92, 1.0), carry > 0.01)
+
+
+# Hauler `index` between trips: strolls from where it handed its ice in to
+# its waiting spot (BUGS B-047), then turns back to face the drop-off.
+func _rest(index: int, body: Node3D, unpaid: bool) -> void:
+	var rest: Dictionary = _workers.haulers.rest(index)
+	var bear: PolarBear = _nodes[index]["bear"]
+	var to: Vector3 = rest["to"]
+	body.global_position = WorkerHaul.rest_at(_workers.config, rest, _walked[index])
+	var walking: bool = body.global_position.distance_to(to) > 0.02
+	bear.pose = PolarBear.Pose.WALK if walking and not unpaid else PolarBear.Pose.STAND
+	bear.carry(Color(0.8, 0.92, 1.0), false)
+	var drop: Vector3 = rest["drop"]
+	if walking:
+		bear.face(to - body.global_position)
+	elif drop != Vector3.INF:
+		bear.face(drop - body.global_position)
 
 
 func _on_trips_changed() -> void:
 	_walked.resize(_workers.haulers.trips.size())
 	for i: int in _walked.size():
 		var trip: Dictionary = _workers.haulers.trip(i)
-		_walked[i] = trip["t"] if not trip.is_empty() else 0.0
+		_walked[i] = trip["t"] if not trip.is_empty() else _workers.haulers.rest(i)["t"]
 
 
 func _show_marks() -> void:

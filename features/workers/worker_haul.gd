@@ -1,8 +1,9 @@
 class_name WorkerHaul
 ## Timing for a bear walking a path (WorkerPaths): flat parts at walk_speed,
 ## up and down ladders at climb_speed. Two kinds of walk use it:
-## - a hauler's trip (WorkerHaulers): out along "path", load for
-##   pickup_seconds, back the same way;
+## - a hauler's trip (WorkerHaulers): the walk "out", load for
+##   pickup_seconds, the walk "home"; then its rest: a stroll from where it
+##   handed the ice in to where it waits;
 ## - a one-way walk (WorkerDiggers: to camp, guiding a player to a find).
 ## A walk is {"path": PackedVector3Array (world), "t": float (seconds walked),
 ## "climbs": Array (WorkerPaths), "placed": int (ladders already stood)}.
@@ -50,28 +51,47 @@ static func along(config: WorkerConfig, path: PackedVector3Array, t: float) -> A
 
 ## The leg of a hauler's trip at `t`.
 static func leg_at(config: WorkerConfig, trip: Dictionary, t: float) -> int:
-	var path: PackedVector3Array = trip["path"]
-	var out: float = path_seconds(config, path)
+	var out: float = out_seconds(config, trip)
 	if t < out:
 		return Leg.OUT
 	if t < out + config.pickup_seconds:
 		return Leg.PICK_UP
-	if t < out * 2.0 + config.pickup_seconds:
+	if t < out + config.pickup_seconds + path_seconds(config, trip["home"]["path"] as PackedVector3Array):
 		return Leg.BACK
 	return Leg.DONE
 
 
+## Seconds a hauler walks to its source on `trip`.
+static func out_seconds(config: WorkerConfig, trip: Dictionary) -> float:
+	return path_seconds(config, trip["out"]["path"] as PackedVector3Array)
+
+
 ## Where a hauler `t` seconds into its trip is (world), the point it faces,
-## and whether it is on a ladder, as [Vector3, Vector3, bool].
+## and whether it is on a ladder, as [Vector3, Vector3, bool]. Past the end
+## it stands where the walk home ends (waiting for the bucket).
 static func trip_pose(config: WorkerConfig, trip: Dictionary, t: float) -> Array:
-	var path: PackedVector3Array = trip["path"]
-	var out: float = path_seconds(config, path)
-	var back: float = t > out + config.pickup_seconds
-	var walked: float = out - (t - out - config.pickup_seconds) if back else minf(t, out)
-	var at: Array = along(config, path, walked)
-	var index: int = at[1]
-	var toward: Vector3 = path[index - 1] if back and index > 0 else path[index]
-	return [at[0], toward, _climbing(path, index)]
+	var home_t: float = t - out_seconds(config, trip) - config.pickup_seconds
+	if home_t > 0.0:
+		return walk_pose(config, trip["home"] as Dictionary, home_t)
+	return walk_pose(config, trip["out"] as Dictionary, t)
+
+
+## Where a hauler between trips is `t` seconds after handing its ice in
+## (world): on its way from "at" to its waiting spot "to".
+static func rest_at(config: WorkerConfig, rest: Dictionary, t: float) -> Vector3:
+	var at: Vector3 = rest["at"]
+	return at.move_toward(rest["to"] as Vector3, config.walk_speed * maxf(t, 0.0))
+
+
+## `path` cut `gap` metres short of its end (a bear stops beside a thing,
+## not in it), at most back to its last point; not on a climb.
+static func stop_short(path: PackedVector3Array, gap: float) -> PackedVector3Array:
+	var last: int = path.size() - 1
+	if last < 1 or _climbing(path, last):
+		return path
+	var cut: PackedVector3Array = path.duplicate()
+	cut[last] = path[last].move_toward(path[last - 1], gap)
+	return cut
 
 
 ## Where a bear on a one-way walk is at `t` (world), the point it faces and
@@ -84,7 +104,7 @@ static func walk_pose(config: WorkerConfig, walk: Dictionary, t: float) -> Array
 
 
 ## How many of the walk's ladders the bear has reached by `t` (the host
-## stands each when it gets there). Only on the way out for a trip.
+## stands each when it gets there).
 static func climbs_reached(config: WorkerConfig, walk: Dictionary, t: float) -> int:
 	var climbs: Array = walk["climbs"]
 	var path: PackedVector3Array = walk["path"]

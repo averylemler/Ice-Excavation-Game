@@ -4,7 +4,7 @@ Hired bear workers (Avery). Section 6.26.
 
 | File | Job |
 |---|---|
-| `worker_crew.gd` | Base class of `WorkerService`: the bear list, diggers' piles, hire (first bear $500, each next one doubles), daily wage ($50 per bear per day; an unpaid bear stops until the next pay day), roles (Digger, Hauler, Conveyor operator, Idle; Artist coming later), a hauler's drop-off (the shop or one of the hoppers, `hopper_id`), sending the list to every PC |
+| `worker_crew.gd` | Base class of `WorkerService`: the bear list, diggers' piles, hire (first bear $500, each next one doubles), daily wage ($50 per bear per day; an unpaid bear stops until the next pay day), roles (Digger, Hauler, Conveyor operator, Idle, Artist), a hauler's drop-off (the shop or one of the hoppers, `hopper_id`), sending the list to every PC |
 | `worker_service.gd` | Host: the digging tick (marks and sectors, a staircase of ladders), pay day timing, where the shop and drop-offs are. Save section `workers` |
 | `worker_stairs.gd` | Pure math: the staircase of ladders diggers dig (stages that move across and turn a quarter, leaving a landing each), its ball bites, each stage's ladder, and where a digger over open air climbs down to |
 | `worker_builds.gd` | Host: what bears stand through the systems that own them: ladders on a walk and in each finished stair stage (`MachineService`), support beams under deep roofs (`host_brace`, `CaveInService`) |
@@ -16,6 +16,8 @@ Hired bear workers (Avery). Section 6.26.
 | `worker_heap.gd` | The A* search's min-heap |
 | `worker_debug.gd` | Lines for the F3 "Bear workers" panel |
 | `worker_haulers.gd` | Host: hauler trips (child node `Haulers`): pick the digger, robot, hopper or compactor stock with the most ice, walk the path there (standing ladders), pick up, sell or tip into the hopper |
+| `worker_artist.gd` | Host: the artist (child node `Artist`): carves clear ice from an Ice Polisher into sculptures, which players sell or put up in Bearville |
+| `sculpture_models.gd`, `sculpture_view.gd` | The six sculptures, and showing them beside the shop and on Bearville's street. Read-only |
 | `worker_haul.gd` | Pure math: timing along a path, where a hauler on its trip or a bear on a walk is at any second, which ladders it has reached |
 | `worker_marks.gd` | Dig marks players set by right-clicking the ice (child node `Marks`) |
 | `worker_sectors.gd` | Pure math: the free pit sector nearest the camp for a digging bear |
@@ -29,6 +31,7 @@ Hired bear workers (Avery). Section 6.26.
 - **Digger:** digs a staircase of ladders, not a straight shaft (Avery: "whatever would be most efficient": a ladder climbs 1 m in 0.8 s, steps take twice that): stages 2.5 m tall, each 0.7 m across from the last and turning a quarter, so the floor above is left as a landing; it stands a ladder in each finished stage. When a player digs out under it (or it breaks into a tunnel) it climbs down to the floor instead of floating. With no dig mark it digs toward the nearest find (Avery): it walks there, digs a staircase beside it and around it, leaving a block of ice on the find, climbs out (standing a ladder), runs to camp and jumps and waves. Press E on it and it walks you to the find; once the find is freed it goes for the next nearest. With a dig mark it takes the oldest dig mark (right-click the ice; a digger on an automatic sector moves to a new mark at once), or else the nearest free sector, and bores it like an Ice Robot (`RobotBore`, slower and wider, same ice shell around finds). With a hauler at work its ice piles up beside it (up to 240 L); without one it carries it to the hopper or the store itself. Where its bore opens under a deep ice roof (a tunnel or cave 7 m down) it stands a support beam first.
 - **Hauler:** also carries a sawn block left on the floor (up to 200 L, 300 L with Hauling Sledges; Avery: blocks on the floor "can be moved by a hauler") to the bear shop. It waits at its drop-off until a digger, robot, the hopper or the compactor's blocks have 15 L (a digger or robot that stopped because it is full goes first), walks the path there, climbs down (standing ladders where a step is too tall), picks up 60 L (90 L with Hauling Sledges, from any source) and brings it to the bear shop, or (digger and robot ice) to the hopper you picked for it in the bear list ("Ice to:"; if that one is full, the ice is sold). Machines no longer sell on their own (Avery), so a hauler, a belt to the shop or the player carrying it are the ways their ice gets sold. Bear ladders and beams don't use up the team's.
 - **Conveyor operator:** stands beside the Block Compactor facing it; each (up to 2) adds 0.25 to the Block Compactor's price multiplier.
+- **Artist** (Bear Artist upgrade, one per team): stands at an Ice Polisher that has clear ice, carves 200 L in 90 s, worth 2.5x that ice. Only ice from Blue Ice (12 m) and deeper turns clear.
 - Hiring needs 3 igloos built in Bearville (Avery; big igloos count too, `VillageService.count_built`). Bearville only builds its third igloo once Firn ice is sold, so in practice that is a little past 3 m deep.
 
 **Debug:** F3 "Bear workers".

@@ -46,7 +46,6 @@ const MUSEUM_CONFIG: MuseumConfig = preload("res://data/museum/museum_config.tre
 
 var _finds: Array[Specimen] = []
 var _player: PlayerController = null
-var _rappel_placer: RappelPlacer = null
 var _scanner: Scanner = Scanner.new()
 var _snowbird: Snowbird = Snowbird.new()
 var _village_site: VillageSite = VillageSite.new()
@@ -110,7 +109,7 @@ func _ready() -> void:
 	add_child(_ui)
 	_ui.setup(_hud, _automation, _scanner, _terrain, _overlay, _console)
 	add_child(_building)
-	_building.setup($Services, _terrain, _pit, _ui, _hud.show_message)
+	_building.setup($Services, _terrain, _pit, _ui, _automation, _hud.show_message)
 	_building.bind_clock(GameSession.day_night)
 	add_child(_bucket)
 	_bucket.setup(_machines, _machine_view, _terrain, _pit)  # the bucket lift's rope and floor
@@ -245,8 +244,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_automation.set_player(player)
 	_ui.set_player(player)
 	_sawing.set_player(player)
-	_building.set_player(player)
-	_rappel_placer = PitPlayerGear.attach(player, _machines, _rappel, _spawn_point, _hud.show_message)
+	PitPlayerGear.attach(player, _machines, _spawn_point, _hud.show_message)
 
 
 # Every screen that stops the player walking while it is open: its "toggled"
@@ -269,8 +267,7 @@ func _on_menu_toggled(_is_open: bool) -> void:
 func _register_debug() -> void:
 	PitSiteDebug.register(_overlay, _console, _coop, _terrain, _cold_cases, _village_site, _museum,
 			_expedition_site.service, _scanner, _chamber_site.chamber,
-			func() -> PlayerController: return _player if is_instance_valid(_player) else null,
-			func() -> RappelPlacer: return _rappel_placer if is_instance_valid(_rappel_placer) else null)
+			func() -> PlayerController: return _player if is_instance_valid(_player) else null, _automation.placer)
 	_overlay.register_panel("Stuck guard", _stuck_guard.debug_lines)
 	_hazards.register_debug(_overlay, _console)
 	_sawing.register_debug(_overlay, _console)

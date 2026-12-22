@@ -29,6 +29,10 @@ var worker_view: WorkerView = WorkerView.new()
 var roster: BearRoster = BearRoster.new()
 var rename_box: HopperRenameBox = HopperRenameBox.new()
 
+## X on other systems' built things (BlueprintPlacer.take_downs). Fill in
+## before the player spawns.
+var take_downs: Dictionary[StringName, Callable] = {}
+
 var _terrain: PitTerrain = null
 var _placer: AutomationPlacer = null
 var _show_message: Callable
@@ -61,7 +65,10 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	conveyor.setup(hopper, store, func(at: Vector3) -> bool:
 		return WorkerFloors.on_deck(pit.config, terrain, at, config.boardwalk_half_width, config.boardwalk_past_rim))
 	robots.setup(terrain, pit.config, hopper)
-	AutomationKinds.register(blueprints, hopper, conveyor)
+	AutomationKinds.register(blueprints, hopper, conveyor, robots)
+	MachineKinds.register(blueprints, GameSession.machines)
+	RappelKinds.register(blueprints, GameSession.rappel)
+	BeamKinds.register(blueprints, GameSession.cave_ins)
 	workers.setup(terrain, pit.config, robots, hopper, conveyor, store)
 	milestones.setup(GameSession.ice, pit.config.depth())
 	milestones.milestone_reached.connect(func(index: int) -> void:
@@ -100,8 +107,7 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	overlay.register_panel("Blueprints", blueprints.debug_lines)
 	overlay.register_panel("Bear workers", workers.debug_lines)
 	overlay.register_panel("Milestones", milestones.debug_lines)
-	AutomationCheats.register(console, robots, hopper, conveyor,
-		func() -> AutomationPlacer: return _placer if is_instance_valid(_placer) else null)
+	AutomationCheats.register(console, robots, hopper, conveyor, placer)
 	BlueprintCheats.register(console, blueprints)
 	WorkerCheats.register(console, workers, milestones)
 
@@ -111,7 +117,13 @@ func menu_open() -> bool:
 	return roster.is_open() or rename_box.is_open()
 
 
-## The local player's automation keys (the level's hints read it), or null.
+## Starts placing blueprint `kind` for the local player (build menu cards).
+func start_placing(kind: StringName) -> void:
+	if placer() != null:
+		placer().start(kind)
+
+
+## The local player's builder: placing anything, the quick keys (the level's hints read it), or null.
 func placer() -> AutomationPlacer:
 	return _placer if is_instance_valid(_placer) else null
 
@@ -122,6 +134,7 @@ func set_player(player: PlayerController) -> void:
 	_placer.name = "AutomationPlacer"
 	player.add_child(_placer)
 	_placer.bind(robots, conveyor, blueprints, player)
+	_placer.take_downs.merge(take_downs)
 	_placer.message.connect(_show_message)
 	# No chipping while placing: the left click places the blueprint.
 	_placer.placing_changed.connect(func(on: bool) -> void:

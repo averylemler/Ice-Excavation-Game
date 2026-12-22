@@ -60,14 +60,20 @@ func _from_centre(out: float, angle: float = PI) -> Vector3:
 	return terrain.to_global(Vector3(c.x + cos(angle) * r, terrain.surface_y(), c.y + sin(angle) * r))
 
 
+# Places a robot's blueprint (checks the upgrade, the count and the spot) and builds it.
+func _place_robot(at: Vector3) -> void:
+	blueprints.request_place(&"robot", at, at, 0.0)
+	blueprints.host_finish_all()
+
+
 func test_robot_needs_the_upgrade_and_bores_straight_down() -> void:
 	var aim: Vector3 = _from_centre(-4.0)
-	robots.request_place(aim)
+	_place_robot(aim)
 	check_eq(robots.robots.size(), 0, "no robot before buying one")
 	GameSession.upgrades.host_unlock(&"ice_robot")
-	robots.request_place(aim)
+	_place_robot(aim)
 	check_eq(robots.robots.size(), 1, "robot placed")
-	robots.request_place(_from_centre(-8.0))
+	_place_robot(_from_centre(-8.0))
 	check_eq(robots.robots.size(), 1, "only one robot with one robot upgrade")
 	var top: float = _rf("dig_y")
 	robots.host_dig_now(10)
@@ -77,15 +83,15 @@ func test_robot_needs_the_upgrade_and_bores_straight_down() -> void:
 	check(terrain.sample(Vector3(spot.x, top - 1.0, spot.y)) > 0.0, "the bore is open air")
 	check(terrain.sample(Vector3(spot.x + robots.config.bore_radius + 0.3, top - 1.0, spot.y)) < 0.0, "ice beside the bore")
 	GameSession.upgrades.host_unlock(&"ice_robot_2")
-	robots.request_place(_from_centre(-8.0))
+	_place_robot(_from_centre(-8.0))
 	check_eq(robots.robots.size(), 2, "second robot after the second robot upgrade")
 
 
 func test_robot_refuses_the_rim_and_the_camp() -> void:
 	GameSession.upgrades.host_unlock(&"ice_robot")
-	robots.request_place(_from_centre(-0.2))
+	_place_robot(_from_centre(-0.2))
 	check_eq(robots.robots.size(), 0, "not at the rim")
-	robots.request_place(Vector3.ZERO)  # the camp deck's centre
+	_place_robot(Vector3.ZERO)  # the camp deck's centre
 	check_eq(robots.robots.size(), 0, "not under the camp deck")
 
 
@@ -105,7 +111,7 @@ func test_robot_digs_around_a_find_and_leaves_its_shell() -> void:
 		return
 	var find: Specimen = specimens.finds[target]
 	var bounds: AABB = find.bounds()
-	robots.request_place(terrain.to_global(Vector3(bounds.get_center().x, terrain.surface_y(), bounds.get_center().z)))
+	robots.host_build(terrain.to_global(Vector3(bounds.get_center().x, terrain.surface_y(), bounds.get_center().z)))
 	check_eq(robots.robots.size(), 1, "robot over the find")
 	var bites: int = ceili((_rf("dig_y", 0) - bounds.position.y + 1.0) / robots.config.bite_depth)
 	robots.host_dig_now(bites)
@@ -123,7 +129,7 @@ func test_robot_sign_stays_above_the_tripod_at_the_surface() -> void:
 	# B-034: the sign sat inside the tripod (its legs covered the text) and
 	# rode down the bore with the robot, out of sight.
 	GameSession.upgrades.host_unlock(&"ice_robot")
-	robots.request_place(_from_centre(-4.0))
+	robots.host_build(_from_centre(-4.0))
 	await wait_frames(2)
 	var view: AutomationView = level.find_children("*", "AutomationView", true, false)[0] as AutomationView
 	var tripod: Node3D = view.find_child("RobotTripod1", false, false) as Node3D
@@ -142,7 +148,7 @@ func test_hopper_stands_outside_the_rim_and_holds_launched_ice() -> void:
 	check(blueprints.refusal(&"hopper", _from_centre(-3.0), Vector3.ZERO) != "", "not inside the pit")
 	hopper.host_build(_from_centre(4.0), 0.0)
 	check(hopper.placed, "hopper stands beside the pit")
-	robots.request_place(_from_centre(-4.0))
+	robots.host_build(_from_centre(-4.0))
 	robots.host_dig_now(6)
 	var bin: float = _rf("bin")
 	check(bin > 50.0, "robot dug some ice")
@@ -297,7 +303,7 @@ func test_automation_is_saved_and_old_saves_still_load() -> void:
 	_unlock_all()
 	hopper.host_build(_from_centre(4.0), 0.0)
 	conveyor.host_build_compactor(_from_centre(9.0), 0.0)
-	robots.request_place(_from_centre(-4.0))
+	robots.host_build(_from_centre(-4.0))
 	robots.host_dig_now(5)
 	conveyor.host_build_belt(_from_centre(5.0), _from_centre(5.0) + Vector3(0.0, 0.0, 3.0))
 	var depth: float = _rf("dig_y")

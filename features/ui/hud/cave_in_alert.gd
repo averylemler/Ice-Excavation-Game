@@ -111,7 +111,8 @@ func _show(spot: Vector3) -> void:
 
 func _what_to_do() -> String:
 	if _service.player_beam_count() < _service.beam_limit():
-		return "Put up a support beam (%s, Support beam), or move away." % UiStyle.key_name(InputActions.BUILD_MENU)
+		return "Put up a support beam (%s, then %s to fill it with ice), or move away." % [
+			UiStyle.key_name(InputActions.BUILD_MENU), UiStyle.key_name(InputActions.INTERACT)]
 	if _service.beam_limit() > 0:
 		return "Move away! All your support beams are in use."
 	return "Move away! Support beams from the shop hold a roof up."

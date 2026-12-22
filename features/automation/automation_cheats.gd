@@ -15,13 +15,9 @@ static func register(console: CheatConsole, robots: RobotService, hopper: Hopper
 				GameSession.upgrades.host_unlock(id)
 			return "robots allowed: %d, hopper %s, line %s, chute %s" % [robots.robot_limit(), hopper.has_hopper(),
 				conveyor.has_line(), conveyor.has_chute()])
-	console.register(&"robot_here", "Put an Ice Robot on the ice you look at (same as G)",
-		func(_args: PackedStringArray) -> String:
-			var placer: AutomationPlacer = get_placer.call() as AutomationPlacer
-			if placer == null:
-				return "no player"
-			placer.place_robot()
-			return "robots: %d" % robots.robots.size())
+	console.register(&"robot_here", "Put an Ice Robot on the ice you look at, free and at once (host)",
+		func(_args: PackedStringArray) -> String: return _build_here(get_placer, func(at: Vector3, _yaw: float) -> void:
+			robots.host_build(at)))
 	console.register(&"robot_dig", "robot_dig <bites>: every robot digs that many bites now (host)",
 		func(args: PackedStringArray) -> String:
 			if not Net.is_host():

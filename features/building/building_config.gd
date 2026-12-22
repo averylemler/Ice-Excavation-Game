@@ -6,8 +6,6 @@ extends Resource
 
 ## Everything that can be built, in build menu order (decor last).
 @export var pieces: Array[BuildPiece] = []
-## How far you can place a piece from your eyes (m).
-@export var reach: float = 7.0
 
 @export_group("Light at night")
 ## Brightness and colour of a lamppost's light, and how far it shines (m).

@@ -2,7 +2,7 @@ class_name PitSiteHazards
 extends Node
 ## Wires the deep-pit hazards and secrets into the pit level: hidden caves
 ## (carved from the seed for every pit, chests shown by CaveView), cave-ins
-## and support beams (CaveInView, CaveInAlert, BeamPlacer on the local player) and the
+## and support beams (CaveInView, CaveInAlert) and the
 ## deep cold (ColdMeter for the local player, WarmthBar on screen) and the
 ## dark (Headlamp, follows the local player's camera). Also
 ## registers their debug panels and cheats. Owned by levels/pit_site.gd.
@@ -67,7 +67,7 @@ func setup(level: Node3D, terrain: PitTerrain, camp: Node3D, show_message: Calla
 	_pit.pit_started.connect(_on_pit_started)
 
 
-## The local player spawned: give it the beam key and follow it.
+## The local player spawned: follow it.
 func set_player(player: PlayerController) -> void:
 	_player = player
 	cave_view.set_player(player)
@@ -75,10 +75,6 @@ func set_player(player: PlayerController) -> void:
 	_alert.set_player(player)
 	cold.bind(player, _camp, _upgrades)
 	headlamp.bind(player.camera, _upgrades)
-	var placer: BeamPlacer = BeamPlacer.new()
-	placer.name = "BeamPlacer"
-	player.add_child(placer)
-	placer.bind(cave_ins, player)
 
 
 ## The warmth meter's card, for the HUD's bottom left corner.

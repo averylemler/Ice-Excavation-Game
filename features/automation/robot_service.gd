@@ -86,12 +86,24 @@ func status_text(index: int) -> String:
 	return "Digging %.1f m down" % robot_depth(index)
 
 
-## Asks to put a robot where `aim_world` (a point on the ice) is.
-func request_place(aim_world: Vector3) -> void:
-	if Net.is_host():
-		_apply_place(Net.local_peer_id(), aim_world)
-	else:
-		_rpc_place.rpc_id(Net.HOST_PEER_ID, aim_world)
+## Why a robot can't stand where `at` (a point on the ice, world) is, or "". Every PC.
+func place_refusal(at: Vector3) -> String:
+	var others: Array[Vector2] = []
+	for robot: Dictionary in robots:
+		others.append(robot["spot"])
+	return RobotBore.refuse_reason(_pit, config, _spot_of(at), others)
+
+
+## World point of the ice a robot at `at` would start on. Every PC.
+func start_point(at: Vector3) -> Vector3:
+	var spot: Vector2 = _spot_of(at)
+	return _terrain.to_global(Vector3(spot.x, RobotBore.start_y(_terrain, spot), spot.y))
+
+
+## HOST ONLY: a robot's blueprint was filled with ice (AutomationKinds).
+func host_build(at: Vector3) -> void:
+	assert(Net.is_host())
+	_apply_build(at)
 
 
 ## Asks to pick robot `index` up (its bin goes to the hopper, if placed).
@@ -170,12 +182,6 @@ func debug_lines() -> PackedStringArray:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_place(aim_world: Vector3) -> void:
-	if Net.is_host():
-		_apply_place(multiplayer.get_remote_sender_id(), aim_world)
-
-
-@rpc("any_peer", "call_remote", "reliable")
 func _rpc_pick_up(index: int) -> void:
 	if Net.is_host():
 		_apply_pick_up(multiplayer.get_remote_sender_id(), index)
@@ -188,29 +194,19 @@ func _rpc_empty_bin(index: int) -> void:
 
 
 ## HOST ONLY.
-func _apply_place(peer_id: int, aim_world: Vector3) -> void:
-	if robot_limit() == 0:
-		Net.notify_peer(peer_id, "Buy an Ice Robot in the shop first.")
-		return
-	if robots.size() >= robot_limit():
-		Net.notify_peer(peer_id, "All your robots are working. Press G on one to pick it up.")
-		return
-	var local: Vector3 = _terrain.to_local(aim_world)
-	var spot: Vector2 = Vector2(local.x, local.z)
-	var others: Array[Vector2] = []
-	for robot: Dictionary in robots:
-		others.append(robot["spot"])
-	var why: String = RobotBore.refuse_reason(_pit, config, spot, others)
-	if why != "":
-		Net.notify_peer(peer_id, why)
-		return
+func _apply_build(at: Vector3) -> void:
+	var spot: Vector2 = _spot_of(at)
 	var top: float = RobotBore.start_y(_terrain, spot)
 	var list: Array[Dictionary] = robots.duplicate(true)
 	list.append({"spot": spot, "top": top, "dig_y": top, "bin": 0.0, "done": top <= RobotBore.bottom_y(_pit, config)})
 	_set_robots(list)
 	_bin_value[list.size() - 1] = 0.0
-	Net.notify_peer(peer_id, "Ice Robot placed. It digs straight down to the bottom%s." % [
-		"" if _hopper.placed else " (set up a Hopper beside the pit so it can launch its ice)"])
+
+
+# Pit x, z of a world point.
+func _spot_of(at: Vector3) -> Vector2:
+	var local: Vector3 = _terrain.to_local(at)
+	return Vector2(local.x, local.z)
 
 
 ## HOST ONLY.
@@ -230,7 +226,7 @@ func _apply_pick_up(peer_id: int, index: int) -> void:
 	var values: Array[float] = _bin_value.duplicate()
 	_set_robots(list)
 	_bin_value = values
-	Net.notify_peer(peer_id, "Robot picked up. Press G on the ice to put it somewhere else.")
+	Net.notify_peer(peer_id, "Robot picked up. Press G to place it somewhere else.")
 
 
 ## HOST ONLY.

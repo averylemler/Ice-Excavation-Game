@@ -37,7 +37,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var rim: float = PitOutline.radius_at(pit, angle)
 	var centre: Vector3 = terrain.to_global(Vector3(c.x, terrain.surface_y(), c.y))
 	# A robot 4 m inside the rim, a hopper 4 m outside it.
-	robots.request_place(centre + dir * (rim - 4.0))
+	robots.host_build(centre + dir * (rim - 4.0))
 	hopper.host_build(centre + dir * (rim + 4.5), angle)
 	robots.host_dig_now(30)
 	terrain.rebuild_all_now()
@@ -107,7 +107,7 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 		var others: Array[Vector2] = [robots.robots[0]["spot"] as Vector2]
 		if depth > 6.0 or RobotBore.refuse_reason(pit, robots.config, spot, others) != "":
 			continue
-		robots.request_place(terrain.to_global(Vector3(spot.x, terrain.surface_y(), spot.y)))
+		robots.host_build(terrain.to_global(Vector3(spot.x, terrain.surface_y(), spot.y)))
 		var bites: int = ceili((terrain.surface_y() + 1.5 - box.position.y + 1.0) / robots.config.bite_depth)
 		for b: int in bites:
 			robots._apply_dig(1, 1.0e9)

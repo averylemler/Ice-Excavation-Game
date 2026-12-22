@@ -26,6 +26,14 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Warmth meter and tips share one column** in the HUD corner instead of two fixed positions, so they can't overlap at any number of tips.
 - **Lampposts come from a seeded search** that avoids doors, the bear's paths, walls and other props, with room kept for buildings not built yet, so they never move as the town grows. No real lights, as before: a dozen and a half lights would cost frame rate.
 
+## 2026-12-21: Everything is placed the same way (Avery)
+- **Ask (Avery):** picking a build menu card should give a blueprint that follows the mouse, placed exactly where you click and then made out of ice from the pack; "this mechanic should be the same across all buildable items".
+- **Everything is a BlueprintKind:** ladder, support beam, rope, ice compactor, robot, lamppost, hole cover, bridge and decor register one next to the hopper, chute and belts. A new buildable needs a kind and a card, nothing in the placer. The kind's `fit` turns "where you look" into a spot (the foot of a wall, over a hole, past an edge, from the deck) and its `model` is both the outline and the blueprint.
+- **One placer:** `BlueprintPlacer` replaces `MachinePlacer`, `RappelPlacer`, `BeamPlacer` and `BuildingPlacer`; `AutomationPlacer` extends it with belts and the quick keys.
+- **Cost:** what was free to place still costs no money, only a little ice (ladder 10 L, rope 8 L, beam 12 L, lamppost 15 L, cover 20 L, robot and compactor 30 L, bridge 60 L, decor 8 to 30 L), all under one starter pack. A little for ladders on purpose: you may need one to get out. Numbers are in each system's `data/*.tres`.
+- **The instant `request_place_*` calls are gone,** so nothing (a co-op friend's game included) can build without the ice. Bears still stand their own ladders and beams.
+- **Taking down is X** for covers and bridges: picking the card again while looking at one used to do it, which can't work when the card starts a blueprint.
+
 ## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
 - **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
 - **The number is the hopper's id:** ids already count up in build order and are never reused in a pit, so only names players typed are stored (`HopperNames`). Saves from before names need no migration.

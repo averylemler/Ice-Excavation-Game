@@ -39,6 +39,8 @@ extends Resource
 @export var beam_radius: float = 5.0
 ## Tallest roof a beam can hold up (m above the floor).
 @export var beam_max_height: float = 4.0
+## Litres of ice from your pack that build a beam.
+@export var beam_build_litres: float = 12.0
 ## Beams digger bears stand on their own (WorkerService) where their bore
 ## opens under an ice roof. They don't count toward the team's beams.
 @export var max_bear_beams: int = 12

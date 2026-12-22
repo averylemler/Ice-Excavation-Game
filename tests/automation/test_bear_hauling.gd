@@ -136,7 +136,7 @@ func test_haulers_leave_robots_and_hoppers_alone() -> void:
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
 	var r: float = PitOutline.radius_at(pit, PI)
-	robots.request_place(terrain.to_global(Vector3(c.x - r + 4.0, terrain.surface_y(), c.y)))
+	robots.host_build(terrain.to_global(Vector3(c.x - r + 4.0, terrain.surface_y(), c.y)))
 	robots.host_dig_now(6)
 	check((robots.robots[0]["bin"] as float) > workers.config.min_trip_litres, "the robot's bin has ice")
 	hopper.host_build(terrain.to_global(Vector3(c.x - r - 4.0, terrain.surface_y(), c.y)), 0.0)

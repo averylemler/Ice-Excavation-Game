@@ -3,8 +3,9 @@ extends Node
 ## Owns everything the team built around camp (Avery's Building and Decor
 ## category): lampposts, hole covers, bridges and decor. Host authority for
 ## the list of pieces {id, pos (world), yaw, open, length}, synced as a whole
-## like the ladders. request_place / request_remove / request_toggle ->
-## _apply_* (host) -> _on_pieces_applied (every PC) -> pieces_changed.
+## like the ladders. host_build (a filled blueprint, BuildingKinds) /
+## request_remove / request_toggle -> _apply_* (host) -> _on_pieces_applied
+## (every PC) -> pieces_changed.
 ## Saved as section "building", sent to joining players with the save.
 ## Must NOT change money, ice or any other system's state.
 
@@ -73,13 +74,12 @@ func light_radius(id: StringName) -> float:
 	return GameSession.stat(StatIds.LAMP_RADIUS, def.light_radius)
 
 
-## Asks to build piece `id` at `pos` (world: where you aim, or where you
-## stand for a bridge) facing `yaw`. Anyone may call.
-func request_place(id: StringName, pos: Vector3, yaw: float) -> void:
-	if Net.is_host():
-		_apply_place(Net.local_peer_id(), id, pos, yaw)
-	else:
-		_rpc_place.rpc_id(Net.HOST_PEER_ID, id, pos, yaw)
+## HOST ONLY: a piece's blueprint was filled with ice (BuildingKinds). `a` =
+## where it stands, `b` = a bridge's far end.
+func host_build(id: StringName, a: Vector3, b: Vector3, yaw: float) -> void:
+	assert(Net.is_host())
+	var length: float = Vector2(b.x - a.x, b.z - a.z).length() if piece(id).kind == BuildPiece.Kind.BRIDGE else 0.0
+	_broadcast(pieces + [{"id": id, "pos": a, "yaw": yaw, "open": false, "length": length}])
 
 
 ## Asks to take piece `index` down. Anyone may call.
@@ -137,10 +137,10 @@ func debug_lines() -> PackedStringArray:
 ## HOST ONLY: builds a piece without the upgrade or limit (cheats, tests).
 ## Returns false if it cannot stand there.
 func host_place_free(id: StringName, pos: Vector3, yaw: float) -> bool:
-	var entry: Dictionary = _entry_for(id, pos, yaw)
-	if entry.is_empty():
+	var at: Dictionary = spot_for(id, pos, yaw) if piece(id) != null else {}
+	if at.is_empty():
 		return false
-	_broadcast(pieces + [entry])
+	host_build(id, at["a"] as Vector3, at["b"] as Vector3, yaw)
 	return true
 
 
@@ -148,25 +148,6 @@ func host_place_free(id: StringName, pos: Vector3, yaw: float) -> bool:
 func host_clear() -> void:
 	if Net.is_host():
 		_broadcast([])
-
-
-## HOST ONLY. The only place pieces are built.
-func _apply_place(peer_id: int, id: StringName, pos: Vector3, yaw: float) -> void:
-	var def: BuildPiece = piece(id)
-	if def == null:
-		return
-	if not unlocked(id):
-		Net.notify_peer(peer_id, "Buy %s in the tool shop first." % def.title)
-		return
-	if count(id) >= limit(id):
-		Net.notify_peer(peer_id, "You can build %d %s. Take one down (E) or buy more in the shop." % [limit(id), def.title.to_lower()])
-		return
-	var entry: Dictionary = _entry_for(id, pos, yaw)
-	if entry.is_empty():
-		Net.notify_peer(peer_id, _refusal(def))
-		return
-	_broadcast(pieces + [entry])
-	Net.notify_peer(peer_id, "Built: %s" % def.title)
 
 
 ## HOST ONLY.
@@ -193,38 +174,42 @@ func _apply_toggle(index: int) -> void:
 	_broadcast(list)
 
 
-# The piece to add, or {} if it can't stand there.
-func _entry_for(id: StringName, pos: Vector3, yaw: float) -> Dictionary:
-	var def: BuildPiece = piece(id)
-	if def == null:
-		return {}
-	var entry: Dictionary = {"id": id, "pos": pos, "yaw": yaw, "open": false, "length": 0.0}
-	match def.kind:
+## Where piece `id` stands if you point at `pos` (world) facing `yaw`:
+## {"a", "b", "yaw"} (BlueprintAim.spot), or {} if it can't stand there. A
+## bridge runs from the deck's edge, from the deck spot `pos`, the way `yaw`
+## faces (its +z), out to the rim. Same answer on every PC.
+func spot_for(id: StringName, pos: Vector3, yaw: float) -> Dictionary:
+	match piece(id).kind:
 		BuildPiece.Kind.COVER:
 			var local: Vector3 = _terrain.to_local(pos)
-			var y: float = BuildingRules.cover_height(_terrain, local.x, local.z, local.y + 2.0, config.cover_size, config.cover_min_drop)
+			var y: float = BuildingRules.cover_height(_terrain, local.x, local.z, local.y + 2.0, config.cover_size, config.cover_min_drop, yaw)
 			if is_nan(y):
 				return {}
-			entry["pos"] = _terrain.to_global(Vector3(local.x, y, local.z))
-			entry["yaw"] = snappedf(yaw, PI * 0.5)
+			var over: Vector3 = _terrain.to_global(Vector3(local.x, y, local.z))
+			# b: the middle of the side it opens from, so a and b say how it is turned.
+			return BlueprintAim.spot(over, over + Vector3(sin(yaw), 0.0, cos(yaw)) * config.cover_size * 0.5, yaw)
 		BuildPiece.Kind.BRIDGE:
 			var dir: Vector2 = Vector2(sin(yaw), cos(yaw))
 			var span: Dictionary = BuildingRules.bridge_span(_pit, Vector2(pos.x, pos.z), dir, config.bridge_overlap, config.bridge_max_length)
 			if span.is_empty():
 				return {}
 			var start: Vector2 = span["start"]
-			entry["pos"] = Vector3(start.x, _pit.deck_height, start.y)
-			entry["length"] = span["length"]
-	return entry
+			var end: Vector2 = start + dir * (span["length"] as float)
+			return BlueprintAim.spot(Vector3(start.x, _pit.deck_height, start.y), Vector3(end.x, _pit.deck_height, end.y), yaw)
+	return BlueprintAim.spot(pos, pos, yaw)
 
 
-func _refusal(def: BuildPiece) -> String:
-	match def.kind:
-		BuildPiece.Kind.COVER:
-			return "Look at a hole in the ice to cover it."
-		BuildPiece.Kind.BRIDGE:
-			return "Stand on the camp deck, facing the pit's edge, to build a bridge."
-	return "It can't stand there."
+## World height the planks of a hole cover at `pos` would rest at, hole or not.
+func cover_rest(pos: Vector3, yaw: float) -> float:
+	var local: Vector3 = _terrain.to_local(pos)
+	var y: float = BuildingRules.edge_heights(_terrain, local.x, local.z, local.y + 2.0, config.cover_size, yaw).max()
+	return _terrain.to_global(Vector3(local.x, y, local.z)).y
+
+
+## The point of the camp deck nearest to `pos` (world; bridges start on the deck).
+func on_deck_nearest(pos: Vector3) -> Vector3:
+	var half: Vector2 = _pit.camp_size * 0.5
+	return Vector3(clampf(pos.x, -half.x, half.x), _pit.deck_height, clampf(pos.z, -half.y, half.y))
 
 
 func _on_deck(world_xz: Vector2) -> bool:
@@ -235,12 +220,6 @@ func _on_deck(world_xz: Vector2) -> bool:
 func _broadcast(list: Array) -> void:
 	_on_pieces_applied(list, false)
 	_on_pieces_applied_remote.rpc(list)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_place(id: StringName, pos: Vector3, yaw: float) -> void:
-	if Net.is_host():
-		_apply_place(multiplayer.get_remote_sender_id(), id, pos, yaw)
 
 
 @rpc("any_peer", "call_remote", "reliable")

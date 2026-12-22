@@ -46,6 +46,8 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	terrain.rebuild_all_now()
 	var haulers: WorkerHaulers = workers.haulers
 	haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.path_queue.finish_all()
+	haulers._process(0.0)  # the path is planned: off it goes
 	var trip: Dictionary = haulers.trip(0)
 	if trip.is_empty():
 		print("the hauler found no way down")

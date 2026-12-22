@@ -43,6 +43,8 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var haulers: WorkerHaulers = workers.haulers
 	# Hauler 1 halfway down the ladder.
 	haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.path_queue.finish_all()
+	haulers._process(0.0)  # the path is planned: off it goes
 	var trip: Dictionary = haulers.trip(0)
 	var path: PackedVector3Array = trip["path"]
 	var shop: Vector3 = path[0]
@@ -51,6 +53,8 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	_step(haulers, 0, out * 0.9)
 	await _frames(3)
 	haulers._process(WorkerHaulers.LOOK_SECONDS)  # hauler 2 sets out
+	workers.path_queue.finish_all()
+	haulers._process(0.0)  # the path is planned: off it goes
 	var path2: PackedVector3Array = haulers.trip(2)["path"]
 	_step(haulers, 2, WorkerHaul.path_seconds(workers.config, path2) * 0.4)
 	for i: int in 3:

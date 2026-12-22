@@ -38,6 +38,8 @@ func after_each() -> void:
 func _run_trip() -> float:
 	var t: float = 0.0
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.path_queue.finish_all()
+	workers.haulers._process(0.0)  # the path is planned: off it goes
 	check(not workers.haulers.trip(0).is_empty(), "the hauler set out")
 	while not workers.haulers.trip(0).is_empty() and t < 300.0:
 		workers.haulers._process(0.25)
@@ -71,6 +73,8 @@ func test_hauler_walks_instead_of_standing_still() -> void:
 	for i: int in 3:
 		workers._apply_dig(1, 1.0e9)
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.path_queue.finish_all()
+	workers.haulers._process(0.0)  # the path is planned: off it goes
 	var view: WorkerView = (level.get_node("Automation") as PitSiteAutomation).worker_view
 	var body: Node3D = view.bear_body(0)
 	var start: Vector3 = body.global_position

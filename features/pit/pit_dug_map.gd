@@ -33,6 +33,9 @@ var _dirty_cols: Dictionary[Vector2i, bool] = {}
 var _all_dirty: bool = false
 var _upload_wait: float = 0.0
 var _uploads: int = 0
+## Columns with a dug run, kept up to date by _scan(): counting all of them for
+## the F3 overlay five times a second made it stutter (BUGS B-052).
+var _dug: int = 0
 var _last_ms: float = 0.0
 
 
@@ -49,6 +52,7 @@ func bind(terrain: PitTerrain) -> void:
 	_data = PackedFloat32Array()
 	_data.resize(_cols.x * _cols.y * 3)
 	_data.fill(0.0)
+	_dug = 0
 	_image = Image.create_from_data(_cols.x, _cols.y, false, Image.FORMAT_RGBF, _data.to_byte_array())
 	_texture = ImageTexture.create_from_image(_image)
 	_dirty_cols.clear()
@@ -109,11 +113,7 @@ func rebuild_now() -> void:
 
 ## Number of columns with a dug run.
 func dug_columns() -> int:
-	var dug: int = 0
-	for i: int in range(2, _data.size(), 3):
-		if _data[i] > 0.0:
-			dug += 1
-	return dug
+	return _dug
 
 
 ## Lines for the debug overlay's ice panel.
@@ -150,6 +150,7 @@ func _flush() -> void:
 	var t0: int = Time.get_ticks_usec()
 	if _all_dirty:
 		_data.fill(0.0)
+		_dug = 0
 		for col: Vector2i in _columns_with_changes():
 			_scan(col)
 		_all_dirty = false
@@ -210,6 +211,7 @@ func _scan(col: Vector2i) -> void:
 			break
 		r += 1
 	var i: int = (col.x + col.y * _cols.x) * 3
+	_dug += int(found) - int(_data[i + 2] > 0.0)
 	_data[i] = top if found else 0.0
 	_data[i + 1] = bottom + v.cell_size * _cells * 0.5 if found else 0.0
 	_data[i + 2] = 1.0 if found else 0.0

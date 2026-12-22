@@ -26,6 +26,8 @@ const UPGRADES_DIR: String = "res://data/upgrades"
 
 var _definitions: Dictionary[StringName, UpgradeDefinition] = {}
 var _owned: Array[StringName] = []
+var _debug_text: PackedStringArray = PackedStringArray()  # last debug_lines(), for _debug_owned
+var _debug_owned: int = 0
 
 
 func _ready() -> void:
@@ -169,6 +171,11 @@ func host_revoke(upgrade_id: StringName) -> void:
 
 ## Lines for the debug overlay's upgrades panel.
 func debug_lines() -> PackedStringArray:
+	# Sorting the whole tree takes about 5 ms and F3 asks five times a second:
+	# only when what the team owns has changed (BUGS B-052).
+	if _debug_owned == _owned.hash() and not _debug_text.is_empty():
+		return _debug_text
+	_debug_owned = _owned.hash()
 	var tools: PackedStringArray = PackedStringArray()
 	for tool: ToolDefinition in get_owned_tools():
 		tools.append(String(tool.id))
@@ -177,8 +184,9 @@ func debug_lines() -> PackedStringArray:
 		var defs: Array[UpgradeDefinition] = get_category_definitions(category.id)
 		var owned: int = defs.filter(func(d: UpgradeDefinition) -> bool: return is_owned(d.id)).size()
 		per_category.append("%s %d/%d" % [category.display_name, owned, defs.size()])
-	return PackedStringArray(["owned: %s" % str(_owned), "tools: %s" % ", ".join(tools),
+	_debug_text = PackedStringArray(["owned: %s" % str(_owned), "tools: %s" % ", ".join(tools),
 			"tree: %s" % ", ".join(per_category)])
+	return _debug_text
 
 
 ## Client -> host. Any peer may call; runs on host only.

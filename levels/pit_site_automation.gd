@@ -59,7 +59,7 @@ func setup(level: Node3D, terrain: PitTerrain, overlay: DebugOverlay, console: C
 	store.set_meta(&"machine", "shop")  # a belt can end at the bear shop's counter
 	var config: WorkerConfig = workers.config
 	conveyor.setup(hopper, store, func(at: Vector3) -> bool:
-		return WorkerPaths.on_deck(pit.config, terrain, at, config.boardwalk_half_width, config.boardwalk_past_rim))
+		return WorkerFloors.on_deck(pit.config, terrain, at, config.boardwalk_half_width, config.boardwalk_past_rim))
 	robots.setup(terrain, pit.config, hopper)
 	AutomationKinds.register(blueprints, hopper, conveyor)
 	workers.setup(terrain, pit.config, robots, hopper, conveyor, store)

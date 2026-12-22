@@ -122,7 +122,7 @@ func _read(flat: Vector2, bottom: float) -> PackedFloat32Array:
 	var extra: float = _surface_top(flat)
 	if extra != -INF:
 		out.append_array([extra, INF])
-	if WorkerPaths.on_deck(_pit, _terrain, world, _config.boardwalk_half_width, _config.boardwalk_past_rim):
+	if on_deck(_pit, _terrain, world, _config.boardwalk_half_width, _config.boardwalk_past_rim):
 		out.append_array([_terrain.surface_y() + _pit.deck_height + lift, INF])
 		return _top_down(out)
 	if spot.x <= 0.0 or spot.y <= 0.0 or spot.x >= _pit.size_xz.x or spot.y >= _pit.size_xz.y \
@@ -201,3 +201,15 @@ func _on_ice_changed(area: AABB) -> void:
 		for z: int in range(mini(a.y, b.y), maxi(a.y, b.y) + 1):
 			_floors.erase(Vector2i(x, z))
 			_read_to.erase(Vector2i(x, z))
+
+
+## True if `world` (x, z) is on the camp deck or the boardwalk from it toward
+## the museum (the camp centre is the world origin). Belts may run there too.
+static func on_deck(pit: PitConfig, terrain: PitTerrain, world: Vector3, half_width: float, past_rim: float) -> bool:
+	var local: Vector3 = terrain.to_local(world)
+	if pit.camp_rect().has_point(Vector2(local.x, local.z)):
+		return true
+	var flat: Vector2 = Vector2(world.x, world.z)
+	var dir: Vector2 = Vector2.from_angle(deg_to_rad(pit.walkway_degrees))
+	var along: float = flat.dot(dir)
+	return along > 0.0 and absf(flat.cross(dir)) < half_width and along < pit.outline_radius + past_rim

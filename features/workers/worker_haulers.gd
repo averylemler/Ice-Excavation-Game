@@ -19,7 +19,8 @@ signal trips_changed()
 
 const LOOK_SECONDS: float = 0.5
 ## Sources a hauler tries to find a way to before waiting for the next look.
-const MAX_TRIES: int = 3
+## A source that moved this far (m) while the path was searched: search again.
+const SOURCE_MOVED: float = 1.0
 ## A source no hauler could find a way to is left alone this long (s).
 const UNREACHABLE_SECONDS: float = 10.0
 ## Added to a stopped source's litres so it is fetched first.
@@ -39,6 +40,7 @@ var _workers: WorkerService = null
 var _terrain: PitTerrain = null
 var _robots: RobotService = null
 var _look: float = 0.0  # host
+var _plans: Dictionary[int, Dictionary] = {}  # host: hauler -> the trip whose path is being searched
 var _unreachable: Dictionary[Vector2i, float] = {}  # host: (kind, index) -> seconds until tried again
 
 
@@ -66,9 +68,12 @@ func on_bears_changed() -> void:
 	var changed: bool = list.size() > bears.size()
 	if changed:
 		list.clear()
+		_plans.clear()
 	list.resize(bears.size())
 	for i: int in bears.size():
 		var role: int = bears[i]["role"]
+		if role != WorkerService.Role.HAULER:
+			_plans.erase(i)
 		if role != WorkerService.Role.HAULER and not list[i].is_empty():
 			list[i] = {}
 			changed = true
@@ -116,7 +121,9 @@ func _process(delta: float) -> void:
 		if role != WorkerService.Role.HAULER or unpaid:
 			continue
 		if trips[i].is_empty():
-			if look:
+			if _plans.has(i):
+				_apply_plan(i)
+			elif look:
 				_apply_start(i)
 			continue
 		var t: float = (trips[i]["t"] as float) + delta
@@ -130,9 +137,8 @@ func _process(delta: float) -> void:
 
 
 ## HOST ONLY. Hauler `index` sets out for a source with min_trip_litres not
-## already being fetched: first one that stopped because it is full (a
-## digger's pile, a robot's bin), then the one with the most ice. A source
-## it can't reach through open air (WorkerPaths) is skipped this time.
+## already being fetched (first its path is searched, _apply_plan): first one that stopped because it is full (a
+## digger's pile, a robot's bin), then the one with the most ice.
 func _apply_start(index: int) -> void:
 	var picked: int = _workers.haul_hopper(index)
 	var to_hopper: bool = picked != HopperNames.NO_HOPPER
@@ -157,22 +163,44 @@ func _apply_start(index: int) -> void:
 			_consider(options, Kind.BLOCKS, c, conveyor.blocks_litres(c), false)
 	_consider_loose(options)
 	options.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) > (b[0] as float))
+	if options.is_empty():
+		return
+	var kind: int = options[0][1]
+	var src: int = options[0][2]
+	var drop_in_hopper: bool = to_hopper and (kind == Kind.DIGGER or kind == Kind.ROBOT)
+	var drop: Vector3 = _workers.drop_world(index) if drop_in_hopper else _workers.shop_world()
 	var machines: MachineService = GameSession.machines
 	var ladders: Array[Dictionary] = machines.ladders if machines != null else ([] as Array[Dictionary])
-	for option: Array in options.slice(0, MAX_TRIES):
-		var kind: int = option[1]
-		var src: int = option[2]
-		var drop_in_hopper: bool = to_hopper and (kind == Kind.DIGGER or kind == Kind.ROBOT)
-		var drop: Vector3 = _workers.drop_world(index) if drop_in_hopper else _workers.shop_world()
-		var path: Dictionary = _workers.paths.find(drop, _pickup_world(kind, src), ladders)
-		if not path["found"]:
-			_unreachable[Vector2i(kind, src)] = UNREACHABLE_SECONDS
-			continue
-		var list: Array[Dictionary] = trips.duplicate(true)
-		list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
-			"hopper": picked if drop_in_hopper else HopperNames.NO_HOPPER, "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
-		_set_trips(list)
+	var goal: Vector3 = WorkerHaulSources.pickup_world(kind, src, _workers, _robots, _terrain)
+	var key: StringName = StringName("haul %d %d %d %s %s" % [index, kind, src, drop, goal])
+	_plans[index] = {"key": key, "kind": kind, "index": src, "goal": goal,
+		"hopper": picked if drop_in_hopper else HopperNames.NO_HOPPER}
+	_workers.path_queue.request(key, drop, goal, ladders)
+
+
+## HOST ONLY. Hauler `index` is waiting for its path: once it is found the
+## trip starts, unless the source has gone or moved meanwhile. A source it
+## can't reach is skipped for a while.
+func _apply_plan(index: int) -> void:
+	var plan: Dictionary = _plans[index]
+	var key: StringName = plan["key"]
+	var path: Dictionary = _workers.path_queue.take(key)
+	if path.is_empty():
+		if not _workers.path_queue.is_known(key):
+			_plans.erase(index)  # forgotten (a new pit): choose again
 		return
+	_plans.erase(index)
+	var kind: int = plan["kind"]
+	var src: int = plan["index"]
+	if not WorkerHaulSources.exists(kind, src, _workers, _robots) or WorkerHaulSources.pickup_world(kind, src, _workers, _robots, _terrain).distance_to(plan["goal"] as Vector3) > SOURCE_MOVED:
+		return
+	if not path["found"]:
+		_unreachable[Vector2i(kind, src)] = UNREACHABLE_SECONDS
+		return
+	var list: Array[Dictionary] = trips.duplicate(true)
+	list[index] = {"kind": kind, "index": src, "path": path["points"], "climbs": path["climbs"], "placed": 0,
+		"hopper": plan["hopper"], "t": 0.0, "carry": 0.0, "value": 0.0, "picked": false}
+	_set_trips(list)
 
 
 ## HOST ONLY. The hauler stands each new ladder on its way out when it gets there.
@@ -253,29 +281,14 @@ func _consider_loose(options: Array[Array]) -> void:
 		options.append([block.litres, Kind.LOOSE, block.id])
 
 
-# Where a hauler picks up from source (`kind`, `index`) (world).
-func _pickup_world(kind: int, index: int) -> Vector3:
-	match kind:
-		Kind.DIGGER:
-			return _workers.pickup_world(index)
-		Kind.ROBOT:
-			return _robots.robot_world(index)
-		Kind.HOPPER:
-			return GameSession.hopper.front_world(index)
-	if kind == Kind.LOOSE:
-		var block: IceBlock = GameSession.blocks.get_block(index)
-		var box: AABB = block.bounds() if block != null else AABB()
-		return _terrain.to_global(Vector3(box.get_center().x, box.position.y, box.get_center().z))
-	var c: Dictionary = GameSession.conveyor.compactors[index]
-	var c_yaw: float = c["yaw"]
-	return (c["pos"] as Vector3) + Basis(Vector3.UP, c_yaw) * Vector3(1.3, 0.0, 0.0)
-
-
 # Litres other haulers are on their way to pick up from (`kind`, `index`).
 func _fetching(kind: int, index: int) -> float:
 	var total: float = 0.0
 	for now: Dictionary in trips:
 		if not now.is_empty() and (now["kind"] as int) == kind and (now["index"] as int) == index and not now["picked"]:
+			total += _workers.upgrade(StatIds.BEAR_HAUL, _workers.config.haul_litres)
+	for plan: Dictionary in _plans.values():
+		if (plan["kind"] as int) == kind and (plan["index"] as int) == index:
 			total += _workers.upgrade(StatIds.BEAR_HAUL, _workers.config.haul_litres)
 	return total
 

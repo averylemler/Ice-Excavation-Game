@@ -34,6 +34,8 @@ var _climb_time: float = 0.0
 var _climb_check_wait: float = 0.0
 var _ladder_probe: PhysicsShapeQueryParameters3D = null
 var _on_ladder: bool = false
+var _on_ground: bool = false
+var _ice_mover: IceMover = IceMover.new()  # moves the body where ice is close (BUGS B-052)
 
 @onready var head: Node3D = %Head
 @onready var camera: Camera3D = %Camera
@@ -49,6 +51,7 @@ func _ready() -> void:
 	_collision.shape = _collision.shape.duplicate()
 	body_mesh.mesh = body_mesh.mesh.duplicate()
 	_apply_body_height()
+	_ice_mover.setup(self, _collision, config)
 	camera.current = mine
 	body_mesh.visible = not mine  # don't see the inside of your own body
 	if not mine:
@@ -98,12 +101,19 @@ func is_climbing() -> bool:
 	return _climb_left > 0.0
 
 
+## True while standing on something. Use this, not is_on_floor(): that one
+## only knows about moves made by move_and_slide() (see _move()).
+func is_on_ground() -> bool:
+	return _on_ground
+
+
 ## Lines for the debug overlay's player panel.
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"pos %s  vel %.2f m/s" % [global_position.snapped(Vector3.ONE * 0.01), velocity.length()],
-		"on floor %s  climbing %s  on ladder %s  crouching %s  authority %d  noclip %s" % [is_on_floor(),
+		"on floor %s  climbing %s  on ladder %s  crouching %s  authority %d  noclip %s" % [_on_ground,
 			is_climbing(), _on_ladder, crouching, get_multiplayer_authority(), noclip],
+		"last move near ice: %.2f ms, %d checks" % [_ice_mover.last_ms, _ice_mover.checks],
 	])
 
 
@@ -143,7 +153,7 @@ func _physics_process(delta: float) -> void:
 	var climb_speed: float = _ladder_speed()
 	_on_ladder = climb_speed > 0.0
 	var climb: float = _ladder_climb(wish, jump_held) if _on_ladder else 0.0
-	if _on_ladder and climb < 0.0 and not is_on_floor():
+	if _on_ladder and climb < 0.0 and not _on_ground:
 		wish.y = 0.0  # going down: don't drift off the ladder (BUGS B-012)
 	var dir: Vector3 = (global_basis * Vector3(wish.x, 0.0, wish.y)).normalized()
 	var target: Vector3 = dir * speed
@@ -151,15 +161,27 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, target.z, config.acceleration * delta)
 	if _on_ladder:
 		velocity.y = climb * climb_speed
-	elif is_on_floor():
+	elif _on_ground:
 		if input_enabled and Input.is_action_just_pressed(InputActions.JUMP):
 			velocity.y = config.jump_velocity
 	else:
 		velocity.y = maxf(velocity.y - config.gravity * delta, -fall_speed_limit)
-	move_and_slide()
+	var blocked: bool = _move(delta)
 	_climb_check_wait = maxf(0.0, _climb_check_wait - delta)
-	if dir != Vector3.ZERO and is_on_wall() and _climb_check_wait <= 0.0:
+	if dir != Vector3.ZERO and blocked and _climb_check_wait <= 0.0:
 		_try_climb(dir, jump_held)
+
+
+# Moves the body at `velocity` for one tick. Returns true if a wall is in the way.
+func _move(delta: float) -> bool:
+	if _ice_mover.is_near_ice(velocity * delta):
+		_ice_mover.move(velocity, delta, _on_ground)
+		velocity = _ice_mover.velocity
+		_on_ground = _ice_mover.on_floor
+		return _ice_mover.on_wall
+	move_and_slide()
+	_on_ground = is_on_floor()
+	return is_on_wall()
 
 
 ## -1 down, 1 up, 0 hang on, while on a ladder or rope. W climbs toward where
@@ -200,10 +222,10 @@ func _ladder_speed() -> float:
 ## Blocked by a wall while moving: walk up a low step, or climb a ledge while
 ## jump is held (on the ground or mid-jump). See BUGS B-005.
 func _try_climb(dir: Vector3, jump_held: bool) -> void:
-	var max_h: float = config.mantle_height if jump_held else (config.step_height if is_on_floor() else 0.0)
+	var max_h: float = config.mantle_height if jump_held else (config.step_height if _on_ground else 0.0)
 	if max_h <= 0.0:
 		return
-	var to: Vector3 = LedgeClimber.find_climb(self, dir, max_h, not jump_held)
+	var to: Vector3 = LedgeClimber.find_climb(self, _collision, dir, max_h, not jump_held)
 	if to == global_position:
 		_climb_check_wait = config.climb_check_interval  # don't search every tick
 		return

@@ -145,6 +145,8 @@ func test_hauler_fetches_a_full_digger_first_and_sledges_count() -> void:
 	check(hopper.litres > (workers.bears[1]["pile"] as float), "the hopper holds more ice")
 	GameSession.upgrades.host_unlock(&"bear_sledges")
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.path_queue.finish_all()
+	workers.haulers._process(0.0)  # the path is planned: off it goes
 	var trip: Dictionary = workers.haulers.trip(0)
 	check(not trip.is_empty(), "the hauler set out")
 	check_eq(trip.get("kind", -1), WorkerHaulers.Kind.DIGGER, "to the stopped digger, not the fuller hopper")
@@ -166,6 +168,8 @@ func test_hauler_takes_a_sawn_block_left_on_the_floor_to_the_shop() -> void:
 	workers.request_assign(0, WorkerService.Role.HAULER)
 	var money: int = GameSession.economy.get_money()
 	workers.haulers._process(WorkerHaulers.LOOK_SECONDS)
+	workers.path_queue.finish_all()
+	workers.haulers._process(0.0)  # the path is planned: off it goes
 	check_eq(workers.haulers.trip(0).get("kind", -1), WorkerHaulers.Kind.LOOSE, "the hauler goes for the block")
 	for i: int in 1200:
 		if workers.haulers.trip(0).is_empty():

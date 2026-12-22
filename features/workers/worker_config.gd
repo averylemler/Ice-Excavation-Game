@@ -83,6 +83,8 @@ extends Resource
 @export var path_max_step: float = 0.7
 @export var path_ladder_cost: float = 8.0
 @export var path_max_cells: int = 12000
+## Path searches are spread over frames, this long (ms) in each.
+@export var path_ms_per_frame: float = 3.0
 ## Searches stay within this far (m) of the box around both ends of a walk.
 @export var path_margin: float = 10.0
 ## A bear stands only where this much open air is above the ice (m). Columns

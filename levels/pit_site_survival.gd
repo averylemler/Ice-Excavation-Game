@@ -62,6 +62,11 @@ func setup(services: Node, camp_props: Node3D, camp: Node3D, hazards: PitSiteHaz
 	game_over.wake_pressed.connect(_wake_at_camp)
 	hazards.cold.set_night(GameSession.day_night, bag)
 	hazards.cold.froze_to_death.connect(func() -> void: death.die(&"cold"))
+	hazards.cave_ins.falling.connect(func(_spot: Vector3, trapped: PackedInt32Array) -> void:
+		if trapped.has(Net.local_peer_id()) and is_instance_valid(_player) and not death.dead:
+			_player.pinned = true  # too late to run: watch it come down
+			var ice: CaveInConfig = hazards.cave_ins.config
+			game_over.black_out(ice.fall_seconds - ice.blackout_seconds, ice.blackout_seconds))
 	hazards.cave_ins.caught.connect(func(peer_id: int, cause: StringName) -> void:
 		if peer_id == Net.local_peer_id():
 			death.die(cause))

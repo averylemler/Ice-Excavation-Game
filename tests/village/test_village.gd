@@ -215,3 +215,46 @@ func test_buildings_rise_in_stages() -> void:
 	check(view.is_bear_away(), "a few sales later it goes to build")
 	check_eq(view.building_nodes().size(), 2, "and starts the next building")
 	village.config.first_building_litres = saved_first
+
+
+func test_lampposts_spread_out_and_grow_with_the_town() -> void:
+	var decor: VillageDecor = site.view.decor
+	check_eq(decor.lamp_count(), 0, "no lampposts before Town Street Lamps")
+	GameSession.upgrades.host_unlock(&"town_lamps")
+	var first: int = decor.lamp_count()
+	check_eq(first, village.config.first_lamps, "a few lampposts from the start")
+	console.execute("village_build 41 6")
+	site.view.finish_all()
+	await wait_frames(2)
+	check(decor.lamp_count() >= first + 10, "more as the bear builds (%d)" % decor.lamp_count())
+	var layout: VillageLayout = site.view.layout()
+	var spots: Array[Vector3] = []
+	for lamp: Dictionary in decor.lamp_plan():
+		spots.append(lamp["pos"])
+	for i: int in spots.size():
+		for j: int in i:
+			check(spots[i].distance_to(spots[j]) >= village.config.lamp_spacing, "lampposts %d and %d apart" % [i, j])
+		for b: int in village.config.plan.size():
+			check(spots[i].distance_to(layout.plot(b)) > VillageBuildings.footprint(village.config.plan[b]), "lamppost %d clear of building %d" % [i, b])
+	for i: int in spots.size() - 2:  # never three in a row in one line
+		var a: Vector3 = (spots[i + 1] - spots[i]).normalized()
+		var b: Vector3 = (spots[i + 2] - spots[i + 1]).normalized()
+		check(absf(a.dot(b)) < 0.995, "lampposts %d to %d are not in one line" % [i, i + 2])
+
+
+func test_posters_hang_on_the_pole_then_lampposts_and_the_lodge() -> void:
+	var decor: VillageDecor = site.view.decor
+	GameSession.upgrades.host_unlock(&"recruiting_posters")
+	check_eq(decor.posters().size(), 1, "one poster on the town pole at first")
+	GameSession.upgrades.host_unlock(&"town_lamps")
+	var on_lamps: int = decor.posters().size()
+	check_eq(on_lamps, 4, "then on both sides of every third lamppost")
+	console.execute("village_build 41 6")
+	site.view.finish_all()
+	await wait_frames(2)
+	var on_lodge: int = 0
+	for poster: Node3D in decor.posters():
+		if poster.get_parent() is VillageBuilding and (poster.get_parent() as VillageBuilding).kind == &"lodge":
+			on_lodge += 1
+	check_eq(on_lodge, 2, "two on the lodge's front wall")
+	check(decor.posters().size() > on_lamps + 2, "and on more lampposts")

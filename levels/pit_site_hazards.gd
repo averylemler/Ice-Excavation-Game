@@ -2,7 +2,7 @@ class_name PitSiteHazards
 extends Node
 ## Wires the deep-pit hazards and secrets into the pit level: hidden caves
 ## (carved from the seed for every pit, chests shown by CaveView), cave-ins
-## and support beams (CaveInView, BeamPlacer on the local player) and the
+## and support beams (CaveInView, CaveInAlert, BeamPlacer on the local player) and the
 ## deep cold (ColdMeter for the local player, WarmthBar on screen) and the
 ## dark (Headlamp, follows the local player's camera). Also
 ## registers their debug panels and cheats. Owned by levels/pit_site.gd.
@@ -24,6 +24,7 @@ var _camp: Node3D = null
 var _upgrades: UpgradeService = null
 var _player: PlayerController = null
 var _bar: WarmthBar = WarmthBar.new()
+var _alert: CaveInAlert = CaveInAlert.new()
 
 
 ## Finds the services in `level`, adds the views, and listens for new pits.
@@ -48,7 +49,7 @@ func setup(level: Node3D, terrain: PitTerrain, camp: Node3D, show_message: Calla
 	cave_ins.setup(terrain)
 	cave_in_view.name = "CaveIns"
 	level.add_child(cave_in_view)
-	cave_in_view.bind(cave_ins)
+	cave_in_view.bind(cave_ins, terrain)
 	cave_in_view.message.connect(show_message)
 	cold.name = "Cold"
 	cold.config = COLD_CONFIG
@@ -59,6 +60,8 @@ func setup(level: Node3D, terrain: PitTerrain, camp: Node3D, show_message: Calla
 	add_child(layer)
 	layer.add_child(_bar)
 	_bar.bind(cold)
+	layer.add_child(_alert)
+	_alert.bind(cave_ins)
 	headlamp.config = HEADLAMP_CONFIG
 	add_child(headlamp)
 	_pit.pit_started.connect(_on_pit_started)
@@ -69,12 +72,23 @@ func set_player(player: PlayerController) -> void:
 	_player = player
 	cave_view.set_player(player)
 	cave_in_view.set_player(player)
+	_alert.set_player(player)
 	cold.bind(player, _camp, _upgrades)
 	headlamp.bind(player.camera, _upgrades)
 	var placer: BeamPlacer = BeamPlacer.new()
 	placer.name = "BeamPlacer"
 	player.add_child(placer)
 	placer.bind(cave_ins, player)
+
+
+## The warmth meter's card, for the HUD's bottom left corner.
+func warmth_card() -> Control:
+	return _bar.card
+
+
+## The cave-in warning on screen (tests).
+func cave_in_alert() -> CaveInAlert:
+	return _alert
 
 
 ## Debug panels and cheats for caves, cave-ins, cold and the headlamp.

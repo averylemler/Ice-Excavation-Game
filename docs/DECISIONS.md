@@ -2,6 +2,15 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-22: Cave-ins you can see coming; tips switch; Bearville lampposts and posters (Avery)
+- **Ask (Avery):** more warning to put a beam up; see the ice cave in around you before it goes dark and the game-over screen shows; control tips can be turned off and must not cover the temperature warning; lampposts spread naturally and more of them as the bear builds; posters on the lodge or on lampposts, not on a board in front of an igloo.
+- **12 s of warning** instead of 3: long enough to read the card, open the build menu and stand a beam. A beam ends the cave-in the moment it stands, not only when the time is up.
+- **Caught is decided when the ice starts to fall,** not when it lands. The player is then held still (they can look around), so nobody dies after seeming to get away, and nobody misses the collapse.
+- **The screen is black before the rubble fills in,** because a camera inside the ice sees out through it.
+- **The countdown moved into a child node** (`CaveInCollapse`) and runs in `_process`, not on a timer: it stops when the game is paused, and a new pit cancels it.
+- **Warmth meter and tips share one column** in the HUD corner instead of two fixed positions, so they can't overlap at any number of tips.
+- **Lampposts come from a seeded search** that avoids doors, the bear's paths, walls and other props, with room kept for buildings not built yet, so they never move as the town grows. No real lights, as before: a dozen and a half lights would cost frame rate.
+
 ## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
 - **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
 - **The number is the hopper's id:** ids already count up in build order and are never reused in a pit, so only names players typed are stored (`HopperNames`). Saves from before names need no migration.

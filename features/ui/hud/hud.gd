@@ -20,6 +20,8 @@ var _pack_warning: Label = Label.new()
 var _pack_warning_tween: Tween = null
 var _tool_bar: ToolBar = ToolBar.new()
 var _hints: ContextHints = ContextHints.new()
+var _hint_card: PanelContainer = null
+var _corner: VBoxContainer = VBoxContainer.new()  # bottom left: warnings on top, tips below
 var _controls: PanelContainer = PanelContainer.new()
 
 
@@ -40,8 +42,9 @@ func bind_services() -> void:
 		show_message("You hit something frozen in the ice: %s!" % def.display_name))
 	GameSession.specimen.specimen_freed.connect(_on_freed)
 	GameSession.upgrades.stats_changed.connect(_refresh_pack)
-	GameSettings.current().changed.connect(_refresh_pack)  # lbs / kg
+	GameSettings.current().changed.connect(_on_settings_changed)  # lbs / kg, control tips
 	Net.notification_received.connect(show_message)
+	_hint_card.visible = GameSettings.current().control_tips
 	_set_money(GameSession.economy.get_money())
 	_refresh_pack()
 	_refresh_find()
@@ -61,6 +64,18 @@ func set_hint_source(source: Callable) -> void:
 ## The hints shown now (debug panel, tests).
 func shown_hints() -> String:
 	return _hints.shown()
+
+
+## Puts a card (the warmth meter) in the bottom left corner, above the control
+## tips, so the two can never cover each other however many tips there are.
+func add_corner_card(card: Control) -> void:
+	_corner.add_child(card)
+	_corner.move_child(card, 0)
+
+
+## True while the control tips are on (Settings).
+func are_tips_shown() -> bool:
+	return _hint_card.visible
 
 
 ## Shows a short message in the middle of the screen.
@@ -120,6 +135,11 @@ func _on_pack_full_warning(peer_id: int) -> void:
 		flash_pack_warning()
 
 
+func _on_settings_changed() -> void:
+	_hint_card.visible = GameSettings.current().control_tips
+	_refresh_pack()
+
+
 func _refresh_pack() -> void:
 	_stats.set_pack(GameSession.inventory.get_litres(Net.local_peer_id()), GameSession.inventory.get_capacity())
 
@@ -166,15 +186,19 @@ func _build() -> void:
 	_banner.add_theme_font_size_override("font_size", style.banner_size)
 	_center(_banner, root, -210.0)
 	_banner.visible = false
-	var hint_card: PanelContainer = UiStyle.card(10)
-	hint_card.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(style.panel, 0.55), Color(0, 0, 0, 0), 10))
-	hint_card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	hint_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hint_card.offset_left = 16.0
-	hint_card.offset_bottom = -16.0
-	hint_card.offset_top = -16.0
-	hint_card.add_child(_hints)
-	root.add_child(hint_card)
+	_corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_corner.offset_left = 16.0
+	_corner.offset_bottom = -16.0
+	_corner.offset_top = -16.0
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_corner.add_theme_constant_override("separation", 8)
+	root.add_child(_corner)
+	_hint_card = UiStyle.card(10)
+	_hint_card.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(style.panel, 0.55), Color(0, 0, 0, 0), 10))
+	_hint_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_hint_card.add_child(_hints)
+	_corner.add_child(_hint_card)
 	root.add_child(_tool_bar)
 	_build_controls_card(root)
 

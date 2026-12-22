@@ -61,6 +61,22 @@ extends Resource
 ## (m), y = angle in degrees (0 = toward the camp, 180 = the far side).
 @export var special_spots: Dictionary[StringName, Vector2] = {}
 
+@export_group("Lampposts and posters")
+## With Town Street Lamps the town starts with this many lampposts (along the
+## street and around the square) ...
+@export var first_lamps: int = 5
+## ... and gets one more beside every Nth building the bear finishes.
+@export var lamp_every: int = 3
+## Lampposts keep at least this far (m) from each other,
+@export var lamp_spacing: float = 5.0
+## this far from walls, and this far from the paths the bear walks.
+@export var lamp_wall_gap: float = 0.6
+@export var lamp_path_gap: float = 0.7
+## With Recruiting Posters every Nth lamppost carries a poster on both sides (the lodge
+## has two on its front wall), hung this high (m).
+@export var poster_lamp_every: int = 3
+@export var poster_height: float = 1.55
+
 @export_group("Stand and town pole")
 ## The bear's stand (the shop that buys ice) is at the pit's edge (Avery):
 ## this far (m) past the rim ...

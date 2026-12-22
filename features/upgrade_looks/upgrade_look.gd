@@ -17,3 +17,5 @@ extends Resource
 @export var offset: Vector3 = Vector3.ZERO
 @export var yaw_degrees: float = 0.0
 @export var scale: float = 1.0
+## Ground it takes up (m from its middle), so town lampposts keep clear of it.
+@export var radius: float = 1.2

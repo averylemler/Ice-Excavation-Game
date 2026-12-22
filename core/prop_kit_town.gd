@@ -14,12 +14,11 @@ const BLUE: Color = Color(0.25, 0.5, 0.8)
 ## Builds prop `id` into `root`. False if the id is not a town prop.
 static func build_into(root: Node3D, id: StringName) -> bool:
 	match id:
-		&"poster_board": poster_board(root)
+		&"bear_poster": bear_poster(root)
 		&"fish_stall": stall(root, Color(0.3, 0.55, 0.8), "FISH", Color(0.75, 0.8, 0.85))
 		&"bakery": stall(root, Color(0.9, 0.6, 0.25), "HONEY BUNS", Color(0.85, 0.6, 0.3))
 		&"sleds": sleds(root)
 		&"quarry_cart": quarry_cart(root)
-		&"street_lamps": street_lamps(root)
 		&"plough": plough(root)
 		&"ice_rink": ice_rink(root)
 		&"bell_tower": bell_tower(root)
@@ -38,16 +37,24 @@ static func build_into(root: Node3D, id: StringName) -> bool:
 	return true
 
 
-## "BEARS WANTED" posters on a board (Recruiting Posters).
-static func poster_board(root: Node3D) -> void:
-	for x: float in [-0.9, 0.9]:
-		ShapeKit.cylinder(root, 0.05, 0.06, 2.0, ShapeKit.mat(D), Vector3(x, 1.0, 0.0))
-	ShapeKit.box(root, Vector3(2.0, 1.1, 0.08), ShapeKit.mat(W), Vector3(0.0, 1.35, 0.0))
-	var colours: Array[Color] = [Color(0.95, 0.9, 0.75), Color(0.9, 0.8, 0.6), Color(0.95, 0.85, 0.7)]
-	for i: int in 3:
-		ShapeKit.box(root, Vector3(0.5, 0.7, 0.02), ShapeKit.mat(colours[i]), Vector3(-0.6 + i * 0.6, 1.35, 0.05))
-	var text: Label3D = ShapeKit.label(root, "BEARS\nWANTED", 40, Vector3(0.0, 1.35, 0.07), 0.003)
-	text.modulate = Color(0.3, 0.15, 0.1)
+## One "BEARS WANTED" poster in a wooden frame, to hang on a wall or a post
+## (Recruiting Posters). Origin at its middle, back at z = 0.
+static func bear_poster(root: Node3D) -> void:
+	ShapeKit.box(root, Vector3(0.62, 0.86, 0.04), ShapeKit.mat(D), Vector3(0.0, 0.0, 0.02))
+	ShapeKit.box(root, Vector3(0.54, 0.78, 0.02), ShapeKit.mat(Color(0.95, 0.88, 0.7)), Vector3(0.0, 0.0, 0.04))
+	var fur: StandardMaterial3D = ShapeKit.mat(Color(0.98, 0.98, 0.97))
+	var dark: StandardMaterial3D = ShapeKit.mat(Color(0.08, 0.08, 0.1))
+	ShapeKit.box(root, Vector3(0.4, 0.3, 0.005), ShapeKit.mat(BLUE), Vector3(0.0, 0.03, 0.052))
+	for x: float in [-0.09, 0.09]:
+		ShapeKit.sphere(root, Vector3(0.08, 0.08, 0.02), fur, Vector3(x, 0.12, 0.055))
+	ShapeKit.sphere(root, Vector3(0.24, 0.22, 0.03), fur, Vector3(0.0, 0.03, 0.058))
+	for x: float in [-0.05, 0.05]:
+		ShapeKit.sphere(root, Vector3(0.025, 0.025, 0.01), dark, Vector3(x, 0.06, 0.073))
+	ShapeKit.sphere(root, Vector3(0.05, 0.035, 0.012), dark, Vector3(0.0, 0.0, 0.074))
+	for line: Array in [["BEARS", 0.28], ["WANTED", -0.24]]:
+		var text: Label3D = ShapeKit.label(root, line[0] as String, 40, Vector3(0.0, line[1] as float, 0.056), 0.0028)
+		text.modulate = Color(0.35, 0.12, 0.08)
+		text.outline_size = 0
 
 
 ## A market stall with a striped roof and a sign.
@@ -85,15 +92,6 @@ static func quarry_cart(root: Node3D) -> void:
 			wheel.rotation.x = PI * 0.5
 	for i: int in 3:
 		ShapeKit.box(root, Vector3(0.35, 0.3, 0.35), ShapeKit.mat(PropKit.ICE, 0.1, 0.2), Vector3(-0.35 + i * 0.35, 1.05, 0.0))
-
-
-## A row of three lampposts (Town Street Lamps).
-static func street_lamps(root: Node3D) -> void:
-	for i: int in 3:
-		var lamp: Node3D = Node3D.new()
-		lamp.position = Vector3(-3.0 + i * 3.0, 0.0, 0.0)
-		root.add_child(lamp)
-		PropKit.lamppost(lamp)
 
 
 static func plough(root: Node3D) -> void:

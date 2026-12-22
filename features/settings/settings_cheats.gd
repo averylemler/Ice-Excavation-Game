@@ -16,6 +16,11 @@ static func register(console: CheatConsole) -> void:
 			if not args.is_empty():
 				settings.set_volume(args[0].to_float() / 100.0)
 			return "volume %.0f %%" % (settings.volume * 100.0))
+	console.register(&"control_tips", "Show or hide the control tips bottom left",
+		func(_args: PackedStringArray) -> String:
+			var settings: GameSettings = GameSettings.current()
+			settings.set_control_tips(not settings.control_tips)
+			return "control tips %s" % ("on" if settings.control_tips else "off"))
 	console.register(&"ice_unit", "ice_unit <lbs|kg>: show ice in pounds or kilograms",
 		func(args: PackedStringArray) -> String:
 			var settings: GameSettings = GameSettings.current()

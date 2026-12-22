@@ -19,6 +19,9 @@ var bear: PolarBear = PolarBear.new()
 ## props stand in Bearville (an UpgradeLooks anchor). Moves with the town.
 var looks_anchor: Node3D = Node3D.new()
 
+## The town's lampposts and recruiting posters (from upgrades).
+var decor: VillageDecor = VillageDecor.new()
+
 var _service: VillageService = null
 var _config: VillageConfig = null
 var _pit_config: PitConfig = null
@@ -43,6 +46,8 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	bear.model = _config.bear_model
 	bear.model_scale = _config.bear_model_scale
 	add_child(bear)
+	decor.name = "Decor"
+	add_child(decor)
 	_send_bear_home()
 	place()
 	service.building_added.connect(_on_building_added)
@@ -70,6 +75,7 @@ func place() -> void:
 		_buildings[i].rotation.y = _layout.plot_facing(i)
 	if _trip != null:
 		finish_all()  # paths changed; don't let the bear walk the old ones
+	decor.set_town(_layout, _config, _buildings)
 
 
 ## Builds everything paid for at once and sends the bear home (cheat, pit
@@ -150,6 +156,7 @@ func _building(index: int) -> VillageBuilding:
 		if _config.family_every > 0 and _is_family_home(i):
 			b.add_family(i, _config.bear_model, _config.bear_model_scale)
 		b.set_progress(0.0)
+		b.finished.connect(decor.refresh)
 		_buildings.append(b)
 	return _buildings[index]
 
@@ -211,6 +218,7 @@ func _clear() -> void:
 	for b: VillageBuilding in _buildings:
 		b.queue_free()
 	_buildings.clear()
+	decor.refresh()
 	_send_bear_home()
 	bear_returned.emit()
 

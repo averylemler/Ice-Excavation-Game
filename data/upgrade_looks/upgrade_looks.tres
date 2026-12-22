@@ -1,22 +1,14 @@
-[gd_resource type="Resource" script_class="UpgradeLooksConfig" load_steps=36 format=3]
+[gd_resource type="Resource" script_class="UpgradeLooksConfig" load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://features/upgrade_looks/upgrade_looks_config.gd" id="1"]
 [ext_resource type="Script" path="res://features/upgrade_looks/upgrade_look.gd" id="2"]
-
-[sub_resource type="Resource" id="l0"]
-script = ExtResource("2")
-upgrade = &"recruiting_posters"
-anchor = &"bearville"
-prop = &"poster_board"
-offset = Vector3(3.6, 0.0, 4.29)
-yaw_degrees = 220.0
-scale = 1.0
 
 [sub_resource type="Resource" id="l1"]
 script = ExtResource("2")
 upgrade = &"fish_market"
 anchor = &"bearville"
 prop = &"fish_stall"
+radius = 1.4
 offset = Vector3(5.41, 0.0, 1.45)
 yaw_degrees = 255.0
 scale = 1.0
@@ -26,6 +18,7 @@ script = ExtResource("2")
 upgrade = &"builder_sleds"
 anchor = &"bearville"
 prop = &"sleds"
+radius = 1.4
 offset = Vector3(5.26, 0.0, -1.92)
 yaw_degrees = 290.0
 scale = 1.0
@@ -39,20 +32,12 @@ offset = Vector3(3.6, 0.0, -4.29)
 yaw_degrees = 320.0
 scale = 1.0
 
-[sub_resource type="Resource" id="l4"]
-script = ExtResource("2")
-upgrade = &"town_lamps"
-anchor = &"bearville"
-prop = &"street_lamps"
-offset = Vector3(-3.86, 0.0, 4.6)
-yaw_degrees = 140.0
-scale = 1.0
-
 [sub_resource type="Resource" id="l5"]
 script = ExtResource("2")
 upgrade = &"snow_plough"
 anchor = &"bearville"
 prop = &"plough"
+radius = 1.4
 offset = Vector3(-5.41, 0.0, 1.45)
 yaw_degrees = 105.0
 scale = 1.0
@@ -62,6 +47,7 @@ script = ExtResource("2")
 upgrade = &"honey_bakery"
 anchor = &"bearville"
 prop = &"bakery"
+radius = 1.4
 offset = Vector3(-5.26, 0.0, -1.92)
 yaw_degrees = 70.0
 scale = 1.0
@@ -89,6 +75,7 @@ script = ExtResource("2")
 upgrade = &"ice_rink"
 anchor = &"bearville"
 prop = &"ice_rink"
+radius = 3.3
 offset = Vector3(0.0, 0.0, 11.0)
 yaw_degrees = 180.0
 scale = 1.0
@@ -98,6 +85,7 @@ script = ExtResource("2")
 upgrade = &"trade_caravan"
 anchor = &"bearville"
 prop = &"caravan"
+radius = 2.6
 offset = Vector3(0.0, 0.0, 17.0)
 yaw_degrees = 0.0
 scale = 0.8
@@ -302,4 +290,4 @@ scale = 1.0
 
 [resource]
 script = ExtResource("1")
-looks = Array[ExtResource("2")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16"), SubResource("l17"), SubResource("l18"), SubResource("l19"), SubResource("l20"), SubResource("l21"), SubResource("l22"), SubResource("l23"), SubResource("l24"), SubResource("l25"), SubResource("l26"), SubResource("l27"), SubResource("l28"), SubResource("l29"), SubResource("l30"), SubResource("l31"), SubResource("l32")])
+looks = Array[ExtResource("2")]([SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16"), SubResource("l17"), SubResource("l18"), SubResource("l19"), SubResource("l20"), SubResource("l21"), SubResource("l22"), SubResource("l23"), SubResource("l24"), SubResource("l25"), SubResource("l26"), SubResource("l27"), SubResource("l28"), SubResource("l29"), SubResource("l30"), SubResource("l31"), SubResource("l32")])

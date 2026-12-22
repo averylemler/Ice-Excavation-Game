@@ -1,27 +1,33 @@
 class_name CaveInView
 extends Node3D
-## Draws the standing support beams and the cave-in effects (falling ice
-## while the roof creaks, a puff of ice dust when it comes down), and tells
-## the local player what is happening. READ-ONLY: E on a beam calls
+## Draws the standing support beams and every cave-in on its way
+## (CaveInEffect: cracks, falling ice, sounds), shakes the local player's
+## camera near one, and says when a roof holds. The warning on screen is
+## CaveInAlert. READ-ONLY: E on a beam calls
 ## CaveInService.request_remove_beam(). A caught player dies: the level's
-## PitSiteSurvival listens to CaveInService.caught for that.
+## PitSiteSurvival listens to CaveInService for that.
 
 ## A short message for the HUD.
 signal message(text: String)
 
-const DUST_COLOR: Color = Color(0.85, 0.93, 1.0, 0.9)
-
 var _service: CaveInService = null
 var _player: PlayerController = null
+var _terrain: PitTerrain = null
 var _beams: Array[SupportBeam] = []
+var _effects: Array[CaveInEffect] = []
+var _shaking: bool = false
 
 
-## Follows this service.
-func bind(service: CaveInService) -> void:
+## Follows this service; cracks are drawn on `terrain`'s ice.
+func bind(service: CaveInService, terrain: PitTerrain) -> void:
 	_service = service
+	_terrain = terrain
 	service.beams_changed.connect(_rebuild)
 	service.warned.connect(_on_warned)
+	service.settled.connect(_on_settled)
+	service.falling.connect(_on_falling)
 	service.collapsed.connect(_on_collapsed)
+	service.pit_reset.connect(_clear)
 	_rebuild()
 
 
@@ -33,6 +39,11 @@ func set_player(player: PlayerController) -> void:
 ## Beam nodes, in list order (tests).
 func beam_nodes() -> Array[SupportBeam]:
 	return _beams
+
+
+## Cave-ins being shown (tests).
+func effects() -> Array[CaveInEffect]:
+	return _effects
 
 
 func _rebuild() -> void:
@@ -51,41 +62,56 @@ func _rebuild() -> void:
 		_beams.append(beam)
 
 
-func _on_warned(peer_id: int, spot: Vector3) -> void:
-	_burst(spot + Vector3.UP * 2.6, 40, _service.config.warning_seconds, Vector3(0.9, 0.2, 0.9), 0.03)
-	if _is_me(peer_id) or _near_me(spot):
-		message.emit("The ice is creaking above you! Move away, or put up a support beam (B, Support beam)!")
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_player):
+		return
+	var amount: float = 0.0
+	for effect: CaveInEffect in _effects:
+		var near: float = 1.0 - _player.global_position.distance_to(effect.spot()) / _service.config.shake_radius
+		amount = maxf(amount, effect.shake() * clampf(near * 1.5, 0.0, 1.0))
+	if amount > 0.0 or _shaking:
+		_player.camera.h_offset = randf_range(-amount, amount)
+		_player.camera.v_offset = randf_range(-amount, amount)
+		_shaking = amount > 0.0
+
+
+func _on_warned(_peer_id: int, spot: Vector3) -> void:
+	var effect: CaveInEffect = CaveInEffect.new()
+	add_child(effect)
+	effect.start(_terrain, _service.config, spot)
+	_effects.append(effect)
+
+
+func _on_settled(spot: Vector3, braced: bool) -> void:
+	var effect: CaveInEffect = _take(spot)
+	if effect != null:
+		effect.settle()
+	if is_instance_valid(_player) and _player.global_position.distance_to(spot) < _service.config.shake_radius:
+		message.emit("The support beam holds the roof up. You're safe here." if braced else "The ice settles. The roof holds.")
+
+
+func _on_falling(spot: Vector3, _trapped: PackedInt32Array) -> void:
+	for effect: CaveInEffect in _effects:
+		if effect.spot().is_equal_approx(spot):
+			effect.fall()
 
 
 func _on_collapsed(spot: Vector3) -> void:
-	_burst(spot + Vector3.UP, 80, 1.2, Vector3.ONE * _service.config.rubble_radius, 0.06)
+	var effect: CaveInEffect = _take(spot)
+	if effect != null:
+		effect.finish()
 
 
-func _is_me(peer_id: int) -> bool:
-	return _player != null and is_instance_valid(_player) and peer_id == Net.local_peer_id()
+func _clear() -> void:
+	for effect: CaveInEffect in _effects:
+		effect.queue_free()
+	_effects.clear()
 
 
-func _near_me(spot: Vector3) -> bool:
-	return _player != null and is_instance_valid(_player) \
-			and _player.global_position.distance_to(spot) < _service.config.beam_radius
-
-
-# Falling bits of ice (cosmetic, every PC).
-func _burst(at: Vector3, amount: int, seconds: float, extents: Vector3, size: float) -> void:
-	var p: CPUParticles3D = CPUParticles3D.new()
-	add_child(p)
-	p.global_position = at
-	p.amount = amount
-	p.lifetime = minf(seconds, 1.5)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = extents
-	p.direction = Vector3.DOWN
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 2.0
-	p.gravity = Vector3.DOWN * 9.8
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3.ONE * size
-	mesh.material = ShapeKit.mat(DUST_COLOR, 0.3)
-	p.mesh = mesh
-	p.emitting = true
-	get_tree().create_timer(seconds + p.lifetime).timeout.connect(p.queue_free)
+# The effect at `spot`, no longer in the list (it ends by itself), or null.
+func _take(spot: Vector3) -> CaveInEffect:
+	for effect: CaveInEffect in _effects:
+		if effect.spot().is_equal_approx(spot):
+			_effects.erase(effect)
+			return effect
+	return null

@@ -1,7 +1,7 @@
 class_name GameSettings
 extends RefCounted
 ## The player's own settings (volume, mouse sensitivity, graphics level,
-## pounds or kilograms for ice),
+## pounds or kilograms for ice, control tips on or off),
 ## kept in user://settings.cfg on this PC only (never saved with a pit or sent
 ## to other players). One shared instance: GameSettings.current().
 ## Changing a value saves it and emits `changed`; levels listen and apply the
@@ -22,6 +22,8 @@ var sensitivity: float = 1.0
 var quality: int = 1
 ## Unit ice weights are shown in (IceWeight.LBS or IceWeight.KG).
 var weight_unit: int = 0
+## Show the control tips in the bottom left corner (ContextHints).
+var control_tips: bool = true
 
 
 ## The shared settings, loaded from disk the first time.
@@ -39,6 +41,7 @@ func load_file() -> void:
 	sensitivity = 1.0
 	quality = CONFIG.default_quality
 	weight_unit = CONFIG.default_weight_unit
+	control_tips = CONFIG.default_control_tips
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(path) == OK:
 		var v: float = file.get_value(SECTION, "volume", volume)
@@ -49,6 +52,7 @@ func load_file() -> void:
 		quality = clampi(q, 0, CONFIG.presets.size() - 1)
 		var unit: int = file.get_value(SECTION, "weight_unit", weight_unit)
 		weight_unit = clampi(unit, 0, 1)
+		control_tips = file.get_value(SECTION, "control_tips", control_tips) == true
 
 
 ## Sets master volume (0..1).
@@ -73,6 +77,12 @@ func set_quality(index: int) -> void:
 ## Sets the unit ice weights are shown in (IceWeight.LBS or IceWeight.KG).
 func set_weight_unit(unit: int) -> void:
 	weight_unit = clampi(unit, 0, 1)
+	_save()
+
+
+## Shows or hides the control tips in the bottom left corner.
+func set_control_tips(on: bool) -> void:
+	control_tips = on
 	_save()
 
 
@@ -110,6 +120,7 @@ func debug_lines() -> PackedStringArray:
 			p.render_scale * 100.0, p.msaa, p.shadows, p.ssao, p.ice_detail],
 		"volume %.0f %%, mouse sensitivity %.2fx, ice in %s" % [volume * 100.0, sensitivity,
 			"kg" if weight_unit == 1 else "lbs"],
+		"control tips %s" % ("on" if control_tips else "off"),
 		"FPS %d" % Engine.get_frames_per_second(),
 	])
 
@@ -120,5 +131,6 @@ func _save() -> void:
 	file.set_value(SECTION, "sensitivity", sensitivity)
 	file.set_value(SECTION, "quality", quality)
 	file.set_value(SECTION, "weight_unit", weight_unit)
+	file.set_value(SECTION, "control_tips", control_tips)
 	file.save(path)
 	changed.emit()

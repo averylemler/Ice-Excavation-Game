@@ -65,3 +65,13 @@ func test_title_screen_buttons() -> void:
 		check(texts.has(size.display_name), "a %s pit can be picked" % size.display_name)
 	title.queue_free()
 	await wait_frames(1)
+
+
+func test_control_tips_can_be_turned_off_and_stay_off() -> void:
+	var settings: GameSettings = GameSettings.new()
+	settings.load_file()
+	check(settings.control_tips, "tips show for a new player")
+	settings.set_control_tips(false)
+	var again: GameSettings = GameSettings.new()
+	again.load_file()
+	check(not again.control_tips, "off is remembered on this PC")

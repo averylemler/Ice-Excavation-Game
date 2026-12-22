@@ -22,11 +22,13 @@ const NONE: Dictionary = {"points": [], "belts": [], "connected": false, "length
 ## belt end reaches one of `sinks` (each {"key": String, "pos": Vector3,
 ## "reach": float}). `tolerance` = how close two belt ends must be to join.
 ## Belts whose index is in `taken` are skipped (they belong to another
-## line). Returns {"points": PackedVector3Array (start, belt ends..., sink
+## line). `outward`: the first belt must have been laid starting at this
+## machine (the oldest such belt), for machines with several belts in and
+## out. Returns {"points": PackedVector3Array (start, belt ends..., sink
 ## centre if connected), "belts": Array[int] in riding order, "connected",
 ## "length", "sink": the sink's key or ""}.
 static func trace_from(start: Vector3, start_reach: float, belts: Array[Dictionary], sinks: Array[Dictionary],
-		tolerance: float, taken: Dictionary = {}) -> Dictionary:
+		tolerance: float, taken: Dictionary = {}, outward: bool = false) -> Dictionary:
 	var points: PackedVector3Array = PackedVector3Array([start])
 	var order: Array[int] = []
 	var used: Dictionary = taken.duplicate()
@@ -38,10 +40,10 @@ static func trace_from(start: Vector3, start_reach: float, belts: Array[Dictiona
 			sink = _sink_at(at, sinks)
 			if not sink.is_empty():
 				break
-		var best: int = -1
-		var best_far: Vector3 = Vector3.ZERO
+		var best: int = _first_outward(start, start_reach, belts, used) if outward and order.is_empty() else -1
+		var best_far: Vector3 = belts[best]["b"] if best >= 0 else Vector3.ZERO
 		var best_d: float = reach
-		for i: int in belts.size():
+		for i: int in (0 if outward and order.is_empty() else belts.size()):
 			if used.has(i):
 				continue
 			var a: Vector3 = belts[i]["a"]
@@ -73,24 +75,48 @@ static func trace_from(start: Vector3, start_reach: float, belts: Array[Dictiona
 
 ## Every line the belts make. `sources` are the machines that send ice, in
 ## the order they claim belts: each {"key": String, "pos": Vector3, "reach":
-## float, "sinks": Array[Dictionary] (see trace_from)}. A connected line
-## claims its belts, so no belt carries two lines. Returns one trace_from()
+## float, "sinks": Array[Dictionary] (see trace_from)}. Hoppers go first,
+## then the machines their lines reach, and so on down the chain, so a belt
+## arriving at a machine is taken before that machine looks for a belt out. A
+## connected line claims its belts, so no belt carries two lines. A source
+## with "outward" also claims its first belt while that isn't joined up yet,
+## so its other belts keep their place, and no other machine sends ice up a
+## belt laid starting at it. Returns one trace_from()
 ## result per source (with "source" = its key), connected or not.
 static func trace_network(sources: Array[Dictionary], belts: Array[Dictionary], tolerance: float) -> Array[Dictionary]:
 	var taken: Dictionary = {}
+	var laid_out: Dictionary = _laid_from_outward(sources, belts)
 	var lines: Array[Dictionary] = []
-	for source: Dictionary in sources:
+	lines.resize(sources.size())
+	var queue: Array[int] = []
+	for i: int in sources.size():
+		if (sources[i]["key"] as String).begins_with("h:"):
+			queue.append(i)
+	var done: Dictionary[int, bool] = {}
+	while done.size() < sources.size():
+		if queue.is_empty():  # not fed by any hopper: the next one in order
+			for i: int in sources.size():
+				if not done.has(i):
+					queue.append(i)
+					break
+		var at: int = queue.pop_front()
+		if done.has(at):
+			continue
+		done[at] = true
+		var source: Dictionary = sources[at]
 		var sinks: Array[Dictionary] = []
-		var given: Array = source["sinks"]
-		sinks.assign(given)
-		var start: Vector3 = source["pos"]
-		var reach: float = source["reach"]
-		var line: Dictionary = trace_from(start, reach, belts, sinks, tolerance, taken)
+		sinks.assign(source["sinks"] as Array)
+		var outward: bool = source.get("outward", false)
+		var skip: Dictionary = taken if outward else taken.merged(laid_out)
+		var line: Dictionary = trace_from(source["pos"] as Vector3, source["reach"] as float, belts, sinks, tolerance, skip, outward)
 		line["source"] = source["key"]
-		if line["connected"]:
-			for index: int in line["belts"]:
-				taken[index] = true
-		lines.append(line)
+		lines[at] = line
+		var order: Array = line["belts"]
+		for index: int in (order if line["connected"] else order.slice(0, 1 if outward else 0)):
+			taken[index] = true
+		for i: int in (sources.size() if line["connected"] else 0):
+			if (sources[i]["key"] as String).get_slice("/", 0) == line["sink"]:
+				queue.append(i)
 	return lines
 
 
@@ -160,6 +186,26 @@ static func port(centre: Vector3, toward: Vector3, radius: float) -> Vector3:
 ## Flat (x, z) distance between two points.
 static func flat_distance(p: Vector3, q: Vector3) -> float:
 	return _flat(p, q)
+
+
+# The oldest free belt laid starting within `reach` of `start`, or -1.
+static func _first_outward(start: Vector3, reach: float, belts: Array[Dictionary], used: Dictionary) -> int:
+	for i: int in belts.size():
+		if not used.has(i) and _flat(start, belts[i]["a"] as Vector3) <= reach:
+			return i
+	return -1
+
+
+# The belts laid starting at an "outward" source, as {index: true}.
+static func _laid_from_outward(sources: Array[Dictionary], belts: Array[Dictionary]) -> Dictionary:
+	var result: Dictionary = {}
+	for source: Dictionary in sources:
+		if not source.get("outward", false):
+			continue
+		for i: int in belts.size():
+			if _flat(source["pos"] as Vector3, belts[i]["a"] as Vector3) <= (source["reach"] as float):
+				result[i] = true
+	return result
 
 
 static func _sink_at(at: Vector3, sinks: Array[Dictionary]) -> Dictionary:

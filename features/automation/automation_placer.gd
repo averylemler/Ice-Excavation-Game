@@ -2,7 +2,7 @@ class_name AutomationPlacer
 extends Node3D
 ## The local player's building keys for automation (Avery's build flow). G
 ## puts an Ice Robot on the ice you look at (or picks it up). Picking a
-## Hopper, Block Compactor or Trading Chute (B menu, or V / M) shows a
+## machine (B menu, or V / M) shows a
 ## see-through outline where you look: left-click places its paid
 ## blueprint, the mouse wheel turns it, Esc or right-click stops. Picking a
 ## conveyor belt: click the machine it starts from (or the ground), then
@@ -17,8 +17,6 @@ signal message(text: String)
 ## Emitted when placing starts or stops (the level holds the tools meanwhile).
 signal placing_changed(active: bool)
 
-## Machines that build from a blueprint (BlueprintService kinds).
-const MACHINE_KINDS: Array[StringName] = [&"hopper", &"compactor", &"chute"]
 const BELT: StringName = &"belt"
 ## A belt starts or ends this far (m) from a machine's centre, by kind.
 const PORTS: Dictionary[String, float] = {"h": 1.35, "c": 1.0, "t": 1.0, "shop": 1.4}
@@ -44,7 +42,8 @@ func bind(robots: RobotService, conveyor: ConveyorService, blueprints: Blueprint
 	_player = player
 	_preview.name = "Preview"
 	add_child(_preview)
-	_preview.setup(conveyor.config.belt_speed)
+	_preview.setup(conveyor.config.belt_speed, func(kind: StringName) -> Node3D:
+		return blueprints.kind(kind).model.call(Vector3.ZERO, Vector3.ZERO) as Node3D)
 
 
 ## The kind being placed (&"hopper", &"belt", ...) or &"" (not placing).
@@ -68,7 +67,7 @@ func hint() -> String:
 	return ""
 
 
-## Starts placing `kind` (&"hopper", &"compactor", &"chute" or &"belt").
+## Starts placing `kind` (a BlueprintService kind: &"hopper", &"splitter", &"belt", ...).
 func start(kind: StringName) -> void:
 	var why: String = _blueprints.kind_refusal(kind)
 	if why != "":

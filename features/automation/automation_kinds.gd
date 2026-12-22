@@ -1,16 +1,21 @@
 class_name AutomationKinds
 ## The automation machines that are built from blueprints (Avery): the
-## Hopper, the Block Compactor, the Trading Chute and conveyor belts. Makes
+## Hopper, the Block Compactor, the Trading Chute, the line machines (Belt
+## Splitter, Sorter, Storage Silo, Ice Polisher) and conveyor belts. Makes
 ## one BlueprintKind for each from AutomationConfig's numbers and the
 ## services that own the built machines. Called once by the level.
 ## Must NOT hold game state.
 
 ## A machine keeps at least this far (m, centre to centre) from other machines and their blueprints.
 const MACHINE_GAP: float = 2.2
+## Blueprint kind -> LineMachineList kind.
+const LINE_KINDS: Dictionary[StringName, String] = {&"splitter": LineMachineList.SPLITTER,
+	&"sorter": LineMachineList.SORTER, &"silo": LineMachineList.SILO, &"polisher": LineMachineList.POLISHER}
 
 
 ## Registers every automation kind with `blueprints`.
-static func register(blueprints: BlueprintService, hopper: HopperService, conveyor: ConveyorService) -> void:
+static func register(blueprints: BlueprintService, hopper: HopperService, conveyor: ConveyorService,
+		line_machines: LineMachineService) -> void:
 	var config: AutomationConfig = conveyor.config
 	var shop: String = "Buy it in the tool shop first."
 	var h: BlueprintKind = _machine(&"hopper", "Hopper", config.hopper_build_litres, config)
@@ -31,8 +36,12 @@ static func register(blueprints: BlueprintService, hopper: HopperService, convey
 	t.built_count = func() -> int: return conveyor.chutes.size()
 	t.build = func(a: Vector3, _b: Vector3, yaw: float) -> void: conveyor.host_build_chute(a, yaw)
 	t.model = func(_a: Vector3, _b: Vector3) -> Node3D: return AutomationModels.chute()
-	for k: BlueprintKind in [h, c, t]:
-		k.refusal = func(a: Vector3, _b: Vector3) -> String: return _machine_refusal(a, hopper, conveyor, blueprints)
+	var kinds: Array[BlueprintKind] = [h, c, t]
+	for id: StringName in LINE_KINDS:
+		kinds.append(_line_machine(id, LINE_KINDS[id], line_machines))
+	for k: BlueprintKind in kinds:
+		k.refusal = func(a: Vector3, _b: Vector3) -> String:
+			return _machine_refusal(a, hopper, conveyor, line_machines, blueprints)
 		blueprints.register_kind(k)
 	blueprints.register_kind(_belt(config, conveyor))
 
@@ -46,6 +55,19 @@ static func _machine(id: StringName, title: String, litres: float, config: Autom
 	k.price_step = config.machine_price_step
 	k.max_count = config.max_machines_per_kind
 	k.size = AutomationModels.COMPACTOR_SIZE
+	return k
+
+
+static func _line_machine(id: StringName, kind: String, service: LineMachineService) -> BlueprintKind:
+	var config: AutomationConfig = service.config
+	var litres: float = {LineMachineList.SPLITTER: config.splitter_build_litres, LineMachineList.SORTER: config.sorter_build_litres,
+		LineMachineList.SILO: config.silo_build_litres, LineMachineList.POLISHER: config.polisher_build_litres}[kind]
+	var k: BlueprintKind = _machine(id, LineMachineList.TITLES[kind], litres, config)
+	k.unlocked = service.has_kind.bind(kind)
+	k.built_count = service.count_of.bind(kind)
+	k.build = func(a: Vector3, _b: Vector3, yaw: float) -> void: service.host_build(kind, a, yaw)
+	k.model = func(_a: Vector3, _b: Vector3) -> Node3D: return LineMachineModels.build(kind)
+	k.size = LineMachineModels.size_of(kind)
 	return k
 
 
@@ -76,12 +98,12 @@ static func _belt(config: AutomationConfig, conveyor: ConveyorService) -> Bluepr
 
 # Machines stand on the snow outside the rim, not on top of each other.
 static func _machine_refusal(at: Vector3, hopper: HopperService, conveyor: ConveyorService,
-		blueprints: BlueprintService) -> String:
+		line_machines: LineMachineService, blueprints: BlueprintService) -> String:
 	var why: String = hopper.yard_refusal(at)
 	if why != "":
 		return why
 	var taken: Array[Vector3] = []
-	for m: Dictionary in hopper.hoppers + conveyor.compactors + conveyor.chutes:
+	for m: Dictionary in hopper.hoppers + conveyor.compactors + conveyor.chutes + line_machines.machines:
 		taken.append(m["pos"])
 	for bp: Dictionary in blueprints.blueprints:
 		if not blueprints.kind(bp["kind"] as StringName).is_run:

@@ -14,7 +14,8 @@ extends HopperList
 
 var _conveyor: ConveyorService = null
 # Host only.
-var _values: Dictionary[int, float] = {}
+var _stores: Dictionary[int, IceStore] = {}  # the ice in each hopper, by layer
+var _sending: Dictionary[int, int] = {}  # the layer each hopper is putting on its belt
 var _incoming: Array[Dictionary] = []  # {"t", "id", "litres", "value"} flying from robots
 var _release_wait: Dictionary[int, float] = {}
 
@@ -130,10 +131,7 @@ func _tick(index: int, delta: float) -> void:
 		_set_one(id, have, next)
 	if have <= 0.01 or next != Mode.LINE or not _conveyor.host_line_room(line):
 		return
-	var sink_key: String = line["sink"]
-	var sink: Vector3 = _conveyor.machine_pos(sink_key)
-	var at: Vector3 = h["pos"]
-	if not AutomationWork.works(at) or not AutomationWork.works(sink):
+	if not AutomationWork.works(h["pos"] as Vector3):
 		return  # dark at night with no lamp nearby (lighting system)
 	_release_wait[id] = _release_wait.get(id, 0.0) - delta
 	if _release_wait[id] <= 0.0:
@@ -149,16 +147,21 @@ func reset_for_new_pit() -> void:
 
 ## Save / late-join data (ice in the air is not kept).
 func get_snapshot() -> Dictionary:
-	return {"hoppers": hoppers.duplicate(true), "next_id": _next_id, "values": _values.duplicate(),
+	return {"hoppers": hoppers.duplicate(true), "next_id": _next_id, "stores": IceStore.save_all(_stores),
 		"names": names.get_snapshot()}
 
 
 ## Restores get_snapshot() data (and older saves with one hopper).
 func load_snapshot(data: Dictionary) -> void:
 	data = AutomationSaves.hopper(data)
-	var values: Dictionary = data.get("values", {})
-	_values.assign(values)
 	var list: Array = data.get("hoppers", [])
+	var saved: Dictionary = data.get("stores", {})
+	IceStore.load_all(_stores, saved)
+	var values: Dictionary = data.get("values", {})  # saves from before hoppers kept layers apart
+	for h: Dictionary in list:
+		var held: float = h["litres"]
+		if held > 0.0 and not _stores.has(h["id"]):
+			_store(h["id"] as int).add(IceLoad.loose(held, values.get(h["id"], held) as float))
 	var next_id: int = data.get("next_id", 1)
 	_on_hoppers_applied(list, next_id)
 	var saved_names: Dictionary = data.get("names", {})
@@ -196,21 +199,15 @@ func _apply_take_into_pack(peer_id: int, id: int) -> void:
 	inventory.host_add_ice(peer_id, taken.x, taken.y)
 
 
-## HOST ONLY. The only place ice leaves a hopper (by hand, by bear or onto
-## its line): up to `amount` L with its share of the value, as (litres, value).
+## HOST ONLY. The only place ice leaves a hopper by hand or by
+## bear: up to `amount` L with what it is worth, as (litres, value).
 func _apply_take(index: int, amount: float) -> Vector2:
 	if index < 0 or index >= hoppers.size():
 		return Vector2.ZERO
 	var id: int = hoppers[index]["id"]
-	var have: float = hoppers[index]["litres"]
-	if have <= 0.01:
-		return Vector2.ZERO
-	var take: float = minf(have, amount)
-	var value: float = _values.get(id, 0.0) * take / have
-	_values[id] = _values.get(id, 0.0) - value
-	var p_mode: int = hoppers[index]["mode"]
-	_set_one(id, have - take, p_mode)
-	return Vector2(take, value)
+	var taken: Dictionary = _store(id).take(amount)
+	_set_one(id, _store(id).litres(), hoppers[index]["mode"] as int)
+	return Vector2(taken["litres"] as float, taken["value"] as float)
 
 
 ## HOST ONLY. Ice lands in hopper `id` (dropped if it is gone).
@@ -218,12 +215,24 @@ func _apply_catch(id: int, amount: float, value: float) -> void:
 	var index: int = index_of(id)
 	if index < 0:
 		return
-	_values[id] = _values.get(id, 0.0) + value
-	var p_mode: int = hoppers[index]["mode"]
-	_set_one(id, (hoppers[index]["litres"] as float) + amount, p_mode)
+	_store(id).add(IceLoad.loose(amount, value))
+	_set_one(id, _store(id).litres(), hoppers[index]["mode"] as int)
 
 
-## HOST ONLY. LINE mode: one load goes onto hopper number `index`'s line.
+## HOST ONLY. LINE mode: one load goes onto hopper number `index`'s line, all
+## of one layer (it finishes that layer's ice before the next).
 func _apply_release(index: int, line: Dictionary) -> void:
-	var taken: Vector2 = _apply_take(index, config.load_litres)  # its mode is already LINE
-	_conveyor.host_ride(line, taken.x, taken.y)
+	var id: int = hoppers[index]["id"]
+	var at: int = _store(id).next_index(_sending.get(id, -1) as int)
+	if at < 0:
+		return
+	var batch: Dictionary = _store(id).take_from(at, config.load_litres)
+	_sending[id] = batch["layer"]
+	_set_one(id, _store(id).litres(), Mode.LINE)
+	_conveyor.host_ride(line, batch)
+
+
+func _store(id: int) -> IceStore:
+	if not _stores.has(id):
+		_stores[id] = IceStore.new()
+	return _stores[id]

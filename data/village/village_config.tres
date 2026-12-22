@@ -22,6 +22,8 @@ square_radius = 4.0
 ring_radii = PackedFloat32Array(8.5, 14, 20)
 ring_spots = PackedInt32Array(10, 18, 26)
 street_half_angle = 22.0
+street_side = 2.3
+street_spacing = 2.4
 special_spots = Dictionary[StringName, Vector2]({
 &"fire_pit": Vector2(0, 0),
 &"great_hall": Vector2(25, 180),

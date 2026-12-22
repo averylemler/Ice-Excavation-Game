@@ -2,7 +2,7 @@ class_name WorkerHaulers
 extends Node
 ## Hauler bears' trips (Avery: "the hauler bears should take ice from the
 ## digger bears and bring it to the bear shop"; also from Ice Robots, the
-## Hopper and the Block Compactor's blocks, since machines no longer sell on
+## Hopper, the Block Compactor's blocks, Storage Silos and Ice Polishers, since machines no longer sell on
 ## their own, and sawn blocks left on the floor, Avery 2026-12-20). A hauler waits at its drop-off until a source holds
 ## min_trip_litres, walks there along a path (WorkerPaths, standing ladders
 ## where it can't step), picks up to haul_litres and brings it back: to the
@@ -26,8 +26,8 @@ const UNREACHABLE_SECONDS: float = 10.0
 const FULL_FIRST: float = 1.0e6
 
 ## Where a trip's ice comes from.
-enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS, LOOSE }
-const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks", "loose block"]
+enum Kind { DIGGER, ROBOT, HOPPER, BLOCKS, LOOSE, MACHINE }
+const KIND_NAMES: PackedStringArray = ["digger", "robot", "hopper", "blocks", "loose block", "machine"]
 
 ## Per bear: {} (not on a trip) or {"kind": int (Kind), "index": int (bear or
 ## robot), "path": PackedVector3Array (world, drop-off to pickup), "climbs",
@@ -155,6 +155,8 @@ func _apply_start(index: int) -> void:
 		var id: int = conveyor.compactors[c]["id"]
 		if not conveyor.blocks_ride(id):
 			_consider(options, Kind.BLOCKS, c, conveyor.blocks_litres(c), false)
+	for m: Dictionary in (GameSession.line_machines.machines if GameSession.line_machines != null else ([] as Array[Dictionary])):
+		_consider(options, Kind.MACHINE, m["id"] as int, GameSession.line_machines.waiting(m["id"] as int), false)
 	_consider_loose(options)
 	options.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) > (b[0] as float))
 	var machines: MachineService = GameSession.machines
@@ -201,6 +203,10 @@ func _apply_pickup(index: int) -> void:
 			taken = GameSession.hopper.host_take(amount, src)
 		Kind.BLOCKS:
 			taken = GameSession.conveyor.host_take_blocks(amount, src)
+		Kind.MACHINE:
+			var batch: Dictionary = GameSession.line_machines.host_take(src, amount)
+			list[index]["rate"] = IceLoad.rate(batch)
+			taken = Vector2(batch["litres"] as float, batch["value"] as float)
 		Kind.LOOSE:
 			var block: IceBlock = GameSession.blocks.get_block(src)
 			list[index]["rate"] = block.value_per_litre if block != null else -1.0
@@ -224,7 +230,7 @@ func _apply_deliver(index: int) -> void:
 		var rate: float = -1.0
 		if kind == Kind.BLOCKS:
 			rate = GameSession.conveyor.block_layer_rate(carry, value)
-		elif kind == Kind.LOOSE:
+		elif kind == Kind.LOOSE or kind == Kind.MACHINE:
 			rate = trips[index].get("rate", -1.0)
 		GameSession.economy.host_sell_ice(value, &"bear_haul", carry, rate)
 	var list: Array[Dictionary] = trips.duplicate(true)
@@ -262,6 +268,8 @@ func _pickup_world(kind: int, index: int) -> Vector3:
 			return _robots.robot_world(index)
 		Kind.HOPPER:
 			return GameSession.hopper.front_world(index)
+		Kind.MACHINE:
+			return GameSession.line_machines.side_world(index)
 	if kind == Kind.LOOSE:
 		var block: IceBlock = GameSession.blocks.get_block(index)
 		var box: AABB = block.bounds() if block != null else AABB()

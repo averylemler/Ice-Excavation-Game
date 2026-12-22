@@ -8,7 +8,7 @@ extends WorkerCrew
 ##   haulers or it carries it itself; it braces deep ice roofs with a beam.
 ## - HAULER: carries ice from diggers, robots and machines (WorkerHaulers).
 ## - OPERATOR: runs the conveyor line: blocks sell for more.
-## - ARTIST: coming later. IDLE bears wait at camp.
+## - ARTIST: carves clear ice into sculptures (WorkerArtist). IDLE bears wait at camp.
 ## request_* -> _apply_* (host) -> _on_bears_applied (every PC). Saved as
 ## section "workers", reset by a new pit (bears go back to IDLE).
 ## Must NOT change money except through EconomyService host_* calls.
@@ -23,6 +23,9 @@ var paths: WorkerPaths = WorkerPaths.new()
 var builds: WorkerBuilds = WorkerBuilds.new()
 ## Diggers digging out finds (child node "Diggers").
 var diggers: WorkerDiggers = WorkerDiggers.new()
+
+## The bear artist and its sculptures (child node "Artist").
+var artist: WorkerArtist = WorkerArtist.new()
 
 ## Where diggers wave at camp after digging out a find (world, in front of
 ## the job board; set by the level). INF: beside the bear shop.
@@ -45,13 +48,15 @@ func _ready() -> void:
 	add_child(haulers)
 	diggers.name = "Diggers"
 	add_child(diggers)
+	artist.name = "Artist"
+	add_child(artist)
 	marks.mark_added.connect(_on_mark_added)
 
 
 ## The pit and the machines bears work with, and the bear shop haulers
 ## carry ice to. Called by the level.
 func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: HopperService, conveyor: ConveyorService,
-		shop: Node3D) -> void:
+		line_machines: LineMachineService, shop: Node3D) -> void:
 	_terrain = terrain
 	_pit = pit
 	_robots = robots
@@ -64,6 +69,8 @@ func setup(terrain: PitTerrain, pit: PitConfig, robots: RobotService, hopper: Ho
 	marks.setup(self, terrain, pit, robots)
 	haulers.setup(self, terrain, robots)
 	diggers.setup(self, terrain, pit)
+	var middle: Vector2 = PitOutline.centre(pit)
+	artist.setup(self, line_machines, terrain.to_global(Vector3(middle.x, terrain.surface_y(), middle.y)))
 
 
 ## Where hauler bears hand their ice in: in front of the bear shop (world).
@@ -147,12 +154,13 @@ func reset_for_new_pit() -> void:
 		list.append(_bear(Role.IDLE, _int(bear, "outfit")))
 	_on_bears_applied(list)
 	marks.reset_for_new_pit()
+	artist.reset_for_new_pit()
 
 
 ## Save / late-join data.
 func get_snapshot() -> Dictionary:
 	return {"bears": bears.duplicate(true), "day_left": day_left, "marks": marks.get_snapshot(),
-		"diggers": diggers.get_snapshot()}
+		"diggers": diggers.get_snapshot(), "artist": artist.get_snapshot()}
 
 
 ## Restores get_snapshot() data (older saves lack the newer bear keys).
@@ -172,6 +180,8 @@ func load_snapshot(data: Dictionary) -> void:
 	marks.load_snapshot(saved_marks)
 	var saved_jobs: Array = data.get("diggers", [])
 	diggers.load_snapshot(saved_jobs)
+	var saved_art: Dictionary = data.get("artist", {})
+	artist.load_snapshot(saved_art)
 
 
 ## Lines for the debug overlay's "Bear workers" panel.

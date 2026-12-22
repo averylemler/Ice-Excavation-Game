@@ -149,7 +149,7 @@ func _update_signs() -> void:
 		fill.position.y = 1.6 + share * 0.5
 		var line: Dictionary = _conveyor.line_from(key)
 		(_bodies[key]["sign"] as SignTag).text = "%s\n%s\n%s" % [_hopper.names.name_of(h["id"] as int), IceWeight.of(have, cap),
-				("belt to: " + _sink_name(line["sink"] as String)) if line["connected"] else "waiting for a hauler bear"]
+				("belt to: " + sink_name(line["sink"] as String)) if line["connected"] else "waiting for a hauler bear"]
 		body.prompt = "E: fill your pack from the hopper (%s)\nRight-click: rename this hopper" % IceWeight.text(have)
 	for c: Dictionary in _conveyor.compactors:
 		var key: String = "c:%d" % c["id"]
@@ -162,7 +162,7 @@ func _update_signs() -> void:
 		var stock: float = c["stock"]
 		(_bodies[key]["sign"] as SignTag).text = "BLOCK COMPACTOR\n%s\n%s\n%s" % [IceWeight.of(c["litres"] as float, _conveyor.config.block_litres),
 				"line connected" if fed else "lay a belt from a hopper to here",
-				("blocks ride to: " + _sink_name(out["sink"] as String)) if out["connected"] else "blocks waiting: %s" % IceWeight.text(stock)]
+				("blocks ride to: " + sink_name(out["sink"] as String)) if out["connected"] else "blocks waiting: %s" % IceWeight.text(stock)]
 		(_bodies[key]["body"] as Interactable).prompt = "E: take the blocks into your pack (%s)" % IceWeight.text(stock)
 	for t: Dictionary in _conveyor.chutes:
 		var key: String = "t:%d" % t["id"]
@@ -170,21 +170,24 @@ func _update_signs() -> void:
 			(_bodies[key]["sign"] as SignTag).text = "TRADING CHUTE\nsells what the belt brings"
 
 
-func _sink_name(sink: String) -> String:
+## What signs call the machine `sink` at a line's end.
+static func sink_name(sink: String) -> String:
 	if sink.begins_with("c:"):
 		return "BLOCK COMPACTOR"
 	if sink.begins_with("t:"):
 		return "TRADING CHUTE"
-	return "THE BEAR SHOP"
+	return LineMachineList.TITLES[sink[0]].to_upper() if LineMachineList.is_key(sink) else "THE BEAR SHOP"
 
 
-func _on_load_released(source: String, amount: float, seconds: float, block: bool) -> void:
+func _on_load_released(source: String, amount: float, seconds: float, form: int) -> void:
 	var line: Dictionary = _conveyor.line_from(source)
 	var points: PackedVector3Array = line["points"]
 	if points.size() < 2:
 		return
-	var size: float = 0.5 if block else clampf(pow(amount / 1000.0, 1.0 / 3.0), 0.15, 0.4)
+	var size: float = 0.5 if form != IceLoad.Form.LOOSE else clampf(pow(amount / 1000.0, 1.0 / 3.0), 0.15, 0.4)
 	var cube: MeshInstance3D = AutomationModels.ice_cube(size)
+	if form == IceLoad.Form.CLEAR or form == IceLoad.Form.POLISHED:
+		cube.material_override = AutomationModels.material("clear" if form == IceLoad.Form.CLEAR else "polished")
 	add_child(cube)
 	_moving.append({"node": cube, "points": points, "length": line["length"], "t": 0.0, "dur": maxf(seconds, 0.1)})
 

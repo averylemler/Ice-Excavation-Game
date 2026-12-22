@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"storage_silo"
+display_name = "Storage Silo"
+description = "Build Storage Silos (B menu): put one along a conveyor line and it holds a mountain of ice when the machines after it are full, then feeds it out steadily."
+cost = 10000
+requires = &"conveyor_line"
+min_depth = 7.1
+category = &"production"

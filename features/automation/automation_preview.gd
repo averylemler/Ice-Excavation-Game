@@ -8,14 +8,17 @@ extends Node3D
 ## Must NOT change game state.
 
 var _ghosts: Dictionary[StringName, Node3D] = {}
+var _model_of: Callable = Callable()  # (kind: StringName) -> Node3D
 var _belt: Node3D = null
 var _strip: MeshInstance3D = null
 var _arrows: BeltArrows = null
 var _start: Node3D = null
 
 
-## Builds the belt preview and start post (ice rides the arrows at `speed`).
-func setup(speed: float) -> void:
+## Builds the belt preview and start post (ice rides the arrows at `speed`);
+## `model_of` (kind -> Node3D) makes a machine's model.
+func setup(speed: float, model_of: Callable) -> void:
+	_model_of = model_of
 	top_level = true
 	_belt = AutomationModels.belt_preview(speed)
 	add_child(_belt)
@@ -76,8 +79,7 @@ func show_belt(a: Vector3, b: Vector3, fits: bool) -> void:
 func _ghost(kind: StringName) -> Node3D:
 	if _ghosts.has(kind):
 		return _ghosts[kind]
-	var model: Node3D = AutomationModels.hopper() if kind == &"hopper" else (
-			AutomationModels.chute() if kind == &"chute" else AutomationModels.compactor())
+	var model: Node3D = _model_of.call(kind) as Node3D
 	add_child(model)
 	BlueprintLook.make_ghost(model)
 	_ghosts[kind] = model

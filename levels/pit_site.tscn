@@ -1,9 +1,10 @@
-[gd_scene load_steps=79 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
 [ext_resource type="Script" path="res://features/automation/robot_service.gd" id="robot_service"]
 [ext_resource type="Script" path="res://features/automation/hopper_service.gd" id="hopper_service"]
 [ext_resource type="Script" path="res://features/automation/conveyor_service.gd" id="conveyor_service"]
+[ext_resource type="Script" path="res://features/automation/line_machine_service.gd" id="line_machine_service"]
 [ext_resource type="Resource" path="res://data/automation/automation_config.tres" id="automation_config"]
 [ext_resource type="Script" path="res://features/blueprints/blueprint_service.gd" id="blueprint_service"]
 [ext_resource type="Script" path="res://features/workers/worker_service.gd" id="worker_service"]
@@ -255,6 +256,11 @@ config = ExtResource("automation_config")
 [node name="ConveyorService" type="Node" parent="Services"]
 unique_name_in_owner = true
 script = ExtResource("conveyor_service")
+config = ExtResource("automation_config")
+
+[node name="LineMachineService" type="Node" parent="Services"]
+unique_name_in_owner = true
+script = ExtResource("line_machine_service")
 config = ExtResource("automation_config")
 
 [node name="BlueprintService" type="Node" parent="Services"]

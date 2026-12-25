@@ -8,7 +8,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Storage Silo $10,000 -> $8,000,** like the Trading Chute beside it.
 - **Grand Opening, Winter Festival and Penguin Tour Guide unlock at 18 m instead of 12 m.** Their prices ($100,000 to $150,000) stay, because lower prices would make a pit shorter. That also gives Ancient Blue Ice its milestone and something new to buy.
 - **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
-- **Alternative for Ancient Blue Ice:** something new to build there. Left as a question for Avery.
+- **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
 ## 2026-12-25: Game viewer page (Avery)
 - **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.

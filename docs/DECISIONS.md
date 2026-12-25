@@ -2,6 +2,15 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Balance scorecard with simulated players (Avery)
+- **Ask (Avery):** tooling like the balance scorecard in a post Avery shared: write down how the game should feel, let simulated players with different styles play, and show pass, warn or fail per rule.
+- **Decision:** `features/balance/` plays whole pits as numbers (5 styles, 8 pits, 2 paces) in about half a minute. Prices, tools, finds, bears and robots come from the game's own data files, and litres per chip are measured with the real `PitVolume.carve`. A new price or tool shows up without changing the scorecard.
+- **Rules are data** (`data/balance/rules/`), each marked with where it comes from: Avery, a design doc, or `proposed` until Avery agrees.
+- **Two paces:** how fast people play is a guess, so everything runs for a focused player and one who takes twice as long. What fails for both is the safer finding.
+- **Alternative:** bots in the real level. Truer, but a 4 hour pit would take hours to run, so nobody would run it after each change.
+- **No debug panel or cheats:** nothing of it exists while the game runs.
+- **It reports only.** No balance number was changed.
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

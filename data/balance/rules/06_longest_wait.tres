@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "U2"
+title = "There is always something to buy soon"
+why = "Longest wait between two purchases while you are in a layer. \"One more swing\" needs a next goal in sight."
+source = "proposed"
+measure = &"longest_wait"
+unit = "minutes"
+low = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+high = PackedFloat32Array(10, 15, 20, 20, 25, 25, 30)
+warn_low = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+warn_high = PackedFloat32Array(15, 22, 30, 30, 40, 40, 45)

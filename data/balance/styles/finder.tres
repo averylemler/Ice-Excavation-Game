@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BalanceStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"finder"
+display_name = "Find hunter"
+blurb = "Digs by hand for every find and spends on the museum."
+order = 1
+digs_finds = true
+hires_bears = false
+bear_jobs = PackedStringArray()
+wants = Dictionary[StringName, float]({
+&"tools": 5.0,
+&"museum": 3.0,
+&"exploration": 2.0,
+&"skills": 2.0,
+&"pack": 2.0,
+&"trade": 1.0,
+&"survival": 1.0,
+&"production": 1.0
+})

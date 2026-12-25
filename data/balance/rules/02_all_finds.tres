@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "P2"
+title = "Freeing every find in a pit takes 20 to 25 hours"
+why = "DECISIONS (2026-12-08): \"Standard takes about 20 to 25 hours to free every find\" is the target the find spacing was set from. The pit got deeper and duplicates went away since."
+source = "design doc"
+measure = &"all_finds"
+unit = "hours"
+low = PackedFloat32Array(20)
+high = PackedFloat32Array(25)
+warn_low = PackedFloat32Array(14)
+warn_high = PackedFloat32Array(32)

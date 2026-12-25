@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BalanceStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bears"
+display_name = "Bear boss"
+blurb = "Hires bears as soon as Bearville sends them, and digs too."
+order = 2
+digs_finds = true
+hires_bears = true
+bear_jobs = PackedStringArray("digger", "hauler", "hauler", "digger", "hauler", "hauler", "digger", "hauler")
+wants = Dictionary[StringName, float]({
+&"tools": 3.0,
+&"automation:Bears": 4.0,
+&"bearville": 1.5,
+&"pack": 1.5,
+&"trade": 2.0,
+&"skills": 1.0,
+&"survival": 1.0,
+&"production": 1.0,
+&"exploration": 0.5
+})

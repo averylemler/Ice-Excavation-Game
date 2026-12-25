@@ -81,6 +81,8 @@ Console shortcuts: `steam_host`, `steam_friends`, `steam_join <lobby id>`. The F
 godot --headless --path . -s res://tests/run_tests.gd
 ```
 
+Speed test (how fast each version of the game runs): in the game press `~` and type `speed_test`, or `GODOT=/path/to/godot tools/speed_test.sh "What changed"`. Open `docs/speed/index.html` for the charts; `features/speed_test/README.md` explains the numbers.
+
 Co-op smoke test (starts a host and a client on this machine and compares them): `GODOT=/path/to/godot tools/lan_test.sh`
 
 ## Where things are

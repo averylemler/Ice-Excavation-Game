@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Speed test that is replayed on every version (Avery)
+- **Avery:** "Using this as a guideline, build out something like this" (a post about picking target hardware and tracking how the game measures), and "Build out what you can without that information" about the computer's specs. So the target is a marked placeholder in `data/speed_test/speed_target.tres`.
+- **Same steps, not same seconds:** places are driven by physics steps with fixed random numbers, so every version does the same digging and walking.
+- **Work, not frame rate, on cloud computers:** they have no graphics card. What is timed is the game's own work per frame, which means the same with and without a window. Frame rates and graphics card times from a software renderer are not saved at all, so nobody can read them by mistake.
+- **Lowest of the repeats:** other programs can only make a run slower, so the lowest is closest to the truth. A fixed sum (the yardstick) shows when the computer was busy.
+- **One pit for all places** instead of a fresh one each: making a pit and its ice takes most of a minute on a cloud computer. The price is that new places must be added at the end.
+- **The perf tests stay:** `tests/perf/` fail when something is far too slow; the speed test shows slow drift.
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

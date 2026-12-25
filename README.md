@@ -83,6 +83,16 @@ godot --headless --path . -s res://tests/run_tests.gd
 
 Co-op smoke test (starts a host and a client on this machine and compares them): `GODOT=/path/to/godot tools/lan_test.sh`
 
+## Build the game viewer
+
+One web page to browse the pit, tech tree, finds and prices, with a list of gaps to look at. Build it again after changing anything in `data/`:
+
+```
+godot --path . -s res://tools/game_viewer.gd -- /path/to/game_viewer.html
+```
+
+Then open the file in any browser. On a machine with no screen, put `xvfb-run` in front and add `--rendering-driver opengl3`.
+
 ## Where things are
 
 Start with `docs/ARCHITECTURE.md`, section 5 ("Where is X coded"). Each folder in `features/` has its own README.

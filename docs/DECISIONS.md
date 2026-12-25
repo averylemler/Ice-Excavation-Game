@@ -2,6 +2,15 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Game viewer page (Avery)
+- **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.
+- **Built by Godot from the real `.tres` files,** through the game's own classes (`TechTreeLayout`, `StatBlock`, `PitFindPlan`), so defaults and rules can't be copied wrongly. Nothing on the page is typed in by hand. It is a snapshot: build it again after a data change.
+- **One HTML file with everything inside,** so it opens on a phone without the game. The built page is not committed, only its template.
+- **"Priced like" a layer:** the deepest layer the digging tools cheaper than that price can cut. An upgrade is flagged when that is 2 or more layers from the layer that unlocks it.
+- **"Full packs":** the pack with every cheaper pack upgrade, sold at the plain ice price. It leaves out finds, bears, robots and price upgrades, so it compares prices with each other and is not a play time. Play time is the balance scorecard's job.
+- **Gaps are hints, so tests don't fail on them.** The thresholds are in `data/game_viewer/game_viewer_config.tres`.
+- **Alternative:** a script outside Godot reading the `.tres` text. It would start faster, but it would miss values left at their defaults and need its own copy of the rules.
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

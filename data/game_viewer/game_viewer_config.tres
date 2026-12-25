@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GameViewerConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/game_viewer/game_viewer_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+layers_out_of_step = 2
+max_tool_packs = 20.0
+max_price_jump = 15.0
+find_pay_factor = 10.0
+depth_match = 0.15
+picture_size = 176
+icon_size = 80
+sheet_columns = 8

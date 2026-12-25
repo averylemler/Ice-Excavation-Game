@@ -114,6 +114,7 @@ res://
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  ├─ tech_tree/              ← TechTreeConfig (the shop's 11 tech tree categories, card sizes)
 │  ├─ building/               ← BuildingConfig (lampposts, hole covers, bridges, decor)
+│  ├─ game_viewer/            ← GameViewerConfig (dev page: when a price or find counts as a gap)
 │  ├─ upgrade_looks/          ← UpgradeLooksConfig (the props upgrades add to the world)
 │  ├─ upgrades/building/      ← the Building & Decor upgrades
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
@@ -396,6 +397,7 @@ Nothing else may be an autoload without updating this table.
 | Expedition tab: a rumour of a big find, never its name until claimed (Avery) | `ExpeditionTab.giant_line` in `features/ui/menus/expedition_tab.gd` | done |
 | Museum owl faces the door (BUGS B-045) | `Museum._build` (`owl.rotation.y` from `owl_spot`) | done |
 | Dev tools: screenshots before / after every upgrade and at night; load every script to catch parse errors fast | `tools/upgrade_look_shots.gd` (+ `_steps`), `tools/compile_check.gd` | done |
+| Game viewer: one web page to browse the pit's layers, tech tree, finds, cold cases and prices, with a list of gaps (too expensive for its depth, layers where nothing opens, letters naming the wrong depth) | `tools/game_viewer.gd` starts `tools/game_viewer/game_viewer_steps.gd`; data `game_viewer_data.gd`, gaps `game_viewer_checks.gd`, pictures `game_viewer_pictures.gd`, the page itself `page.html`; thresholds `data/game_viewer/game_viewer_config.tres`; tests `tests/game_viewer/test_game_viewer.gd` | done |
 | Placeholder shapes helper (boxes, spheres, sticks, labels) | `core/shape_kit.gd` | done |
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Title screen (Continue / Play or New pit with a size, Settings, Exit); the game starts here | `levels/title_screen.tscn`, `features/ui/title/title_screen.gd`; the choice is handed to the pit level by `features/pit/pit_launch.gd` (`PitLaunch`); Pit menu "Save and quit to the title screen" in `pit_menu.gd` -> `levels/pit_site.gd` `_quit_to_title` | done |

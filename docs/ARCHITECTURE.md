@@ -117,6 +117,7 @@ res://
 │  ├─ game_viewer/            ← GameViewerConfig (dev page: when a price or find counts as a gap)
 │  ├─ upgrade_looks/          ← UpgradeLooksConfig (the props upgrades add to the world)
 │  ├─ upgrades/building/      ← the Building & Decor upgrades
+│  ├─ balance/                ← scorecard: feel rules, play styles, guesses about players
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
 ├─ features/
 │  ├─ ice/
@@ -149,6 +150,7 @@ res://
 │  ├─ survival/               ← dying (cold nights, cave-ins), the game-over card, sleeping in the tent
 │  ├─ building/               ← lampposts, hole covers, bridges and decor; light at night for machines
 │  ├─ upgrade_looks/          ← visible upgrades: props that appear when an upgrade is owned
+│  ├─ balance/                ← balance scorecard: simulated players and feel rules (dev tool only)
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -185,6 +187,10 @@ Nothing else may be an autoload without updating this table.
 | Logging | `autoload/log.gd` | done |
 | Live services for the current dig | `autoload/game_session.gd` | done |
 | Economy price check (tool prices climb steeply) | `tests/economy/test_pacing.gd` | done |
+| Balance scorecard: simulated players, feel rules, verdicts (a dev tool, never runs in the game) | `features/balance/` (`balance_player.gd` plays, `balance_shop.gd` buys, `balance_crew.gd` bears and robots, `balance_judge.gd` verdicts), see its README | done |
+| How hard each ice layer is to dig (smaller chips, slower saws) | `hardness` per layer in `data/pit/pit_config.tres`; used by `IceService._apply_carve` (`IceTerrain.chip_scale`) and `SawService.speed_at`; tests in `tests/pit/test_ice_hardness.gd` | done |
+| Feel rules, play styles and guesses about players for the scorecard | `data/balance/rules/*.tres`, `data/balance/styles/*.tres`, `data/balance/balance_config.tres` | done |
+| Running the scorecard, its page and history | `tools/balance_scorecard.sh`, `tools/balance/`; results in `docs/balance/` | done |
 | Money text ("$1,234") | `core/format.gd` | done |
 | Session start / join / host, player messages | `features/networking/net.gd` | done |
 | Co-op: host / join / leave (LAN and Steam), sending the whole dig to a joining player | `features/coop/coop_service.gd` (node `Services/CoopService` in the level), cheats in `coop_cheats.gd` | done |

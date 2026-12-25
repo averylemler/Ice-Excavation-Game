@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "F1"
+title = "The first find comes within 20 minutes"
+why = "The mounds by camp are there so a new player learns careful digging early."
+source = "proposed"
+measure = &"first_find"
+unit = "minutes"
+low = PackedFloat32Array(3)
+high = PackedFloat32Array(20)
+warn_low = PackedFloat32Array(1)
+warn_high = PackedFloat32Array(30)

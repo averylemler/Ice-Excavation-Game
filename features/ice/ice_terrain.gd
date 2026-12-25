@@ -45,6 +45,17 @@ func min_chip_radius() -> float:
 	return 0.0
 
 
+## How hard the ice at a local point is to dig (PitLayer.hardness), 1 = soft.
+func hardness_at(_p: Vector3) -> float:
+	return 1.0
+
+
+## Chip size (radius and beam length) in ice of this hardness, as a share of
+## the tool's own: a chip there holds 1/hardness of the ice.
+static func chip_scale(hardness: float) -> float:
+	return pow(1.0 / maxf(hardness, 1.0), 1.0 / 3.0)
+
+
 ## How far (m) a chip of this radius rounds off the dug ice it meets (CarveOp.blend).
 func chip_blend(_radius: float) -> float:
 	return 0.0

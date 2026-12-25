@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "P3"
+title = "After an hour you are in the Firn"
+why = "Deep enough that the ice changed once, shallow enough that there is a lot left to see."
+source = "proposed"
+measure = &"depth_in_hour"
+unit = "metres"
+low = PackedFloat32Array(3)
+high = PackedFloat32Array(7)
+warn_low = PackedFloat32Array(2)
+warn_high = PackedFloat32Array(9)

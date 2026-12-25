@@ -32,6 +32,28 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Paw steps:** measured from the live model at the speed the game moves it, not from the animation's formula, so it also works for models that get a real skeleton later.
 - **Rejected:** a viewer inside Godot (needs the editor open), and listing models by hand (goes out of date).
 
+## 2026-12-25: Deeper ice is harder to dig, and the Spoon matches the Toothpick (Avery)
+- **Avery:** "deeper ice should be slower and more difficult to dig. Just make the speed of the spoon the same as the toothpick."
+- **`PitLayer.hardness`** (`data/pit/pit_config.tres`): 1, 2.5, 6, 11, 16, 20, 22 from top to bottom. A chip holds 1/hardness of the ice, so it is smaller rather than the swing slower: hits stay snappy, a chip costs no more to compute, and a small chip near a find is safer. Saws cut that many times slower. Loose blocks aren't harder once they are free.
+- **The numbers** were tuned with the balance scorecard so a relaxed player who frees every find needs about 15 to 20 hours, not over Avery's 20. A focused one needs about 8 to 10. The first hour stays the same.
+- **Prices stay.** Harder ice already makes every later tool take longer to afford. Tripling later prices as well was tried: it mostly slowed the player who skips finds.
+- **Bears and robots** slow down too: `hardness_exponent` 0.9 instead of 0.5 (at the bottom 25 times slower than in snow, was 6). Without it they earned 75 to 90 % of the money below Glacier Ice, so the game played itself; now it is about a third to a half for a focused robot player and less for bears.
+- **Spoon:** 0.15 s a swing like the Toothpick (was 0.2). Both chips are as small as the ice grid shows, so they now dig exactly alike.
+
+## 2026-12-25: One pit takes 15 to 20 hours at most (Avery)
+- **Avery:** "15-20 hours maximum on one pit, considering players will need to play multiple pits in order to collect everything."
+- **Replaces** the 20 to 25 hour target from 2026-12-08. Over 20 hours is now too long, so the scorecard only leaves a small warning margin above it (22 hours).
+- **In the scorecard:** rule P2 is Avery's. The hours per layer in P1 were scaled to match and are still proposed.
+
+## 2026-12-25: Balance scorecard with simulated players (Avery)
+- **Ask (Avery):** tooling like the balance scorecard in a post Avery shared: write down how the game should feel, let simulated players with different styles play, and show pass, warn or fail per rule.
+- **Decision:** `features/balance/` plays whole pits as numbers (5 styles, 8 pits, 2 paces) in about half a minute. Prices, tools, finds, bears and robots come from the game's own data files, and litres per chip are measured with the real `PitVolume.carve`. A new price or tool shows up without changing the scorecard.
+- **Rules are data** (`data/balance/rules/`), each marked with where it comes from: Avery, a design doc, or `proposed` until Avery agrees.
+- **Two paces:** how fast people play is a guess, so everything runs for a focused player and one who takes twice as long. What fails for both is the safer finding.
+- **Alternative:** bots in the real level. Truer, but a 4 hour pit would take hours to run, so nobody would run it after each change.
+- **No debug panel or cheats:** nothing of it exists while the game runs.
+- **It reports only.** No balance number was changed.
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

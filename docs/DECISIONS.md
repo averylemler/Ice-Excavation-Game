@@ -19,6 +19,19 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Gaps are hints, so tests don't fail on them.** The thresholds are in `data/game_viewer/game_viewer_config.tres`.
 - **Alternative:** a script outside Godot reading the `.tres` text. It would start faster, but it would miss values left at their defaults and need its own copy of the rules.
 
+## 2026-12-25: Bears' feet follow the ground instead of a clock (Avery, BUGS B-060)
+- **Decision:** the walk is worked out from how far the bear really moved each frame. A planted paw keeps its place in the world, then swings to where the body will need it. Slow bears stroll, fast ones jog (short hops), so one rule fits every speed.
+- **Why:** a looping animation only fits one speed, and walking speeds are tuning numbers that change.
+- **The trader:** its Tripo model is one piece without bones. The game ties the lowest part to two paw bones when it loads. No Tripo credits spent, and the look of the standing bear is the same. Its arms are part of its body in the model, so they still don't swing. The Bearville families never walk and stay without bones, which is cheaper to draw.
+- **Rejected:** slowing the bears to fit the old animation (changes the game), and rigging the model at Tripo (costs credits, and a ready-made walk would still slide at other speeds).
+
+## 2026-12-25: Model lab: a web viewer fed by the game's own code (Avery)
+- **Decision:** models are built by the game's code, exported to `.glb` and shown in a web page, next to pictures taken by the game's renderer. Before and after pictures compare two versions of the game from the same spot.
+- **Why:** a web page opens on any computer or phone without Godot, and covers Tripo files and models built in code the same way. The renderer pictures show the real light and materials, which a web page can only come close to.
+- **Fingerprints first:** only models whose shape or colours differ are photographed, so a check of the whole game takes under two minutes. `--all` compares every picture pixel by pixel.
+- **Paw steps:** measured from the live model at the speed the game moves it, not from the animation's formula, so it also works for models that get a real skeleton later.
+- **Rejected:** a viewer inside Godot (needs the editor open), and listing models by hand (goes out of date).
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

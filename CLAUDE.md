@@ -13,3 +13,4 @@ Godot 4.7.2 game, GDScript only. Before writing code, read `docs/ARCHITECTURE.md
 9. New systems add a debug overlay panel and the cheats needed to reproduce bugs.
 10. Bug fixes get an entry in `docs/BUGS.md`; technical decisions get an entry in `docs/DECISIONS.md`.
 11. Commit messages: `[system] what changed`.
+12. A change to how a model or animation looks comes with proof: before and after pictures (`tools/model_lab/before_after.sh`), and for walking bears the paw-step chart (`tools/model_lab/README.md`).

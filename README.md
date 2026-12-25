@@ -93,6 +93,10 @@ godot --path . -s res://tools/game_viewer.gd -- /path/to/game_viewer.html
 
 Then open the file in any browser. On a machine with no screen, put `xvfb-run` in front and add `--rendering-driver opengl3`.
 
+## Look at models without playing
+
+`GODOT=/path/to/godot tools/model_lab/make_viewer.sh /tmp/viewer` builds a web page with every model in the game; `tools/model_lab/before_after.sh origin/main /tmp/proof` shows what a change did to them. See `tools/model_lab/README.md`.
+
 ## Where things are
 
 Start with `docs/ARCHITECTURE.md`, section 5 ("Where is X coded"). Each folder in `features/` has its own README.

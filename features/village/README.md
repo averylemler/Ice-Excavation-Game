@@ -14,7 +14,9 @@ The sell crate is gone: you sell at the **polar bear's stand** at the pit's edge
 | `village_view.gd` | Shows the village (the next building partly built), the town pole and sign; sends the bear whenever another 750 lbs is stored but not built |
 | `village_lamps.gd`, `village_decor.gd` | Lampposts (Town Street Lamps: 5 at first, one more per 3 buildings; `VillageLamps` picks spots clear of doors, paths, walls and props) and posters (Recruiting Posters: lodge wall, both sides of every 3rd lamppost, the town pole until there is either) |
 | `bear_trip.gd` | One trip: stand -> round the rim -> plot -> build up to what's paid for -> back |
-| `polar_bear.gd` | The bear's placeholder model and poses (also used for the families) |
+| `polar_bear.gd` | The bear's model, poses and smooth turning (also the families and the hired bears) |
+| `bear_gait.gd` | Pure math: where a bear's feet are, from the ground it covers, so they never slide |
+| `bear_skin.gd` | Bones for the Tripo bear, so its legs move |
 | `bear_stand_view.gd` | The stand's looks: counter, awning, price board, progress line, "Gone building" card |
 | `village_site.gd` | Puts it all in the level and registers the debug panel and cheats |
 | `village_cheats.gd` | `village_sell <litres> [layer]`, `village_build [count] [layer]`, `village_finish`, `village_clear`, `village_visit` |

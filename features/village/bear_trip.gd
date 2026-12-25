@@ -58,7 +58,7 @@ func run(index: int, building: VillageBuilding, target: Callable, color: Color, 
 	if not await _walk(to_town):
 		return false
 	_bear.pose = PolarBear.Pose.STAND
-	_bear.rotation.y = home_facing
+	_bear.face(Vector3(sin(home_facing), 0.0, cos(home_facing)))
 	return true
 
 

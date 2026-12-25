@@ -50,7 +50,10 @@ static func depth_in_text(text: String) -> float:
 	for i: int in range(1, words.size()):
 		if not ["metres", "m"].has(words[i].rstrip(".,!?")):
 			continue
-		var named: int = _NUMBERS.find(words[i - 1])
+		var parts: PackedStringArray = words[i - 1].split("-")  # "twenty-five"
+		var named: int = _NUMBERS.find(parts[0])
+		if named > 0 and parts.size() == 2:
+			named += maxi(_NUMBERS.find(parts[1]), 0)
 		if named > 0:
 			return named
 		if words[i - 1].is_valid_float():

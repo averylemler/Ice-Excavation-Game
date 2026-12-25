@@ -85,7 +85,12 @@ func test_flags_a_missing_link() -> void:
 	check(_flagged(data, "Can't be reached in the game").has("lost"), "a missing requirement is flagged")
 
 
+func test_letters_name_the_right_depth() -> void:
+	check(_flagged(GameViewerData.new(), "Letters name the wrong depth").is_empty(), "every letter's depth is inside its layer")
+
+
 func test_reads_the_depth_in_a_letter() -> void:
 	check_near(GameViewerChecks.depth_in_text("in the blue ice, eight metres or so down."), 8.0, 0.001, "a number word")
+	check_near(GameViewerChecks.depth_in_text("twenty-five metres or more"), 25.0, 0.001, "a two-part number")
 	check_near(GameViewerChecks.depth_in_text("about 12.5 metres."), 12.5, 0.001, "digits")
 	check_near(GameViewerChecks.depth_in_text("sixty winters back"), -1.0, 0.001, "no depth")

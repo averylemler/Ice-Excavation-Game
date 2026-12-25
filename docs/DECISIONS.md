@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Five gaps in prices and depths (Avery)
+- **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
+- **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.
+- **Storage Silo $10,000 -> $8,000,** like the Trading Chute beside it.
+- **Grand Opening, Winter Festival and Penguin Tour Guide unlock at 18 m instead of 12 m.** Their prices ($100,000 to $150,000) stay, because lower prices would make a pit shorter. That also gives Ancient Blue Ice its milestone and something new to buy.
+- **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
+- **Alternative for Ancient Blue Ice:** something new to build there. Left as a question for Avery.
+
 ## 2026-12-25: Game viewer page (Avery)
 - **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.
 - **Built by Godot from the real `.tres` files,** through the game's own classes (`TechTreeLayout`, `StatBlock`, `PitFindPlan`), so defaults and rules can't be copied wrongly. Nothing on the page is typed in by hand. It is a snapshot: build it again after a data change.

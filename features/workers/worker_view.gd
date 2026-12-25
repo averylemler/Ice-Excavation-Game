@@ -14,7 +14,6 @@ extends Node3D
 signal board_used()
 
 const SINK_SPEED: float = 0.6
-const OUTFITS: Array[Color] = [Color(1.0, 0.55, 0.1), Color(0.95, 0.85, 0.15), Color(0.2, 0.5, 0.95), Color(0.25, 0.75, 0.35)]
 
 var _workers: WorkerService = null
 var _hopper: HopperService = null
@@ -246,41 +245,10 @@ func _make_bear(index: int) -> Dictionary:
 	var bear: PolarBear = PolarBear.new()
 	body.add_child(bear)
 	var outfit: int = _workers.bears[index]["outfit"]
-	var color: StandardMaterial3D = AutomationModels.material("robot").duplicate() as StandardMaterial3D
-	color.albedo_color = OUTFITS[outfit % OUTFITS.size()]
-	var hat: MeshInstance3D = MeshInstance3D.new()
-	var hat_mesh: CylinderMesh = CylinderMesh.new()
-	hat_mesh.top_radius = 0.2
-	hat_mesh.bottom_radius = 0.3
-	hat_mesh.height = 0.16
-	hat.mesh = hat_mesh
-	hat.material_override = color
-	hat.position = Vector3(0.0, 1.66, 0.02)
-	bear.add_child(hat)
-	var vest: MeshInstance3D = MeshInstance3D.new()
-	var vest_mesh: BoxMesh = BoxMesh.new()
-	vest_mesh.size = Vector3(0.62, 0.42, 0.5)
-	vest.mesh = vest_mesh
-	vest.material_override = color
-	vest.position = Vector3(0.0, 0.95, 0.03)
-	bear.add_child(vest)
+	var crew: Array[MeshInstance3D] = WorkerOutfit.crew(bear, outfit)
 	add_child(body)
 	body.visible = false
-	return {"body": body, "crew": [hat, vest], "artist": _artist_outfit(bear), "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
-
-
-# The artist's beret, paint-spotted smock and chisel (hidden on other bears).
-func _artist_outfit(bear: PolarBear) -> Array[MeshInstance3D]:
-	var red: StandardMaterial3D = ShapeKit.mat(Color(0.75, 0.15, 0.2), 0.9)
-	var beret: MeshInstance3D = ShapeKit.sphere(bear, Vector3(0.58, 0.16, 0.54), red, Vector3(0.07, 1.67, 0.0))
-	beret.rotation.z = -0.25
-	var parts: Array[MeshInstance3D] = [beret, ShapeKit.sphere(bear, Vector3.ONE * 0.07, red, Vector3(0.09, 1.77, 0.0)),
-		ShapeKit.box(bear, Vector3(0.66, 0.6, 0.56), ShapeKit.mat(Color(0.93, 0.9, 0.82), 0.95), Vector3(0.0, 0.85, 0.03)),
-		ShapeKit.stick(bear, Vector3(0.42, 0.75, 0.3), Vector3(0.42, 1.1, 0.45), 0.03, AutomationModels.material("metal"))]
-	var paints: Array[Color] = [Color(0.2, 0.6, 0.95), Color(0.95, 0.6, 0.2), Color(0.35, 0.75, 0.4)]
-	for i: int in paints.size():
-		parts.append(ShapeKit.sphere(bear, Vector3(0.1, 0.1, 0.03), ShapeKit.mat(paints[i]), Vector3(-0.17 + i * 0.16, 0.75 + (i % 2) * 0.18, 0.315)))
-	return parts
+	return {"body": body, "crew": crew, "artist": WorkerOutfit.artist(bear), "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
 
 
 # Work clothes, or the artist's.

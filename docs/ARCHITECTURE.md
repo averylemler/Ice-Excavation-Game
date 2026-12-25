@@ -406,6 +406,8 @@ Nothing else may be an autoload without updating this table.
 | Where a frame's time goes (graphics card, scripts, physics) at the top of F3 | `features/debug/debug_overlay.gd` `_speed_line()` | done |
 | Pit speed checks (chip cost per tool, frames while meshing, memory and save size, walking in a trench) | `tests/perf/test_pit_performance.gd`; correctness `tests/pit/test_pit_volume.gd`, `tests/integration/test_pit_site.gd` | done |
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
+| Dev tool: model lab. Web viewer of every model (Tripo and built in code), before and after pictures of what a change did to the models, paw-step charts for the bears | `tools/model_lab/` (`README.md` there; list of models `model_catalog.gd`, `make_viewer.sh`, `before_after.sh`, job `steps` in `lab_steps.gd` with the math in `footfalls.gd`); tests `tests/model_lab/test_model_lab.gd` | done |
+| Worker bears' clothes (hard hat and vest colours, the artist's beret and smock) | `features/workers/worker_outfit.gd` (`WorkerOutfit`), used by `worker_view.gd` and the bear list | done (placeholder) |
 
 ---
 
@@ -742,6 +744,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |
 | 2026-12-22 | Haulers take ice only from diggers, unconnected compactors and the floor (Avery), use the bucket lift deep in the pit, and walk between trips instead of jumping (section 6.26); `WorkerSources` and `WorkerRoutes` split out of `WorkerHaulers`; the builder bear leaves every 750 lbs |
 | 2026-12-22 | Cave-ins: 12 s warning and a visible collapse; control tips switch, warmth meter above the tips; Bearville lampposts spread out and posters on the lodge and lampposts (Avery; sections 6.19, 6.24, 6.33) |

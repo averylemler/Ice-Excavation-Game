@@ -83,6 +83,10 @@ godot --headless --path . -s res://tests/run_tests.gd
 
 Co-op smoke test (starts a host and a client on this machine and compares them): `GODOT=/path/to/godot tools/lan_test.sh`
 
+## Look at models without playing
+
+`GODOT=/path/to/godot tools/model_lab/make_viewer.sh /tmp/viewer` builds a web page with every model in the game; `tools/model_lab/before_after.sh origin/main /tmp/proof` shows what a change did to them. See `tools/model_lab/README.md`.
+
 ## Where things are
 
 Start with `docs/ARCHITECTURE.md`, section 5 ("Where is X coded"). Each folder in `features/` has its own README.

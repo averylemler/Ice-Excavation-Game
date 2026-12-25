@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Model lab: a web viewer fed by the game's own code (Avery)
+- **Decision:** models are built by the game's code, exported to `.glb` and shown in a web page, next to pictures taken by the game's renderer. Before and after pictures compare two versions of the game from the same spot.
+- **Why:** a web page opens on any computer or phone without Godot, and covers Tripo files and models built in code the same way. The renderer pictures show the real light and materials, which a web page can only come close to.
+- **Fingerprints first:** only models whose shape or colours differ are photographed, so a check of the whole game takes under two minutes. `--all` compares every picture pixel by pixel.
+- **Paw steps:** measured from the live model at the speed the game moves it, not from the animation's formula, so it also works for models that get a real skeleton later.
+- **Rejected:** a viewer inside Godot (needs the editor open), and listing models by hand (goes out of date).
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

@@ -90,6 +90,19 @@ func measure_chip(tool: ToolDefinition) -> float:
 	return total / CHIPS_MEASURED
 
 
+## Share of its normal litres `tool` clears in `layer`'s ice
+## (PitLayer.hardness, applied the way IceService and SawService do).
+func hardness_share(tool: ToolDefinition, layer: int) -> float:
+	var hardness: float = pit.layers[layer].hardness
+	if tool.cuts_lines():
+		var drawn: float = 1.0 / assumed.saw_draw_speed
+		return (1.0 / tool.saw_speed + drawn) / (hardness / tool.saw_speed + drawn)
+	var size: float = IceTerrain.chip_scale(hardness)
+	var least: float = pit.cell_size * ice.min_chip_radius_cells
+	return _chip_volume(maxf(tool.brush_radius * size, least), tool.beam_length * size) \
+			/ _chip_volume(maxf(tool.brush_radius, least), tool.beam_length)
+
+
 ## Litres per second a saw frees when a player saws a grid of square blocks
 ## as wide as the saw is deep. Worked out, not measured: each block costs two
 ## sides of line, drawn and then cut.
@@ -112,6 +125,10 @@ func layer_top_depth(index: int) -> float:
 ## The layer `depth` metres down.
 func layer_at(depth: float) -> int:
 	return pit.layer_index_at(pit.depth() - depth)
+
+
+func _chip_volume(radius: float, beam: float) -> float:
+	return radius * radius * (radius * 4.0 / 3.0 + beam)
 
 
 func _measure_find(def: SpecimenDefinition, host: Node) -> void:

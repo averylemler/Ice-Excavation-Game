@@ -253,11 +253,11 @@ func _tool_step() -> Array[Dictionary]:
 	for tool: ToolDefinition in ToolCatalog.get_ladder():
 		if before != null:
 			var step: float = kept_per_second(tool) / kept_per_second(before)
-			if step < 1.2:
-				note += "%s puts %.2fx as much ice in the pack per second as the %s. " % [tool.display_name, step, before.display_name]
+			if step < 0.995:
+				note += "%s keeps %.2fx as much ice per second as the %s. " % [tool.display_name, step, before.display_name]
 			worst = minf(worst, step)
 		before = tool
-	return [{"value": worst, "note": note}]
+	return [{"value": snappedf(worst, 0.01), "note": note}]
 
 
 ## Litres a second `tool` puts in the pack without upgrades.

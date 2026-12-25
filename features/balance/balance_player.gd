@@ -36,11 +36,11 @@ func play(world: BalanceWorld, style: BalanceStyle, seed: int, slowness: float =
 	return run
 
 
-## Litres a second `tool` clears with the team's upgrades. careful = beside a find.
-func litres_per_second(tool: ToolDefinition, careful: bool = false) -> float:
+## Litres a second `tool` clears in `layer` with the team's upgrades. careful = beside a find.
+func litres_per_second(tool: ToolDefinition, layer: int, careful: bool = false) -> float:
 	var speed: float = 1.0 / run.stat(StatIds.SWING_COOLDOWN, 1.0)
 	var share: float = _guess.careful_swing_share * _guess.careful_chip_share if careful else _guess.swing_share
-	share /= _slowness
+	share *= _world.hardness_share(tool, layer) / _slowness
 	if tool.cuts_lines():
 		return _world.chip_litres[tool.id] * share
 	return _world.chip_litres[tool.id] / tool.swing_cooldown * speed * share
@@ -89,7 +89,7 @@ func _next_task() -> void:
 		run.open_spots.append(Vector3(at.x, run.shaft_depth, at.z))
 	else:  # waiting for the money for the next tool: widen the hole here
 		var at: Vector3 = run.open_spots[0]
-		_dig(litres_per_second(bulk_tool()) * 60.0, deepest, Vector3(at.x, run.shaft_depth, at.z), false)
+		_dig(litres_per_second(bulk_tool(), deepest) * 60.0, deepest, Vector3(at.x, run.shaft_depth, at.z), false)
 
 
 # The reachable find that takes the least time, or -1. alone = also ones a
@@ -103,7 +103,8 @@ func _pick_find(alone: bool = false) -> int:
 		if find["freed"] or (not find["opened"] and (find["layer"] as int > deepest or (find["claimed"] and not alone))):
 			continue
 		var work: float = _way_in(find).x + (find["cube"] if find["opened"] else find["clear"] as float)
-		var seconds: float = work / litres_per_second(bulk_tool()) + (find["hug"] as float) / litres_per_second(_careful_tool, true)
+		var layer: int = find["layer"]
+		var seconds: float = work / litres_per_second(bulk_tool(), layer) + (find["hug"] as float) / litres_per_second(_careful_tool, layer, true)
 		if seconds < least:
 			least = seconds
 			best = i
@@ -152,7 +153,7 @@ func _dig(litres: float, layer: int, at: Vector3, careful: bool) -> void:
 	while left > 0.01 and run.time < _guess.max_hours * 3600.0:
 		_pick_tools()
 		var tool: ToolDefinition = _careful_tool if careful else _bulk_tool
-		var rate: float = litres_per_second(tool, careful)
+		var rate: float = litres_per_second(tool, layer, careful)
 		var keeps: float = tool.pack_share
 		var worth: float = _world.pit.layers[layer].value_multiplier
 		if tool.melts:
@@ -230,16 +231,18 @@ func _sell_pack() -> void:
 	_pack_layer = 0
 
 
-# Carries the robots' ice from the hopper to the shop while that pays
-# better than digging.
+# Carries the robots' ice from the hopper to the shop, a few trips a visit,
+# if that pays better than digging.
 func _empty_hopper() -> void:
 	var trip: float = 2.0 * _guess.hopper_to_shop / _world.player.sprint_speed + 4.0
 	var tool: ToolDefinition = bulk_tool()
-	var digging: float = litres_per_second(tool) * tool.pack_share * _world.pit.layers[run.current_layer()].value_multiplier
-	while crew.stored.x > 1.0:
+	var digging: float = litres_per_second(tool, run.current_layer()) * tool.pack_share * _world.pit.layers[run.current_layer()].value_multiplier
+	for i: int in _guess.hopper_trips:
+		if crew.stored.x <= 1.0:
+			return
 		var part: float = minf(pack_litres() / crew.stored.x, 1.0)
 		var load: Vector2 = crew.stored * part
-		if load.y / trip < digging:
+		if load.y / (trip * _slowness) < digging:
 			return
 		crew.stored -= load
 		_elapse(trip, true)
@@ -281,18 +284,19 @@ func _pick_tools() -> void:
 	var hardest: int = 0
 	for tool: ToolDefinition in _owned_tools():
 		hardest = maxi(hardest, 0 if tool.melts else tool.tier)
+	var deepest: int = 0
+	for i: int in _world.pit.layers.size():
+		if _world.pit.layers[i].min_tool_tier <= hardest:
+			deepest = i
+	var needed: int = _world.pit.layers[deepest].min_tool_tier
 	for tool: ToolDefinition in _owned_tools():
-		var needed: int = 1
-		for layer: PitLayer in _world.pit.layers:
-			if layer.min_tool_tier <= hardest:
-				needed = maxi(needed, layer.min_tool_tier)
-		if not tool.melts and tool.tier >= needed and (_bulk_tool == null or _earns(tool) > _earns(_bulk_tool)):
+		if not tool.melts and tool.tier >= needed and (_bulk_tool == null or _earns(tool, deepest) > _earns(_bulk_tool, deepest)):
 			_bulk_tool = tool
 		if not tool.cuts_lines() and tool.specimen_impact <= _world.safety.careful_max_impact \
-				and (_careful_tool == null or litres_per_second(tool, true) > litres_per_second(_careful_tool, true)):
+				and (_careful_tool == null or litres_per_second(tool, deepest, true) > litres_per_second(_careful_tool, deepest, true)):
 			_careful_tool = tool
 
 
-# Value a second `tool` puts in the pack.
-func _earns(tool: ToolDefinition) -> float:
-	return litres_per_second(tool) * tool.pack_share * (_world.saws.block_value_multiplier if tool.cuts_lines() else 1.0)
+# Value a second `tool` puts in the pack in `layer`.
+func _earns(tool: ToolDefinition, layer: int) -> float:
+	return litres_per_second(tool, layer) * tool.pack_share * (_world.saws.block_value_multiplier if tool.cuts_lines() else 1.0)

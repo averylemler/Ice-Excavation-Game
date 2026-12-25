@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = "U3"
-title = "Every new tool is clearly better than the last"
-why = "Design doc, section 2: \"every upgrade makes the next block go noticeably faster\". Each step on the tool ladder should put at least 1.2 times as much ice in the pack per second."
+title = "No new tool digs slower than the last"
+why = "Design doc, section 2: \"every upgrade makes the next block go noticeably faster\". Avery wants the Spoon to dig exactly as fast as the Toothpick (2026-12-25), so as fast passes and slower doesn’t. Measured as ice kept per second."
 source = "design doc"
 measure = &"tool_step"
 unit = "times"
-low = PackedFloat32Array(1.2)
+low = PackedFloat32Array(1)
 high = PackedFloat32Array(99)
-warn_low = PackedFloat32Array(1.05)
+warn_low = PackedFloat32Array(0.9)
 warn_high = PackedFloat32Array(99)

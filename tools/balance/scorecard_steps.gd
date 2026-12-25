@@ -112,7 +112,7 @@ func _layer_facts() -> Array:
 	for i: int in _world.pit.layers.size():
 		var layer: PitLayer = _world.pit.layers[i]
 		out.append({"name": layer.display_name, "from": roundi(_world.layer_top_depth(i)),
-			"to": roundi(_world.layer_top_depth(i) + layer.thickness), "tool": ToolCatalog.get_tier(layer.min_tool_tier).display_name})
+			"hard": layer.hardness, "to": roundi(_world.layer_top_depth(i) + layer.thickness), "tool": ToolCatalog.get_tier(layer.min_tool_tier).display_name})
 	return out
 
 

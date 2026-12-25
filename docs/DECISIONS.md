@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Deeper ice is harder to dig, and the Spoon matches the Toothpick (Avery)
+- **Avery:** "deeper ice should be slower and more difficult to dig. Just make the speed of the spoon the same as the toothpick."
+- **`PitLayer.hardness`** (`data/pit/pit_config.tres`): 1, 2.5, 6, 11, 16, 20, 22 from top to bottom. A chip holds 1/hardness of the ice, so it is smaller rather than the swing slower: hits stay snappy, a chip costs no more to compute, and a small chip near a find is safer. Saws cut that many times slower. Loose blocks aren't harder once they are free.
+- **The numbers** were tuned with the balance scorecard so a relaxed player who frees every find needs about 15 to 20 hours, not over Avery's 20. A focused one needs about 8 to 10. The first hour stays the same.
+- **Prices stay.** Harder ice already makes every later tool take longer to afford. Tripling later prices as well was tried: it mostly slowed the player who skips finds.
+- **Bears and robots** slow down too: `hardness_exponent` 0.9 instead of 0.5 (at the bottom 25 times slower than in snow, was 6). Without it they earned 75 to 90 % of the money below Glacier Ice, so the game played itself; now it is about a third to a half for a focused robot player and less for bears.
+- **Spoon:** 0.15 s a swing like the Toothpick (was 0.2). Both chips are as small as the ice grid shows, so they now dig exactly alike.
+
 ## 2026-12-25: One pit takes 15 to 20 hours at most (Avery)
 - **Avery:** "15-20 hours maximum on one pit, considering players will need to play multiple pits in order to collect everything."
 - **Replaces** the 20 to 25 hour target from 2026-12-08. Over 20 hours is now too long, so the scorecard only leaves a small warning margin above it (22 hours).

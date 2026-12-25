@@ -57,6 +57,8 @@ extends Resource
 @export var shop_every: float = 180.0
 ## Metres between a hopper beside the rim and the bear shop.
 @export var hopper_to_shop: float = 14.0
+## Trips from the hopper to the shop per visit, before going back to dig.
+@export var hopper_trips: int = 3
 ## Metres of belt in a line from the hopper to the shop.
 @export var belt_metres: float = 20.0
 

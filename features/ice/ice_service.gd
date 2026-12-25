@@ -123,16 +123,19 @@ func _apply_carve(peer_id: int, hit_world: Vector3, aim_world: Vector3, tool_id:
 	_last_swing_msec[peer_id] = now
 	# Chips smaller than the ice grid can't show, so tiny tools are clamped up
 	# on coarse (big) blocks. See DECISIONS "Tool ladder".
-	var radius: float = maxf(stats[StatIds.BRUSH_RADIUS], block.min_chip_radius())
 	var local_hit: Vector3 = block.to_local(hit_world)
+	# Harder ice (deeper layers) comes off in smaller chips.
+	var size: float = IceTerrain.chip_scale(block.hardness_at(local_hit))
+	var beam: float = tool.beam_length * size
+	var radius: float = maxf(stats[StatIds.BRUSH_RADIUS] * size, block.min_chip_radius())
 	var local_aim: Vector3 = (block.global_basis.inverse() * aim_world).normalized()
-	# Beam tools: the capsule starts at the hit and runs beam_length into the ice.
-	var center: Vector3 = local_hit + local_aim * (radius * tool.bite_depth_ratio + tool.beam_length * 0.5)
+	# Beam tools: the capsule starts at the hit and runs its length into the ice.
+	var center: Vector3 = local_hit + local_aim * (radius * tool.bite_depth_ratio + beam * 0.5)
 	var op: CarveOp = CarveOp.create(center, radius, stats[StatIds.ROUGHNESS], _next_seed,
 			stats[StatIds.SPECIMEN_IMPACT], radius * stats[StatIds.DAMAGE_CORE])
 	op.tier = tool.tier
 	op.melt = tool.melts
-	op.length = tool.beam_length
+	op.length = beam
 	op.axis = local_aim
 	op.blend = block.chip_blend(radius)
 	op.smooth_passes = block.chip_smooth_passes()

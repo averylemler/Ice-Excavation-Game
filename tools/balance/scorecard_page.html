@@ -52,6 +52,7 @@ td button:hover{filter:brightness(1.07)}
 #drill table{border-spacing:0;font-size:14px;margin-top:6px}
 #drill td,#drill #d th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
 #drill th{padding:5px 6px;border-bottom:1px solid var(--line)}#drill td{text-align:right}#drill td.l{text-align:left}
+#drill .tag{white-space:normal}
 .split{display:flex;height:14px;gap:2px;margin:8px 0}.split i{display:block;border-radius:3px;min-width:2px}
 .key{list-style:none;padding:0;margin:0;font-size:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
 .k0{background:#5a9fd6}.k1{background:#c4761b}.k2{background:#2f8f74}.k3{background:#8b78c9}
@@ -142,7 +143,7 @@ function heat(){
  let h=`<thead><tr><th class="stick">Ice layer</th>${D.styles.map(s=>`<th class="c">${esc(s.name)}</th>`).join("")}<th class="c sep">Target time</th>${VERDICTS.map(v=>`<th class="c">${v[0]}</th>`).join("")}</tr></thead><tbody>`;
  g.forEach((row,i)=>{const l=D.layers[i],vals=D.styles.map(s=>row[s.id][rate?"rate":"hours"]),ok=vals.filter(v=>v!=null);
   const best=rate?Math.max(...ok):Math.min(...ok),spread=Math.max(...ok)>Math.min(...ok);
-  h+=`<tr><th scope="row" class="stick">${esc(l.name)}<span>${l.from} to ${l.to} m</span></th>`;
+  h+=`<tr><th scope="row" class="stick">${esc(l.name)}<span>${l.from} to ${l.to} m${l.hard>1?`, ${+l.hard.toFixed(1)}x harder`:""}</span></th>`;
   D.styles.forEach((s,j)=>{const v=vals[j],key=`cell|${i}|${s.id}`,t=v==null?0:!spread?0:rate?v/best:best/v;
    h+=`<td>${same(key,`class="${v===best&&spread?"best":""}" style="${mix(t*t*.9)}">`)}${rate?money(v):hours(v)}</button></td>`});
   const p=rule("P1");h+=`<td class="sep small">${p&&p.low[i]!=null?p.low[i]+" to "+p.high[i]+" h":"–"}</td>`;
@@ -179,7 +180,7 @@ function drillRule(id,i){
  <table><tbody><tr><th>Target</th><td>${target(r,i)}</td></tr>${p.map(([n,x])=>`<tr><th>${n} player</th><td>${x?unit(x.value,r.unit)+" "+chip(x.verdict):"–"}</td></tr>`).join("")}</tbody></table>
  ${c.note?`<p class="small">${esc(c.note)}</p>`:""}<p class="small soft">${esc(r.why)}</p>`;
  if(r.measure==="tool_step"){h+=`<table><thead><tr><th>Tool</th><th style="text-align:right">Price</th><th style="text-align:right">Litres a second</th></tr></thead><tbody>${D.tools.map((t,k)=>{
-  const low=k&&t.kept<D.tools[k-1].kept*r.low[0];return `<tr><td class="l">${esc(t.name)}</td><td>${t.price?money(t.price):"free"}</td><td>${low?`<span class="chip ${t.kept<D.tools[k-1].kept*1.05?"fail":"warn"}">${t.kept}</span>`:t.kept}</td></tr>`}).join("")}</tbody></table><p class="small soft">Marked tools are hardly faster, or slower, than the one before. Saws also cut blocks that sell for more, which this leaves out.</p>`}
+  const low=k&&t.kept<D.tools[k-1].kept*r.low[0]*.995;return `<tr><td class="l">${esc(t.name)}</td><td>${t.price?money(t.price):"free"}</td><td>${low?`<span class="chip ${t.kept<D.tools[k-1].kept*.9?"fail":"warn"}">${t.kept}</span>`:t.kept}</td></tr>`}).join("")}</tbody></table><p class="small soft">Marked tools keep less ice per second than the one before. Saws also cut blocks that sell for more, which this leaves out.</p>`}
  return h+past(run=>{const x=(cells(id,who,run)||[])[i];return x&&x.value!=null?x:null},x=>unit(x.value,r.unit)+" "+chip(x.verdict))}
 function drill(){const [kind,a,b]=pick.split("|");$("drill").innerHTML=kind==="cell"?drillCell(+a,b):drillRule(a,+b)}
 function draw(){seg("player",now.players.map((p,i)=>[String(i),p.name+" player"]),String(who));seg("view",[["rate","Money per hour"],["hours","Time to reach"]],view);heat();rules();drill()}

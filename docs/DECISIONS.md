@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: One pit takes 15 to 20 hours at most (Avery)
+- **Avery:** "15-20 hours maximum on one pit, considering players will need to play multiple pits in order to collect everything."
+- **Replaces** the 20 to 25 hour target from 2026-12-08. Over 20 hours is now too long, so the scorecard only leaves a small warning margin above it (22 hours).
+- **In the scorecard:** rule P2 is Avery's. The hours per layer in P1 were scaled to match and are still proposed.
+
 ## 2026-12-25: Balance scorecard with simulated players (Avery)
 - **Ask (Avery):** tooling like the balance scorecard in a post Avery shared: write down how the game should feel, let simulated players with different styles play, and show pass, warn or fail per rule.
 - **Decision:** `features/balance/` plays whole pits as numbers (5 styles, 8 pits, 2 paces) in about half a minute. Prices, tools, finds, bears and robots come from the game's own data files, and litres per chip are measured with the real `PitVolume.carve`. A new price or tool shows up without changing the scorecard.

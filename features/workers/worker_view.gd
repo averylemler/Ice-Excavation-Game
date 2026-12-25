@@ -90,9 +90,9 @@ func _dig(index: int, body: Interactable, delta: float) -> void:
 		var at: Vector3 = pose[0]
 		var toward: Vector3 = pose[1]
 		body.global_position = at
-		if not (pose[2] as bool) and Vector2(toward.x - at.x, toward.z - at.z).length() > 0.05:
+		if Vector2(toward.x - at.x, toward.z - at.z).length() > 0.05:
 			bear.face(toward - at)
-		bear.pose = PolarBear.Pose.STAND if unpaid else PolarBear.Pose.WALK
+		bear.pose = _moving_pose(unpaid, pose[2] as bool)
 		return
 	if phase == WorkerDiggers.Phase.WAVE:
 		var spot: Vector3 = _workers.diggers.camp_spot(index)
@@ -132,13 +132,20 @@ func _walk(index: int, body: Node3D, delta: float) -> void:
 	var toward: Vector3 = pose[1]
 	var climbing: bool = pose[2]
 	body.global_position = at
-	if not climbing and Vector2(toward.x - at.x, toward.z - at.z).length() > 0.05:
+	if Vector2(toward.x - at.x, toward.z - at.z).length() > 0.05:
 		bear.face(toward - at)
 	var leg: int = WorkerHaul.leg_at(_workers.config, trip, _walked[index])
 	var still: bool = unpaid or leg == WorkerHaul.Leg.PICK_UP or leg == WorkerHaul.Leg.DONE
-	bear.pose = PolarBear.Pose.STAND if still else PolarBear.Pose.WALK
+	bear.pose = _moving_pose(still, climbing)
 	var carry: float = trip["carry"]
 	bear.carry(Color(0.8, 0.92, 1.0), carry > 0.01)
+
+
+# The pose of a bear on its way: it holds on when it stops on a ladder.
+func _moving_pose(still: bool, climbing: bool) -> PolarBear.Pose:
+	if climbing:
+		return PolarBear.Pose.CLIMB
+	return PolarBear.Pose.STAND if still else PolarBear.Pose.WALK
 
 
 # Hauler `index` between trips: strolls from where it handed its ice in to

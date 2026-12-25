@@ -5,6 +5,7 @@ extends RefCounted
 
 const Catalog: GDScript = preload("res://tools/model_lab/model_catalog.gd")
 const Bake: GDScript = preload("res://tools/model_lab/model_bake.gd")
+const MovingBake: GDScript = preload("res://tools/model_lab/moving_bake.gd")
 ## Jobs with their own script, lab_<job>.gd.
 const JOBS: PackedStringArray = ["shots", "compare", "steps"]
 ## Run with --fixed-fps 60: recorded loops count frames.
@@ -47,6 +48,7 @@ func run(p_tree: SceneTree, args: PackedStringArray) -> void:
 func _models(web: bool) -> bool:
 	var catalog: RefCounted = Catalog.new()
 	var bake: RefCounted = Bake.new()
+	var moving: RefCounted = MovingBake.new()
 	var list: Array[Dictionary] = catalog.call(&"matching", options.get("only", ""))
 	var bad: int = 0
 	if web:
@@ -71,7 +73,7 @@ func _models(web: bool) -> bool:
 			bad += 1
 		elif web:
 			var path: String = out_dir.path_join("models/%s.glb" % e["id"])
-			var error: String = bake.call(&"save_animated_glb", model, await _clips(model, bake), path) \
+			var error: String = moving.call(&"save_glb", model, await _clips(model, moving, e["speed"] as float), path) \
 					if e.has("poses") else bake.call(&"save_glb", shapes, path)
 			if error != "":
 				print(error)
@@ -91,19 +93,25 @@ func _models(web: bool) -> bool:
 
 
 # Films a bear in each pose, one loop each ({pose: {"seconds", "frames"}}).
-func _clips(bear: Node3D, bake: RefCounted) -> Dictionary:
-	const LOOPS: Dictionary[String, float] = {"Stand": TAU / 1.6, "Walk": TAU / 7.0, "Wave": TAU / 3.0, "Work": TAU / 9.0}
+# It really walks and climbs, since its feet follow the ground it covers.
+func _clips(bear: Node3D, bake: RefCounted, speed: float) -> Dictionary:
+	const CLIMB: float = 1.2  # m/s and m per loop
+	const CLIMB_LOOP: float = 0.6
+	var loops: Dictionary[String, float] = {"Stand": TAU / 1.6, "Walk": bear.call(&"walk_cycle", speed), "Wave": TAU / 9.0,
+			"Work": TAU / 4.5, "Climb": CLIMB_LOOP / CLIMB}
 	var out: Dictionary = {}
-	for pose: String in LOOPS:
+	for pose: String in loops:
+		var move: Vector3 = Vector3(0.0, 0.0, speed) if pose == "Walk" else Vector3(0.0, CLIMB, 0.0) if pose == "Climb" else Vector3.ZERO
 		bear.set(&"pose", (Catalog.get_script_constant_map()["POSES"] as Dictionary)[pose])
-		await tree.process_frame
-		await tree.process_frame
-		var frames: Array[Dictionary] = []
-		var count: int = roundi(LOOPS[pose] * FPS)
-		for i: int in count:
-			frames.append(bake.call(&"pose_of", bear))
+		for i: int in 90:  # until the last pose has faded out
+			bear.position += move / FPS
 			await tree.process_frame
+		var frames: Array[Dictionary] = []
+		for i: int in roundi(loops[pose] * FPS):
+			bear.position += move / FPS
+			await tree.process_frame
+			frames.append(bake.call(&"pose_of", bear))
 		frames.append(frames[0])
-		out[pose] = {"seconds": LOOPS[pose], "frames": frames}
+		out[pose] = {"seconds": loops[pose], "frames": frames}
 	bear.set(&"pose", 0)
 	return out

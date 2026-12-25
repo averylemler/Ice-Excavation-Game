@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Bears' feet follow the ground instead of a clock (Avery, BUGS B-060)
+- **Decision:** the walk is worked out from how far the bear really moved each frame. A planted paw keeps its place in the world, then swings to where the body will need it. Slow bears stroll, fast ones jog (short hops), so one rule fits every speed.
+- **Why:** a looping animation only fits one speed, and walking speeds are tuning numbers that change.
+- **The trader:** its Tripo model is one piece without bones. The game ties the lowest part to two paw bones when it loads. No Tripo credits spent, and the look of the standing bear is the same. Its arms are part of its body in the model, so they still don't swing. The Bearville families never walk and stay without bones, which is cheaper to draw.
+- **Rejected:** slowing the bears to fit the old animation (changes the game), and rigging the model at Tripo (costs credits, and a ready-made walk would still slide at other speeds).
+
 ## 2026-12-25: Model lab: a web viewer fed by the game's own code (Avery)
 - **Decision:** models are built by the game's code, exported to `.glb` and shown in a web page, next to pictures taken by the game's renderer. Before and after pictures compare two versions of the game from the same spot.
 - **Why:** a web page opens on any computer or phone without Godot, and covers Tripo files and models built in code the same way. The renderer pictures show the real light and materials, which a web page can only come close to.

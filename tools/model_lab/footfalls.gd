@@ -63,6 +63,8 @@ func study(film: Array[Dictionary], dt: float, speed: float) -> Dictionary:
 	out["down"] = _down(contact, start, cycle)
 	var worst: float = out["slide"]
 	out["verdict"] = "pass" if worst <= GOOD else "warn" if worst <= FAIR else "fail"
+	if (out["paws"] as Array).any(func(p: Dictionary) -> bool: return (p["ground"] as float) == 0.0):
+		out["verdict"] = "fail"  # a paw that never touches the ground can't slide, but isn't walking either
 	return out
 
 

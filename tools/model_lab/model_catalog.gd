@@ -42,7 +42,7 @@ const SCENES: Array[Array] = [
 const MATERIAL_KINDS: PackedStringArray = ["wood", "metal", "machine"]
 const PROP_KITS: PackedStringArray = ["res://core/prop_kit.gd", "res://core/prop_kit_town.gd", "res://core/prop_kit_museum.gd"]
 const BEAR_PATH: String = "res://features/village/polar_bear.gd"
-const POSES: Dictionary[String, int] = {"Stand": 0, "Walk": 1, "Wave": 2, "Work": 3}
+const POSES: Dictionary[String, int] = {"Stand": 0, "Walk": 1, "Wave": 2, "Work": 3, "Climb": 4}
 
 
 ## The catalogue: one Dictionary per model with id, name, group, source (the
@@ -211,6 +211,7 @@ func _build_bear(b: Dictionary) -> Node3D:
 	if b.get("model") != null:
 		bear.set(&"model", b["model"])
 		bear.set(&"model_scale", b["scale"])
+		bear.set(&"walks", true)
 		return bear
 	var outfits: GDScript = load("res://features/workers/worker_outfit.gd") as GDScript
 	var outfit: int = b["outfit"]

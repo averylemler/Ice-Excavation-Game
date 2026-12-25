@@ -261,7 +261,7 @@ function choices(box, title, names, key, then) {
 function drawControls() {
   choices($('looks'), 'Show', LOOKS, 'look', restyle);
   choices($('lights'), 'Light', Object.keys(LIGHTS), 'light', restyle);
-  choices($('poses'), 'Pose', now?.speed ? ['Stand', 'Walk', 'Wave', 'Work'] : [], 'pose', () => { play(); setNote(); });
+  choices($('poses'), 'Pose', now?.speed ? ['Stand', 'Walk', 'Wave', 'Work', 'Climb'] : [], 'pose', () => { play(); setNote(); });
   $('tints').replaceChildren(...(now?.tints ? [el('b', 'Ice layer'), ...now.tints.map((t, i) => { const b = el('button', null, {type: 'button', className: 'swatch', ariaLabel: `Ice layer ${i + 1}`, ariaPressed: String(i === state.tint), onclick: () => { state.tint = i; drawControls(); restyle(); }}); b.style.background = '#' + t; return b; })] : []));
   $('person').ariaPressed = state.person; $('spin').ariaPressed = state.spin;
 }

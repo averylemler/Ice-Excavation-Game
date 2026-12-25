@@ -25,7 +25,7 @@ Hired bear workers (Avery). Section 6.26.
 | `worker_marks.gd` | Dig marks players set by right-clicking the ice (child node `Marks`) |
 | `worker_sectors.gd` | Pure math: the free pit sector nearest the camp for a digging bear |
 | `worker_board.gd` | The job board on the camp deck (E: opens the bear list). Read-only |
-| `worker_view.gd` | Bears at their work spot (operators facing the compactor), diggers walking, jumping and waving at camp (E on one: show me the way), haulers walking their trips (on the ground, up and down ladders, carrying a block of ice), dig mark flags. Read-only |
+| `worker_view.gd` | Bears at their work spot (operators facing the compactor), diggers walking, jumping and waving at camp (E on one: show me the way), haulers walking their trips (on the ground, up and down ladders facing them, carrying a block of ice in the arms or, climbing, on the back), dig mark flags. Read-only |
 | `worker_outfit.gd` | The clothes: hard hat and vest colours, the artist's beret and smock |
 | `worker_placer.gd` | On the local player: right-click a bear asks the level to open the bear list on that bear (`features/ui/menus/bear_roster.gd`); right-click a hopper asks it to open the rename box; right-click the pit's ice marks a dig spot (or takes one away) |
 | `worker_config.gd` (+ `data/workers/worker_config.tres`, `bear_dig.tres`) | Costs, wage, day length, hiring depth; a digger's bore (an `AutomationConfig`), haul size, operator bonus |

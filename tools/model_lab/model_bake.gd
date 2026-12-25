@@ -23,6 +23,8 @@ func parts(root: Node3D) -> Array[Dictionary]:
 			var mats: Array[Material] = []
 			for s: int in mi.mesh.get_surface_count():
 				mats.append(mi.get_active_material(s))
+			if mi.skin != null and mi.skin.get_bind_count() > 0:
+				at = at * mi.skin.get_bind_pose(0)  # a model with bones, standing still
 			out.append({"node": shown, "mesh": mi.mesh, "materials": mats, "xforms": [at]})
 		elif shown is MultiMeshInstance3D:
 			var view: MultiMeshInstance3D = shown as MultiMeshInstance3D
@@ -112,95 +114,17 @@ func save_glb(shapes: Array[Dictionary], path: String) -> String:
 	var baked: ArrayMesh = ArrayMesh.new()
 	for mat: Material in tools:
 		tools[mat].commit(baked)
-		baked.surface_set_material(baked.get_surface_count() - 1, _web_material(mat))
+		baked.surface_set_material(baked.get_surface_count() - 1, web_material(mat))
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.name = "Model"
 	view.mesh = baked
 	var scene: Node3D = Node3D.new()
 	scene.add_child(view)
-	return _write(scene, path)
+	return write(scene, path)
 
 
-## Writes a moving model: `clips` is {clip name: {"seconds", "frames": Array of
-## {node path: Transform3D}}}, as recorded by the caller from the live model.
-func save_animated_glb(root: Node3D, clips: Dictionary, path: String) -> String:
-	var scene: Node3D = Node3D.new()
-	scene.name = "Bear"
-	_copy_tree(root, scene, scene)
-	var player: AnimationPlayer = AnimationPlayer.new()
-	scene.add_child(player)
-	player.owner = scene
-	var library: AnimationLibrary = AnimationLibrary.new()
-	for clip: String in clips:
-		library.add_animation(clip, _animation(clips[clip] as Dictionary))
-	player.add_animation_library("", library)
-	return _write(scene, path)
-
-
-## Where every part of a live model is right now ({path: Transform3D}); the
-## paths match the ones save_animated_glb gives its copy.
-func pose_of(root: Node3D) -> Dictionary:
-	var out: Dictionary = {}
-	_read_pose(root, "", out)
-	return out
-
-
-func _read_pose(node: Node3D, path: String, out: Dictionary) -> void:
-	for i: int in node.get_child_count():
-		var child: Node3D = node.get_child(i) as Node3D
-		if child != null:
-			var child_path: String = path.path_join("P%d" % i)
-			out[child_path] = child.transform
-			_read_pose(child, child_path, out)
-
-
-func _copy_tree(from: Node3D, to: Node3D, scene: Node3D) -> void:
-	for i: int in from.get_child_count():
-		var child: Node3D = from.get_child(i) as Node3D
-		if child == null:
-			continue
-		var copy: Node3D = Node3D.new()
-		if child is MeshInstance3D and child.visible and (child as MeshInstance3D).mesh != null:
-			var mi: MeshInstance3D = child as MeshInstance3D
-			var mesh: ArrayMesh = ArrayMesh.new()
-			for s: int in mi.mesh.get_surface_count():
-				var st: SurfaceTool = SurfaceTool.new()
-				st.append_from(mi.mesh, s, Transform3D.IDENTITY)
-				st.commit(mesh)
-				mesh.surface_set_material(s, _web_material(mi.get_active_material(s)))
-			copy.free()
-			copy = MeshInstance3D.new()
-			(copy as MeshInstance3D).mesh = mesh
-		copy.name = "P%d" % i
-		copy.transform = child.transform
-		to.add_child(copy)
-		copy.owner = scene
-		_copy_tree(child, copy, scene)
-
-
-func _animation(clip: Dictionary) -> Animation:
-	var out: Animation = Animation.new()
-	var frames: Array = clip["frames"]
-	out.length = clip["seconds"]
-	out.loop_mode = Animation.LOOP_LINEAR
-	var first: Dictionary = frames[0]
-	for path: String in first:
-		var moves: bool = frames.any(func(f: Dictionary) -> bool: return not (f[path] as Transform3D).is_equal_approx(first[path] as Transform3D))
-		if not moves:
-			continue
-		var pos: int = out.add_track(Animation.TYPE_POSITION_3D)
-		var turn: int = out.add_track(Animation.TYPE_ROTATION_3D)
-		out.track_set_path(pos, path)
-		out.track_set_path(turn, path)
-		for i: int in frames.size():
-			var at: float = out.length * i / (frames.size() - 1)
-			var xf: Transform3D = (frames[i] as Dictionary)[path]
-			out.position_track_insert_key(pos, at, xf.origin)
-			out.rotation_track_insert_key(turn, at, xf.basis.get_rotation_quaternion())
-	return out
-
-
-func _write(scene: Node3D, path: String) -> String:
+## Writes `scene` (it is used up) to `path`. Returns an error message, or "".
+func write(scene: Node3D, path: String) -> String:
 	var document: GLTFDocument = GLTFDocument.new()
 	document.image_format = "JPEG"
 	document.lossy_quality = TEXTURE_QUALITY
@@ -212,9 +136,9 @@ func _write(scene: Node3D, path: String) -> String:
 	return "" if error == OK else "%s: %s" % [path, error_string(error)]
 
 
-# A copy of a material with only what a web page can show: noise projected
-# from three sides and shaders are dropped, big pictures are made smaller.
-func _web_material(mat: Material) -> StandardMaterial3D:
+## A copy of a material with only what a web page can show: noise projected
+## from three sides and shaders are dropped, big pictures are made smaller.
+func web_material(mat: Material) -> StandardMaterial3D:
 	var base: BaseMaterial3D = mat as BaseMaterial3D
 	var out: StandardMaterial3D = StandardMaterial3D.new()
 	if base == null:

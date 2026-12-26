@@ -43,8 +43,8 @@ func _ready() -> void:
 
 
 func _on_place_started(title: String, number: int, count: int) -> void:
-	_status.text = "Speed test %d of %d: %s\nHands off the mouse and keyboard, please. It plays by itself for about two minutes." % [
-			number, count, title]
+	var place: String = "%d of %d: %s" % [number, count, title] if number > 0 else "(%s)" % title.to_lower()
+	_status.text = "Speed test %s\nHands off the mouse and keyboard, please. It plays by itself for about two minutes." % place
 
 
 func _show_result(result: Dictionary) -> void:

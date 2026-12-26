@@ -10,18 +10,28 @@ It stands on the snow just past the pit rim, its door facing the camp, at the en
 - **Large stands** down the middle for the large finds (from `large_min`).
 - **Giant Finds Hall** behind an arch at the back: a plinth for each giant final find (Avery chose a separate hall: one giant find per expedition, outside the 2 to 3 expedition promise).
 
+The building is a European hall made of ice (Avery: "arched windows and high ceilings, with a chandelier in the middle, but all made out of ice"). It is made in code because it grows with the collection.
+
 Every stand is there from the start with a "?" until the find is collected, so you can see what is still missing. Labels show the name, the date and expedition it was first found, its best quality (% and a word: Pristine, Fine, Good, Worn, Damaged) and how many times it was found. A freed find rises out of the ice and flies over to its stand. With many finds (Avery's target is 150 + 5 giants) the hall adds lanes of podiums and large stands and grows wider instead of longer than `max_hall_length`.
 
 | File | Job |
 |---|---|
 | `museum.gd` | Places the museum past the rim (moves with the pit's size), builds it, fills the stands from `CollectionService`, flies freed finds in, the owl's lines |
 | `museum_layout.gd` | Pure math: which stand each find gets (`kind_of`) and where every stand and table goes; hall sizes |
-| `museum_building.gd` | The shell: floors, walls and door, the arch, roofs, lamps, tables, signs, the boardwalk |
-| `museum_exhibit.gd` | One stand: podium / large stand / plinth, the model or "?", the label (`label_text`) |
+| `museum_building.gd` | Puts the ice hall together: both halls, the arch between them, floor, lamps, tables, what players bump into, the boardwalk |
+| `look/hall_shell.gd` | One vaulted hall: windowed side walls, ribs, pilasters, roof, buttresses. Used for both halls, bay by bay |
+| `look/arched_wall.gd` | One wall with arched openings, mouldings, window tracery, panes and sun shafts; the ice tints |
+| `look/museum_facade.gd` | The front: portico, pediment with the owl, doorway, fan window, turrets |
+| `look/ice_chandelier.gd` | The chandelier and the crystal wall lamps |
+| `look/museum_stands.gd` | Podiums, large stands, plinths, tables, plaques |
+| `look/museum_light.gd` | Follows the sun and the time of day (`Museum.follow_light`) |
+| `look/hall_mesh.gd` | Collects triangles into one mesh per material |
+| `look/*.gdshader` (+ `data/museum/museum_*.tres`) | Ice, window panes, sun shafts; crystals use the ice shader |
+| `museum_exhibit.gd` | One stand: its stand, the model or "?", the label (`label_text`) |
 | `owl_curator.gd` | The snowy owl (Tripo model or shapes), head turning, speech bubble |
 | `museum_config.gd` (+ `data/museum/museum_config.tres`) | Hall sizes, stand sizes and spacing, size limits, model sizes, owl lines, flight timing |
 | `museum_cheats.gd` | F3 "Museum" panel; `museum_visit`, `owl_say <text>` |
 
 Read-only: listens to `CollectionService.collected` / `reset` and `SpecimenService.specimen_freed`, changes no game state.
 
-**Debug:** F3 "Museum" panel (on display, stand counts, building size). Screenshots: `tools/museum_shots.gd`. Tests: `tests/collection/test_collection.gd`, `tests/expedition/test_expedition.gd`.
+**Debug:** F3 "Museum" panel (on display, stand counts, building size). Screenshots: `tools/museum_shots.gd`. Tests: `tests/museum/test_museum_hall.gd`, `tests/collection/test_collection.gd`, `tests/expedition/test_expedition.gd`.

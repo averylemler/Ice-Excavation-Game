@@ -185,7 +185,7 @@ script = ExtResource("2")
 upgrade = &"grand_opening"
 anchor = &"museum"
 prop = &"banners"
-offset = Vector3(0.0, 4.3, 0.12)
+offset = Vector3(0.0, 5.6, 0.12)
 yaw_degrees = 0.0
 scale = 1.0
 
@@ -221,7 +221,7 @@ script = ExtResource("2")
 upgrade = &"gallery_lights"
 anchor = &"museum"
 prop = &"spotlights"
-offset = Vector3(-3.5, 4.45, -3.0)
+offset = Vector3(-3.5, 11.7, -3.0)
 yaw_degrees = 0.0
 scale = 1.0
 
@@ -230,7 +230,7 @@ script = ExtResource("2")
 upgrade = &"gallery_lights"
 anchor = &"museum"
 prop = &"spotlights"
-offset = Vector3(3.5, 4.45, -3.0)
+offset = Vector3(3.5, 11.7, -3.0)
 yaw_degrees = 0.0
 scale = 1.0
 
@@ -248,7 +248,7 @@ script = ExtResource("2")
 upgrade = &"gift_shop"
 anchor = &"museum"
 prop = &"gift_shop"
-offset = Vector3(-5.6, 0.0, -1.4)
+offset = Vector3(-5.6, 0.0, -1.9)
 yaw_degrees = 90.0
 scale = 1.0
 
@@ -266,7 +266,7 @@ script = ExtResource("2")
 upgrade = &"owls_library"
 anchor = &"museum"
 prop = &"bookshelves"
-offset = Vector3(5.0, 0.0, -0.45)
+offset = Vector3(5.0, 0.0, -0.8)
 yaw_degrees = 180.0
 scale = 1.0
 
@@ -275,7 +275,7 @@ script = ExtResource("2")
 upgrade = &"giant_skylight"
 anchor = &"museum_giant"
 prop = &"skylight"
-offset = Vector3(0.0, 8.85, 0.0)
+offset = Vector3(0.0, 15.0, 0.0)
 yaw_degrees = 0.0
 scale = 1.0
 

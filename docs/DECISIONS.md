@@ -10,6 +10,15 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
 - **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
+## 2026-12-26: The museum is a hall of ice (Avery)
+- **Ask (Avery):** "european architecture with arched windows and high ceilings, with a chandelier in the middle, but all made out of ice". What the museum holds and does is unchanged; only its look and size are.
+- **Built in code, bay by bay,** because the hall grows with the collection, which a bought or Tripo building can't. No credits spent. A main hall 12 m high and a giant finds hall 15.5 m high, one arched window per bay each side.
+- **Its own simple ice shader** (`museum_ice.gdshader`) instead of the pit's: walls you can't see through, so no screen reads and no sorting trouble across a 60 m building. Only the window panes are see-through.
+- **Drawn as a few merged meshes.** Ribs, cornices and pilasters cast no shadows, which saves about a third of the shadow triangles. 15 lights without shadows.
+- **Light follows the clock:** sun shafts swing with the sun by day; chandelier and wall lamps take over at night. The shafts are drawn shapes, not volumetric fog, so they work at every graphics setting.
+- **Plaque text lies on the plaque** instead of turning to the player: the turning text slid off the plaque when seen from the side. Table labels still turn.
+- **Rejected:** columns down the middle of the hall (they would stand between the exhibits, whose lanes move as the collection grows).
+
 ## 2026-12-25: Game viewer page (Avery)
 - **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.
 - **Built by Godot from the real `.tres` files,** through the game's own classes (`TechTreeLayout`, `StatBlock`, `PitFindPlan`), so defaults and rules can't be copied wrongly. Nothing on the page is typed in by hand. It is a snapshot: build it again after a data change.

@@ -1,7 +1,12 @@
-[gd_resource type="Resource" script_class="MuseumConfig" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="MuseumConfig" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://features/museum/museum_config.gd" id="1"]
 [ext_resource type="PackedScene" path="res://levels/props/owl_curator_model.tscn" id="2"]
+[ext_resource type="Material" path="res://data/museum/museum_ice.tres" id="3"]
+[ext_resource type="Material" path="res://data/museum/museum_pane.tres" id="4"]
+[ext_resource type="Material" path="res://data/museum/museum_shaft.tres" id="5"]
+[ext_resource type="Material" path="res://data/museum/museum_crystal.tres" id="6"]
+[ext_resource type="Material" path="res://data/museum/museum_flame.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -9,11 +14,31 @@ gap_past_rim = 2.5
 bridge_width = 1.6
 hall_width = 14.0
 max_hall_length = 40.0
-wall_height = 4.5
+wall_height = 7.0
 entrance_depth = 4.5
-door_size = Vector2(2.6, 3.2)
-light_every = 7.0
-light_energy = 1.4
+vault_rise = 5.0
+wall_thickness = 0.6
+door_size = Vector2(3, 4.5)
+bay_length = 4.6
+window_half = 1.05
+window_sill = 2.2
+window_spring = 5.0
+chandelier_width = 4.8
+chandelier_clearance = 4.6
+chandelier_reach = 24.0
+chandelier_energy = 3.0
+lamp_height = 3.6
+lamp_reach = 11.0
+lamp_energy = 1.6
+front_light_reach = 26.0
+front_light_energy = 2.2
+lamp_by_day = 0.4
+light_update_seconds = 0.5
+ice_material = ExtResource("3")
+pane_material = ExtResource("4")
+shaft_material = ExtResource("5")
+crystal_material = ExtResource("6")
+flame_material = ExtResource("7")
 small_max = 1.2
 large_min = 2.6
 table_size = Vector3(0.8, 0.8, 2.6)
@@ -27,7 +52,11 @@ small_fit = 0.42
 podium_fit = 0.8
 large_fit = 2.4
 giant_hall_width = 22.0
-giant_wall_height = 9.0
+giant_wall_height = 10.0
+giant_vault_rise = 5.5
+giant_bay_length = 6.0
+giant_window_half = 1.4
+giant_window_spring = 7.0
 giant_size = Vector2(6, 0.6)
 giant_pitch = 8.0
 giant_row_x = 5.0

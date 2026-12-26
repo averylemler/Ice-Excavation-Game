@@ -29,6 +29,8 @@ var _shell: Node3D = null
 var _built_for: float = -1.0  # rim distance the building was placed for
 var _idle_left: float = 0.0
 var _line: int = 0
+var _light: MuseumLight = MuseumLight.new()
+var _stands: MuseumStands = null
 
 
 func _process(delta: float) -> void:
@@ -47,6 +49,9 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 	_collection = collection
 	_pit_config = pit_config
 	_layout = MuseumLayout.new(config, collection.all_definitions())
+	_stands = MuseumStands.new(config)
+	_light.setup(config, self)
+	add_child(_light)
 	collection.collected.connect(func(def: SpecimenDefinition, _first: bool, _loaded: bool) -> void:
 		_refresh(def.id))
 	collection.reset.connect(_refresh_all)
@@ -59,6 +64,11 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 		GameSession.upgrades.stats_changed.connect(_apply_glass)
 	_idle_left = config.idle_every_seconds * 0.25
 	place()
+
+
+## Lets the hall's light follow the sun and the time of day (either may be null).
+func follow_light(sun: DirectionalLight3D, clock: DayNightService) -> void:
+	_light.follow(sun, clock)
 
 
 ## Puts the museum past the rim of the current pit (camp centre = world
@@ -159,12 +169,12 @@ func _build(bridge_length: float) -> void:
 	_shell = Node3D.new()
 	_shell.name = "Building"
 	add_child(_shell)
-	MuseumBuilding.build(_shell, config, _layout, bridge_length)
+	_light.set_lamps(MuseumBuilding.build(_shell, config, _layout, _stands, bridge_length))
 	for entry: Dictionary in _layout.exhibits:
 		var exhibit: MuseumExhibit = MuseumExhibit.new()
 		var def: SpecimenDefinition = entry["definition"]
 		var kind: int = entry["kind"]
-		exhibit.setup(config, def, kind)
+		exhibit.setup(config, def, kind, _stands)
 		exhibit.position = entry["position"]
 		exhibit.rotation.y = entry["facing"]
 		_shell.add_child(exhibit)
@@ -210,7 +220,7 @@ func _flying_count(id: StringName) -> int:
 func _clear_distance(dir: Vector2) -> float:
 	var pit_centre: Vector2 = PitOutline.centre(_pit_config) - _pit_config.camp_center
 	var side: Vector2 = Vector2(-dir.y, dir.x)
-	var half: float = maxf(_layout.hall_width, _layout.giant_width) * 0.5 + 0.5
+	var half: float = maxf(_layout.hall_width, _layout.giant_width) * 0.5 + config.wall_thickness + 0.6
 	var d: float = 0.0
 	while d < 300.0:
 		var clear: bool = true

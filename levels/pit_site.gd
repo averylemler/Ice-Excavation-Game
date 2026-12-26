@@ -98,6 +98,7 @@ func _ready() -> void:
 	_museum.config = MUSEUM_CONFIG
 	add_child(_museum)
 	_museum.bind(_collection, _specimen_service, _pit.config)  # the owl's walk-in museum past the rim
+	_museum.follow_light($Sun as DirectionalLight3D, GameSession.day_night)
 	_place_camp()
 	_village_site.name = "Village"
 	add_child(_village_site)

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://features/museum/look/museum_ice.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/deep_color = Color(0.3, 0.6, 0.85, 1)
+shader_parameter/frost_amount = 0.15
+shader_parameter/crack_amount = 0.0
+shader_parameter/inner_glow = 0.45
+shader_parameter/rim_glow = 0.8
+shader_parameter/smooth_roughness = 0.05
+shader_parameter/night_glow = 1.6

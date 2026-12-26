@@ -49,11 +49,11 @@ static func distance(cave: Dictionary, p: Vector3) -> float:
 	return maxf(d, floor_y - p.y)
 
 
-## Centre of the cave's box and the radius around it that holds every room
-## (for PitVolume.subtract_shape).
-static func reach(cave: Dictionary) -> float:
+## Half the size of the box to cut for the cave: its own box plus `margin`, the
+## distance over which the ice around it changes too (PitVolume.clamp_limit).
+static func half_size(cave: Dictionary, margin: float) -> Vector3:
 	var box: AABB = cave["box"]
-	return box.size.length() * 0.5 + 0.1
+	return box.size * 0.5 + Vector3.ONE * margin
 
 
 static func _try_place(config: CaveConfig, pit: PitConfig, rng: RandomNumberGenerator, bottom: float, top: float,

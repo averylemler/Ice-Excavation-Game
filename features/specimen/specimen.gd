@@ -11,6 +11,9 @@ const SAMPLE_SEED: int = 7331
 ## Cavity is shrunk by this much so its surface hides inside the opaque model.
 const CAVITY_INSET: float = 0.02
 
+## scene path and point count -> [points, normals] (see _take_samples).
+static var _samples: Dictionary[String, Array] = {}
+
 var shape: SpecimenShape = SpecimenShape.new()
 var definition: SpecimenDefinition = null
 
@@ -27,10 +30,7 @@ var _bounds: AABB = AABB()
 func setup(p_definition: SpecimenDefinition) -> void:
 	definition = p_definition
 	shape.build_from(self)
-	_points = shape.sample_surface(definition.sample_point_count, SAMPLE_SEED, 0.004)
-	_normals.resize(_points.size())
-	for i: int in _points.size():
-		_normals[i] = shape.normal_at(_points[i])
+	_take_samples()
 	_exposed.resize(_points.size())
 	_exposed.fill(0)
 	_exposed_count = 0
@@ -44,6 +44,23 @@ func setup(p_definition: SpecimenDefinition) -> void:
 			_bounds = _bounds.expand(p)
 	_build_collision()
 	SpecimenSurface.apply(self)  # cosmetic only
+
+
+# The sample points and their normals, worked out once per kind of find: they
+# only depend on its model, and doing it for every find of every new pit was a
+# sixth of the loading time.
+func _take_samples() -> void:
+	var key: String = "%s %d" % [scene_file_path, definition.sample_point_count]
+	if scene_file_path == "" or not _samples.has(key):
+		_points = shape.sample_surface(definition.sample_point_count, SAMPLE_SEED, 0.004)
+		_normals.resize(_points.size())
+		for i: int in _points.size():
+			_normals[i] = shape.normal_at(_points[i])
+		if scene_file_path != "":
+			_samples[key] = [_points, _normals]
+		return
+	_points = _samples[key][0]
+	_normals = _samples[key][1]
 
 
 ## Takes the find out of the world once it is freed (it flies to the find
@@ -61,18 +78,19 @@ func take_out_of_ice() -> void:
 ## (Per part keeps each search box small, which matters for the mammoth.)
 func cavity_parts() -> Array[Dictionary]:
 	var parts: Array[Dictionary] = []
+	var to_local_space: Transform3D = transform.affine_inverse()
 	for i: int in shape.part_count():
 		var b: Vector4 = shape.part_bounds(i)
 		parts.append({
 			"center": transform * Vector3(b.x, b.y, b.z),
 			"reach": b.w + 0.05,
-			"distance": _part_cavity_distance.bind(i),
+			"distance": _part_cavity_distance.bind(i, to_local_space),
 		})
 	return parts
 
 
-func _part_cavity_distance(p_block: Vector3, part: int) -> float:
-	return shape.part_distance(transform.affine_inverse() * p_block, part) + CAVITY_INSET
+func _part_cavity_distance(p_block: Vector3, part: int, to_local_space: Transform3D) -> float:
+	return shape.part_distance(to_local_space * p_block, part) + CAVITY_INSET
 
 
 ## Box around every exposure probe, in the ice's local space. A carve whose

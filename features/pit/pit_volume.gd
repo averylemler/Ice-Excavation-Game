@@ -1,141 +1,36 @@
 class_name PitVolume
-extends RefCounted
-## The open pit's ice as data: a big signed-distance grid (like IceVolume)
-## that is stored SPARSELY. Only chunks that were changed keep their numbers;
-## every other chunk is computed from the flat original surface on demand, and
-## chunks that were dug out completely shrink to an "all air" marker. So memory
-## grows with the surface you dug, not with the size of the pit.
+extends PitStore
+## The open pit's ice as data, and everything that changes it: cutting chips,
+## shapes and finds' hollows out, and adding ice (mounds, a cave-in's rubble).
+## How it is stored and read is the PitStore half.
 ## Carving respects what can't be cut (PitRules: rock skin, camp posts,
-## layers too hard for the tool).
-## Ice only fills the inside of the rim (PitOutline), which widens as it goes
-## down; outside it is air, and so are the floor_gap_cells rows under the ice.
-## Grid point (0,0,0) is at pit-space (0,0,0). Deterministic on every PC.
+## layers too hard for the tool). Deterministic on every PC.
 ## Must NOT know about meshes, nodes, players, money or the network.
 
-const CLAMP_CELLS: float = 3.0
 const LITRES_PER_CUBIC_METRE: float = 1000.0
-
-var cell_size: float = 0.06
-var chunk_cells: int = 16
-var points: Vector3i = Vector3i.ZERO
-var chunk_count: Vector3i = Vector3i.ZERO
-var surface_y: float = 0.0
-## Layers, hardness and value of every spot.
-var rules: PitRules = PitRules.new()
-
-var _config: PitConfig = null
-var _limit: float = 0.0
-## Changed chunks: chunk coord -> its points (chunk_cells^3). Empty = all air.
-var _chunks: Dictionary[Vector3i, PackedFloat32Array] = {}
-
-
-## Sets up an untouched pit from the config.
-func setup(config: PitConfig) -> void:
-	_config = config
-	cell_size = config.cell_size
-	chunk_cells = config.chunk_cells
-	surface_y = config.depth()
-	_limit = CLAMP_CELLS * cell_size
-	points = Vector3i(ceili(config.size_xz.x / cell_size) + 1,
-			ceili(surface_y / cell_size) + 1 + config.air_cells_above,
-			ceili(config.size_xz.y / cell_size) + 1)
-	chunk_count = Vector3i((Vector3(points) / chunk_cells).ceil())
-	rules.setup(config, points, _limit)
-	_chunks.clear()
 
 
 ## A copy for worker threads holding only the changed chunks in `keys`.
 ## (Packed arrays are shared by reference, so each one is duplicated.)
 func snapshot(keys: Array[Vector3i]) -> PitVolume:
 	var copy: PitVolume = PitVolume.new()
-	copy.setup(_config)
-	copy.rules.soft_boxes = rules.soft_boxes.duplicate()
-	copy.rules.mounds = rules.mounds.duplicate()
+	copy._config = _config
+	copy.cell_size = cell_size
+	copy.chunk_cells = chunk_cells
+	copy.surface_y = surface_y
+	copy.points = points
+	copy.chunk_count = chunk_count
+	copy._limit = _limit
+	copy.rules = rules.snapshot()
 	for key: Vector3i in keys:
 		if _chunks.has(key):
 			copy._chunks[key] = _chunks[key].duplicate()
 	return copy
 
 
-## Surface-row chunks the rim crosses: meshed for real when a pit is made,
-## because the flat sheet (PitSurface) can't draw the rim's edge.
-func rim_chunks() -> Array[Vector3i]:
-	var row: int = floori(surface_y / cell_size) / chunk_cells
-	var out: Array[Vector3i] = []
-	for cz: int in chunk_count.z:
-		for cx: int in chunk_count.x:
-			if chunk_state(Vector3i(cx, row, cz)) == PitOutline.EDGE:
-				out.append(Vector3i(cx, row, cz))
-	return out
-
-
-## PitOutline.INSIDE / EDGE / OUTSIDE for one chunk.
-func chunk_state(key: Vector3i) -> int:
-	return chunk_states()[key.x + chunk_count.x * (key.y + chunk_count.y * key.z)]
-
-
-## INSIDE / EDGE / OUTSIDE for every chunk (cx + count.x * (cy + count.y * cz)).
-## Shared, read-only.
-func chunk_states() -> PackedByteArray:
-	return PitOutline.chunk_states(_config, points, cell_size, _limit, chunk_cells)
-
-
-## Grid row of the ice's underside (the floor gap is below it).
-func floor_row() -> int:
-	return _config.floor_gap_cells
-
-
-## Every changed chunk.
-func changed_chunks() -> Array[Vector3i]:
-	return _chunks.keys()
-
-
-## True if the chunk at `key` was changed (dug, filled or hollowed).
-func is_changed(key: Vector3i) -> bool:
-	return _chunks.has(key)
-
-
-## Pit-space position of a grid point.
-func point_position(p: Vector3i) -> Vector3:
-	return Vector3(p) * cell_size
-
-
-## Grid value at a point (air above the grid, rock-hard ice outside it).
-func get_point(x: int, y: int, z: int) -> float:
-	if y >= points.y:
-		return _limit
-	if x < 0 or y < 0 or z < 0 or x >= points.x or z >= points.z:
-		return -_limit
-	var key: Vector3i = Vector3i(x / chunk_cells, y / chunk_cells, z / chunk_cells)
-	var data: PackedFloat32Array = _chunks.get(key, PackedFloat32Array())
-	if not _chunks.has(key):
-		return _original(x, y, z)
-	if data.is_empty():
-		return _limit
-	var l: Vector3i = Vector3i(x, y, z) - key * chunk_cells
-	return data[l.x + chunk_cells * (l.y + chunk_cells * l.z)]
-
-
-## Smoothly interpolated value at a pit-space position.
-func sample(p: Vector3) -> float:
-	var g: Vector3 = p / cell_size
-	var i: Vector3i = Vector3i(g.floor())
-	var f: Vector3 = g - Vector3(i)
-	var c00: float = lerpf(get_point(i.x, i.y, i.z), get_point(i.x + 1, i.y, i.z), f.x)
-	var c10: float = lerpf(get_point(i.x, i.y + 1, i.z), get_point(i.x + 1, i.y + 1, i.z), f.x)
-	var c01: float = lerpf(get_point(i.x, i.y, i.z + 1), get_point(i.x + 1, i.y, i.z + 1), f.x)
-	var c11: float = lerpf(get_point(i.x, i.y + 1, i.z + 1), get_point(i.x + 1, i.y + 1, i.z + 1), f.x)
-	return lerpf(lerpf(c00, c10, f.y), lerpf(c01, c11, f.y), f.z)
-
-
 ## Dense copy of grid points lo..hi (inclusive, clamped to the grid).
 func extract(lo: Vector3i, hi: Vector3i) -> PitRegion:
 	return PitRegion.from_volume(self, lo, hi)
-
-
-## Values are clamped to +-this (metres): air or solid ice beyond it.
-func clamp_limit() -> float:
-	return _limit
 
 
 ## Carves one chip (tool tier in op.tier). Small loose pieces it breaks free
@@ -146,10 +41,11 @@ func carve(op: CarveOp, loose_max_litres: float, loose_margin_cells: int) -> Ice
 
 
 ## Removes any shape given as a signed-distance function (a find's own space).
+## `half` = half the size of a box around `center` that holds the shape.
 ## Ignores hardness (finds are hollowed out when the pit is made). The shape
 ## must be a true distance (changes at most 1 m per metre) so blocks can be skipped.
-func subtract_shape(center: Vector3, reach: float, shape_distance: Callable) -> IceCarveResult:
-	return _cut(PitCutShape.for_distance(center, shape_distance, reach), CarveOp.ANY_TIER, 0.0, 0)
+func subtract_shape(center: Vector3, half: Vector3, shape_distance: Callable) -> IceCarveResult:
+	return _cut(PitCutShape.for_box(AABB(center - half, half * 2.0), shape_distance), CarveOp.ANY_TIER, 0.0, 0)
 
 
 ## Cuts a true distance shape held inside `box` with a tool of `tier`, no
@@ -162,7 +58,7 @@ func cut_shape(box: AABB, shape_distance: Callable, tier: int) -> IceCarveResult
 ## `before` = its values when extracted. Returns litres removed.
 func store_region(region: PitRegion, before: PackedFloat32Array, lo: Vector3i,
 		result: IceCarveResult) -> float:
-	return _write_back(region, before, lo, CarveOp.ANY_TIER, result)
+	return _write_back(region, before, lo, CarveOp.ANY_TIER, result, Vector3i.ZERO, region.points - Vector3i.ONE)
 
 
 ## Adds ice: everything inside the shape (signed distance, negative = inside)
@@ -175,32 +71,7 @@ func add_shape(box: AABB, shape_distance: Callable) -> void:
 	var region: PitRegion = extract(lo, hi)
 	var before: PackedFloat32Array = region.values.duplicate()
 	PitCutShape.fill(region, lo, hi, cell_size, _limit, shape_distance)
-	_write_back(region, before, lo, CarveOp.ANY_TIER, IceCarveResult.new())
-
-
-## Every changed chunk's points (empty = all air). Shared, do not modify:
-## used by PitVolumeCodec for save files.
-func chunk_data() -> Dictionary[Vector3i, PackedFloat32Array]:
-	return _chunks
-
-
-## Replaces all changed chunks (PitVolumeCodec, loading a save).
-func set_chunk_data(data: Dictionary[Vector3i, PackedFloat32Array]) -> void:
-	_chunks = data
-
-
-## Rough memory used by changed chunks, in MB (debug overlay).
-func memory_mb() -> float:
-	var full: int = 0
-	for values: PackedFloat32Array in _chunks.values():
-		full += 1 if not values.is_empty() else 0
-	return full * chunk_cells * chunk_cells * chunk_cells * 4.0 / 1048576.0
-
-
-# The untouched value at a grid point: ice from the floor gap up to the
-# surface, inside the rim.
-func _original(x: int, y: int, z: int) -> float:
-	return rules.original(x, y, z)
+	_write_back(region, before, lo, CarveOp.ANY_TIER, IceCarveResult.new(), Vector3i.ZERO, region.points - Vector3i.ONE)
 
 
 # Cuts `shape` (inside shape.half_extent of its centre, plus a cell) out of
@@ -229,19 +100,25 @@ func _cut(shape: PitCutShape, tier: int, loose_max: float, margin: int, smooth_p
 		loose.max_point = region.points - Vector3i.ONE
 		region.remove_loose_pieces(loose, loose_max)
 		result.loose_pieces = loose.loose_pieces
-	var total: float = _write_back(region, before, lo, tier, result)
+	# Wearing down fins and loose pieces can change points the cut didn't.
+	var only_cut: bool = smooth_passes <= 0 and loose_max <= 0.0
+	var from: Vector3i = shape.touched_lo - lo if only_cut else Vector3i.ZERO
+	var to: Vector3i = shape.touched_hi - lo if only_cut else region.points - Vector3i.ONE
+	var total: float = _write_back(region, before, lo, tier, result, from, to)
 	result.litres = minf(chip_occupancy * _litres_per_point(), total)
 	result.loose_litres = total - result.litres
 	return result
 
 
-# Stores the changed points of a carved region. Keeps anything protected that
+# Stores the changed points of a carved region, looking only at its points
+# from..to. Keeps anything protected that
 # loose-piece removal took. Sets result.value_litres; returns litres removed.
 # Narrows result.min_point / max_point to the points that really changed
 # (max < min if none), so only those chunks are remeshed (BUGS B-022).
 func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, tier: int,
-		result: IceCarveResult) -> float:
+		result: IceCarveResult, from: Vector3i, to: Vector3i) -> float:
 	var dim: Vector3i = region.points
+	var width: int = to.x - from.x + 1
 	var c: int = chunk_cells
 	var removed: float = 0.0
 	var value: float = 0.0
@@ -249,36 +126,48 @@ func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, ti
 	var check_protected: bool = result.loose_pieces > 0  # only loose removal can take protected ice
 	var changed_lo: Vector3i = points
 	var changed_hi: Vector3i = -Vector3i.ONE
-	for z: int in dim.z:
-		for y: int in dim.y:
+	var values: PackedFloat32Array = region.values
+	for z: int in range(from.z, to.z + 1):
+		var gz: int = lo.z + z
+		var cz: int = gz / c
+		for y: int in range(from.y, to.y + 1):
 			var row_start: int = dim.x * (y + dim.y * z)
-			if region.values.slice(row_start, row_start + dim.x) == before.slice(row_start, row_start + dim.x):
+			var first: int = row_start + from.x
+			if values.slice(first, first + width) == before.slice(first, first + width):
 				continue  # nothing changed in this row (native compare, fast)
-			var row_value: float = rules.value_at((lo.y + y) * cell_size)
-			var key: Vector3i = Vector3i(-1, -1, -1)
+			var gy: int = lo.y + y
+			var cy: int = gy / c
+			var chunk_row: int = c * ((gy - cy * c) + c * (gz - cz * c))
+			var row_value: float = rules.value_at(gy * cell_size)
+			var cx: int = -1
 			var data: PackedFloat32Array
-			for x: int in dim.x:
-				var new_value: float = region.values[row_start + x]
+			var row_gone: float = 0.0
+			for x: int in range(from.x, to.x + 1):
+				var new_value: float = values[row_start + x]
 				var old: float = before[row_start + x]
 				if new_value == old:
 					continue
-				var g: Vector3i = lo + Vector3i(x, y, z)
-				if check_protected and new_value >= _limit and old < _limit \
-						and rules.is_protected(g, Vector3(g) * cell_size, tier):
-					continue  # a loose piece included protected ice: keep it
-				if g / c != key:
-					key = g / c
+				var gx: int = lo.x + x
+				if check_protected and new_value >= _limit and old < _limit:
+					var g: Vector3i = Vector3i(gx, gy, gz)
+					if rules.is_protected(g, Vector3(g) * cell_size, tier):
+						continue  # a loose piece included protected ice: keep it
+				if gx / c != cx:
+					cx = gx / c
+					var key: Vector3i = Vector3i(cx, cy, cz)
 					if not touched.has(key):
 						touched[key] = true
 						_chunks[key] = _materialize(key)
 					data = _chunks[key]  # packed arrays are shared by reference
-				var l: Vector3i = g - key * c
-				data[l.x + c * (l.y + c * l.z)] = new_value
-				changed_lo = changed_lo.min(g)
-				changed_hi = changed_hi.max(g)
-				var gone: float = _occupancy(old) - _occupancy(new_value)
-				removed += gone
-				value += gone * row_value
+				data[chunk_row + gx - cx * c] = new_value
+				changed_lo.x = mini(changed_lo.x, gx)
+				changed_hi.x = maxi(changed_hi.x, gx)
+				row_gone += _occupancy(old) - _occupancy(new_value)
+			if cx >= 0:
+				changed_lo = Vector3i(changed_lo.x, mini(changed_lo.y, gy), mini(changed_lo.z, gz))
+				changed_hi = Vector3i(changed_hi.x, maxi(changed_hi.y, gy), maxi(changed_hi.z, gz))
+				removed += row_gone
+				value += row_gone * row_value
 	for key: Vector3i in touched:
 		if _chunks[key].count(_limit) == _chunks[key].size():
 			_chunks[key] = PackedFloat32Array()  # dug out completely: keep only the marker
@@ -286,34 +175,6 @@ func _write_back(region: PitRegion, before: PackedFloat32Array, lo: Vector3i, ti
 	result.max_point = changed_hi
 	result.value_litres = value * _litres_per_point()
 	return removed * _litres_per_point()
-
-
-# The stored points of a chunk, creating them from the original surface (or
-# all air) the first time the chunk changes.
-func _materialize(key: Vector3i) -> PackedFloat32Array:
-	if _chunks.has(key) and not _chunks[key].is_empty():
-		return _chunks[key]
-	var c: int = chunk_cells
-	var data: PackedFloat32Array = PackedFloat32Array()
-	data.resize(c * c * c)
-	if _chunks.has(key):
-		data.fill(_limit)  # was all air
-	else:
-		var o: Vector3i = key * c
-		var state: int = chunk_state(key)
-		for ly: int in c:
-			var y: int = mini(o.y + ly, points.y - 1)
-			var flat: float = rules.row_base[y]
-			for lz: int in c:
-				var row: int = c * (ly + c * lz)
-				if state != PitOutline.EDGE:
-					for lx: int in c:
-						data[row + lx] = flat if state == PitOutline.INSIDE else _limit
-					continue
-				var z: int = mini(o.z + lz, points.z - 1)
-				for lx: int in c:
-					data[row + lx] = maxf(flat, rules.outline_at(mini(o.x + lx, points.x - 1), y, z))
-	return data
 
 
 func _occupancy(v: float) -> float:

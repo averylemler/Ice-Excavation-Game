@@ -15,12 +15,14 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 | `pit_mounds.gd` | The raised mounds of ice near camp: where they go (from the seed), their shape (drift-like height field), where their find sits, where the "Dig here" sign stands |
 | `pit_layout.gd` | Places finds from a seed: about one per `find_spacing` x `find_spacing` m per layer, spread apart, and picks the giant final find for the chamber (same seed = same layout on every PC). Only the seed is saved and synced |
 | `pit_service.gd` | Authority: `request_new_pit` -> `_apply_new_pit` -> `_on_pit_applied`; signal `pit_started(seed, fresh)` |
-| `pit_volume.gd` | The ice as data, stored sparsely: only changed 16-cell chunks keep numbers; dug-out chunks shrink to an "all air" marker |
-| `pit_cut_shape.gd` | The cutting loop for one chip or find hollow. Checks 4x4x4 blocks first so it skips empty space and fills solid insides without noise |
+| `pit_store.gd` | The ice as data, stored sparsely: only changed 16-cell chunks keep numbers; dug-out chunks shrink to an "all air" marker |
+| `pit_volume.gd` | A `PitStore` that can be cut: chips, saw cuts, find hollows, copies for worker threads |
+| `pit_cut_shape.gd` | The cutting loop for one chip or find hollow. Checks blocks of points first so it skips empty space and fills solid insides without noise |
 | `pit_rules.gd` | What can be cut: rock skin along the round rim and the floor, camp posts, layers too hard for the tool (except inside a find's soft zone). Value per layer |
 | `pit_region.gd` | A dense copy of part of the pit (an `IceVolume`), so the normal mesher and loose-piece code work on it |
 | `pit_volume_codec.gd` | Save bytes for the pit volume (zstd) |
-| `pit_terrain.gd` | The node (an `IceTerrain`): carving, raising mounds, swapping finished meshes in |
+| `pit_meshes.gd` | Base of the node: chunk meshes, swapping finished ones in, the flat sheets |
+| `pit_terrain.gd` | The node (an `IceTerrain`): carving, raising mounds, what tools may cut |
 | `pit_dug_map.gd` | Top-down map of dug ice (shallowest dug run per 0.24 m column) for the ice shader, so your digging shows through the ice; leaves out find hollows and caves |
 | `pit_mesh_queue.gd` | Which chunks need a new mesh and the worker jobs that build them: chips first, then the rest of a new or loaded pit a few at a time, nearest first |
 | `pit_surface.gd` | One flat sheet for the untouched surface, so 1,000 untouched chunks cost one mesh; a second one draws the ice's underside |

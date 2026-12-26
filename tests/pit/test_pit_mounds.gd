@@ -79,3 +79,14 @@ func test_layer_finds_keep_clear_of_mounds() -> void:
 						"seed %d: %s keeps clear of the mounds" % [seed, (entry["definition"] as SpecimenDefinition).id])
 	# (The mound kinds are in the top layer's pool again since 2026-12-08: the
 	# clearance above keeps a layer copy from looking like a mound's find.)
+
+
+func test_the_remembered_shape_is_the_same_shape() -> void:
+	var mound: AABB = PitMounds.place(CONFIG, 42)[0]
+	var quick: Callable = PitMounds.distance_to(CONFIG.depth(), mound)
+	var box: AABB = mound.grow(0.3)
+	for i: int in 12 * 12 * 12:
+		var p: Vector3 = box.position + box.size * Vector3(i % 12, (i / 12) % 12, i / 144) / 11.0
+		if quick.call(p) != PitMounds.mound_distance(p, CONFIG.depth(), mound):
+			check(false, "different at %s" % p)
+			return

@@ -115,7 +115,7 @@ func _on_pit_started(seed: int, fresh: bool) -> void:
 	var list: Array[Dictionary] = CaveLayout.place(caves.config, config, seed, taken)
 	for cave: Dictionary in list:
 		var box: AABB = cave["box"]
-		_terrain.subtract_shape(box.get_center(), CaveLayout.reach(cave),
+		_terrain.subtract_shape(box.get_center(), CaveLayout.half_size(cave, _terrain.volume.clamp_limit()),
 				func(p: Vector3) -> float: return CaveLayout.distance(cave, p))
 	if fresh:
 		_terrain.rebuild_soon()

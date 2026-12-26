@@ -1,6 +1,6 @@
 # Bearville: long-term growth plan
 
-**Status: plan only, not built.** Avery (2026-12-09): "I'm open to the town being larger. Maybe eventually, once they're able to start building with the permafrost or with the lower levels of ice, they can start building large almost skyscraper buildings, or a stadium or something large like that."
+**Status: the tall buildings and the stadium of section 2 are built (2026-12-26, from Blue Ice to Primordial Ice, no permafrost; see `docs/DECISIONS.md`). The rest is a plan only, and Avery has not approved it.** Avery (2026-12-09): "I'm open to the town being larger. Maybe eventually, once they're able to start building with the permafrost or with the lower levels of ice, they can start building large almost skyscraper buildings, or a stadium or something large like that."
 
 Today Bearville is one town of 23 buildings (fire pit, homes, town square, ice tower, lodge, great hall) that grows with the litres of ice sold, each building made of the deepest ice sold for it. The "Add caves, cold and co-op" thread is slowing the pace and making later buildings wait for deeper ice (`buildings_per_layer`). This plan builds on that and on expeditions (Bearville carries over from one expedition to the next).
 

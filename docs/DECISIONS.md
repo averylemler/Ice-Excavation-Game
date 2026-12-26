@@ -2,6 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Bearville grows upward with deeper ice (Avery)
+- **Ask (Avery):** "once they're able to start building with the permafrost or with the lower levels of ice, they can start building large almost skyscraper buildings, or a stadium". Item 5 of the seven Avery picked on December 25.
+- **Decision:** the third ring of homes became tall buildings, and every layer builds higher than the one above: 3 storeys in Blue Ice, 5 storeys and a clock tower in Ancient Blue Ice, 8 storeys in Black Ice, three skyscrapers (37 to 50 m) and the stadium in Primordial Ice. The stadium finishes the town instead of the great hall, which moved up to Ancient Blue Ice.
+- **Pace unchanged:** still 41 buildings with the same costs and the same share per layer, because a pit was just rebalanced to 15 to 20 hours and the scorecard has the town finish at 90 to 95 % of a pit. Only what stands on the plots changed.
+- **Where:** low ones at the sides, the highest behind the town, the stadium to the left. The skyline shows from the camp and from inside the pit, and hides nothing.
+- **Old saves:** a save stores only the ice of each building in order, so a town past its 18th building shows the new ones on their new spots. The first 18 stay the same and where they are.
+- **Bears walk lanes:** the bear used to cut through the second ring of homes to reach the third. It now follows lanes between the rings.
+- **Looks:** blocks and windows are one draw each per building, fans in the stadium are one mesh. In the speed test's Bearville the finished town draws about 11 % more triangles. No Tripo credits.
+- **Left out** (from `BEARVILLE_GROWTH.md`, not approved): permafrost, town perks, a district per expedition.
+
 ## 2026-12-25: Five gaps in prices and depths (Avery)
 - **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
 - **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.

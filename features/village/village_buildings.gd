@@ -7,9 +7,11 @@ class_name VillageBuildings
 
 ## Building ids. Homes: igloo, big_igloo, ice_house. Special buildings:
 ## fire_pit, town_square, ice_tower, lodge, great_hall (tower: an older,
-## smaller tower kept for old saves).
+## smaller tower kept for old saves). The rest are the tall buildings and the
+## stadium, whose shapes are in VillageTall.
 const KINDS: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house", &"fire_pit", &"town_square",
-		&"ice_tower", &"lodge", &"great_hall", &"tower"]
+		&"ice_tower", &"lodge", &"great_hall", &"tower", &"townhouse", &"apartments", &"clock_tower",
+		&"high_rise", &"skyscraper", &"crystal_tower", &"frost_spire", &"stadium"]
 ## Homes (a bear family may move in next to one).
 const HOMES: Array[StringName] = [&"igloo", &"big_igloo", &"ice_house"]
 ## Where posters hang on the lodge's front wall, left and right of the door
@@ -20,6 +22,8 @@ const BLOCK: Vector3 = Vector3(0.42, 0.28, 0.26)
 
 ## Blocks of a building of kind `kind`.
 static func blocks(kind: StringName) -> Array[Transform3D]:
+	if kind in VillageTall.KINDS:
+		return VillageTall.blocks(kind)
 	var out: Array[Transform3D] = []
 	match kind:
 		&"big_igloo":
@@ -53,6 +57,8 @@ static func blocks(kind: StringName) -> Array[Transform3D]:
 
 ## Radius (m) of the circle the building stands in (for its collision).
 static func footprint(kind: StringName) -> float:
+	if kind in VillageTall.KINDS:
+		return VillageTall.FOOTPRINT[kind]
 	match kind:
 		&"big_igloo": return 1.8
 		&"ice_house": return 1.6
@@ -67,6 +73,8 @@ static func footprint(kind: StringName) -> float:
 
 ## Height (m) of the building's top (for the family and the collision).
 static func height(kind: StringName) -> float:
+	if kind in VillageTall.KINDS:
+		return VillageTall.HEIGHT[kind]
 	match kind:
 		&"big_igloo": return 1.8
 		&"ice_house": return 2.6

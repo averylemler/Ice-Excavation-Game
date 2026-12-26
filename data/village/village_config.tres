@@ -9,7 +9,7 @@ script = ExtResource("1")
 first_building_litres = 500.0
 building_growth = 1.12
 buildings_per_layer = PackedInt32Array(2, 11, 17, 23, 29, 35, 41)
-plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"ice_tower", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"lodge", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"great_hall"])
+plan = Array[StringName]([&"fire_pit", &"igloo", &"igloo", &"igloo", &"town_square", &"big_igloo", &"igloo", &"ice_house", &"big_igloo", &"igloo", &"ice_house", &"ice_tower", &"igloo", &"big_igloo", &"ice_house", &"igloo", &"big_igloo", &"lodge", &"townhouse", &"igloo", &"big_igloo", &"townhouse", &"ice_house", &"apartments", &"ice_house", &"great_hall", &"apartments", &"big_igloo", &"clock_tower", &"high_rise", &"townhouse", &"apartments", &"big_igloo", &"high_rise", &"ice_house", &"skyscraper", &"igloo", &"crystal_tower", &"high_rise", &"frost_spire", &"stadium"])
 trip_lbs = 750.0
 waiting_fraction = 0.75
 family_every = 3
@@ -19,18 +19,30 @@ glow_energy = 0.6
 direction_degrees = 45.0
 centre_past_rim = 20.0
 square_radius = 4.0
-ring_radii = PackedFloat32Array(8.5, 14, 20)
-ring_spots = PackedInt32Array(10, 18, 26)
+ring_radii = PackedFloat32Array(8.5, 14)
+ring_spots = PackedInt32Array(10, 18)
 street_half_angle = 22.0
 street_side = 2.3
 street_spacing = 2.4
 special_spots = Dictionary[StringName, Vector2]({
 &"fire_pit": Vector2(0, 0),
-&"great_hall": Vector2(25, 180),
+&"great_hall": Vector2(20.5, 180),
 &"ice_tower": Vector2(14, 120),
 &"lodge": Vector2(8.5, 180),
 &"town_square": Vector2(0, 0)
 })
+tall_spots = Dictionary[StringName, PackedVector2Array]({
+&"apartments": PackedVector2Array(21.3, -92, 21.3, 101, 21.3, -116),
+&"clock_tower": PackedVector2Array(20.5, 148),
+&"crystal_tower": PackedVector2Array(31.5, -150),
+&"frost_spire": PackedVector2Array(33.5, 178),
+&"high_rise": PackedVector2Array(20.5, 125, 20.5, -140, 31.5, 122),
+&"skyscraper": PackedVector2Array(31.5, 150),
+&"stadium": PackedVector2Array(38, 80),
+&"townhouse": PackedVector2Array(20, -50, 20, 54, 20, -70)
+})
+lane_radii = PackedFloat32Array(11, 16.7, 25.8)
+lane_links = PackedFloat32Array(78, 165, -163)
 first_lamps = 5
 lamp_every = 3
 lamp_spacing = 5.0

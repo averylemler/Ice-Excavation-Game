@@ -114,7 +114,10 @@ func test_village_is_saved() -> void:
 func test_plots_never_overlap() -> void:
 	var layout: VillageLayout = site.view.layout()
 	var n: int = village.max_buildings()
-	check(layout.home_spot_count() >= n - village.config.special_spots.size(), "a spot for every home")
+	var homes: int = village.config.plan.filter(func(k: StringName) -> bool: return k in VillageBuildings.HOMES).size()
+	check(layout.home_spot_count() >= homes, "a spot for every home")
+	for kind: StringName in village.config.tall_spots:
+		check_eq(village.config.tall_spots[kind].size(), village.config.plan.count(kind), "a spot for every %s" % kind)
 	for i: int in n:
 		var pi: Vector3 = layout.plot(i)
 		check(Vector2(pi.x, pi.z).length() > layout.rim_distance() + 2.0, "building %d is past the rim" % i)
@@ -142,13 +145,12 @@ func test_town_plan_and_pace() -> void:
 		check(kind in config.plan, "the town has a %s" % kind)
 		check_eq(config.plan.count(kind), 1, "only one %s" % kind)
 	check_eq(village.kind_of(0), &"fire_pit", "first the fire pit")
-	check_eq(village.kind_of(village.max_buildings() - 1), &"great_hall", "the great hall finishes the town")
+	check_eq(village.kind_of(village.max_buildings() - 1), &"stadium", "the stadium finishes the town")
 	var total: float = 0.0
 	for i: int in village.max_buildings():
 		total += config.first_building_litres * pow(config.building_growth, i)
 	check(total > 300000.0 and total < 600000.0, "the whole town takes the whole dig (%.0f L)" % total)
 	check(village.max_buildings() >= 40, "a big town (Avery)")
-	check_eq(site.view.layout().home_spot_count() >= config.plan.size() - 5, true, "a ring spot for every home")
 	check(config.first_building_litres >= 300.0, "no building after the first pack or two")
 	for i: int in village.max_buildings():
 		var kind: StringName = village.kind_of(i)

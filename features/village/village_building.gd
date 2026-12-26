@@ -9,6 +9,16 @@ extends Node3D
 ## The last block went on (also for buildings shown finished at once).
 signal finished()
 
+const TALL_ICE: Shader = preload("res://features/village/tall_ice.gdshader")
+const WINDOW_PANE: Shader = preload("res://features/village/window_pane.gdshader")
+## Tall buildings: how much darker (0..1) their darkest blocks are than the lightest.
+const SHADES: float = 0.22
+## Window glass by day, in light and in dark ice.
+const DARK_GLASS: Color = Color(0.16, 0.24, 0.36)
+const PALE_GLASS: Color = Color(0.42, 0.56, 0.7)
+## How far out (m) the crystal tower's door is.
+const CRYSTAL_DOOR: float = 3.1
+
 var kind: StringName = &"igloo"
 var grade: int = 0
 ## Share of the blocks shown (0..1).
@@ -18,6 +28,11 @@ var _multi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 var _count: int = 0
 var _family: Node3D = null
 var _door_mat: StandardMaterial3D = null
+# Only tall buildings (VillageTall) have these.
+var _panes: MultiMeshInstance3D = null
+# Panes in place once so many blocks are up: how many blocks lie below each pane.
+var _pane_after: PackedInt32Array = PackedInt32Array()
+var _fittings: VillageFittings = null
 
 
 ## Makes the blocks for `p_kind` in `color`. glow > 0 makes them shine a bit.
@@ -31,12 +46,17 @@ func setup(p_kind: StringName, p_grade: int, color: Color, glow: float) -> void:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3.ONE
 	mm.mesh = box
+	mm.use_colors = is_tall()  # each block a slightly different shade
 	mm.instance_count = _count
 	for i: int in _count:
 		mm.set_instance_transform(i, blocks[i])
+		if mm.use_colors:
+			mm.set_instance_color(i, Color.WHITE.darkened(SHADES * _random(i)))
 	_multi.multimesh = mm
 	_multi.name = "Blocks"
 	add_child(_multi)
+	if is_tall():
+		_add_panes(blocks)
 	_add_doorway(color)
 	_add_body()
 	set_ice(grade, color, glow)
@@ -46,13 +66,23 @@ func setup(p_kind: StringName, p_grade: int, color: Color, glow: float) -> void:
 ## the colour of the deepest ice sold for it so far).
 func set_ice(p_grade: int, color: Color, glow: float) -> void:
 	grade = p_grade
+	if _door_mat != null:
+		_door_mat.albedo_color = color.darkened(0.75)
+	if is_tall():
+		var ice: ShaderMaterial = ShaderMaterial.new()
+		ice.shader = TALL_ICE
+		ice.set_shader_parameter(&"albedo", color)
+		ice.set_shader_parameter(&"glow", glow)
+		_multi.material_override = ice
+		if _panes != null:  # pale glass in dark ice, so the windows show by day too
+			(_panes.material_override as ShaderMaterial).set_shader_parameter(&"glass",
+					PALE_GLASS if color.get_luminance() < 0.25 else DARK_GLASS)
+		return
 	var m: StandardMaterial3D = ShapeKit.mat(color, 0.25, glow)
 	m.metallic_specular = 0.8
 	m.rim_enabled = true
 	m.rim = 0.4
 	_multi.material_override = m
-	if _door_mat != null:
-		_door_mat.albedo_color = color.darkened(0.75)
 
 
 ## Shows the first `fraction` of the blocks (0 = nothing yet, 1 = finished).
@@ -60,6 +90,8 @@ func set_progress(fraction: float) -> void:
 	var was_done: bool = progress >= 1.0
 	progress = clampf(fraction, 0.0, 1.0)
 	_multi.multimesh.visible_instance_count = blocks_at(progress)
+	if _panes != null:  # windows go in as the walls pass them
+		_panes.multimesh.visible_instance_count = _pane_after.bsearch(blocks_at(progress), false)
 	var done: bool = progress >= 1.0
 	for child: Node in get_children():
 		if child.name in [&"Doorway", &"Extras", &"Body"]:
@@ -93,6 +125,20 @@ func add_family(seed_value: int, model: PackedScene = null, model_scale: float =
 	_family.add_child(cub)
 
 
+## True for the tall buildings and the stadium, which have windows or fittings.
+func is_tall() -> bool:
+	return kind in VillageTall.KINDS
+
+
+## Lights the windows for `darkness` (0 = day, 1 = night) and sets the clock
+## to `hours` (0..24), if it has any.
+func show_time(darkness: float, hours: float) -> void:
+	if _panes != null:
+		(_panes.material_override as ShaderMaterial).set_shader_parameter(&"night", darkness)
+	if _fittings != null:
+		_fittings.show_time(darkness, hours)
+
+
 ## Number of blocks in the finished building (tests, debug).
 func block_count() -> int:
 	return _count
@@ -111,10 +157,46 @@ func blocks_shown() -> int:
 	return _multi.multimesh.visible_instance_count
 
 
+# The windows: glass by day, some of them lit at night (window_pane.gdshader).
+func _add_panes(blocks: Array[Transform3D]) -> void:
+	var panes: Array[Transform3D] = VillageTall.panes(kind)
+	if panes.is_empty():
+		return
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = BoxMesh.new()
+	mm.instance_count = panes.size()
+	var below: int = 0
+	for i: int in panes.size():
+		mm.set_instance_transform(i, panes[i])
+		mm.set_instance_custom_data(i, Color(_random(i + 7919), 0.0, 0.0))
+		while below < blocks.size() and blocks[below].origin.y < panes[i].origin.y:
+			below += 1
+		_pane_after.append(below)
+	_panes = MultiMeshInstance3D.new()
+	_panes.name = "Windows"
+	_panes.multimesh = mm
+	_panes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var glass: ShaderMaterial = ShaderMaterial.new()
+	glass.shader = WINDOW_PANE
+	_panes.material_override = glass
+	add_child(_panes)
+
+
+# A number 0..1 that is always the same for block or window `i`.
+func _random(i: int) -> float:
+	return fposmod(sin(i * 12.9898 + hash(kind) % 1000) * 43758.5453, 1.0)
+
+
 func _add_doorway(color: Color) -> void:
 	var dark: StandardMaterial3D = ShapeKit.mat(color.darkened(0.75), 1.0)
 	_door_mat = dark
 	var door: MeshInstance3D = null
+	if VillageTall.HALF.has(kind) or kind == &"crystal_tower":
+		var out: float = VillageTall.HALF[kind].y if VillageTall.HALF.has(kind) else CRYSTAL_DOOR
+		door = ShapeKit.box(self, Vector3(1.1, VillageStoreys.STOREY - VillageStoreys.BAND, 0.1), dark,
+				Vector3(0.0, (VillageStoreys.STOREY - VillageStoreys.BAND) * 0.5, out))
 	match kind:
 		&"ice_house":
 			door = ShapeKit.box(self, Vector3(0.55, 1.05, 0.05), dark, Vector3(0.0, 0.53, 1.12))
@@ -158,6 +240,10 @@ func _add_extras() -> void:
 		&"ice_tower":
 			ShapeKit.sphere(extras, Vector3(0.3, 0.3, 0.3), ShapeKit.mat(Color(0.7, 0.95, 1.0), 0.2, 3.0),
 					Vector3.UP * (VillageBuildings.height(kind) + 0.35))
+	if is_tall():
+		_fittings = VillageFittings.new()
+		_fittings.kind = kind
+		extras.add_child(_fittings)
 	add_child(extras)
 
 
@@ -170,6 +256,10 @@ func _add_body() -> void:
 	body.name = "Body"
 	body.collision_layer = PhysicsLayers.WORLD
 	body.collision_mask = 0
+	if is_tall():
+		VillageFittings.add_shapes(body, kind)
+		add_child(body)
+		return
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var h: float = VillageBuildings.height(kind)
 	if kind == &"lodge" or kind == &"ice_house":

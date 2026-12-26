@@ -143,6 +143,10 @@ func web_material(mat: Material) -> StandardMaterial3D:
 	var out: StandardMaterial3D = StandardMaterial3D.new()
 	if base == null:
 		out.albedo_color = Color(0.75, 0.88, 0.97)
+		var made: ShaderMaterial = mat as ShaderMaterial
+		for own: StringName in [&"albedo", &"glass"]:  # Bearville's tall buildings: their ice and windows
+			if made != null and made.get_shader_parameter(own) is Color:
+				out.albedo_color = made.get_shader_parameter(own)
 		return out
 	out.albedo_color = base.albedo_color
 	out.roughness = base.roughness

@@ -138,7 +138,7 @@ func _finish(tool: ToolDefinition) -> void:
 
 # The saw works along the line; at its end the cut is sent.
 func _advance(delta: float) -> void:
-	_progress = minf(_length, _progress + _tool.saw_speed * delta)
+	_progress = minf(_length, _progress + _service.speed_at(_tool, _points[0], _target) * delta)
 	_stroke_left -= delta
 	if _stroke_left <= 0.0:
 		_stroke_left = config.stroke_seconds

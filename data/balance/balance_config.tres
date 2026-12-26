@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BalanceConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pits_per_style = 8
+first_seed = 1001
+max_hours = 60.0
+step_seconds = 30.0
+relaxed_slowness = 2.0
+swing_share = 0.7
+careful_swing_share = 0.5
+careful_chip_share = 0.5
+saw_draw_speed = 1.0
+shaft_area = 3.0
+tunnel_area = 2.4
+trench_width = 0.6
+search_extra = PackedFloat32Array(0.6, 0.3, 0.15, 0.0)
+find_seconds = 60.0
+find_condition = 0.85
+compactor_presses = 3
+compactor_press_seconds = 5.0
+shop_seconds = 12.0
+lift_load_seconds = 3.0
+lift_walk = 8.0
+shop_every = 180.0
+hopper_to_shop = 14.0
+hopper_trips = 3
+belt_metres = 20.0
+haul_climb_with_lift = 0.25

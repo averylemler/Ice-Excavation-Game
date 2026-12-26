@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "S1"
+title = "No play style runs away with it"
+why = "The best earning style against the middle of the others, in dollars per hour. Counts the four styles that dig finds; P4 covers skipping them."
+source = "proposed"
+measure = &"best_style_lead"
+unit = "times"
+low = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+high = PackedFloat32Array(2, 2, 2, 2, 2, 2, 2)
+warn_low = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+warn_high = PackedFloat32Array(3, 3, 3, 3, 3, 3, 3)

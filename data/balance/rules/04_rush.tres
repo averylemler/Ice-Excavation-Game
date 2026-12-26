@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "P4"
+title = "You can’t rush straight to the giant find"
+why = "Skipping every find and only mining should still take at least half as long as doing it all."
+source = "proposed"
+measure = &"rush"
+unit = "percent"
+low = PackedFloat32Array(50)
+high = PackedFloat32Array(100)
+warn_low = PackedFloat32Array(33)
+warn_high = PackedFloat32Array(150)

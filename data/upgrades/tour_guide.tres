@@ -17,5 +17,5 @@ description = "A penguin shows visitors around: another $60 per kind of find on 
 cost = 120000
 requires = &"gift_shop"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
-min_depth = 12.1
+min_depth = 18.1
 category = &"museum"

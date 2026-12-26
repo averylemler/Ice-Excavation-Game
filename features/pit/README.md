@@ -11,7 +11,7 @@ Full explanation: `docs/ARCHITECTURE.md` section 6.12.
 | `pit_outline.gd` | The round rim (wider going down, `PitConfig.rim_scale`): radius in any direction, distance to the rim, cached per-column radii and per-chunk INSIDE / EDGE / OUTSIDE states for the untouched ice and the rock skin |
 | `pit_size.gd` | One pit size (Small, Standard, Large): grid size and rim radius. `PitConfig.use_size()` switches to it when a pit starts |
 | `pit_launch.gd` | The title screen's choice for the pit level: continue the save or start a new pit of a size |
-| `pit_layer.gd` | One layer: thickness, tool tier needed, value per litre, colour, which finds can appear and how many |
+| `pit_layer.gd` | One layer: thickness, tool tier needed, how hard it is to dig (`hardness`), value per litre, colour, which finds can appear and how many |
 | `pit_mounds.gd` | The raised mounds of ice near camp: where they go (from the seed), their shape (drift-like height field), where their find sits, where the "Dig here" sign stands |
 | `pit_layout.gd` | Places finds from a seed: about one per `find_spacing` x `find_spacing` m per layer, spread apart, and picks the giant final find for the chamber (same seed = same layout on every PC). Only the seed is saved and synced |
 | `pit_service.gd` | Authority: `request_new_pit` -> `_apply_new_pit` -> `_on_pit_applied`; signal `pit_started(seed, fresh)` |

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W1"
+title = "You spend your time digging, not walking"
+why = "Time spent walking, climbing, pressing ice and selling. This one leans most on guesses about how long a shop stop takes."
+source = "proposed"
+measure = &"walking_share"
+unit = "percent"
+low = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+high = PackedFloat32Array(35, 35, 35, 35, 35, 35, 35)
+warn_low = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+warn_high = PackedFloat32Array(50, 50, 50, 50, 50, 50, 50)

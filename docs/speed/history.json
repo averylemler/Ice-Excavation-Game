@@ -1,0 +1,916 @@
+{
+ "runs": [
+  {
+   "all_ice_ms": 30829.625,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-08T03:54:30+00:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 451.0,
+     "memory_mb": 714.695644378662,
+     "stutter_ms": 0.949000000953674,
+     "triangles": 1252642.0,
+     "work_ms": 0.613514583333333,
+     "worst_ms": 1.81200003623962
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 113.0,
+     "memory_mb": 798.610801696777,
+     "stutter_ms": 30.1180000305176,
+     "triangles": 997905.0,
+     "work_ms": 4.79536804078014,
+     "worst_ms": 73.693000793457
+    },
+    "digging": {
+     "chunks_rebuilt": 568.0,
+     "draw_calls": 381.0,
+     "memory_mb": 741.452693939209,
+     "stutter_ms": 17.0149993896484,
+     "triangles": 1273890.0,
+     "work_ms": 3.31118333333333,
+     "worst_ms": 19.5729999542236
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 506.0,
+     "memory_mb": 822.143624305725,
+     "stutter_ms": 22.92799949646,
+     "triangles": 1739704.0,
+     "work_ms": 6.1992322677453,
+     "worst_ms": 39.6150016784668
+    }
+   },
+   "label": "Smoother deep digging, clearer ice, title screen, more finds",
+   "new_pit_ms": 7644.418,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 451.0,
+     "memory_mb": 714.695301055908,
+     "stutter_ms": 0.927999973297119,
+     "triangles": 1252642.0,
+     "work_ms": 0.603868750000001,
+     "worst_ms": 1.05599999427795
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 113.0,
+     "memory_mb": 798.293022155762,
+     "stutter_ms": 25.1609992980957,
+     "triangles": 997905.0,
+     "work_ms": 4.68947708333333,
+     "worst_ms": 30.1270008087158
+    },
+    "digging": {
+     "chunks_rebuilt": 558.0,
+     "draw_calls": 381.0,
+     "memory_mb": 741.122470855713,
+     "stutter_ms": 15.1759996414185,
+     "triangles": 1273890.0,
+     "work_ms": 3.2147125,
+     "worst_ms": 19.5340003967285
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 506.0,
+     "memory_mb": 821.743935585022,
+     "stutter_ms": 20.4750003814697,
+     "triangles": 1739704.0,
+     "work_ms": 5.99481113430759,
+     "worst_ms": 36.9980010986328
+    }
+   },
+   "repeats": 2.0,
+   "version": "27eb47d",
+   "yardstick_ms": 9.917
+  },
+  {
+   "all_ice_ms": 37321.142,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-08T17:45:02+00:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 503.0,
+     "memory_mb": 726.600919723511,
+     "stutter_ms": 0.995000004768372,
+     "triangles": 1190821.0,
+     "work_ms": 0.634779166666667,
+     "worst_ms": 2.3989999294281
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 429.0,
+     "memory_mb": 808.730867385864,
+     "stutter_ms": 26.7070007324219,
+     "triangles": 1333101.0,
+     "work_ms": 5.0503273245614,
+     "worst_ms": 41.2649993896484
+    },
+    "digging": {
+     "chunks_rebuilt": 532.0,
+     "draw_calls": 546.0,
+     "memory_mb": 749.572982788086,
+     "stutter_ms": 17.5400009155273,
+     "triangles": 1264591.0,
+     "work_ms": 3.61973749565066,
+     "worst_ms": 30.3889999389648
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 1067.0,
+     "memory_mb": 823.603812217712,
+     "stutter_ms": 28.2399997711182,
+     "triangles": 2354162.0,
+     "work_ms": 6.56566699286709,
+     "worst_ms": 36.9329986572266
+    }
+   },
+   "label": "The deep pit: 42 m, with the final find's chamber",
+   "new_pit_ms": 9283.139,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 503.0,
+     "memory_mb": 726.600576400757,
+     "stutter_ms": 0.950999975204468,
+     "triangles": 1190821.0,
+     "work_ms": 0.604442749652053,
+     "worst_ms": 1.85899996757507
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 429.0,
+     "memory_mb": 808.638299942017,
+     "stutter_ms": 18.7040004730225,
+     "triangles": 1333101.0,
+     "work_ms": 4.41344166666667,
+     "worst_ms": 22.2649993896484
+    },
+    "digging": {
+     "chunks_rebuilt": 532.0,
+     "draw_calls": 546.0,
+     "memory_mb": 749.364767074585,
+     "stutter_ms": 16.6480007171631,
+     "triangles": 1264591.0,
+     "work_ms": 3.43566666666667,
+     "worst_ms": 21.8799991607666
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 1067.0,
+     "memory_mb": 823.377757072449,
+     "stutter_ms": 20.9860000610352,
+     "triangles": 2354162.0,
+     "work_ms": 6.02429791666667,
+     "worst_ms": 33.9449996948242
+    }
+   },
+   "repeats": 2.0,
+   "version": "734e527",
+   "yardstick_ms": 9.525
+  },
+  {
+   "all_ice_ms": 43188.941,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-09T15:44:42+00:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 485.0,
+     "memory_mb": 707.297815322876,
+     "stutter_ms": 1.23599994182587,
+     "triangles": 1027436.0,
+     "work_ms": 0.693906250000001,
+     "worst_ms": 1.87300002574921
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 405.0,
+     "memory_mb": 788.713678359985,
+     "stutter_ms": 19.2329998016357,
+     "triangles": 1229187.0,
+     "work_ms": 4.79363490779402,
+     "worst_ms": 26.7740001678467
+    },
+    "digging": {
+     "chunks_rebuilt": 438.0,
+     "draw_calls": 427.0,
+     "memory_mb": 730.018846511841,
+     "stutter_ms": 21.9710006713867,
+     "triangles": 1088498.0,
+     "work_ms": 3.93081875,
+     "worst_ms": 29.25
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 852.0,
+     "memory_mb": 806.505892753601,
+     "stutter_ms": 22.0939998626709,
+     "triangles": 2118596.0,
+     "work_ms": 6.27343034098817,
+     "worst_ms": 29.1079998016357
+    }
+   },
+   "label": "Ice darkens with depth, hidden hollows not drawn",
+   "new_pit_ms": 10063.93,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 485.0,
+     "memory_mb": 707.296716690063,
+     "stutter_ms": 0.991999983787537,
+     "triangles": 1027436.0,
+     "work_ms": 0.668939583333333,
+     "worst_ms": 1.692999958992
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 405.0,
+     "memory_mb": 788.356910705566,
+     "stutter_ms": 18.806999206543,
+     "triangles": 1229187.0,
+     "work_ms": 4.71837107689631,
+     "worst_ms": 23.8740005493164
+    },
+    "digging": {
+     "chunks_rebuilt": 432.0,
+     "draw_calls": 427.0,
+     "memory_mb": 729.884876251221,
+     "stutter_ms": 19.3589992523193,
+     "triangles": 1088498.0,
+     "work_ms": 3.63262083333333,
+     "worst_ms": 25.4860000610352
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 852.0,
+     "memory_mb": 806.307461738586,
+     "stutter_ms": 20.2770004272461,
+     "triangles": 2118596.0,
+     "work_ms": 5.91971458333333,
+     "worst_ms": 27.4409999847412
+    }
+   },
+   "repeats": 2.0,
+   "version": "c70a5bf",
+   "yardstick_ms": 9.933
+  },
+  {
+   "all_ice_ms": 39815.031,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-15T02:41:01+00:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 400.0,
+     "memory_mb": 735.68505191803,
+     "stutter_ms": 1.59200000762939,
+     "triangles": 1009626.0,
+     "work_ms": 1.00530208333333,
+     "worst_ms": 4.66099977493286
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 329.0,
+     "memory_mb": 816.329146385193,
+     "stutter_ms": 20.9130001068115,
+     "triangles": 1126959.0,
+     "work_ms": 4.55589375,
+     "worst_ms": 26.3279991149902
+    },
+    "digging": {
+     "chunks_rebuilt": 354.0,
+     "draw_calls": 607.0,
+     "memory_mb": 757.731686592102,
+     "stutter_ms": 20.4669990539551,
+     "triangles": 1174295.0,
+     "work_ms": 3.31147291666667,
+     "worst_ms": 29.2240009307861
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 1002.0,
+     "memory_mb": 820.150321960449,
+     "stutter_ms": 69.7350006103516,
+     "triangles": 1292401.0,
+     "work_ms": 6.62059566703622,
+     "worst_ms": 97.1559982299805
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 119.0,
+     "memory_mb": 823.203544616699,
+     "stutter_ms": 1.39100003242493,
+     "triangles": 754226.0,
+     "work_ms": 0.918177083333333,
+     "worst_ms": 3.50500011444092
+    }
+   },
+   "label": "Hair dryer lag fix, Ice Robot, conveyor belts, Headlamp",
+   "new_pit_ms": 10874.774,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 400.0,
+     "memory_mb": 735.57901096344,
+     "stutter_ms": 1.34399998188019,
+     "triangles": 1009626.0,
+     "work_ms": 0.808864583333334,
+     "worst_ms": 1.69900000095367
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 329.0,
+     "memory_mb": 816.328997612,
+     "stutter_ms": 20.3190002441406,
+     "triangles": 1126959.0,
+     "work_ms": 4.30092083333334,
+     "worst_ms": 21.1240005493164
+    },
+    "digging": {
+     "chunks_rebuilt": 349.0,
+     "draw_calls": 607.0,
+     "memory_mb": 757.694424629211,
+     "stutter_ms": 16.5069999694824,
+     "triangles": 1174295.0,
+     "work_ms": 3.20550208333333,
+     "worst_ms": 19.2779998779297
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 1002.0,
+     "memory_mb": 819.991195678711,
+     "stutter_ms": 20.7709999084473,
+     "triangles": 1292401.0,
+     "work_ms": 6.012525,
+     "worst_ms": 22.3850002288818
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 119.0,
+     "memory_mb": 823.042697906494,
+     "stutter_ms": 1.27699995040894,
+     "triangles": 754226.0,
+     "work_ms": 0.787645628914405,
+     "worst_ms": 2.15400004386902
+    }
+   },
+   "repeats": 2.0,
+   "version": "8f9919e",
+   "yardstick_ms": 8.071
+  },
+  {
+   "all_ice_ms": 40241.778,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-19T22:29:34+00:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 449.0,
+     "memory_mb": 739.8896484375,
+     "stutter_ms": 1.5460000038147,
+     "triangles": 1015272.0,
+     "work_ms": 0.900129166666666,
+     "worst_ms": 1.94599997997284
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 369.0,
+     "memory_mb": 820.61333656311,
+     "stutter_ms": 20.9090003967285,
+     "triangles": 1132653.0,
+     "work_ms": 5.44841458333334,
+     "worst_ms": 25.1149997711182
+    },
+    "digging": {
+     "chunks_rebuilt": 356.0,
+     "draw_calls": 647.0,
+     "memory_mb": 761.956954956055,
+     "stutter_ms": 22.886999130249,
+     "triangles": 1179989.0,
+     "work_ms": 3.85097996694503,
+     "worst_ms": 45.9480018615723
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 1022.0,
+     "memory_mb": 825.210268974304,
+     "stutter_ms": 28.6900005340576,
+     "triangles": 1285103.0,
+     "work_ms": 6.46389772408963,
+     "worst_ms": 41.6619987487793
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 199.0,
+     "memory_mb": 828.543692588806,
+     "stutter_ms": 1.76999998092651,
+     "triangles": 996485.0,
+     "work_ms": 1.09487916666667,
+     "worst_ms": 1.85399997234344
+    }
+   },
+   "label": "Upgrade and ice layer names in the new lettering",
+   "new_pit_ms": 10909.725,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 449.0,
+     "memory_mb": 739.889598846436,
+     "stutter_ms": 1.46099996566772,
+     "triangles": 1015272.0,
+     "work_ms": 0.868530636743215,
+     "worst_ms": 1.75600004196167
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 369.0,
+     "memory_mb": 820.612947463989,
+     "stutter_ms": 20.7119998931885,
+     "triangles": 1132653.0,
+     "work_ms": 4.75735105688935,
+     "worst_ms": 23.8400001525879
+    },
+    "digging": {
+     "chunks_rebuilt": 355.0,
+     "draw_calls": 647.0,
+     "memory_mb": 761.865266799927,
+     "stutter_ms": 18.0,
+     "triangles": 1179989.0,
+     "work_ms": 3.37119608612273,
+     "worst_ms": 37.8800010681152
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 1022.0,
+     "memory_mb": 825.050127983093,
+     "stutter_ms": 20.863000869751,
+     "triangles": 1285103.0,
+     "work_ms": 5.99062291666667,
+     "worst_ms": 22.19700050354
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 199.0,
+     "memory_mb": 828.383566856384,
+     "stutter_ms": 1.39400005340576,
+     "triangles": 996485.0,
+     "work_ms": 0.895175,
+     "worst_ms": 1.62999999523163
+    }
+   },
+   "repeats": 2.0,
+   "version": "1adf502",
+   "yardstick_ms": 9.753
+  },
+  {
+   "all_ice_ms": 48510.353,
+   "busy": false,
+   "changes": [
+    {
+     "before": 3.37119608612273,
+     "metric": "work_ms",
+     "now": 5.09663225890986,
+     "place": "digging",
+     "slower": true
+    },
+    {
+     "before": 18.0,
+     "metric": "stutter_ms",
+     "now": 36.6510009765625,
+     "place": "digging",
+     "slower": true
+    }
+   ],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-20T08:49:45-07:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 446.0,
+     "memory_mb": 761.261420249939,
+     "stutter_ms": 1.83299994468689,
+     "triangles": 986486.0,
+     "work_ms": 1.11718333333333,
+     "worst_ms": 8.66300010681152
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 372.0,
+     "memory_mb": 841.32211971283,
+     "stutter_ms": 24.2210006713867,
+     "triangles": 1120201.0,
+     "work_ms": 5.42601512605042,
+     "worst_ms": 41.1479988098145
+    },
+    "digging": {
+     "chunks_rebuilt": 285.0,
+     "draw_calls": 399.0,
+     "memory_mb": 782.569407463074,
+     "stutter_ms": 37.3549995422363,
+     "triangles": 1046885.0,
+     "work_ms": 5.33444128151261,
+     "worst_ms": 54.2400016784668
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 991.0,
+     "memory_mb": 845.49861907959,
+     "stutter_ms": 27.173999786377,
+     "triangles": 1287567.0,
+     "work_ms": 7.18910974251914,
+     "worst_ms": 32.8709983825684
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 249.0,
+     "memory_mb": 849.694812774658,
+     "stutter_ms": 1.96300005912781,
+     "triangles": 1136776.0,
+     "work_ms": 1.23613125,
+     "worst_ms": 2.73900008201599
+    }
+   },
+   "label": "Ten changes together (pull requests 40 to 49)",
+   "new_pit_ms": 12157.562,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 446.0,
+     "memory_mb": 761.155325889587,
+     "stutter_ms": 1.67499995231628,
+     "triangles": 986486.0,
+     "work_ms": 1.0237125,
+     "worst_ms": 2.39199995994568
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 372.0,
+     "memory_mb": 841.319575309753,
+     "stutter_ms": 15.4709997177124,
+     "triangles": 1120201.0,
+     "work_ms": 3.93250625,
+     "worst_ms": 18.3479995727539
+    },
+    "digging": {
+     "chunks_rebuilt": 275.0,
+     "draw_calls": 399.0,
+     "memory_mb": 782.461989402771,
+     "stutter_ms": 36.6510009765625,
+     "triangles": 1046885.0,
+     "work_ms": 5.09663225890986,
+     "worst_ms": 48.1220016479492
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 991.0,
+     "memory_mb": 845.496109008789,
+     "stutter_ms": 21.5270004272461,
+     "triangles": 1287567.0,
+     "work_ms": 6.01465208333333,
+     "worst_ms": 25.882999420166
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 249.0,
+     "memory_mb": 849.692272186279,
+     "stutter_ms": 1.27600002288818,
+     "triangles": 1136776.0,
+     "work_ms": 0.907260416666667,
+     "worst_ms": 2.27900004386902
+    }
+   },
+   "repeats": 2.0,
+   "version": "22d7506",
+   "yardstick_ms": 9.739
+  },
+  {
+   "all_ice_ms": 44877.551,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-21T16:59:44-07:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 356.0,
+     "memory_mb": 769.425419807434,
+     "stutter_ms": 1.99600005149841,
+     "triangles": 984451.0,
+     "work_ms": 1.25704583333333,
+     "worst_ms": 3.51799988746643
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 376.0,
+     "memory_mb": 849.418141365051,
+     "stutter_ms": 21.8759994506836,
+     "triangles": 1092413.0,
+     "work_ms": 5.36784658141962,
+     "worst_ms": 42.4830017089844
+    },
+    "digging": {
+     "chunks_rebuilt": 328.0,
+     "draw_calls": 441.0,
+     "memory_mb": 790.964085578918,
+     "stutter_ms": 43.0099983215332,
+     "triangles": 1116437.0,
+     "work_ms": 5.61306684322034,
+     "worst_ms": 54.4959983825684
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 944.0,
+     "memory_mb": 853.532125473022,
+     "stutter_ms": 24.2479991912842,
+     "triangles": 1262206.0,
+     "work_ms": 6.09008794798191,
+     "worst_ms": 35.3310012817383
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 251.0,
+     "memory_mb": 856.793413162231,
+     "stutter_ms": 2.32699990272522,
+     "triangles": 1136998.0,
+     "work_ms": 1.31962708333333,
+     "worst_ms": 2.56200003623962
+    }
+   },
+   "label": "Hopper names, co-op join crash fix (pull requests 52 to 55)",
+   "new_pit_ms": 10960.902,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 356.0,
+     "memory_mb": 769.425232887268,
+     "stutter_ms": 1.77199995517731,
+     "triangles": 984451.0,
+     "work_ms": 1.05503780880306,
+     "worst_ms": 2.32599997520447
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 376.0,
+     "memory_mb": 849.41758441925,
+     "stutter_ms": 20.2320003509521,
+     "triangles": 1092413.0,
+     "work_ms": 5.25020265744607,
+     "worst_ms": 24.1180000305176
+    },
+    "digging": {
+     "chunks_rebuilt": 309.0,
+     "draw_calls": 441.0,
+     "memory_mb": 790.467499732971,
+     "stutter_ms": 34.9179992675781,
+     "triangles": 1116437.0,
+     "work_ms": 5.36047392136396,
+     "worst_ms": 39.951000213623
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 944.0,
+     "memory_mb": 853.532106399536,
+     "stutter_ms": 20.7709999084473,
+     "triangles": 1262206.0,
+     "work_ms": 6.02423274371069,
+     "worst_ms": 27.2649993896484
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 251.0,
+     "memory_mb": 856.793363571167,
+     "stutter_ms": 1.7610000371933,
+     "triangles": 1136998.0,
+     "work_ms": 1.077175,
+     "worst_ms": 2.13299989700317
+    }
+   },
+   "repeats": 2.0,
+   "version": "80bddec",
+   "yardstick_ms": 9.925
+  },
+  {
+   "all_ice_ms": 47943.038,
+   "busy": false,
+   "changes": [
+    {
+     "before": 5.25020265744607,
+     "metric": "work_ms",
+     "now": 1.40910416666667,
+     "place": "deep_pit",
+     "slower": false
+    },
+    {
+     "before": 20.2320003509521,
+     "metric": "stutter_ms",
+     "now": 2.61199998855591,
+     "place": "deep_pit",
+     "slower": false
+    },
+    {
+     "before": 6.02423274371069,
+     "metric": "work_ms",
+     "now": 1.487575,
+     "place": "find",
+     "slower": false
+    },
+    {
+     "before": 20.7709999084473,
+     "metric": "stutter_ms",
+     "now": 2.6470000743866,
+     "place": "find",
+     "slower": false
+    }
+   ],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-22T16:56:48-07:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 356.0,
+     "memory_mb": 774.991368293762,
+     "stutter_ms": 1.96099996566772,
+     "triangles": 984451.0,
+     "work_ms": 1.29031041666667,
+     "worst_ms": 3.51699995994568
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 370.0,
+     "memory_mb": 854.986327171326,
+     "stutter_ms": 3.08200001716614,
+     "triangles": 1096015.0,
+     "work_ms": 1.51605833333333,
+     "worst_ms": 4.87200021743774
+    },
+    "digging": {
+     "chunks_rebuilt": 253.0,
+     "draw_calls": 441.0,
+     "memory_mb": 796.295042991638,
+     "stutter_ms": 30.7369995117188,
+     "triangles": 1116433.0,
+     "work_ms": 5.19788958333333,
+     "worst_ms": 34.6580009460449
+    },
+    "factory": {
+     "chunks_rebuilt": 96.0,
+     "draw_calls": 727.0,
+     "memory_mb": 870.844160079956,
+     "stutter_ms": 11.8540000915527,
+     "triangles": 1047282.0,
+     "work_ms": 3.7070842035865,
+     "worst_ms": 191.339996337891
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 940.0,
+     "memory_mb": 859.085021972656,
+     "stutter_ms": 3.5699999332428,
+     "triangles": 1264558.0,
+     "work_ms": 1.66713958333333,
+     "worst_ms": 3.80200004577637
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 251.0,
+     "memory_mb": 862.370342254639,
+     "stutter_ms": 2.24600005149841,
+     "triangles": 1136998.0,
+     "work_ms": 1.29872291666667,
+     "worst_ms": 3.16300010681152
+    }
+   },
+   "label": "Lag fix beside finds, haulers, cave-ins, line machines",
+   "new_pit_ms": 11231.899,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 356.0,
+     "memory_mb": 774.991368293762,
+     "stutter_ms": 1.94700002670288,
+     "triangles": 984451.0,
+     "work_ms": 1.18193541666667,
+     "worst_ms": 2.46700000762939
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 370.0,
+     "memory_mb": 854.985049247742,
+     "stutter_ms": 2.61199998855591,
+     "triangles": 1096015.0,
+     "work_ms": 1.40910416666667,
+     "worst_ms": 3.57100009918213
+    },
+    "digging": {
+     "chunks_rebuilt": 251.0,
+     "draw_calls": 441.0,
+     "memory_mb": 796.283961296082,
+     "stutter_ms": 27.0459995269775,
+     "triangles": 1116433.0,
+     "work_ms": 4.6509625,
+     "worst_ms": 29.5799999237061
+    },
+    "factory": {
+     "chunks_rebuilt": 96.0,
+     "draw_calls": 727.0,
+     "memory_mb": 870.843717575073,
+     "stutter_ms": 9.10000038146973,
+     "triangles": 1047282.0,
+     "work_ms": 3.33114612341772,
+     "worst_ms": 129.811996459961
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 940.0,
+     "memory_mb": 859.084545135498,
+     "stutter_ms": 2.6470000743866,
+     "triangles": 1264558.0,
+     "work_ms": 1.487575,
+     "worst_ms": 3.74399995803833
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 251.0,
+     "memory_mb": 862.369899749756,
+     "stutter_ms": 2.13899993896484,
+     "triangles": 1136998.0,
+     "work_ms": 1.29419791666667,
+     "worst_ms": 2.76200008392334
+    }
+   },
+   "repeats": 2,
+   "version": "263f5e9",
+   "yardstick_ms": 9.942
+  }
+ ]
+}

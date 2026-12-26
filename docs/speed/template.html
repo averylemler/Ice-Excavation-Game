@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Frostbound speed tracker</title>
+<meta name="claude:search" content="Performance dashboard for the ice digging game Frostbound. Six places in the game are played by a benchmark after each big change; line charts show the work per frame, stutters, triangles and draw calls per version against a target, with a table of every run and notes on which numbers to trust.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071f26);--ink:light-dark(#0b2a33,#e8f6f8);--soft:light-dark(#4b6770,#9dbcc4);--rule:light-dark(#d5e3e6,#1d434d);--deep:light-dark(#0a4a59,#052a34);--ice:#a9ecf5;--line:light-dark(#0b7c93,#6fdcec);--bad:light-dark(#c93a22,#ff8a70);--warn:light-dark(#8a5a00,#ffc766);--ok:light-dark(#0b6b62,#7fe0cf);--card:light-dark(#f1f9fa,#0c2e38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(16px,calc((100vw - 1240px)/2),4vw)}
+header{background:var(--deep);color:#fff}
+h1,h2,h3{font-family:"Lilita One","Nunito Sans",sans-serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);max-width:22em;text-wrap:balance}h2{font-size:28px;margin-bottom:12px}h3{font-size:20px}
+p{max-width:70ch;margin:.7em 0}header p{color:#d3eef3}
+.note{background:var(--ice);color:#06303b;padding:12px 16px;border-radius:10px;max-width:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:20px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:600 16px "Nunito Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+select{border-radius:10px;max-width:100%;background:var(--bg)}
+button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+:root[data-theme=dark] button[aria-pressed=true]{background:var(--ice);color:#06303b}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:16/6;object-fit:cover;display:block}
+.in{padding:14px 16px 10px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.big{font-size:30px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.big small{font-size:15px;font-weight:600;color:var(--soft)}
+.v{flex:none;font-weight:800;font-size:14px;white-space:nowrap}.PASS{color:var(--ok)}.WARN{color:var(--warn)}.FAIL{color:var(--bad)}
+.d{font-size:14px;color:var(--soft);min-height:1.55em}
+.plot{position:relative}svg{display:block;width:100%;height:170px;touch-action:pan-y}
+svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--soft)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:7px 10px;border-radius:8px;width:max-content;max-width:230px;z-index:2}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{color:var(--soft);font-size:14px}
+.num{text-align:right}.scroll{overflow-x:auto}.runs td:nth-child(3){min-width:190px}
+code{background:var(--card);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}li{margin:.35em 0;max-width:70ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px}
+@media(max-width:600px){table{font-size:13px}th,td{padding-right:10px}}
+</style></head><body>
+<header class="band"><h1 id="finding">Frostbound speed tracker</h1><p id="sub"></p><p class="note" id="target"></p></header>
+<main>
+<section class="band"><div class="controls"><div class="seg" id="metrics" role="group" aria-label="What to show"></div><label id="pcwrap">Computer <select id="pc"></select></label></div><p id="what"></p><div id="cards"></div></section>
+<section class="band" style="padding-top:0"><h2>Every version measured</h2><div class="controls"><label>Place <select id="place"></select></label></div><div class="scroll"><table class="runs"><thead id="th"></thead><tbody id="tb"></tbody></table></div></section>
+<section class="band" style="padding-top:0"><div class="two"><div><h2>Which numbers to trust</h2><table><thead><tr><th>Number<th>From a cloud computer<th>From your computer</thead><tbody>
+<tr><td>Triangles, draw calls<td>Good, within a few percent<td>Real
+<tr><td>Work per frame, stutter<td>Good for comparing versions with each other. Your computer will show other milliseconds.<td>Real
+<tr><td>Frames a second, graphics card time<td>Not measured: there is no graphics card<td>Real</tbody></table>
+<p>Versions are only compared on the same computer. A change is called slower or faster past 25% and half a millisecond, and only if the two versions’ repeats don’t overlap, because two runs of the same version differ a little too.</p></div>
+<div><h2>Measure your own computer</h2><ol><li>Open the project in Godot and press <b>F5</b>, then continue your pit.<li>Press <b>~</b>, type <code>speed_test</code> and press Enter. Your pit is saved first and is not touched.<li>Leave the mouse and keyboard alone until the results show, about two minutes.<li>Press <b>Copy the results</b> and paste them to Claude in the project. They hold your processor and graphics card model, and no names or files.</ol><p>That also answers which computer you have, so the placeholder target can become a real one.</p></div></div></section>
+</main>
+<script>{
+const D=/*SPEED_DATA*/null;
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const M={
+ stutter_ms:['Stutter','ms','The game’s own work in the slowest 1 frame out of 100. This is what you feel as a hitch.'],
+ work_ms:['Work per frame','ms','Average time the game’s own work takes in a frame: scripts, physics and ice. A frame at 60 a second lasts 16.7 ms, and drawing needs part of it.'],
+ fps:['Frames a second','','Average with no frame limit. Higher is better.'],
+ gpu_ms:['Graphics card','ms','Time the graphics card needs for one frame.'],
+ triangles:['Triangles','','Triangles drawn in a typical frame. More of them means more work for the graphics card.'],
+ draw_calls:['Draw calls','','Separate things the graphics card is told to draw in a typical frame.']};
+const W={PASS:'✓ OK',WARN:'! Slower than target',FAIL:'✕ Far off target'};
+const val=(r,p,m)=>{const n=r.places[p];if(!n)return null;if(m==='fps')return n.frame_ms?1000/n.frame_ms:null;return n[m]??null};
+const fmt=(v,m)=>v==null?'–':m==='triangles'?(v>=1e6?(v/1e6).toFixed(2)+' M':Math.round(v/1e3)+' k'):m==='draw_calls'||m==='fps'?Math.round(v).toLocaleString('en-US'):v.toFixed(1);
+const lim=m=>m==='fps'?D.target.limits.frame_ms.map(x=>1000/x):D.target.limits[m];
+const judge=(v,m)=>{const l=lim(m);if(v==null||!l)return'';return m==='fps'?(v>=l[0]?'PASS':v>=l[1]?'WARN':'FAIL'):(v<=l[0]?'PASS':v<=l[1]?'WARN':'FAIL')};
+const key=r=>[r.computer.processor,r.computer.threads,r.computer.graphics_card,r.graphics||'',r.window||''].join('|');
+const pcname=r=>r.computer.graphics_card==='none'?'Cloud computer ('+r.computer.processor.replace(/\(R\)|\(TM\)| Processor/g,'')+')':r.computer.graphics_card+', '+r.computer.processor+(r.graphics?', '+r.graphics+' graphics':'');
+const day=r=>{const[y,m,d]=r.date.slice(0,10).split('-');return'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m-1]+' '+ +d};
+const pcs=[...new Map(D.runs.map(r=>[key(r),r])).entries()];
+let pc=pcs.length?pcs[pcs.length-1][0]:'',metric='stutter_ms',place=D.places[1].id;
+const runs=()=>D.runs.filter(r=>key(r)===pc);
+const name=p=>D.places.find(x=>x.id===p).title;
+
+function chart(box,p){
+ const svg=box.querySelector('svg'),R=runs().filter(r=>val(r,p,metric)!=null),w=svg.clientWidth,h=170,L=44,T=12,B=26,Rr=14;
+ const V=R.map(r=>val(r,p,metric)),l=lim(metric),top=Math.max(...V,0)*1.15||1,showL=l&&l[0]<=top*1.6,max=showL?Math.max(top,l[0]*1.12):top;
+ const x=i=>R.length<2?(L+w-Rr)/2:L+i*(w-L-Rr)/(R.length-1),y=v=>T+(h-T-B)*(1-v/max);
+ const step=[.5,1,2,5,10,20,25,50,100,200,250,500,1e3,2e3,5e3,1e4,1e5,2e5,2.5e5,5e5,1e6,2e6,5e6].find(s=>max/s<=4)||max/3;
+ let s='';for(let g=0;g<=max;g+=step)s+=`<line x1="${L}" x2="${w-Rr}" y1="${y(g)}" y2="${y(g)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(g)+4}" text-anchor="end">${metric==='triangles'?(g?(g/1e6)+'M':0):g}</text>`;
+ if(showL)s+=`<line x1="${L}" x2="${w-Rr}" y1="${y(l[0])}" y2="${y(l[0])}" stroke="var(--soft)" stroke-dasharray="5 4"/><text x="${L+2}" y="${y(l[0])-5}" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">target</text>`;
+ s+=`<polyline fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round" points="${V.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+ V.forEach((v,i)=>s+=`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${R[i].busy?'var(--card)':'var(--line)'}" stroke="${R[i].busy?'var(--line)':'var(--card)'}" stroke-width="2"/>`);
+ if(R.length){s+=`<text x="${x(0)}" y="${h-6}" text-anchor="${R.length<2?'middle':'start'}">${day(R[0])}</text>`;if(R.length>1)s+=`<text x="${x(R.length-1)}" y="${h-6}" text-anchor="end">${day(R[R.length-1])}</text>`}
+ svg.innerHTML=s+'<line class="x" y1="'+T+'" y2="'+(h-B)+'" stroke="var(--soft)" visibility="hidden"/>';
+ const tip=box.querySelector('.tip'),hair=svg.querySelector('.x');
+ svg.onpointermove=svg.onpointerdown=e=>{if(!R.length)return;const px=e.clientX-svg.getBoundingClientRect().left;let i=0;R.forEach((_,k)=>{if(Math.abs(x(k)-px)<Math.abs(x(i)-px))i=k});
+  hair.setAttribute('x1',x(i));hair.setAttribute('x2',x(i));hair.setAttribute('visibility','visible');
+  tip.hidden=false;tip.innerHTML=`<b>${fmt(V[i],metric)} ${M[metric][1]}</b> · ${day(R[i])}<br>${esc(R[i].label||R[i].version)}${R[i].busy?'<br>The computer was busy':''}`;
+  tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(i)-tip.offsetWidth/2))+'px';tip.style.top=y(V[i])>90?'0px':'96px'};
+ svg.onpointerleave=()=>{tip.hidden=true;hair.setAttribute('visibility','hidden')};
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>chart(e.target,e.target.dataset.p)));
+function draw(){
+ const has=m=>runs().some(r=>D.places.some(p=>val(r,p.id,m)!=null));
+ $('metrics').innerHTML=Object.keys(M).filter(has).map(m=>`<button data-m="${m}" aria-pressed="${m===metric}">${M[m][0]}</button>`).join('');
+ $('what').textContent=M[metric][2];
+ ro.disconnect();
+ $('cards').innerHTML=D.places.map(p=>{
+  const R=runs().filter(r=>val(r,p.id,metric)!=null),r=R[R.length-1],v=r?val(r,p.id,metric):null,j=judge(v,metric),b=R.length>1?val(R[R.length-2],p.id,metric):null;
+  return`<article class="card">${p.picture?`<img alt="" src="data:image/jpeg;base64,${p.picture}">`:''}<div class="in"><div class="top"><h3>${esc(p.title)}</h3><span class="v ${j}">${W[j]||''}</span></div><div class="big">${fmt(v,metric)} <small>${M[metric][1]}</small></div><div class="d">${b==null?'First version measured':'Before: '+fmt(b,metric)+' '+M[metric][1]}</div><div class="plot" data-p="${p.id}"><svg role="img" aria-label="${esc(p.title)}: ${M[metric][0]} by version"></svg><div class="tip" hidden></div></div></div></article>`}).join('');
+ document.querySelectorAll('.plot').forEach(e=>ro.observe(e));
+ const cols=Object.keys(M).filter(has);
+ $('th').innerHTML='<tr><th>Date<th>Version<th>What changed'+cols.map(m=>`<th class="num">${M[m][0]}${M[m][1]?' ('+M[m][1]+')':''}`).join('');
+ $('tb').innerHTML=runs().slice().reverse().filter(r=>r.places[place]).map(r=>`<tr><td>${day(r)}<td>${esc(r.version)}<td>${esc(r.label)}${r.busy?' <b class="WARN">(computer was busy)</b>':''}`+cols.map(m=>`<td class="num">${fmt(val(r,place,m),m)}`).join('')).join('');
+}
+function head(){
+ const R=runs(),r=R[R.length-1];if(!r){$('sub').textContent='No runs yet.';return}
+ const all=D.places.filter(p=>val(r,p.id,'stutter_ms')!=null).sort((a,b)=>val(r,b.id,'stutter_ms')-val(r,a.id,'stutter_ms')),w=all[0];
+ const over=all.filter(p=>judge(val(r,p.id,'stutter_ms'),'stutter_ms')!=='PASS');
+ $('finding').textContent=over.length?`${name(w.id)} still stutters: ${fmt(val(r,w.id,'stutter_ms'),'stutter_ms')} ms in its slowest frames`:`All ${all.length} places keep up with 60 frames a second`;
+ const c=r.changes||[],sl=c.filter(x=>x.slower),fa=c.filter(x=>!x.slower),li=a=>[...new Set(a.map(x=>name(x.place).toLowerCase()))].join(', ');
+ $('sub').textContent=`Latest version measured: ${day(r)}, “${r.label||r.version}”. `+(R.length<2?'':(sl.length?`Slower than the version before: ${li(sl)}. `:'Nothing got clearly slower than the version before. ')+(fa.length?`Faster: ${li(fa)}.`:''));
+ $('target').innerHTML=(D.target.placeholder?'<b>The target is a placeholder.</b> ':'<b>Target:</b> ')+esc(D.target.computer.replace(/^PLACEHOLDER: /,'It assumes '))+'.'+(r.computer.graphics_card==='none'?' These runs come from a cloud computer without a graphics card, so “slower than target” means “worth checking on your computer”.':'');
+}
+$('pc').innerHTML=pcs.map(([k,r])=>`<option value="${esc(k)}">${esc(pcname(r))}</option>`).join('');$('pc').value=pc;$('pcwrap').hidden=pcs.length<2;
+$('place').innerHTML=D.places.map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join('');$('place').value=place;
+$('metrics').onclick=e=>{const b=e.target.closest('button');if(b){metric=b.dataset.m;draw();document.querySelector(`[data-m=${metric}]`).focus()}};
+$('pc').onchange=e=>{pc=e.target.value;if(!runs().some(r=>D.places.some(p=>val(r,p.id,metric)!=null)))metric='stutter_ms';head();draw()};
+$('place').onchange=e=>{place=e.target.value;draw()};
+head();draw();
+}</script></body></html>

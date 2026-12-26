@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "F2"
+title = "Finds are worth the trouble, and so is the ice"
+why = "Finds should bring in between a quarter and three quarters of what you earn by hand. More, and ice is a chore. Less, and the prize isn’t one."
+source = "proposed"
+measure = &"find_share"
+unit = "percent"
+low = PackedFloat32Array(25, 25, 25, 25, 25, 25, 25)
+high = PackedFloat32Array(75, 75, 75, 75, 75, 75, 75)
+warn_low = PackedFloat32Array(12, 12, 12, 12, 12, 12, 12)
+warn_high = PackedFloat32Array(88, 88, 88, 88, 88, 88, 88)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "U3"
+title = "No new tool digs slower than the last"
+why = "Design doc, section 2: \"every upgrade makes the next block go noticeably faster\". Avery wants the Spoon to dig exactly as fast as the Toothpick (2026-12-25), so as fast passes and slower doesn’t. Measured as ice kept per second."
+source = "design doc"
+measure = &"tool_step"
+unit = "times"
+low = PackedFloat32Array(1)
+high = PackedFloat32Array(99)
+warn_low = PackedFloat32Array(0.9)
+warn_high = PackedFloat32Array(99)

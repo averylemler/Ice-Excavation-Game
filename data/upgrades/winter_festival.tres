@@ -17,5 +17,5 @@ description = "A great tree and lights in the square: bears work for another 15%
 cost = 100000
 requires = &"honey_bakery"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
-min_depth = 12.1
+min_depth = 18.1
 category = &"bearville"

@@ -8,10 +8,9 @@ extends Node3D
 
 const SHADER: Shader = preload("res://features/village/bear_fur.gdshader")
 const MESH: String = "res://assets/village/bear/bear_fur.res"
-const FAR_MESH: String = "res://assets/village/bear/bear_fur_far.res"
 
-## Meshes with many layers, shared by all bears.
-static var _made: Dictionary[String, ArrayMesh] = {}
+## Meshes with n layers, shared by all bears.
+static var _made: Dictionary[int, ArrayMesh] = {}
 
 var _material: ShaderMaterial = ShaderMaterial.new()
 var _skin: Skin = null
@@ -48,15 +47,15 @@ func _layers() -> void:
 	_views.clear()
 	var look: BearLook = BearSkin.LOOK
 	var level: int = GameSettings.current().preset().fur_detail
-	_view(MESH, look.near_layers[level], 0.0, look.near_metres)
-	_view(FAR_MESH, look.far_layers[level], look.near_metres, look.far_metres)
+	_view(look.near_layers[level], 0.0, look.near_metres)
+	_view(look.far_layers[level], look.near_metres, look.far_metres)
 
 
-func _view(file: String, layers: int, from: float, to: float) -> void:
+func _view(layers: int, from: float, to: float) -> void:
 	if layers == 0:
 		return
 	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = _with_layers(file, layers)
+	view.mesh = _with_layers(layers)
 	view.skin = _skin
 	view.material_override = _material
 	view.visibility_range_begin = from
@@ -68,13 +67,12 @@ func _view(file: String, layers: int, from: float, to: float) -> void:
 	_views.append(view)
 
 
-# The fur mesh in `file` repeated `count` times; each point's UV2.y says which layer
+# The fur mesh repeated `count` times; each point's UV2.y says which layer
 # (0..1) it is in.
-static func _with_layers(file: String, count: int) -> ArrayMesh:
-	var key: String = "%s %d" % [file, count]
-	if _made.has(key):
-		return _made[key]
-	var one: Array = (load(file) as ArrayMesh).surface_get_arrays(0)
+static func _with_layers(count: int) -> ArrayMesh:
+	if _made.has(count):
+		return _made[count]
+	var one: Array = (load(MESH) as ArrayMesh).surface_get_arrays(0)
 	var points: int = (one[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var all: Array = []
 	all.resize(Mesh.ARRAY_MAX)
@@ -111,5 +109,5 @@ static func _with_layers(file: String, count: int) -> ArrayMesh:
 	all[Mesh.ARRAY_INDEX] = index
 	var out: ArrayMesh = ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	_made[key] = out
+	_made[count] = out
 	return out

@@ -55,24 +55,25 @@ void fragment() {
 	const float DENSITY = 260.0;
 	vec3 at = root * DENSITY;
 	vec3 cell = floor(at);
-	float strand = hash(cell);
+	// Too small to see one by one: let the average show instead of flicker.
+	float blur = clamp(length(fwidth(root)) * DENSITY * 0.8 - 0.4, 0.0, 1.0);
+	float strand = mix(hash(cell), 0.55, blur);
 	float tuft = soft_noise(root * 38.0);
-	float tall = mix(0.45, 1.0, strand) * mix(0.62, 1.12, tuft);
+	float tuft_here = mix(tuft, 0.5, blur * 0.6);
+	float tall = mix(0.45, 1.0, strand) * mix(0.62, 1.12, tuft_here);
 	// A hair gets thinner toward its tip.
 	float away = length(fract(at) - 0.5 - (vec3(hash(cell + 7.0), hash(cell + 13.0), hash(cell + 29.0)) - 0.5) * 0.35);
 	float thick = 0.95 * (1.0 - layer / tall);
-	// Too small to see one by one: let the average show instead of flicker.
-	float blur = clamp(length(fwidth(root)) * DENSITY * 0.5 - 0.35, 0.0, 1.0);
 	if (layer > tall || mix(away, 0.5 + 0.12 * strand, blur) > thick + 0.12 * (1.0 - layer)) {
 		discard;
 	}
-	float shade = mix(0.74, 1.12, pow(layer, 0.7)) * mix(mix(0.93, 1.07, strand), 1.0, blur) * mix(0.9, 1.05, tuft);
+	float shade = mix(mix(0.74, 1.12, pow(layer, 0.7)), 1.0, blur * 0.7) * mix(0.93, 1.07, strand) * mix(0.9, 1.05, tuft);
 	ALBEDO = pow(fur_color, vec3(2.2)) * tone * shade;
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.25;
 	RIM = 0.35 * layer;
 	RIM_TINT = 0.6;
-	AO = mix(0.7, 1.0, layer);
+	AO = mix(0.7, 1.0, max(layer, blur * 0.8));
 	AO_LIGHT_AFFECT = 0.35;
 	BACKLIGHT = vec3(0.24, 0.22, 0.19) * layer;
 }

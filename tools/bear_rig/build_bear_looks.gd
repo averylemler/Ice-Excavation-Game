@@ -11,9 +11,8 @@ const Ties: GDScript = preload("res://tools/bear_rig/bear_ties.gd")
 const Cut: GDScript = preload("res://tools/bear_rig/bear_cut.gd")
 const Tailor: GDScript = preload("res://tools/bear_rig/bear_tailor.gd")
 const RIG: String = "res://tools/bear_rig/polar_bear_trader_rig.res"
-## Triangles of one layer of fur, close by and further away.
-const NEAR_FUR: int = 14000
-const FAR_FUR: int = 4500
+## Triangles of one layer of fur.
+const FUR: int = 14000
 
 var _bear: Cut = Cut.new()
 var _ties: RefCounted = Ties.new()
@@ -50,8 +49,7 @@ func _run() -> void:
 	_save("apron", _piece([Cut.Part.APRON]))
 	_save("body", _skin(tailor))
 	var fur: ArrayMesh = _fur([_bear.corners(Cut.Part.APRON), vest.get_faces() + hat.get_faces(), smock.get_faces() + beret.get_faces(), _bear.corners(Cut.Part.SCARF)])
-	_save("fur", _simpler(fur, NEAR_FUR))
-	_save("fur_far", _simpler(fur, FAR_FUR))
+	_save("fur", _simpler(fur, FUR))
 	quit()
 
 

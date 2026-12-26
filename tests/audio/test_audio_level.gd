@@ -119,7 +119,6 @@ func _check_robot_hums_and_fires() -> void:
 func _check_a_bear_walks_and_says_hello() -> void:
 	var bear: PolarBear = PolarBear.new()
 	level.add_child(bear)
-	bear.set_process(false)
 	bear.pose = PolarBear.Pose.WALK
 	var eye: Vector3 = player.camera.global_position
 	for i: int in 30:

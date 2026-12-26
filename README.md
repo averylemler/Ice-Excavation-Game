@@ -81,7 +81,23 @@ Console shortcuts: `steam_host`, `steam_friends`, `steam_join <lobby id>`. The F
 godot --headless --path . -s res://tests/run_tests.gd
 ```
 
+Speed test (how fast each version of the game runs): in the game press `~` and type `speed_test`, or `GODOT=/path/to/godot tools/speed_test.sh "What changed"`. Open `docs/speed/index.html` for the charts; `features/speed_test/README.md` explains the numbers.
+
 Co-op smoke test (starts a host and a client on this machine and compares them): `GODOT=/path/to/godot tools/lan_test.sh`
+
+## Build the game viewer
+
+One web page to browse the pit, tech tree, finds and prices, with a list of gaps to look at. Build it again after changing anything in `data/`:
+
+```
+godot --path . -s res://tools/game_viewer.gd -- /path/to/game_viewer.html
+```
+
+Then open the file in any browser. On a machine with no screen, put `xvfb-run` in front and add `--rendering-driver opengl3`.
+
+## Look at models without playing
+
+`GODOT=/path/to/godot tools/model_lab/make_viewer.sh /tmp/viewer` builds a web page with every model in the game; `tools/model_lab/before_after.sh origin/main /tmp/proof` shows what a change did to them. See `tools/model_lab/README.md`.
 
 ## Where things are
 

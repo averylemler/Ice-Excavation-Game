@@ -17,5 +17,5 @@ description = "Visitors from all over: another 30% more money per find."
 cost = 150000
 requires = &"display_cases"
 modifiers = Array[ExtResource("2")]([SubResource("m0")])
-min_depth = 12.1
+min_depth = 18.1
 category = &"museum"

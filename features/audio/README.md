@@ -1,6 +1,6 @@
 # Audio
 
-Every sound in the game. Listens to other systems' signals and plays sounds on this PC only. Section 6.34.
+Every sound in the game. Listens to other systems' signals and plays sounds on this PC only. Section 6.35.
 
 | File | Job |
 |---|---|

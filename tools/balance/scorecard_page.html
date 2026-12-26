@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frostbound balance scorecard</title>
+<meta name="claude:search" content="Frostbound balance scorecard: simulated players, play styles, ice layers, pacing rules, pass warn fail">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:"Lilita One";src:url(data:font/ttf;base64,/*FONT_TITLE*/) format("truetype")}
+@font-face{font-family:Quicksand;font-weight:300 700;src:url(data:font/ttf;base64,/*FONT_BODY*/) format("truetype")}
+:root{color-scheme:light;--bg:#e9f2f8;--card:#fff;--ink:#10243c;--soft:#48607a;--line:#cbdbe8;--accent:#17629f;--sel:#17629f;
+--pass:#17683f;--pass-bg:#dcf1e5;--warn:#7a5200;--warn-bg:#fdeec6;--fail:#a3262b;--fail-bg:#fbdfdf;--none:#5a6f86;--h0:224,238,248;--h1:20,86,144}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1a2c;--card:#12263d;--ink:#edf5fb;--soft:#a9bfd4;--line:#2a4463;--accent:#8cc8f5;--sel:#8cc8f5;
+--pass:#8fe0b2;--pass-bg:#173d33;--warn:#f6cf74;--warn-bg:#40351d;--fail:#ffaaa8;--fail-bg:#4b2630;--none:#94abc2;--h0:22,46,73;--h1:122,190,240}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1a2c;--card:#12263d;--ink:#edf5fb;--soft:#a9bfd4;--line:#2a4463;--accent:#8cc8f5;--sel:#8cc8f5;
+--pass:#8fe0b2;--pass-bg:#173d33;--warn:#f6cf74;--warn-bg:#40351d;--fail:#ffaaa8;--fail-bg:#4b2630;--none:#94abc2;--h0:22,46,73;--h1:122,190,240}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Quicksand,system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:28px 20px 60px}
+h1,h2,h3{font-family:"Lilita One",Quicksand,sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,42px);max-width:22ch}h2{font-size:24px}h3{font-size:20px}
+p{margin:8px 0;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+section{margin-top:36px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+table{border-collapse:separate;border-spacing:3px;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:700;font-size:14px;text-align:left;padding:8px;vertical-align:bottom}
+th.c,td{text-align:center}td{padding:0}
+th[scope=row]{vertical-align:middle;min-width:124px}
+.heat th,.heat td button{padding-left:5px;padding-right:5px}.heat td{white-space:nowrap}
+th[scope=row] span{display:block;font-weight:500;font-size:13px;color:var(--soft)}
+.stick{position:sticky;left:0;background:var(--card);z-index:1}
+button{font:inherit;color:inherit;cursor:pointer}
+td button{width:100%;min-width:52px;min-height:46px;border:0;border-radius:7px;padding:4px 8px;font-weight:700;font-size:15px;background:none}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+td button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--sel)}
+td button:hover{filter:brightness(1.07)}
+.heat .best::after{content:"best";display:block;font-size:13px;font-weight:600;line-height:1}
+.pass{color:var(--pass);background:var(--pass-bg)!important}.warn{color:var(--warn);background:var(--warn-bg)!important}
+.fail{color:var(--fail);background:var(--fail-bg)!important}
+.none{color:var(--none)}td .none{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px)!important}
+.chip{display:inline-block;border-radius:6px;padding:2px 9px;font-weight:700;font-size:14px;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:14px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:3px}
+.seg button{border:0;background:none;border-radius:7px;min-height:44px;padding:0 14px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--card)}
+.miss{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line);max-width:860px}
+.miss button{display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:baseline;width:100%;min-height:48px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 4px}
+.miss li{margin:0;max-width:none}.miss b{font-weight:700}.miss i{font-style:normal;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.two>*{min-width:0}
+#drill{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:12px;position:sticky;top:12px;scroll-margin-top:12px;max-height:calc(100vh - 24px);overflow:auto}
+#drill table{border-spacing:0;font-size:14px;margin-top:6px}
+#drill td,#drill #d th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
+#drill th{padding:5px 6px;border-bottom:1px solid var(--line)}#drill td{text-align:right}#drill td.l{text-align:left}
+#drill .tag{white-space:normal}
+.split{display:flex;height:14px;gap:2px;margin:8px 0}.split i{display:block;border-radius:3px;min-width:2px}
+.key{list-style:none;padding:0;margin:0;font-size:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
+.k0{background:#5a9fd6}.k1{background:#c4761b}.k2{background:#2f8f74}.k3{background:#8b78c9}
+.tag{font-size:13px;color:var(--soft);font-weight:600;white-space:nowrap}
+.rules th[scope=row]{min-width:270px}.rules .id{display:inline;color:var(--accent);font-weight:700;font-size:14px;margin-right:6px}
+.sep{border-left:2px solid var(--line)}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;min-height:48px;padding:12px 0;font-weight:700}
+li{margin:4px 0;max-width:68ch}
+@media(max-width:980px){.two{grid-template-columns:minmax(0,1fr)}#drill{position:static;max-height:none}}
+@media(max-width:560px){main{padding:20px 14px 48px}.rules th[scope=row]{min-width:180px}th[scope=row]{min-width:112px}.seg button{padding:0 10px;font-size:15px}.miss button{grid-template-columns:34px 1fr}.miss .chip{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1 id="head"></h1>
+<p id="lead"></p>
+<ul class="miss" id="miss"></ul>
+</header>
+<section>
+<h2>Play styles by ice layer</h2>
+<p class="soft">Each style plays the same <span id="pits"></span> pits from an empty wallet to the bottom. Pick any cell to see what is behind it.</p>
+<div class="bar"><div class="seg" id="player" role="group" aria-label="Player"></div><div class="seg" id="view" role="group" aria-label="Numbers shown"></div></div>
+<p class="soft small" id="viewnote"></p>
+<div class="two"><div class="scroll"><table class="heat" id="heat"></table></div><aside id="drill" aria-live="polite"></aside></div>
+</section>
+<section>
+<h2>Rules by layer, latest run</h2>
+<p class="soft">Most of these rules are proposals, not decisions. To change one, tell Claude its number and what you want, such as “make F1 10 to 15 minutes”.</p>
+<div class="scroll"><table class="rules" id="rules"></table></div>
+</section>
+<section>
+<h2>How far to trust this</h2>
+<p>Prices, tool speeds, finds, bears and robots come from the game’s own files, and the ice per chip is measured by digging the game’s real ice. How a person plays is a guess. The Relaxed player takes <span id="slow"></span> as long over everything, so a rule that fails for both is a safer bet than one that fails for one.</p>
+<details><summary>What the simulated players don’t do</summary><ul>
+<li>Explore caves, open chests or get caught in a cave-in.</li>
+<li>Stay out at night. They sleep, and the night takes no time.</li>
+<li>Play together. This is one player alone.</li>
+<li>Get lost, chat, decorate, read letters or stop to look around.</li>
+<li>Earn from bear artists’ sculptures.</li>
+<li>Saw by hand in the real ice. Saw speed is worked out from the saw’s numbers, not measured.</li></ul></details>
+<details><summary>The guesses about people</summary><div class="scroll"><table id="guesses"></table></div></details>
+</section>
+</main>
+<script>
+{
+const D=/*SCORECARD_DATA*/null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const MARK={pass:"✓",warn:"!",fail:"✕",none:"–"},WORD={pass:"Pass",warn:"Warn",fail:"Fail",none:"No data"},RANK={none:0,pass:1,warn:2,fail:3};
+const VERDICTS=[["Pace",["P1"]],["Next goal",["U2"]],["Finds",["F2","F3"]],["Styles",["S1","S2"]],["Helpers",["A1"]]];
+const EARN=["Ice you dug","Finds","Bears and robots","Tickets and cold cases"];
+const now=D.history[D.history.length-1];
+let who=0,view="rate",pick=null;
+const money=v=>v==null?"–":v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?0:1)+"M":v>=1e3?"$"+(v/1e3).toFixed(v>=1e4?0:1)+"k":"$"+Math.round(v);
+const hours=v=>v==null?"–":v<0.05?"start":v<1?Math.round(v*60)+" min":v.toFixed(1)+" h";
+const num=v=>v==null?"–":v>=100?Math.round(v).toLocaleString("en-US"):String(+v.toFixed(v>=10?0:1));
+const unit=(v,u)=>v==null?"–":u==="percent"?num(v)+"%":u==="times"?(v<10?+v.toFixed(2):num(v))+"x":u==="hours"?(+v.toFixed(1))+" h":u==="minutes"?num(v)+" min":num(v)+" m";
+const worst=cells=>cells.reduce((a,c)=>RANK[c.verdict]>RANK[a]?c.verdict:a,"none");
+const rule=id=>D.rules.find(r=>r.id===id);
+const cells=(id,p=who,run=now)=>(run.players[p]&&run.players[p].rules[id])||[];
+const chip=v=>`<span class="chip ${v}">${MARK[v]} ${WORD[v]}</span>`;
+const source=r=>r.source==="Avery"?"Avery asked for this":r.source==="design doc"?"From the design docs":"Proposed";
+function target(r,i){const lo=r.low[i],hi=r.high[i];if(lo==null)return "no target here";
+ if(r.unit==="percent"&&hi>=100)return "at least "+unit(lo,r.unit);
+ if(hi>=99&&r.unit==="times")return "at least "+unit(lo,r.unit);
+ return lo<=0?"up to "+unit(hi,r.unit):unit(lo,r.unit)+" to "+unit(hi,r.unit)}
+function same(key,text){return `<button type="button" data-pick="${esc(key)}" aria-pressed="${pick===key}" ${text}`}
+
+function top(){
+ const bad=r=>cells(r.id,0).map((c,i)=>i).filter(i=>now.players.every((p,k)=>cells(r.id,k)[i].verdict==="fail"));
+ const both=D.rules.filter(r=>bad(r).length);
+ const any=D.rules.filter(r=>worst(cells(r.id,0))==="fail").length;
+ $("head").textContent=both.length?`${both.length} of ${D.rules.length} balance rules fail at both paces`:any?"No rule fails at both paces":"Every balance rule holds";
+ $("lead").textContent=both.length?"These fail for a focused player and for a relaxed one who takes "+(D.slowness===2?"twice":D.slowness+" times")+" as long. The numbers are the focused player’s.":"Nothing fails for both the focused and the relaxed player.";
+ $("miss").innerHTML=both.map(r=>{const c=cells(r.id,0),i=bad(r)[0],n=bad(r).length;
+  const say=c.length>1?`${unit(c[i].value,r.unit)} in ${esc(D.layers[i].name)}, target ${target(r,i)}${n>1?`. Fails in ${n} layers.`:"."}`:`${unit(c[0].value,r.unit)}, target ${target(r,0)}.`;
+  return `<li><button type="button" data-pick="rule|${r.id}|${i}" data-jump="1"><b>${r.id}</b><span><b>${esc(r.title)}</b><br><i>${say}</i></span><span class="chip fail">✕ Fail</span></button></li>`}).join("");
+}
+function seg(id,list,value){$(id).innerHTML=list.map(([v,t])=>`<button type="button" data-set="${id}" data-value="${v}" aria-pressed="${v===value}">${t}</button>`).join("")}
+function mix(t){const s=getComputedStyle(document.documentElement),a=s.getPropertyValue("--h0").split(",").map(Number),b=s.getPropertyValue("--h1").split(",").map(Number);
+ const c=a.map((v,i)=>Math.round(v+(b[i]-v)*t)),lum=(.2126*c[0]+.7152*c[1]+.0722*c[2]);
+ return `background:rgb(${c});color:${lum>128?"#0b1a2c":"#fff"}`}
+function heat(){
+ const g=now.players[who].grid,rate=view==="rate";
+ $("viewnote").textContent=rate?"Dollars earned per hour while that layer is the deepest one you have dug in. Darker or stronger blue is closer to the best style in the row. The Ice miner gets to each layer sooner with less gear, so compare that column by time instead."
+  :"Middle time of all pits until you first dig in that layer. Stronger blue is sooner than the other styles in the row.";
+ let h=`<thead><tr><th class="stick">Ice layer</th>${D.styles.map(s=>`<th class="c">${esc(s.name)}</th>`).join("")}<th class="c sep">Target time</th>${VERDICTS.map(v=>`<th class="c">${v[0]}</th>`).join("")}</tr></thead><tbody>`;
+ g.forEach((row,i)=>{const l=D.layers[i],vals=D.styles.map(s=>row[s.id][rate?"rate":"hours"]),ok=vals.filter(v=>v!=null);
+  const best=rate?Math.max(...ok):Math.min(...ok),spread=Math.max(...ok)>Math.min(...ok);
+  h+=`<tr><th scope="row" class="stick">${esc(l.name)}<span>${l.from} to ${l.to} m${l.hard>1?`, ${+l.hard.toFixed(1)}x harder`:""}</span></th>`;
+  D.styles.forEach((s,j)=>{const v=vals[j],key=`cell|${i}|${s.id}`,t=v==null?0:!spread?0:rate?v/best:best/v;
+   h+=`<td>${same(key,`class="${v===best&&spread?"best":""}" style="${mix(t*t*.9)}">`)}${rate?money(v):hours(v)}</button></td>`});
+  const p=rule("P1");h+=`<td class="sep small">${p&&p.low[i]!=null?p.low[i]+" to "+p.high[i]+" h":"–"}</td>`;
+  VERDICTS.forEach(([name,ids])=>{const got=ids.map(id=>[id,(cells(id)[i]||{verdict:"none"})]),w=worst(got.map(x=>x[1])),lead=(got.find(x=>x[1].verdict===w)||got[0])[0];
+   h+=`<td>${same(`rule|${lead}|${i}`,`class="${w}" aria-label="${name}, ${esc(l.name)}: ${WORD[w]}">`)}${w==="none"?"–":WORD[w]}</button></td>`});
+  h+="</tr>"});
+ $("heat").innerHTML=h+"</tbody>";
+}
+function rules(){
+ let h=`<thead><tr><th class="stick">Rule</th>${D.layers.map(l=>`<th class="c">${esc(l.name)}</th>`).join("")}<th class="c sep">Whole game</th></tr></thead><tbody>`;
+ D.rules.forEach(r=>{const c=cells(r.id),one=c.length===1;
+  h+=`<tr><th scope="row" class="stick"><span class="id">${r.id}</span>${esc(r.title)}<span>${source(r)}</span></th>`;
+  const cell=(x,i,where)=>`<td${where==="Whole game"?' class="sep"':""}>${same(`rule|${r.id}|${i}`,`class="${x.verdict}" title="${WORD[x.verdict]}: ${unit(x.value,r.unit)}" aria-label="${r.id}, ${esc(where)}: ${WORD[x.verdict]}">`)}${MARK[x.verdict]}</button></td>`;
+  D.layers.forEach((l,i)=>{h+=one||!c[i]?`<td></td>`:cell(c[i],i,l.name)});
+  h+=one?cell(c[0],0,"Whole game"):`<td class="sep"></td>`;h+="</tr>"});
+ $("rules").innerHTML=h+"</tbody>";
+}
+function past(value,show){
+ const rows=D.history.map(run=>[run,value(run)]).filter(x=>x[1]!=null).reverse().slice(0,8);
+ return `<h3 style="margin-top:18px;font-size:17px">Earlier runs</h3>`+(rows.length<2?`<p class="small soft">This is the first run. Later runs line up here, so you can see what a change did.</p>`
+ :`<table><tbody>${rows.map(([r,v])=>`<tr><td class="l">${esc(r.date)}<br><span class="tag">${esc(r.label||r.commit)}</span></td><td>${show(v)}</td></tr>`).join("")}</tbody></table>`)}
+function drillCell(i,id){
+ const s=D.styles.find(x=>x.id===id),c=now.players[who].grid[i][id];
+ return `<h3>${esc(s.name)} in ${esc(D.layers[i].name)}</h3><p class="soft small">${esc(s.blurb)}</p>
+ <table><tbody><tr><th>Earns per hour</th><td>${money(c.rate)}</td></tr><tr><th>Gets there after</th><td>${hours(c.hours)}</td></tr>
+ <tr><th>Fastest and slowest pit</th><td>${hours(c.from)}, ${hours(c.to)}</td></tr><tr><th>Pits that got there</th><td>${c.pits} of ${D.pits}</td></tr></tbody></table>
+ <p style="margin-top:14px"><b>Where the money comes from</b></p><div class="split">${c.earned.map((v,k)=>v?`<i class="k${k}" style="flex:${v}" title="${EARN[k]} ${v}%"></i>`:"").join("")}</div>
+ <ul class="key">${c.earned.map((v,k)=>v?`<li><i class="k${k}"></i>${EARN[k]} ${v}%</li>`:"").join("")}</ul>`
+ +past(run=>{const p=run.players[who];return p&&p.grid[i]&&p.grid[i][id]&&p.grid[i][id].rate},money)}
+function drillRule(id,i){
+ const r=rule(id),c=cells(id)[i]||{verdict:"none",value:null,note:""},one=cells(id).length===1,p=now.players.map((x,k)=>[x.name,cells(id,k)[i]]);
+ let h=`<p style="margin:0 0 6px">${chip(c.verdict)} <span class="tag">${source(r)}</span></p><h3>${r.id}. ${esc(r.title)}</h3>
+ <p class="soft small">${one?"Whole game":esc(D.layers[i].name)}</p>
+ <table><tbody><tr><th>Target</th><td>${target(r,i)}</td></tr>${p.map(([n,x])=>`<tr><th>${n} player</th><td>${x?unit(x.value,r.unit)+" "+chip(x.verdict):"–"}</td></tr>`).join("")}</tbody></table>
+ ${c.note?`<p class="small">${esc(c.note)}</p>`:""}<p class="small soft">${esc(r.why)}</p>`;
+ if(r.measure==="tool_step"){h+=`<table><thead><tr><th>Tool</th><th style="text-align:right">Price</th><th style="text-align:right">Litres a second</th></tr></thead><tbody>${D.tools.map((t,k)=>{
+  const low=k&&t.kept<D.tools[k-1].kept*r.low[0]*.995;return `<tr><td class="l">${esc(t.name)}</td><td>${t.price?money(t.price):"free"}</td><td>${low?`<span class="chip ${t.kept<D.tools[k-1].kept*.9?"fail":"warn"}">${t.kept}</span>`:t.kept}</td></tr>`}).join("")}</tbody></table><p class="small soft">Marked tools keep less ice per second than the one before. Saws also cut blocks that sell for more, which this leaves out.</p>`}
+ return h+past(run=>{const x=(cells(id,who,run)||[])[i];return x&&x.value!=null?x:null},x=>unit(x.value,r.unit)+" "+chip(x.verdict))}
+function drill(){const [kind,a,b]=pick.split("|");$("drill").innerHTML=kind==="cell"?drillCell(+a,b):drillRule(a,+b)}
+function draw(){seg("player",now.players.map((p,i)=>[String(i),p.name+" player"]),String(who));seg("view",[["rate","Money per hour"],["hours","Time to reach"]],view);heat();rules();drill()}
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ let back=null;
+ if(b.dataset.set){if(b.dataset.set==="player")who=+b.dataset.value;else view=b.dataset.value;back=`[data-set="${b.dataset.set}"][data-value="${b.dataset.value}"]`}
+ else if(b.dataset.pick){pick=b.dataset.pick;const t=b.closest("table");back=t?`#${t.id} [data-pick="${pick}"]`:null}
+ else return;
+ const at=[...document.querySelectorAll(".scroll")].map(x=>x.scrollLeft);
+ draw();
+ document.querySelectorAll(".scroll").forEach((x,i)=>x.scrollLeft=at[i]);
+ if(back){const n=document.querySelector(back);if(n)n.focus({preventScroll:true})}
+ if(b.dataset.pick&&(b.dataset.jump||b.closest("#rules")||innerWidth<=980))$("drill").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+});
+new MutationObserver(heat).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",heat);
+$("pits").textContent=D.pits;$("slow").textContent=D.slowness===2?"twice":D.slowness+" times";
+$("guesses").innerHTML="<tbody>"+D.guesses.map(g=>`<tr><th scope="row">${esc(g.text)}</th><td>${esc(g.value)}</td></tr>`).join("")+"</tbody>";
+const first=D.rules.find(r=>worst(cells(r.id,0))==="fail")||D.rules[0];
+pick=`rule|${first.id}|${Math.max(0,cells(first.id,0).findIndex(c=>c.verdict==="fail"))}`;
+top();draw();
+}
+</script>
+</body>
+</html>

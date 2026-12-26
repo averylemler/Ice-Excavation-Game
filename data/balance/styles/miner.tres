@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BalanceStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"miner"
+display_name = "Ice miner"
+blurb = "Skips the finds and mines the deepest ice it can cut."
+order = 0
+digs_finds = false
+hires_bears = false
+bear_jobs = PackedStringArray()
+wants = Dictionary[StringName, float]({
+&"tools": 5.0,
+&"pack": 3.0,
+&"skills": 2.0,
+&"trade": 2.0,
+&"production": 1.5,
+&"survival": 1.0,
+&"exploration": 0.5
+})

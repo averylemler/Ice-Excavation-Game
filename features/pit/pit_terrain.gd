@@ -184,6 +184,11 @@ func min_chip_radius() -> float:
 	return volume.cell_size * ice_config.min_chip_radius_cells
 
 
+## Overrides IceTerrain.hardness_at().
+func hardness_at(p: Vector3) -> float:
+	return config.layers[layer_index_at(p.y)].hardness
+
+
 ## Overrides IceTerrain.chip_blend().
 func chip_blend(radius: float) -> float:
 	return radius * ice_config.carve_blend_ratio

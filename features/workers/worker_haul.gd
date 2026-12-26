@@ -94,13 +94,21 @@ static func stop_short(path: PackedVector3Array, gap: float) -> PackedVector3Arr
 	return cut
 
 
-## Where a bear on a one-way walk is at `t` (world), the point it faces and
-## whether it is on a ladder, as [Vector3, Vector3, bool].
+## Where a bear on a one-way walk is at `t` (world), the point it faces (on a
+## ladder: the ladder, up and down) and whether it is climbing one, as
+## [Vector3, Vector3, bool].
 static func walk_pose(config: WorkerConfig, walk: Dictionary, t: float) -> Array:
 	var path: PackedVector3Array = walk["path"]
 	var at: Array = along(config, path, t)
 	var index: int = at[1]
-	return [at[0], path[index], _climbing(path, index)]
+	var here: Vector3 = at[0]
+	if not _climbing(path, index) or here.is_equal_approx(path[index]):
+		return [here, path[index], false]
+	for climb: Dictionary in walk["climbs"]:
+		if (climb["point"] as int) == index - 1:
+			var yaw: float = climb["yaw"]  # a ladder faces away from its wall
+			return [here, here - Vector3(sin(yaw), 0.0, cos(yaw)), true]
+	return [here, path[index], true]
 
 
 ## How many of the walk's ladders the bear has reached by `t` (the host

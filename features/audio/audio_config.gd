@@ -58,8 +58,6 @@ const PATH: String = "res://data/audio/audio_config.tres"
 ## Seconds a belt keeps running after its last load.
 @export var belt_hold: float = 6.0
 @export_group("Bears")
-## Metres a bear walks per step.
-@export var bear_stride: float = 0.85
 ## Seconds between strokes of a digging or building bear.
 @export var bear_work_seconds: float = 0.7
 ## Seconds between a bear's grunts (shortest, longest).

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "A2"
+title = "Your first helper arrives in the first two hours"
+why = "A bear or a robot, for the styles that want one."
+source = "proposed"
+measure = &"first_helper"
+unit = "minutes"
+low = PackedFloat32Array(40)
+high = PackedFloat32Array(120)
+warn_low = PackedFloat32Array(25)
+warn_high = PackedFloat32Array(170)

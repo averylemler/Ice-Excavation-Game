@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "F3"
+title = "No single find skips you ahead"
+why = "The best find in a layer against the price of the tool for the next layer. A lucky find should feel great, not end the climb."
+source = "proposed"
+measure = &"find_skips"
+unit = "times"
+low = PackedFloat32Array(0, 0, 0, 0, 0, 0, nan)
+high = PackedFloat32Array(10, 10, 10, 10, 10, 10, nan)
+warn_low = PackedFloat32Array(0, 0, 0, 0, 0, 0, nan)
+warn_high = PackedFloat32Array(25, 25, 25, 25, 25, 25, nan)

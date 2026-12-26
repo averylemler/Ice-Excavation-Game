@@ -2,18 +2,18 @@ class_name BearSounds
 extends Node3D
 ## Gives every polar bear (PolarBear.GROUP: the trader, the crew, Bearville's
 ## families) steps, work noises and a voice, from what it is seen doing: its
-## pose and how far it moved. A bear says hello when you walk up to it.
+## pose, its paws touching the ground and how far it climbed. A bear says hello when you walk up to it.
 ## Listens only. Must NOT move bears.
 
 ## Bears further than this from the camera are skipped (m).
 const EARSHOT: float = 32.0
-## A bear that moved more than this in one frame was moved, it didn't walk (m).
+## A bear that moved more than this in one frame was moved, it didn't climb (m).
 const JUMP_M: float = 1.0
 ## A bear working lower than this (world, m) digs ice; above it, it builds.
 const IN_PIT_Y: float = -0.4
 
 var _config: AudioConfig = AudioConfig.shared()
-var _bears: Dictionary[int, Dictionary] = {}  # instance id -> {"at", "walked", "work", "grunt", "greet", "near"}
+var _bears: Dictionary[int, Dictionary] = {}  # instance id -> {"at", "steps", "climbed", "work", "grunt", "greet", "near"}
 
 
 ## Bears close enough to hear right now (debug).
@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 		if far > EARSHOT or not bear.is_visible_in_tree():
 			continue
 		var id: int = bear.get_instance_id()
-		var state: Dictionary = _bears.get(id, {"at": bear.global_position, "walked": 0.0, "work": randf() * _config.bear_work_seconds,
+		var state: Dictionary = _bears.get(id, {"at": bear.global_position, "steps": bear.steps_taken(), "climbed": 0.0, "work": randf() * _config.bear_work_seconds,
 			"grunt": randf_range(2.0, _config.bear_grunt_seconds.y), "greet": 0.0, "near": true})
 		seen[id] = state
 		_hear(bear, state, far, delta)
@@ -41,16 +41,19 @@ func _process(delta: float) -> void:
 
 func _hear(bear: PolarBear, state: Dictionary, far: float, delta: float) -> void:
 	var at: Vector3 = bear.global_position
-	var moved: float = at.distance_to(state["at"] as Vector3)
+	var climbed: float = absf(at.y - (state["at"] as Vector3).y)
 	state["at"] = at
 	state["work"] = (state["work"] as float) - delta
 	state["grunt"] = (state["grunt"] as float) - delta
 	state["greet"] = maxf(0.0, (state["greet"] as float) - delta)
-	if bear.pose == PolarBear.Pose.WALK and moved < JUMP_M:
-		state["walked"] = (state["walked"] as float) + moved
-		if state["walked"] >= _config.bear_stride:
-			state["walked"] = 0.0
-			Sfx.at(self, &"step_bear", at)
+	if state["steps"] != bear.steps_taken():
+		state["steps"] = bear.steps_taken()
+		Sfx.at(self, &"step_bear", at)
+	if bear.pose == PolarBear.Pose.CLIMB and climbed < JUMP_M:
+		state["climbed"] = (state["climbed"] as float) + climbed
+		if state["climbed"] >= PolarBear.CLIMB_STRIDE * 0.5:
+			state["climbed"] = 0.0
+			Sfx.at(self, &"step_ladder", at + Vector3.UP)
 	elif bear.pose == PolarBear.Pose.BUILD and state["work"] <= 0.0:
 		state["work"] = _config.bear_work_seconds * randf_range(0.8, 1.25)
 		Sfx.at(self, &"bear_dig" if at.y < IN_PIT_Y else &"hammer", at + Vector3.UP * 0.8)

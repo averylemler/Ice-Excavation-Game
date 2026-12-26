@@ -193,7 +193,7 @@ func _row(index: int) -> PanelContainer:
 	line.add_theme_constant_override("separation", 10)
 	row.add_child(line)
 	var swatch: ColorRect = ColorRect.new()
-	swatch.color = WorkerView.OUTFITS[outfit % WorkerView.OUTFITS.size()]
+	swatch.color = WorkerOutfit.COLORS[outfit % WorkerOutfit.COLORS.size()]
 	swatch.custom_minimum_size = Vector2(14, 40)
 	line.add_child(swatch)
 	var name_box: VBoxContainer = VBoxContainer.new()

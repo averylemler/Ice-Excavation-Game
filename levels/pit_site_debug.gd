@@ -19,6 +19,7 @@ static func register(overlay: DebugOverlay, console: CheatConsole, coop: CoopSer
 	overlay.register_panel("Collection", GameSession.collection.debug_lines)
 	overlay.register_panel("Settings", GameSettings.current().debug_lines)
 	SettingsCheats.register(console)
+	SpeedCheats.register(overlay, console)
 	CollectionCheats.register(console, GameSession.collection)
 	overlay.register_panel("Cases", cold_cases.debug_lines)
 	ColdCaseCheats.register(console, cold_cases, GameSession.collection)

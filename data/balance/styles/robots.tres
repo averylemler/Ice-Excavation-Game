@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BalanceStyle" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"robots"
+display_name = "Robot factory"
+blurb = "Builds robots, belts and block machines, and digs too."
+order = 3
+digs_finds = true
+hires_bears = false
+bear_jobs = PackedStringArray()
+wants = Dictionary[StringName, float]({
+&"tools": 3.0,
+&"automation:Robots": 4.0,
+&"production": 4.0,
+&"trade": 2.0,
+&"pack": 1.5,
+&"skills": 1.0,
+&"survival": 1.0,
+&"exploration": 0.5
+})

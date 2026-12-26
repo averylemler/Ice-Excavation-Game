@@ -1,75 +1,20 @@
 class_name MachineService
-extends Node
-## Host authority for the pit machines: ladders the team placed, the bucket
-## lift (load a pack at the bottom, it rides up and sells itself), and the
-## ice compactor (presses the ice in your pack so it takes less space).
+extends BucketLift
+## Host authority for the pit machines: ladders the team placed, the ice
+## compactor (presses the ice in your pack so it takes less space), and the
+## bucket lift (its half is in BucketLift).
 ## Follows request_* -> _apply_* (host) -> _on_*_applied (every PC).
 ## Must NOT change money or packs except through EconomyService/InventoryService host_* calls.
 
 ## Every PC: the full ladder list changed. Each: {"pos": Vector3 (world, foot), "yaw": float, "height": float}.
 signal ladders_changed(ladders: Array[Dictionary])
-## Every PC: bucket state. phase: 0 waiting at the bottom, 1 going up, 2 coming down.
-signal bucket_changed(litres: float, phase: int, seconds: float)
 ## Every PC: the compactor moved. placed = false means it isn't placed.
 signal compactor_changed(placed: bool, pos: Vector3, yaw: float)
 
-enum Phase { BOTTOM, UP, DOWN }
-
-@export var config: MachineConfig
-
 var ladders: Array[Dictionary] = []
-var bucket_litres: float = 0.0
-var bucket_phase: int = Phase.BOTTOM
 var compactor_placed: bool = false
 var compactor_pos: Vector3 = Vector3.ZERO
 var compactor_yaw: float = 0.0
-
-## World height of the ice surface (ladders reach above it). Set by the level.
-var surface_world_y: float = 0.0
-## Metres from the surface down to where the bucket rests. Set by the level
-## from the ice on every PC (same everywhere).
-var bucket_depth: float = 0.0
-## World point on the ice surface under the lift's arm. Set by the level.
-var lift_world: Vector3 = Vector3.ZERO
-
-var _bucket_value: float = 0.0
-var _bucket_rate: float = -1.0  # host: the ice layer's own value per litre (blocks), or -1
-var _bucket_by_bear: bool = false  # host: a bear's load sells without a message
-var _phase_left: float = 0.0  # host only
-
-
-func _process(delta: float) -> void:
-	if not Net.is_host() or bucket_phase == Phase.BOTTOM:
-		return
-	_phase_left -= delta
-	if _phase_left > 0.0:
-		return
-	if bucket_phase == Phase.UP:
-		var dollars: int = GameSession.economy.host_sell_ice(_bucket_value, &"lift", bucket_litres, _bucket_rate)
-		for peer: int in (Net.get_peers() if not _bucket_by_bear else ([] as Array[int])):
-			Net.notify_peer(peer, "The bucket lift sold %s of ice for $%d" % [IceWeight.tag(bucket_litres), dollars])
-		_set_bucket(0.0, 0.0, Phase.DOWN, trip_seconds())
-	else:
-		_set_bucket(0.0, 0.0, Phase.BOTTOM, 0.0)
-
-
-## Seconds for one trip at the current depth (winch upgrades: stat lift_trip).
-func trip_seconds() -> float:
-	return (config.trip_base_seconds + config.trip_seconds_per_metre * bucket_depth) * _stat(StatIds.LIFT_TRIP, 1.0)
-
-
-## Litres the bucket holds (Bigger Bucket: stat bucket_capacity).
-func bucket_capacity() -> float:
-	return _stat(StatIds.BUCKET_CAPACITY, config.bucket_capacity)
-
-
-func _stat(stat: StringName, base: float) -> float:
-	return GameSession.stat(stat, base)
-
-
-## True if the team bought the lift / the compactor.
-func has_lift() -> bool:
-	return GameSession.owns(config.lift_upgrade)
 
 
 ## True once the Ice Compactor upgrade is bought.
@@ -125,31 +70,6 @@ func request_remove_ladder(index: int) -> void:
 		_rpc_remove_ladder.rpc_id(Net.HOST_PEER_ID, index)
 
 
-## Asks to tip your pack into the bucket and send it up. Anyone may call.
-func request_load_bucket() -> void:
-	if Net.is_host():
-		_apply_load_bucket(Net.local_peer_id())
-	else:
-		_rpc_load_bucket.rpc_id(Net.HOST_PEER_ID)
-
-
-## World position under the lift's rope where the bucket rests.
-func bucket_world() -> Vector3:
-	return Vector3(lift_world.x, surface_world_y - bucket_depth, lift_world.z)
-
-
-## HOST ONLY. A hauler bear tips up to `litres` (worth `value`, `rate`: see
-## EconomyService.host_sell_ice) into the waiting bucket and sends it up.
-## Returns the litres that fit, 0 while the bucket is away.
-func host_load_bucket(litres: float, value: float, rate: float) -> float:
-	assert(Net.is_host())
-	if bucket_phase != Phase.BOTTOM or litres <= 0.01:
-		return 0.0
-	var take: float = minf(litres, bucket_capacity())
-	_apply_send_bucket(take, value * take / litres, rate, true)
-	return take
-
-
 ## Asks to press the ice in your pack. Anyone may call.
 func request_compact() -> void:
 	if Net.is_host():
@@ -161,11 +81,9 @@ func request_compact() -> void:
 ## Every PC, when a new pit is built: no ladders, compactor not placed,
 ## bucket empty at the bottom (a save or the host's data may follow).
 func reset_for_new_pit() -> void:
-	_phase_left = 0.0
-	_bucket_value = 0.0
 	_on_ladders_applied([] as Array[Dictionary])
 	_on_compactor_applied(false, Vector3.ZERO, 0.0)
-	_on_bucket_applied(0.0, Phase.BOTTOM, 0.0)
+	_reset_bucket()
 
 
 ## Save / late-join data (the bucket is saved empty at the bottom).
@@ -184,15 +102,14 @@ func load_snapshot(data: Dictionary) -> void:
 	var pos: Vector3 = data.get("compactor_pos", Vector3.ZERO)
 	var yaw: float = data.get("compactor_yaw", 0.0)
 	_on_compactor_applied(placed, pos, yaw)
-	_on_bucket_applied(0.0, Phase.BOTTOM, 0.0)
+	_reset_bucket()
 
 
 ## Lines for the debug overlay's machines panel.
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"ladders %d / %d (+%d by bears)" % [player_ladder_count(), config.max_ladders, ladders.size() - player_ladder_count()],
-		"lift %s: bucket %.0f L, phase %s, depth %.1f m, trip %.1f s" % [
-			"owned" if has_lift() else "not bought", bucket_litres, Phase.keys()[bucket_phase], bucket_depth, trip_seconds()],
+		_bucket_debug_line(),
 		"compactor %s %s" % ["owned" if has_compactor() else "not bought",
 			("at %s" % compactor_pos.snapped(Vector3.ONE * 0.1)) if compactor_placed else "(not placed)"],
 	])
@@ -202,12 +119,6 @@ func debug_lines() -> PackedStringArray:
 func _rpc_remove_ladder(index: int) -> void:
 	if Net.is_host():
 		_apply_remove_ladder(index)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_load_bucket() -> void:
-	if Net.is_host():
-		_apply_load_bucket(multiplayer.get_remote_sender_id())
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -252,32 +163,6 @@ func _apply_remove_ladder(index: int) -> void:
 	_set_ladders(list)
 
 
-## HOST ONLY. Moves the caller's ice into the bucket and starts the trip up.
-func _apply_load_bucket(peer_id: int) -> void:
-	if not has_lift():
-		Net.notify_peer(peer_id, "Buy the Bucket Lift in the shop first.")
-		return
-	if bucket_phase != Phase.BOTTOM:
-		Net.notify_peer(peer_id, "The bucket is on its way. Wait for it to come back down.")
-		return
-	var have: float = GameSession.inventory.get_litres(peer_id)
-	if have <= 0.01:
-		Net.notify_peer(peer_id, "Your pack is empty.")
-		return
-	var take: float = minf(have, bucket_capacity())
-	var value: float = GameSession.inventory.get_value(peer_id) * take / have
-	GameSession.inventory.host_remove_ice(peer_id, take)
-	_apply_send_bucket(take, value, -1.0, false)
-	Net.notify_peer(peer_id, "Bucket loaded with %s. Up it goes!" % IceWeight.tag(take))
-
-
-## HOST ONLY. The only place a loaded bucket starts its way up.
-func _apply_send_bucket(litres: float, value: float, rate: float, by_bear: bool) -> void:
-	_bucket_rate = rate
-	_bucket_by_bear = by_bear
-	_set_bucket(litres, value, Phase.UP, trip_seconds())
-
-
 ## HOST ONLY.
 func _apply_build_compactor(pos: Vector3, yaw: float) -> void:
 	_on_compactor_applied(true, pos, yaw)
@@ -300,23 +185,11 @@ func _set_ladders(list: Array[Dictionary]) -> void:
 	_on_ladders_applied_remote.rpc(list)
 
 
-func _set_bucket(litres: float, value: float, phase: int, seconds: float) -> void:
-	_bucket_value = value
-	_phase_left = seconds
-	_on_bucket_applied(litres, phase, seconds)
-	_on_bucket_applied_remote.rpc(litres, phase, seconds)
-
-
 @rpc("authority", "call_remote", "reliable")
 func _on_ladders_applied_remote(list: Array) -> void:
 	var typed: Array[Dictionary] = []
 	typed.assign(list)
 	_on_ladders_applied(typed)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _on_bucket_applied_remote(litres: float, phase: int, seconds: float) -> void:
-	_on_bucket_applied(litres, phase, seconds)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -328,13 +201,6 @@ func _on_compactor_applied_remote(placed: bool, pos: Vector3, yaw: float) -> voi
 func _on_ladders_applied(list: Array[Dictionary]) -> void:
 	ladders = list
 	ladders_changed.emit(ladders)
-
-
-## Every PC.
-func _on_bucket_applied(litres: float, phase: int, seconds: float) -> void:
-	bucket_litres = litres
-	bucket_phase = phase
-	bucket_changed.emit(litres, phase, seconds)
 
 
 ## Every PC.

@@ -121,3 +121,17 @@ func test_every_button_clicks() -> void:
 	Sfx._last_msec.erase(&"click")
 	button.pressed.emit()
 	check_eq(Sfx.counts.get(&"click", 0), before + 1, "a button added later clicks too")
+
+
+## The licence of the ice recordings (CC BY) needs their makers named in the game.
+func test_the_title_screen_credits_the_ice_recordings() -> void:
+	var title: TitleScreen = TitleScreen.new()
+	tree.root.add_child(title)
+	await wait_frames(1)
+	var text: String = ""
+	for label: Node in title.find_children("*", "Label", true, false):
+		text += (label as Label).text + "\n"
+	for needed: String in ["dheming", "InspectorJ", "Angel_Perez_Grandi", "Benboncan", "Creative Commons Attribution"]:
+		check(text.contains(needed), "%s is credited" % needed)
+	title.queue_free()
+	await wait_frames(1)

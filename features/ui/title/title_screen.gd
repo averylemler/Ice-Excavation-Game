@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 ## The first screen: Play (continue the saved pit, or a new pit of a chosen
-## size), Co-op (host, or join a friend by address), Settings and Exit. Starts the pit level through PitLaunch.
+## size), Co-op (host, or join a friend by address), Settings, Credits and Exit. Starts the pit level through PitLaunch.
 ## READ-ONLY: changes no game state itself.
 
 const PIT_CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
@@ -10,6 +10,7 @@ var _menu: VBoxContainer = VBoxContainer.new()
 var _sizes: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
 var _coop: VBoxContainer = VBoxContainer.new()
+var _credits: VBoxContainer = VBoxContainer.new()
 var _address: LineEdit = LineEdit.new()
 
 
@@ -41,7 +42,7 @@ func _ready() -> void:
 	sub.add_theme_font_size_override("font_size", 22)
 	sub.modulate = Color(1, 1, 1, 0.75)
 	column.add_child(sub)
-	for box: VBoxContainer in [_menu, _sizes, _settings, _coop]:
+	for box: VBoxContainer in [_menu, _sizes, _settings, _coop, _credits]:
 		box.add_theme_constant_override("separation", 10)
 		box.custom_minimum_size = Vector2(420, 0)
 		column.add_child(box)
@@ -52,6 +53,8 @@ func _ready() -> void:
 	settings_panel.custom_minimum_size = Vector2(0, 480)  # scrolls past this
 	_settings.add_child(settings_panel)
 	_button(_settings, "Back", _show.bind(_menu))
+	_credits.add_child(CreditsPanel.new())
+	_button(_credits, "Back", _show.bind(_menu))
 	_show(_menu)
 
 
@@ -76,6 +79,7 @@ func _build_menu() -> void:
 		_button(_menu, "Play", _show.bind(_sizes))
 	_button(_menu, "Co-op with a friend", _show.bind(_coop))
 	_button(_menu, "Settings", _show.bind(_settings))
+	_button(_menu, "Credits", _show.bind(_credits))
 	_button(_menu, "Exit", func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
 
 
@@ -125,7 +129,7 @@ func _note(parent: Control, text: String) -> void:
 
 
 func _show(box: VBoxContainer) -> void:
-	for b: VBoxContainer in [_menu, _sizes, _settings, _coop]:
+	for b: VBoxContainer in [_menu, _sizes, _settings, _coop, _credits]:
 		b.visible = b == box
 
 

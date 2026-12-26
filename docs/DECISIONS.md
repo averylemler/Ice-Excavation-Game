@@ -2,17 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
-## 2026-12-25: Ice sounds solid (Avery)
-- **Avery:** footsteps on ice, the jackhammer and other tools sounded "like glass", every ice sound "too fragmented", "like pieces of plastic hitting each other", and ice landing in the Hopper sounded off.
-- **Cause:** glass recordings in each hit, and a layer of dozens of tiny ringing ticks meant as falling chips.
-- **Now:** one hard, dry crack with a dense knock per blow, and one smooth crunch behind it. Real ice being struck is loud for about 20 ms and almost silent after 40; the new hits fade at the same rate.
-- **Rule:** no glass and no scatter of separate ticks in an ice sound. In the Hopper you hear three heavy lumps, at the moments the three you see land.
-- **Sunrise and nightfall (Avery: "much more subtle and short"):** one quiet, round note each, 0.9 s, instead of the 3.1 s and 2.2 s stings.
-- **Alternative:** real ice recordings exist under CC BY 3.0, which needs a credit shown in the game. Kept in reserve.
+## 2026-12-26: Ice sounds are recorded ice with a pick on stone (Avery)
+- **Avery:** the first version sounded "like glass" and "too fragmented", "like pieces of plastic hitting each other". The second, a computed dry knock, sounded "like wood". From four versions Avery picked D, "rock-hard ice".
+- **Now:** real ice breaking, mixed with a pick on stone and a soft low thump under heavy blows. Glass: ringing recordings. Plastic: dozens of separate tiny ticks. Wood: a short tone between 200 and 900 Hz. Keep all three out of ice sounds.
+- **Cost:** four recordings are CC BY 3.0, which needs a credit in the game, so the title screen has Credits.
+- **Kept from the second version (Avery likes them):** ice landing in the Hopper (three heavy lumps, at the moments the three you see land) and the Ice Robot.
+- **Sunrise and nightfall (Avery: "much more subtle and short"):** one quiet, round note each, 0.9 s, instead of the 3.1 s and 2.2 s stings. Avery: "good now".
 
 ## 2026-12-26: Sound (Avery)
 - **Ask (Avery):** add sound first of the seven pieces of work; free sound effects are fine.
-- **Only CC0 sources** (public domain, no credit needed, commercial use allowed), plus sounds computed by our own script. CC-BY and CC-BY-SA files were left out, so nothing about sound has to be tracked in a shipped credits screen.
+- **Only CC0 sources** (public domain, no credit needed, commercial use allowed), plus sounds computed by our own script. CC-BY and CC-BY-SA files were left out, so nothing about sound has to be tracked in a shipped credits screen. (Changed later that day for ice: see the entry above.)
 - **Listeners, not calls in gameplay code:** features emit the signals they already had, and `features/audio` turns them into sound. Sound can't break digging or selling, and each PC plays its own without network messages.
 - **`Sfx` is a static class, not an autoload,** and makes a player per sound with a limit per sound id. A pool wasn't needed: the limits keep it to a few dozen players at most.
 - **A hit's pitch follows the tool only partly** (`tool_pitch_strength`), because bigger tools already have their own heavier recordings.

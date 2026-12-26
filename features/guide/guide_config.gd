@@ -24,6 +24,9 @@ extends Resource
 @export var greet_distance: float = 2.8
 @export var greet_seconds: float = 4.0
 @export var beside: float = 2.0
+## Where it stands at its stand while it leads: this far to the side and in front (m).
+@export var counter_side: float = 2.3
+@export var counter_front: float = 1.5
 ## Height (m) of its speech sign.
 @export var speech_height: float = 2.35
 ## Grid (m) for its way over the ice, how deep a hole it walks around, and

@@ -37,6 +37,11 @@ func setup(config: GuideConfig, p_facts: GuideFacts, busy: Callable) -> void:
 		goals.append(res as GuideGoal)
 
 
+## True while a menu or the loading screen covers the game.
+func is_busy() -> bool:
+	return _busy.call()
+
+
 ## Works the goal out again now.
 func refresh() -> void:
 	if not GameSession.is_active():

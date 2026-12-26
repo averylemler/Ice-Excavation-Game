@@ -99,7 +99,7 @@ func _sell() -> void:
 	var stand: Vector3 = _site.spot(&"stand")
 	var front: Vector3 = stand + Vector3(-stand.x, 0.0, -stand.z).normalized() * 2.6
 	_player.teleport_to(front + Vector3(-stand.x, 0.0, -stand.z).normalized() * 5.0 + Vector3.UP * 0.1)
-	_look = stand + Vector3.UP * 1.3
+	_look = stand + Vector3.UP * 1.5 + Vector3(stand.x, 0.0, stand.z).normalized().cross(Vector3.UP) * 0.9
 	await _seconds(11.0)  # the bear walks back to its stand
 	await _film()
 	Input.action_press(InputActions.MOVE_FORWARD)

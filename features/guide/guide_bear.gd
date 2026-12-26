@@ -22,6 +22,7 @@ var _path: PackedVector3Array = PackedVector3Array()
 var _next: int = 0
 var _heading: StringName = &""  # the spot it walks to or stands at
 var _leaving: bool = false
+var _spawn: Vector3 = Vector3.INF  # where the player came into the game
 var _talking: float = 0.0  # seconds left of its greeting
 
 
@@ -33,6 +34,7 @@ func setup(config: GuideConfig, guide: Guide, view: VillageView, terrain: PitTer
 	_config = config
 	_guide = guide
 	_view = view
+	_view.bear_wanted.connect(dismiss)
 	_terrain = terrain
 	_spot = spot
 	_obstacles = obstacles
@@ -41,6 +43,7 @@ func setup(config: GuideConfig, guide: Guide, view: VillageView, terrain: PitTer
 ## The local player (null while there is none).
 func set_player(player: PlayerController) -> void:
 	_player = player
+	_spawn = player.global_position if player != null else Vector3.INF
 
 
 ## The bear stands in front of the player to greet them (a brand new game).
@@ -54,7 +57,8 @@ func greet() -> void:
 	var at: Vector3 = _player.global_position + way * _config.greet_distance
 	bear.global_position = Vector3(at.x, _ground(at), at.z)
 	bear.face(-way, true)
-	_player.rotation.y = atan2(-way.x, -way.z)  # they see it first
+	if _player.global_position.distance_to(_spawn) < 1.0:  # just arrived, not already looking around
+		_player.rotation.y = atan2(-way.x, -way.z)  # they see it first
 	_heading = &""
 	_path.clear()
 	_talking = _config.greet_seconds
@@ -92,7 +96,8 @@ func _process(delta: float) -> void:
 	_leaving = false
 	_sign.text = _guide.bear_says()
 	_sign.position.y = _config.speech_height
-	_talking -= delta
+	if not _guide.is_busy():
+		_talking -= delta
 	if _talking > 0.0 and _guide.goal.kind == GuideGoal.Kind.MEET:
 		_look_at_player()
 		return
@@ -130,11 +135,21 @@ func _borrow() -> bool:
 func _head_for(to: StringName) -> void:
 	_heading = to
 	_next = 1
-	var goal: Vector3 = _view.bear_home() if to == &"stand" else _beside(_spot.call(to) as Vector3)
+	var goal: Vector3 = _at_counter(1.0) if to == &"stand" else _beside(_spot.call(to) as Vector3)
 	if not goal.is_finite():
 		_path.clear()
 		return
 	_path = GuidePath.find(bear.global_position, goal, _terrain, GameSession.pit.mounds, _obstacles, _config)
+
+
+# Beside the counter, where its sign isn't under the awning: on the
+# customer's side (1) or behind (-1).
+func _at_counter(side: float) -> Vector3:
+	var home: Vector3 = _view.bear_home()
+	var front: Vector3 = -Vector3(home.x, 0.0, home.z).normalized()  # the stand faces the camp
+	var stand: Vector3 = _spot.call(&"stand")
+	var way: Vector3 = front * (_config.counter_front if side > 0.0 else -absf((home - stand).dot(front)))
+	return stand + front.cross(Vector3.DOWN) * _config.counter_side + way
 
 
 # A free place next to `at`, to one side as seen from the camp, so the bear
@@ -198,6 +213,8 @@ func _go_home(delta: float) -> void:
 		_sign.text = ""
 		if _heading != &"stand":
 			_head_for(&"stand")
+		_path.append(_at_counter(-1.0))  # round the end of the counter, then behind it
+		_path.append(_view.bear_home())
 	if _next < _path.size():
 		_walk(delta)
 	else:

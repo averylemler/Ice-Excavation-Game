@@ -10,6 +10,8 @@ extends Node3D
 ## Emitted when the bear leaves its stand to build, and when it is back.
 signal bear_left()
 signal bear_returned()
+## There is something to build, but the bear is lent out (lend_bear).
+signal bear_wanted()
 
 const POLE_COLOR: Color = Color(0.42, 0.29, 0.18)
 const ROPE_COLOR: Color = Color(0.25, 0.22, 0.2)
@@ -116,7 +118,8 @@ func is_bear_away() -> bool:
 
 
 ## Hands the bear over to someone else to move (GuideBear leading a new
-## player), or null if it is away building. It doesn't build until it is back.
+## player), or null if it is away building. Building comes first: give it back
+## when bear_wanted is emitted.
 func lend_bear() -> PolarBear:
 	if _trip != null or _lent:
 		return null
@@ -221,7 +224,10 @@ func _is_family_home(index: int) -> bool:
 
 
 func _next_trip() -> void:
-	if _lent or _next_job() < 0:
+	if _next_job() < 0:
+		return
+	if _lent:
+		bear_wanted.emit()  # whoever has it gives it back, and that starts the trip
 		return
 	while _next_job() >= 0:
 		var index: int = _next_job()

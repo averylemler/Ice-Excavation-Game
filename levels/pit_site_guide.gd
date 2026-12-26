@@ -66,7 +66,7 @@ func set_player(player: PlayerController) -> void:
 ## Where a place goals talk about is (world), Vector3.INF if there is none.
 func spot(place: StringName) -> Vector3:
 	var node: Node3D = _places.get(place, null)
-	if node == null or not is_instance_valid(node) or not node.is_visible_in_tree():
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree() or not node.is_visible_in_tree():
 		return Vector3.INF
 	return node.global_position
 
@@ -77,13 +77,17 @@ func register_debug(overlay: DebugOverlay, console: CheatConsole) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not is_instance_valid(_player) or _busy.call():
+	if not is_instance_valid(_player):
 		return
-	if not _greeted:
+	# Behind the loading screen, so the bear is there when it opens, but not
+	# before the pit is built and the place to dig is known.
+	if not _greeted and (spot(&"mound").is_finite() or not _busy.call()):
 		_greeted = true
 		guide.refresh()
 		if not _facts.has_started():
 			bear.greet()
+	if _busy.call():
+		return
 	var on: bool = GameSettings.current().next_goal and guide.goal != null
 	var at: Vector3 = spot(guide.spot()) if on else Vector3.INF
 	var to: Vector3 = at - _player.global_position

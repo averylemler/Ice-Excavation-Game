@@ -138,6 +138,7 @@ func test_hints_show_once_and_wait_their_turn() -> void:
 
 func test_cards_cover_nothing() -> void:
 	var hazards: PitSiteHazards = level.get_node("Hazards") as PitSiteHazards
+	site.triggers.set_process(false)  # the cold would bring its own hint
 	hazards.cold.set_warmth(20.0)
 	var old_size: Vector2i = tree.root.size
 	tree.root.size = Vector2i(1600, 900)

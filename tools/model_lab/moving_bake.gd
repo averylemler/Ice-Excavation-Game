@@ -17,9 +17,10 @@ func save_glb(root: Node3D, clips: Dictionary, path: String) -> String:
 	var player: AnimationPlayer = AnimationPlayer.new()
 	scene.add_child(player)
 	player.owner = scene
+	var still: Dictionary = pose_of(scene)
 	var library: AnimationLibrary = AnimationLibrary.new()
 	for clip: String in clips:
-		library.add_animation(clip, _animation(clips[clip] as Dictionary))
+		library.add_animation(clip, _animation(clips[clip] as Dictionary, still))
 	player.add_animation_library("", library)
 	return _bake.call(&"write", scene, path)
 
@@ -67,6 +68,9 @@ func _copy_tree(from: Node3D, to: Node3D, scene: Node3D) -> void:
 			copy = Skeleton3D.new()
 			for b: int in (child as Skeleton3D).get_bone_count():
 				(copy as Skeleton3D).add_bone((child as Skeleton3D).get_bone_name(b))
+				(copy as Skeleton3D).set_bone_parent(b, (child as Skeleton3D).get_bone_parent(b))
+				(copy as Skeleton3D).set_bone_rest(b, (child as Skeleton3D).get_bone_rest(b))
+				(copy as Skeleton3D).set_bone_pose(b, (child as Skeleton3D).get_bone_rest(b))
 		copy.name = "P%d" % i
 		copy.transform = child.transform
 		to.add_child(copy)
@@ -76,14 +80,16 @@ func _copy_tree(from: Node3D, to: Node3D, scene: Node3D) -> void:
 		_copy_tree(child, copy, scene)
 
 
-func _animation(clip: Dictionary) -> Animation:
+# `still`: where the parts are without an animation. A part that is held still
+# somewhere else (an arm held up) needs its tracks too.
+func _animation(clip: Dictionary, still: Dictionary) -> Animation:
 	var out: Animation = Animation.new()
 	var frames: Array = clip["frames"]
 	out.length = clip["seconds"]
 	out.loop_mode = Animation.LOOP_LINEAR
 	var first: Dictionary = frames[0]
 	for path: String in first:
-		var moves: bool = frames.any(func(f: Dictionary) -> bool: return not (f[path] as Transform3D).is_equal_approx(first[path] as Transform3D))
+		var moves: bool = frames.any(func(f: Dictionary) -> bool: return not (f[path] as Transform3D).is_equal_approx(still[path] as Transform3D))
 		if not moves:
 			continue
 		var pos: int = out.add_track(Animation.TYPE_POSITION_3D)

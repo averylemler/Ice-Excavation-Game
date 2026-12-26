@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "P1"
+title = "You go down a layer at a steady pace"
+why = "The bands stretch Avery's 15 to 20 hours for one pit (P2) over the seven layers, slower and slower as you go deeper."
+source = "proposed"
+measure = &"reach_layer"
+unit = "hours"
+low = PackedFloat32Array(nan, 0.3, 0.8, 2, 4, 7, 11)
+high = PackedFloat32Array(nan, 0.8, 2, 4, 7, 11, 16)
+warn_low = PackedFloat32Array(nan, 0.2, 0.55, 1.4, 2.8, 5, 8)
+warn_high = PackedFloat32Array(nan, 1.2, 2.8, 5.5, 9.5, 14, 18)

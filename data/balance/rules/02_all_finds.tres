@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "P2"
+title = "Freeing every find in a pit takes 15 to 20 hours"
+why = "Avery (2026-12-25): \"15-20 hours maximum on one pit, considering players will need to play multiple pits in order to collect everything.\""
+source = "Avery"
+measure = &"all_finds"
+unit = "hours"
+low = PackedFloat32Array(15)
+high = PackedFloat32Array(20)
+warn_low = PackedFloat32Array(11)
+warn_high = PackedFloat32Array(22)

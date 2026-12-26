@@ -2,6 +2,66 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Five gaps in prices and depths (Avery)
+- **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
+- **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.
+- **Storage Silo $10,000 -> $8,000,** like the Trading Chute beside it.
+- **Grand Opening, Winter Festival and Penguin Tour Guide unlock at 18 m instead of 12 m.** Their prices ($100,000 to $150,000) stay, because lower prices would make a pit shorter. That also gives Ancient Blue Ice its milestone and something new to buy.
+- **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
+- **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
+
+## 2026-12-25: Game viewer page (Avery)
+- **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.
+- **Built by Godot from the real `.tres` files,** through the game's own classes (`TechTreeLayout`, `StatBlock`, `PitFindPlan`), so defaults and rules can't be copied wrongly. Nothing on the page is typed in by hand. It is a snapshot: build it again after a data change.
+- **One HTML file with everything inside,** so it opens on a phone without the game. The built page is not committed, only its template.
+- **"Priced like" a layer:** the deepest layer the digging tools cheaper than that price can cut. An upgrade is flagged when that is 2 or more layers from the layer that unlocks it.
+- **"Full packs":** the pack with every cheaper pack upgrade, sold at the plain ice price. It leaves out finds, bears, robots and price upgrades, so it compares prices with each other and is not a play time. Play time is the balance scorecard's job.
+- **Gaps are hints, so tests don't fail on them.** The thresholds are in `data/game_viewer/game_viewer_config.tres`.
+- **Alternative:** a script outside Godot reading the `.tres` text. It would start faster, but it would miss values left at their defaults and need its own copy of the rules.
+
+## 2026-12-25: Bears' feet follow the ground instead of a clock (Avery, BUGS B-060)
+- **Decision:** the walk is worked out from how far the bear really moved each frame. A planted paw keeps its place in the world, then swings to where the body will need it. Slow bears stroll, fast ones jog (short hops), so one rule fits every speed.
+- **Why:** a looping animation only fits one speed, and walking speeds are tuning numbers that change.
+- **The trader:** its Tripo model is one piece without bones. The game ties the lowest part to two paw bones when it loads. No Tripo credits spent, and the look of the standing bear is the same. Its arms are part of its body in the model, so they still don't swing. The Bearville families never walk and stay without bones, which is cheaper to draw.
+- **Rejected:** slowing the bears to fit the old animation (changes the game), and rigging the model at Tripo (costs credits, and a ready-made walk would still slide at other speeds).
+
+## 2026-12-25: Model lab: a web viewer fed by the game's own code (Avery)
+- **Decision:** models are built by the game's code, exported to `.glb` and shown in a web page, next to pictures taken by the game's renderer. Before and after pictures compare two versions of the game from the same spot.
+- **Why:** a web page opens on any computer or phone without Godot, and covers Tripo files and models built in code the same way. The renderer pictures show the real light and materials, which a web page can only come close to.
+- **Fingerprints first:** only models whose shape or colours differ are photographed, so a check of the whole game takes under two minutes. `--all` compares every picture pixel by pixel.
+- **Paw steps:** measured from the live model at the speed the game moves it, not from the animation's formula, so it also works for models that get a real skeleton later.
+- **Rejected:** a viewer inside Godot (needs the editor open), and listing models by hand (goes out of date).
+
+## 2026-12-25: Deeper ice is harder to dig, and the Spoon matches the Toothpick (Avery)
+- **Avery:** "deeper ice should be slower and more difficult to dig. Just make the speed of the spoon the same as the toothpick."
+- **`PitLayer.hardness`** (`data/pit/pit_config.tres`): 1, 2.5, 6, 11, 16, 20, 22 from top to bottom. A chip holds 1/hardness of the ice, so it is smaller rather than the swing slower: hits stay snappy, a chip costs no more to compute, and a small chip near a find is safer. Saws cut that many times slower. Loose blocks aren't harder once they are free.
+- **The numbers** were tuned with the balance scorecard so a relaxed player who frees every find needs about 15 to 20 hours, not over Avery's 20. A focused one needs about 8 to 10. The first hour stays the same.
+- **Prices stay.** Harder ice already makes every later tool take longer to afford. Tripling later prices as well was tried: it mostly slowed the player who skips finds.
+- **Bears and robots** slow down too: `hardness_exponent` 0.9 instead of 0.5 (at the bottom 25 times slower than in snow, was 6). Without it they earned 75 to 90 % of the money below Glacier Ice, so the game played itself; now it is about a third to a half for a focused robot player and less for bears.
+- **Spoon:** 0.15 s a swing like the Toothpick (was 0.2). Both chips are as small as the ice grid shows, so they now dig exactly alike.
+
+## 2026-12-25: One pit takes 15 to 20 hours at most (Avery)
+- **Avery:** "15-20 hours maximum on one pit, considering players will need to play multiple pits in order to collect everything."
+- **Replaces** the 20 to 25 hour target from 2026-12-08. Over 20 hours is now too long, so the scorecard only leaves a small warning margin above it (22 hours).
+- **In the scorecard:** rule P2 is Avery's. The hours per layer in P1 were scaled to match and are still proposed.
+
+## 2026-12-25: Balance scorecard with simulated players (Avery)
+- **Ask (Avery):** tooling like the balance scorecard in a post Avery shared: write down how the game should feel, let simulated players with different styles play, and show pass, warn or fail per rule.
+- **Decision:** `features/balance/` plays whole pits as numbers (5 styles, 8 pits, 2 paces) in about half a minute. Prices, tools, finds, bears and robots come from the game's own data files, and litres per chip are measured with the real `PitVolume.carve`. A new price or tool shows up without changing the scorecard.
+- **Rules are data** (`data/balance/rules/`), each marked with where it comes from: Avery, a design doc, or `proposed` until Avery agrees.
+- **Two paces:** how fast people play is a guess, so everything runs for a focused player and one who takes twice as long. What fails for both is the safer finding.
+- **Alternative:** bots in the real level. Truer, but a 4 hour pit would take hours to run, so nobody would run it after each change.
+- **No debug panel or cheats:** nothing of it exists while the game runs.
+- **It reports only.** No balance number was changed.
+
+## 2026-12-25: Speed test that is replayed on every version (Avery)
+- **Avery:** "Using this as a guideline, build out something like this" (a post about picking target hardware and tracking how the game measures), and "Build out what you can without that information" about the computer's specs. So the target is a marked placeholder in `data/speed_test/speed_target.tres`.
+- **Same steps, not same seconds:** places are driven by physics steps with fixed random numbers, so every version does the same digging and walking.
+- **Work, not frame rate, on cloud computers:** they have no graphics card. What is timed is the game's own work per frame, which means the same with and without a window. Frame rates and graphics card times from a software renderer are not saved at all, so nobody can read them by mistake.
+- **Lowest of the repeats:** other programs can only make a run slower, so the lowest is closest to the truth. A fixed sum (the yardstick) shows when the computer was busy.
+- **One pit for all places** instead of a fresh one each: making a pit and its ice takes most of a minute on a cloud computer. The price is that new places must be added at the end.
+- **The perf tests stay:** `tests/perf/` fail when something is far too slow; the speed test shows slow drift.
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

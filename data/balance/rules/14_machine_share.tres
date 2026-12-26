@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "A1"
+title = "Bears and robots help but don’t play for you"
+why = "What the crew earns while you play, as a share of everything you earn, for the style that leans on it most. Under 10% they aren’t worth building, over half you could walk away."
+source = "proposed"
+measure = &"machine_share"
+unit = "percent"
+low = PackedFloat32Array(nan, nan, 10, 10, 10, 10, 10)
+high = PackedFloat32Array(nan, nan, 50, 50, 50, 50, 50)
+warn_low = PackedFloat32Array(nan, nan, 4, 4, 4, 4, 4)
+warn_high = PackedFloat32Array(nan, nan, 75, 75, 75, 75, 75)

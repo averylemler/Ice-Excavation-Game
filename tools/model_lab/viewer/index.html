@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frostbound model lab</title>
+<meta name="claude:search" content="A 3D model viewer for the game Frostbound. Search every find, bear, machine, tool and building, turn it around, switch light, wireframe and animations, and see it in the game's own light. Also shows paw-step charts for the bears and before and after pictures of model changes. An asset browser, model explorer or turntable.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Quicksand:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a24);--side:light-dark(#dff1fa,#162635);--ink:light-dark(#12293b,#e9f3f9);--soft:light-dark(#4a6274,#a2b9c9);--line:light-dark(#bcd9e8,#2a4256);--hit:light-dark(#0b6fae,#6cc4f2);--on:light-dark(#ffffff,#0b1720);--scarf:light-dark(#c22a24,#ff8d83);--good:light-dark(#1f7a43,#7fd6a0);--left:#2b74c4;--right:#e07b2c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.5 Quicksand,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Quicksand,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:24px}h2{font-size:clamp(28px,4vw,42px)}h3{font-size:21px}
+p{margin:0;max-width:70ch}small{font-size:13.5px;color:var(--soft)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:700}
+button[aria-pressed=true],nav a[aria-current]{background:var(--hit);border-color:var(--hit);color:var(--on)}
+:focus-visible{outline:3px solid var(--scarf);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px max(16px,2vw);background:var(--side);border-bottom:1.5px solid var(--line)}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:inherit;text-decoration:none;font-weight:700}
+main{display:none}main.on{display:block}
+#models.on{display:grid;grid-template:minmax(0,1fr)/320px minmax(0,1fr);height:calc(100vh - 70px);min-height:620px}
+aside{background:var(--side);border-right:1.5px solid var(--line);display:flex;flex-direction:column;gap:10px;padding:14px 0 0}
+aside>*{margin-inline:14px}
+#find{width:calc(100% - 28px);min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#groups button{min-height:36px;padding:0 10px;font-size:14px}
+#list{list-style:none;margin:0;padding:0 8px 16px;overflow:auto;flex:1}
+#list button{display:grid;grid-template-columns:66px 1fr;gap:10px;align-items:center;width:100%;padding:5px;border-color:transparent;background:none;text-align:start;line-height:1.25}
+#list button[aria-current]{background:var(--bg);border-color:var(--hit)}
+#list img{width:66px;height:46px;object-fit:cover;border-radius:7px;background:var(--line);display:block}
+#list small{display:block;font-weight:500}
+#show{overflow:auto;padding:16px max(16px,2vw) 28px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px}
+#stage{position:relative;flex:1 0 380px;border-radius:14px;overflow:hidden;background:#cfe3ee;touch-action:pan-y}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#note{position:absolute;left:12px;bottom:10px;padding:3px 10px;border-radius:8px;background:#0b1720cc;color:#fff;font-size:14px;pointer-events:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:#12293b;font-weight:700;pointer-events:none}
+.tools{display:flex;flex-wrap:wrap;gap:12px 22px}
+.tools .row:empty{display:none}.tools b{font-size:14px;margin-inline-end:4px}
+.swatch{width:44px;padding:0}.swatch[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-6px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px;margin:0}
+dt{font-size:13.5px;color:var(--soft)}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}figure img{width:100%;border-radius:12px;display:block}figcaption{font-size:14px;color:var(--soft);padding-top:4px}
+.page{max-width:1180px;margin:auto;padding:clamp(22px,4vw,48px) max(16px,3vw);display:grid;gap:clamp(26px,4vw,44px)}
+.page>*{display:grid;gap:12px}
+.bad{color:var(--scarf);font-weight:700}.fine{color:var(--good);font-weight:700}
+.steps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;white-space:nowrap;gap:8px 12px;align-items:center}
+.track{position:relative;height:34px;background:var(--side);border-radius:5px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;border-radius:3px}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+@media(max-width:760px){#models.on{display:flex;flex-direction:column-reverse;height:auto}aside{border:0;border-top:1.5px solid var(--line)}#list{max-height:70vh}#show{overflow:visible}#stage{flex:none;height:56vh;min-height:300px}nav a{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><h1>Frostbound model lab</h1><nav id="nav"><a href="#models">Models</a><a href="#paw-steps">Paw steps</a><a href="#before-after">Before and after</a></nav></header>
+
+<main id="models">
+  <aside>
+    <input id="find" type="search" placeholder="Search models" aria-label="Search models">
+    <div class="row" id="groups"></div>
+    <small id="count"></small>
+    <ul id="list"></ul>
+  </aside>
+  <section id="show">
+    <div class="top"><div><h2 id="name">Loading models</h2><small id="made"></small></div>
+      <div class="row"><button id="prev" aria-label="Previous model">←</button><button id="next" aria-label="Next model">→</button></div></div>
+    <div id="stage"><div id="wait"></div><div id="note"></div></div>
+    <div class="tools">
+      <div class="row" id="poses"></div>
+      <div class="row" id="tints"></div>
+      <div class="row" id="looks"><b>Show</b></div>
+      <div class="row" id="lights"><b>Light</b></div>
+      <div class="row"><button id="person">1.8 m person</button><button id="spin">Spin</button><button id="reset">Reset view</button></div>
+    </div>
+    <dl id="facts"></dl>
+    <div class="pair" id="ingame"></div>
+  </section>
+</main>
+
+<main id="paw-steps"><div class="page" id="steps"></div></main>
+<main id="before-after"><div class="page" id="changes"></div></main>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), text == null ? {} : {textContent: text}, props);
+const getJson = async path => { const r = await fetch(path); if (!r.ok) throw Error(path); return r.json(); };
+const slug = id => id.replaceAll('_', '-');
+const metres = m => m >= 1 ? `${+m.toFixed(1)} m` : `${+(m * 100).toFixed(1)} cm`;
+
+// The 3D stage
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 1000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+const sun = new THREE.DirectionalLight('#fff', 2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: 0.25}));
+ground.receiveShadow = true;
+scene.add(sun, sun.target, ground);
+
+const LIGHTS = {
+  Day: {sky: '#cfe3ee', sun: '#fff4e0', power: 2.4, fill: 0.55, from: [0.6, 1, 0.8], grid: '#7fa2b6'},
+  Dusk: {sky: '#6b6078', sun: '#ff9a55', power: 2.6, fill: 0.25, from: [-1, 0.28, 0.7], grid: '#a596b0'},
+  Night: {sky: '#101c30', sun: '#ffb86b', power: 1.3, fill: 0.09, from: [-0.6, 0.6, 1], grid: '#34507a'}};
+const LOOKS = ['Colours', 'Clay', 'Wireframe'];
+const GROUPS = ['All', 'Finds', 'Animals', 'Machines', 'Bearville', 'Tools', 'Props', 'Camp'];
+const state = {group: 'All', look: 'Colours', light: 'Day', person: false, spin: false, pose: 'Stand', tint: 0};
+let models = [], shown = [], now = null, root = null, grid = null, cell = 1, mixer = null, clips = [], request = 0, person = null;
+const clay = new THREE.MeshStandardMaterial({color: '#b9c4cb', roughness: 0.9});
+
+// Signs: drawn with the game's fonts on a flat plate where the game puts them.
+function sign(l) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), lines = l.text.split('\n');
+  const font = `${l.title ? '' : '700 '}${l.size}px ${l.title ? '"Lilita One"' : 'Quicksand'}`, edge = l.outline;
+  g.font = font;
+  c.width = Math.max(...lines.map(t => g.measureText(t).width)) + edge * 2;
+  c.height = lines.length * l.size * 1.2 + edge * 2;
+  Object.assign(g, {font, textAlign: 'center', textBaseline: 'middle', lineJoin: 'round', lineWidth: edge * 2, strokeStyle: '#' + l.edge, fillStyle: '#' + l.color});
+  lines.forEach((t, i) => { const y = edge + (i + 0.5) * l.size * 1.2; g.strokeText(t, c.width / 2, y); g.fillText(t, c.width / 2, y); });
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(c.width * l.pixel, c.height * l.pixel), new THREE.MeshBasicMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -400}));
+  const a = l.at;
+  m.matrixAutoUpdate = false;
+  m.matrix.set(a[0], a[3], a[6], a[9], a[1], a[4], a[7], a[10], a[2], a[5], a[8], a[11], 0, 0, 0, 1);
+  return m;
+}
+
+function restyle() {
+  if (!root) return;
+  const L = LIGHTS[state.light], size = now.box.getSize(new THREE.Vector3()).length(), at = now.box.getCenter(new THREE.Vector3());
+  scene.background = new THREE.Color(L.sky);
+  scene.environmentIntensity = L.fill;
+  sun.color.set(L.sun);
+  sun.intensity = L.power;
+  sun.target.position.copy(at);
+  sun.position.set(...L.from).normalize().multiplyScalar(size * 2).add(at);
+  Object.assign(sun.shadow.camera, {left: -size, right: size, top: size, bottom: -size, near: size * 0.1, far: size * 5});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = size * 0.002;
+  if (grid) { grid.material.color.set(L.grid); }
+  root.traverse(o => {
+    if (!o.isMesh || !o.userData.own) return;
+    o.material = state.look === 'Clay' ? clay : o.userData.own;
+    o.material.wireframe = state.look === 'Wireframe';
+  });
+  const tints = now.tints;
+  if (tints) root.traverse(o => {
+    const m = o.userData.own;
+    if (!m || !o.userData.ice) return;
+    m.color.set('#' + tints[state.tint]);
+    m.emissive.set(state.tint >= now.glow_from ? '#' + tints[state.tint] : '#000');
+    m.emissiveIntensity = 0.6;
+  });
+  if (person) person.visible = state.person;
+}
+
+function frame() {
+  const box = now.box.clone();
+  if (state.person) box.union(new THREE.Box3().setFromObject(person));
+  const at = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
+  const half = Math.tan(THREE.MathUtils.degToRad(16)), away = r / Math.sin(Math.atan(half * Math.min(1, camera.aspect))) * 0.92;
+  camera.near = away / 100; camera.far = away * 30;
+  camera.position.set(0.55, 0.38, 1).normalize().multiplyScalar(away).add(at);
+  camera.updateProjectionMatrix();
+  controls.target.copy(at);
+  controls.minDistance = away * 0.12; controls.maxDistance = away * 5;
+}
+
+function play() {
+  if (!mixer) return;
+  mixer.stopAllAction();
+  const clip = clips.find(c => c.name === state.pose);
+  if (clip) mixer.clipAction(clip).play();
+}
+
+function setNote() {
+  const walking = now.speed && state.pose === 'Walk';
+  $('note').textContent = walking ? `Ground moves at the game's walking speed, ${+now.speed.toFixed(1)} m/s. Squares: ${metres(cell)}` : `Squares: ${metres(cell)}`;
+}
+
+async function open(m) {
+  const mine = ++request;
+  now = m;
+  state.pose = 'Stand'; state.tint = 0;
+  $('name').textContent = m.name;
+  $('made').textContent = `${m.group}. ${m.made === 'Tripo' ? 'Tripo model' : m.made === 'Code' ? 'Built in code' : 'Built from simple shapes in a scene'}`;
+  $('facts').replaceChildren(...[['Triangles', Math.round(m.triangles).toLocaleString('en')], ['Width, height, depth', m.size.map(metres).join(' × ')], ['File to edit', m.source]]
+    .map(([k, v]) => { const d = el('div'); d.append(el('dt', k), el('dd', v)); return d; }));
+  $('ingame').replaceChildren(...['day', 'night'].map(t => { const f = el('figure'); f.append(el('img', null, {src: `pictures/${m.id}_front_${t}.jpg`, alt: `${m.name} in the game, ${t}`, width: 480, height: 320}), el('figcaption', t === 'day' ? "In the game's light, by day" : 'At night, by a camp lantern')); return f; }));
+  drawControls(); markList();
+  $('wait').textContent = 'Loading model';
+  try {
+    const response = await fetch(`models/${m.id}.glb`);
+    if (!response.ok) throw Error(response.status);
+    const total = +response.headers.get('content-length') || 0, reader = response.body.getReader(), parts = [];
+    let got = 0;
+    for (let r; !(r = await reader.read()).done;) { parts.push(r.value); got += r.value.length; if (mine === request) $('wait').textContent = total > got ? `Loading model, ${Math.round(got / total * 100)}%` : `Loading model, ${Math.round(got / 1024)} KB`; }
+    const gltf = await new GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '');
+    await Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('700 20px Quicksand')]).catch(() => {});
+    if (mine !== request) return;
+    for (const old of [root, grid, person]) if (old) { scene.remove(old); old.traverse(o => { o.geometry?.dispose(); for (const x of [o.userData.own, o.material].flat()) if (x && x !== clay) { x.map?.dispose(); x.normalMap?.dispose(); x.roughnessMap?.dispose(); x.dispose(); } }); }
+    root = new THREE.Group();
+    root.add(gltf.scene);
+    root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; o.userData.ice = !!m.tints && o.material.color.getHexString() === m.tints[0]; } });
+    for (const l of m.labels) root.add(sign(l));
+    const b = m.bounds;
+    m.box = new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[0] + b[3], b[1] + b[4], b[2] + b[5]));
+    const wide = Math.max(b[3], b[5], b[4] * 0.6);
+    cell = [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50].find(c => wide / c <= 9) ?? 50;
+    grid = new THREE.GridHelper(cell * 40, 40);
+    grid.material = new THREE.LineBasicMaterial({transparent: true, opacity: 0.55});
+    grid.position.y = ground.position.y = b[1];
+    ground.position.x = b[0] + b[3] / 2; ground.position.z = b[2] + b[5] / 2;
+    ground.scale.setScalar(wide * 12);
+    person = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({color: '#c22a24', roughness: 0.8});
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 1.05, 6, 16), skin), head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 14), skin);
+    body.position.y = 0.735; head.position.y = 1.665;
+    person.add(body, head);
+    person.children.forEach(o => { o.castShadow = true; });
+    person.position.set(b[0] + b[3] + 0.45, b[1], b[2] + b[5] / 2);
+    mixer = gltf.animations.length ? new THREE.AnimationMixer(gltf.scene) : null;
+    clips = gltf.animations;
+    scene.add(root, grid, person);
+    $('wait').textContent = '';
+    restyle(); play(); frame(); setNote();
+  } catch (e) {
+    if (mine === request) $('wait').textContent = 'This model could not be loaded. Pick it again to retry.';
+    console.error(e);
+  }
+}
+
+// Controls
+function choices(box, title, names, key, then) {
+  box.replaceChildren(...(names.length ? [el('b', title)] : []), ...names.map(n => el('button', n, {type: 'button', ariaPressed: String(state[key] === n), onclick: () => { state[key] = n; drawControls(); then(); }})));
+}
+function drawControls() {
+  choices($('looks'), 'Show', LOOKS, 'look', restyle);
+  choices($('lights'), 'Light', Object.keys(LIGHTS), 'light', restyle);
+  choices($('poses'), 'Pose', now?.speed ? ['Stand', 'Walk', 'Wave', 'Work', 'Climb'] : [], 'pose', () => { play(); setNote(); });
+  $('tints').replaceChildren(...(now?.tints ? [el('b', 'Ice layer'), ...now.tints.map((t, i) => { const b = el('button', null, {type: 'button', className: 'swatch', ariaLabel: `Ice layer ${i + 1}`, ariaPressed: String(i === state.tint), onclick: () => { state.tint = i; drawControls(); restyle(); }}); b.style.background = '#' + t; return b; })] : []));
+  $('person').ariaPressed = state.person; $('spin').ariaPressed = state.spin;
+}
+$('person').onclick = () => { state.person = !state.person; drawControls(); if (root) { restyle(); frame(); } };
+$('spin').onclick = () => { state.spin = !state.spin; drawControls(); };
+$('reset').onclick = () => root && frame();
+const step = d => { if (shown.length) location.hash = slug(shown[(shown.indexOf(now) + d + shown.length) % shown.length].id); };
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.target.matches('input') || !$('models').classList.contains('on')) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+
+function drawList() {
+  const q = $('find').value.trim().toLowerCase();
+  shown = models.filter(m => (state.group === 'All' || m.group === state.group) && `${m.name} ${m.id} ${m.group} ${m.made} ${m.note}`.toLowerCase().includes(q));
+  $('groups').replaceChildren(...GROUPS.map(g => el('button', g, {type: 'button', ariaPressed: String(g === state.group), onclick: () => { state.group = g; drawList(); }})));
+  $('count').textContent = shown.length ? `${shown.length} of ${models.length} models` : 'No model matches. Try another word or group.';
+  $('list').replaceChildren(...shown.map(m => {
+    const li = el('li'), b = el('button', null, {type: 'button', onclick: () => { if (location.hash === '#' + slug(m.id)) open(m); else location.hash = slug(m.id); }}), t = el('span', m.name);
+    t.append(el('small', `${Math.round(m.triangles).toLocaleString('en')} triangles, ${m.made === 'Tripo' ? 'Tripo' : 'shapes'}`));
+    b.dataset.id = m.id;
+    b.append(el('img', null, {src: `pictures/${m.id}_front_day.jpg`, alt: '', loading: 'lazy', width: 66, height: 46}), t);
+    li.append(b);
+    return li;
+  }));
+  markList();
+}
+function markList() {
+  for (const b of $('list').querySelectorAll('button')) {
+    const on = b.dataset.id === now?.id;
+    b.toggleAttribute('aria-current', on);
+    if (on) { const l = $('list'), top = b.offsetTop - l.offsetTop; if (top < l.scrollTop || top > l.scrollTop + l.clientHeight - 60) l.scrollTop = top - 80; }
+  }
+}
+$('find').oninput = drawList;
+
+// Paw steps
+const mm = m => `${Math.round(m * 1000).toLocaleString('en')} mm`, pc = v => `${Math.round(v * 100)}%`;
+function drawSteps(list) {
+  const bad = list.filter(r => r.verdict !== 'pass');
+  const intro = el('div');
+  intro.append(el('h2', bad.length ? (bad.length === list.length ? "The bears' paws slide when they walk" : `${bad.length} of ${list.length} bears slide when they walk`) : 'Every bear walks without sliding'),
+    el('p', 'Each bear is filmed at the speed it walks in the game. A bar means that paw is on the ground, over two strides. A planted paw should stay still while the body moves over it, so its slide should be close to 0 mm.'));
+  $('steps').replaceChildren(intro, ...list.map(r => {
+    const s = el('section'), rows = el('div', null, {className: 'steps'});
+    const legs = r.leg_speed < 0.05 ? "Its legs don't move." : `Its legs swing back as if it walked ${r.leg_speed.toFixed(1)} m/s.`;
+    s.append(el('h3', `${r.name}, ${r.speed.toFixed(1)} m/s`),
+      el('p', `A planted paw slides up to ${mm(r.slide)} while the body moves ${mm(r.travel)}.${r.verdict === 'pass' ? '' : ' ' + legs}`, {className: r.verdict === 'pass' ? 'fine' : 'bad'}));
+    r.paws.forEach((p, i) => {
+      const t = el('div', null, {className: 'track'});
+      for (const [a, b] of p.bars) { const k = el('i'); k.style.cssText = `left:${a * 50}%;width:${(b - a) * 50}%;background:var(--${i ? 'right' : 'left'})`; t.append(k); }
+      rows.append(el('b', p.name), t, el('span', mm(p.slide)));
+    });
+    const ticks = el('div', null, {className: 'ticks'});
+    ticks.append(...['Start', 'One stride', 'Two strides'].map(t => el('span', t)));
+    rows.append(el('span'), ticks, el('small', 'slide'));
+    s.append(rows, el('small', `Stride ${mm(r.stride)}, ${(1 / r.cycle).toFixed(1)} each second. Both paws down ${pc(r.down[2])}, one ${pc(r.down[1])}, none ${pc(r.down[0])} of the time.`));
+    return s;
+  }));
+}
+
+// Before and after
+function drawChanges(r) {
+  const intro = el('div'), all = r?.changed ?? [], fresh = all.filter(c => c.before < 0 || c.after < 0).length, n = all.length - fresh;
+  intro.append(el('h2', !r ? 'No comparison yet' : n ? `${n} ${n === 1 ? 'model' : 'models'} changed, ${r.models} checked` : `No model changed, ${r.models} checked`),
+    el('p', r ? `Version ${r.before} against ${r.after}, photographed in the game's own light from the same spot.${fresh ? ` ${fresh} more are only in one of the two versions.` : ''}` : 'Run tools/model_lab/before_after.sh and copy its folder here as "changes".'));
+  $('changes').replaceChildren(intro, ...all.map(c => {
+    const f = el('figure'), count = v => v < 0 ? 'not there' : Math.round(v).toLocaleString('en');
+    f.append(el('h3', c.name), el('img', null, {src: `changes/${c.id}.jpg`, alt: `${c.name} before and after`, loading: 'lazy'}),
+      el('figcaption', `${count(c.before)} triangles before, ${count(c.after)} after. ${(c.pixels * 100).toFixed(1)}% of the picture differs.`));
+    return f;
+  }));
+}
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)), tab = h === 'paw-steps' || h === 'before-after' ? h : 'models';
+  for (const m of document.querySelectorAll('main')) m.classList.toggle('on', m.id === tab);
+  for (const a of $('nav').children) a.toggleAttribute('aria-current', a.hash === '#' + tab);
+  if (tab !== 'models' || !models.length) return;
+  const m = models.find(x => slug(x.id) === h) ?? now ?? models.find(x => x.id === 'worker_bear') ?? models[0];
+  if (m !== now) { if (!shown.includes(m)) { $('find').value = ''; state.group = 'All'; drawList(); } open(m); }
+}
+addEventListener('hashchange', route);
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (!$('models').classList.contains('on')) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio()) || renderer.domElement.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (root) frame(); }
+  mixer?.update(dt);
+  if (grid) grid.position.z = now.speed && state.pose === 'Walk' ? (grid.position.z - now.speed * dt) % cell : 0;
+  controls.autoRotate = state.spin;
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+route(); drawControls();
+getJson('steps.json').then(drawSteps).catch(() => drawSteps([]));
+getJson('changes/report.json').then(drawChanges).catch(() => drawChanges(null));
+getJson('models.json').then(list => { models = list; drawList(); route(); }).catch(() => { $('name').textContent = 'The model list could not be loaded'; });
+</script>
+</body>
+</html>

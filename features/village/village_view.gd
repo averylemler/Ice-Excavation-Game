@@ -45,6 +45,7 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	bear.name = "PolarBear"
 	bear.model = _config.bear_model
 	bear.model_scale = _config.bear_model_scale
+	bear.walks = true
 	add_child(bear)
 	decor.name = "Decor"
 	add_child(decor)
@@ -227,7 +228,7 @@ func _send_bear_home() -> void:
 	if not bear.is_inside_tree():
 		return
 	bear.global_position = _home
-	bear.rotation.y = _home_facing
+	bear.face(Vector3(sin(_home_facing), 0.0, cos(_home_facing)), true)
 	bear.pose = PolarBear.Pose.STAND
 	bear.carry(Color.WHITE, false)
 

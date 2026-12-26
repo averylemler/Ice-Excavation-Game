@@ -38,6 +38,12 @@ func kerf() -> float:
 	return config.kerf_cells * _terrain.cell_size()
 
 
+## Metres of line `tool` cuts per second at `at_world`: slower in harder ice.
+## Loose blocks (block_id >= 0) cut at the saw's own speed.
+func speed_at(tool: ToolDefinition, at_world: Vector3, block_id: int) -> float:
+	return tool.saw_speed / (_terrain.hardness_at(_terrain.to_local(at_world)) if block_id < 0 else 1.0)
+
+
 ## Asks to saw along a drawn line (world points and the surface normals
 ## under them) with a saw, into block `block_id` or the pit (-1). Anyone may call.
 func request_saw_line(points_world: PackedVector3Array, normals_world: PackedVector3Array,
@@ -89,8 +95,8 @@ func _apply_saw_line(peer_id: int, points_world: PackedVector3Array, normals_wor
 	if length > config.max_line_length * 1.05:
 		return
 	var now: int = Time.get_ticks_msec()
-	# The saw needs length / speed seconds; allow some slack for the network.
-	if now - _last_cut_msec.get(peer_id, -100000) < int(length / tool.saw_speed * 700.0):
+	# The saw needs length / speed_at() seconds; allow some slack for the network.
+	if now - _last_cut_msec.get(peer_id, -100000) < int(length / speed_at(tool, points_world[0], block_id) * 700.0):
 		return
 	_last_cut_msec[peer_id] = now
 	var data: Dictionary = _line_data(points, into, tool, block_id)

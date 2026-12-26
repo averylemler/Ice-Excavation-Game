@@ -10,6 +10,10 @@ extends Resource
 ## Lowest tool tier that can cut this ice (data/tools/*.tres `tier`). Weaker
 ## tools bounce off, except right around a find (PitConfig.find_soft_margin).
 @export var min_tool_tier: int = 1
+## How hard this ice is to dig: every tool clears 1/hardness as much of it per
+## swing (smaller chips), and saws cut it that many times slower. 1 = the top
+## snow. Bears and robots have their own (hardness_exponent in their config).
+@export_range(1.0, 100.0) var hardness: float = 1.0
 ## Selling price multiplier for ice cut from this layer.
 @export var value_multiplier: float = 1.0
 ## Shader tint, 0 = clear top ice .. 1 = deepest blue.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BalanceRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/balance/balance_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "U4"
+title = "Money matters until the end"
+why = "How far into the playthrough you could buy out the whole shop. After that, selling ice has no point."
+source = "proposed"
+measure = &"money_matters"
+unit = "percent"
+low = PackedFloat32Array(80)
+high = PackedFloat32Array(100)
+warn_low = PackedFloat32Array(65)
+warn_high = PackedFloat32Array(100)

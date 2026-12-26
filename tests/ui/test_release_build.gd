@@ -1,6 +1,6 @@
 extends TestCase
 ## What release builds switch off (cheat console, F3 overlay) must stay safe
-## to ask questions (BUGS B-062).
+## to ask questions (BUGS B-062), and nothing drawn may outlive its level (B-063).
 
 
 func test_switched_off_console_never_opens_but_still_answers() -> void:
@@ -24,6 +24,25 @@ func test_switched_off_overlay_never_opens_but_takes_panels() -> void:
 	overlay.register_panel("Later", func() -> PackedStringArray: return PackedStringArray())
 	overlay.queue_free()
 	await wait_frames(1)
+
+
+func test_nothing_drawn_is_left_behind_after_a_pit() -> void:
+	SaveService.save_dir = "user://test_saves"
+	SaveService.delete_save()
+	PitLaunch.new_pit_size = 0
+	var level: Node = (load("res://levels/pit_site.tscn") as PackedScene).instantiate()
+	tree.root.add_child(level)
+	await wait_for_loading_screen(level)
+	# No sign spot, as in most Small pits: the sign is taken out of the level.
+	var sign: Node3D = (level.get_node("Ui") as PitSiteUi).dig_here
+	if sign.get_parent() != null:
+		sign.get_parent().remove_child(sign)
+	level.queue_free()
+	await wait_frames(4)
+	SaveService.delete_save()
+	for id: int in Node.get_orphan_node_ids():
+		var node: Object = instance_from_id(id)
+		check(not node is VisualInstance3D, "left behind: %s" % node)
 
 
 func _press(action: StringName) -> void:

@@ -368,7 +368,7 @@ Nothing else may be an autoload without updating this table.
 | Where the town is (square past the rim, special building spots, rings of homes, street, the town pole, the stand, the bear's paths) | `features/village/village_layout.gd` | done |
 | Building shapes made of ice blocks (homes: igloo, big igloo, ice house; special: fire pit, town square, ice tower, lodge, great hall); fire, lodge sign and tower beacon | `features/village/village_buildings.gd`, shown by `village_building.gd` | done (placeholder art) |
 | The bear's trip to build (stand, walk round the rim, plot, back) every 750 lbs of ice stored (`VillageConfig.trip_lbs`, `VillageService.built_fraction()`), partly built buildings, the bear model; bear families | `features/village/bear_trip.gd`, `polar_bear.gd`, `village_view.gd` | done (placeholder art) |
-| How bears move: feet that follow the ground they cover (no sliding), smooth turns, the poses (stand, walk, wave, work, climb), the trader's moving legs | `features/village/bear_gait.gd` (`BearGait`, pure), `polar_bear.gd` (poses, `body()` and `arm()` for clothes and tools), `bear_skin.gd` (bones for the Tripo bear); facing a ladder `WorkerHaul.walk_pose`; tests `tests/village/test_bear_walk.gd`; check with the model lab's `steps` job | done |
+| How bears move: feet that follow the ground they cover (no sliding), smooth turns, the poses (stand, walk, wave, work, climb), the trader's moving legs | `features/village/bear_gait.gd` (`BearGait`, pure), `polar_bear.gd` (poses, `body()` and `arm()` for clothes and tools), `bear_skin.gd` (bones for the Tripo bear; its mesh is made by `tools/bear_rig/build_trader_rig.gd`); facing a ladder `WorkerHaul.walk_pose`; tests `tests/village/test_bear_walk.gd`; check with the model lab's `steps` job | done |
 | Village wiring, F3 "Village" panel, cheats | `features/village/village_site.gd`, `village_cheats.gd`; tests `tests/village/test_village.gd`; screenshots `tools/village_shots.gd` | done |
 | **Owl museum** (section 6.20) | | |
 | Walk-in museum past the rim (boardwalk from the deck, door facing camp), owl curator who announces each find it buys; freed finds fly to their stand | `features/museum/museum.gd` (placement, flight, owl), shell `museum_building.gd`, where each stand goes `museum_layout.gd`, one stand + label `museum_exhibit.gd`, numbers and owl lines `data/museum/museum_config.tres`; boardwalk direction `walkway_degrees` in `data/pit/pit_config.tres` (no mounds across it, `PitMounds._on_walkway`); made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
@@ -745,6 +745,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-26 | The trader's arms move: shoulders and elbows cut from its one-piece Tripo model (`tools/bear_rig/`) |
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |

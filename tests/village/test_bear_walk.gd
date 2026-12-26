@@ -2,7 +2,8 @@ extends TestCase
 ## Bears walk without sliding (BearGait, BUGS B-060): a paw on the ground
 ## stays put at any speed, on corners and at a low frame rate, and the feet end
 ## up under the bear when it stops. Also: bears turn smoothly, face the ladder
-## they climb, and the Tripo bear's legs move.
+## they climb, and the Tripo bear's legs and
+## arms move.
 
 const SLIDE: float = 0.001
 
@@ -79,13 +80,18 @@ func test_faces_the_ladder_up_and_down() -> void:
 		check(not (WorkerHaul.walk_pose(config, walk, start + 60.0)[2] as bool), "at the end it stands, not climbs")
 
 
-func test_trader_legs_move() -> void:
+func _trader() -> PolarBear:
 	var village: VillageConfig = load("res://data/village/village_config.tres") as VillageConfig
 	var bear: PolarBear = PolarBear.new()
 	bear.model = village.bear_model
 	bear.model_scale = village.bear_model_scale
 	bear.walks = true
 	tree.root.add_child(bear)
+	return bear
+
+
+func test_trader_legs_move() -> void:
+	var bear: PolarBear = _trader()
 	var bones: BearSkin = bear.find_children("*", "Skeleton3D", true, false)[0] as BearSkin
 	bear.pose = PolarBear.Pose.WALK
 	var apart: float = 0.0
@@ -94,4 +100,27 @@ func test_trader_legs_move() -> void:
 		await wait_frames(1)
 		apart = maxf(apart, absf(bones.get_bone_pose(BearSkin.PAWS[0]).origin.z - bones.get_bone_pose(BearSkin.PAWS[1]).origin.z))
 	check(apart > 0.2, "its paws step apart (%.2f m)" % apart)
+	bear.free()
+
+
+func test_trader_arms_move_in_every_pose() -> void:
+	var bear: PolarBear = _trader()
+	var bones: BearSkin = bear.find_children("*", "Skeleton3D", true, false)[0] as BearSkin
+	for pose: PolarBear.Pose in [PolarBear.Pose.HANG, PolarBear.Pose.BUILD, PolarBear.Pose.CLIMB, PolarBear.Pose.WALK]:
+		bear.pose = pose
+		var low: Array[Vector3] = [Vector3.INF, Vector3.INF]
+		var high: Array[Vector3] = [-Vector3.INF, -Vector3.INF]
+		for i: int in 120:
+			bear.position += Vector3(0.0, 0.02, 0.0) if pose == PolarBear.Pose.CLIMB else Vector3(0.0, 0.0, 0.027) if pose == PolarBear.Pose.WALK else Vector3.ZERO
+			await wait_frames(1)
+			if i < 40:
+				continue  # still changing pose
+			for side: int in 2:
+				var paw: Vector3 = bones.get_bone_global_pose(BearSkin.LOWER[side]) * (BearSkin.joint(BearSkin.HAND, side) - BearSkin.joint(BearSkin.ELBOW, side))
+				low[side] = low[side].min(paw)
+				high[side] = high[side].max(paw)
+		for side: int in 2:
+			check((high[side] - low[side]).length() > 0.1, "arm %d moves in pose %d (%.2f m)" % [side, pose, (high[side] - low[side]).length()])
+			if pose == PolarBear.Pose.HANG:
+				check(low[side].y > 1.4, "it waves with its paws up")
 	bear.free()

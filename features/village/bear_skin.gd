@@ -1,47 +1,64 @@
 class_name BearSkin
 extends Skeleton3D
-## Gives the Tripo polar bear legs that move: its model is one solid piece
-## without bones, so this ties the lowest part of it to two paw bones and the
-## rest to a body bone, fading in between. PolarBear moves the bones.
-## Looks only. Must NOT change game state.
+## Gives the Tripo polar bear legs and arms that move. Its model is one solid
+## piece, so tools/bear_rig/build_trader_rig.gd cut the arms loose and tied
+## the mesh to these bones; this puts it together and poses it. PolarBear says
+## how. Looks only. Must NOT change game state.
 
+const MESH: String = "res://assets/village/polar_bear_trader/polar_bear_trader_rig.res"
+const COLORS: String = "res://assets/village/polar_bear_trader/polar_bear_trader_rig_color.jpg"
+## The bear's model_scale the mesh was built at.
+const BUILT_SCALE: float = 0.85
+## Bones. Pairs are left and right: x below 0, then above.
 const BODY: int = 0
 const PAWS: PackedInt32Array = [1, 2]
-## Up to this share of the bear's height a point belongs to its paw; above
-## the second it belongs to the body.
-const PAW_TOP: float = 0.07
-const HIP: float = 0.28
-## Within this share of the height from the middle, both paws pull (the apron).
-const MIDDLE: float = 0.05
+const UPPER: PackedInt32Array = [3, 4]
+const LOWER: PackedInt32Array = [5, 6]
+## The skin of the armpit: drawn in round the arm when it goes up.
+const TUCK: PackedInt32Array = [7, 8]
+## Joints of the arm at x above 0 (m, at BUILT_SCALE).
+const SHOULDER: Vector3 = Vector3(0.38, 1.2, 0.04)
+const ELBOW: Vector3 = Vector3(0.46, 0.92, 0.06)
+const HAND: Vector3 = Vector3(0.26, 0.82, 0.42)
 
-static var _meshes: Dictionary[Mesh, ArrayMesh] = {}  # tied meshes, shared by every bear
 
-
-## The bear `model` (a scene, not in the tree yet; it is used up) with bones.
-## In the skeleton's space the bear stands on the ground and faces +z.
-static func rig(model: Node3D) -> BearSkin:
+## The bear at `size` (its model_scale), wearing the materials of `model` (the
+## Tripo scene; it is used up). It stands on the ground and faces +z.
+static func rig(model: Node3D, size: float) -> BearSkin:
 	var out: BearSkin = BearSkin.new()
-	for bone: String in ["body", "paw_l", "paw_r"]:
-		out.add_bone(bone)
-	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var part: MeshInstance3D = found as MeshInstance3D
-		var at: Transform3D = _within(part, model)
-		if not _meshes.has(part.mesh):
-			_meshes[part.mesh] = _tie(part, at)
-		var skin: Skin = Skin.new()
-		for bone: int in 3:
-			skin.add_bind(bone, at)
-		var view: MeshInstance3D = MeshInstance3D.new()
-		view.mesh = _meshes[part.mesh]
-		view.skin = skin
-		out.add_child(view)
-		view.skeleton = NodePath("..")
+	var grow: float = size / BUILT_SCALE
+	var skin: Skin = Skin.new()
+	var parents: PackedInt32Array = [-1, -1, -1, BODY, BODY, UPPER[0], UPPER[1], UPPER[0], UPPER[1]]
+	for bone: int in parents.size():
+		out.add_bone(["body", "paw_l", "paw_r", "upper_l", "upper_r", "lower_l", "lower_r", "tuck_l", "tuck_r"][bone] as String)
+		out.set_bone_parent(bone, parents[bone])
+		var at: Vector3 = Vector3.ZERO
+		if bone >= UPPER[0]:
+			at = joint(ELBOW if bone in LOWER else SHOULDER.lerp(ELBOW, 0.6) if bone in TUCK else SHOULDER, (bone + 1) % 2)
+		var up: Vector3 = joint(SHOULDER, (bone + 1) % 2) if bone >= LOWER[0] else Vector3.ZERO
+		out.set_bone_rest(bone, Transform3D(Basis.IDENTITY, (at - up) * grow))
+		out.set_bone_pose(bone, out.get_bone_rest(bone))
+		skin.add_bind(bone, Transform3D(Basis.from_scale(Vector3.ONE * grow), -at * grow))
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = load(MESH) as ArrayMesh
+	view.skin = skin
+	var part: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var looks: StandardMaterial3D = part.get_active_material(0).duplicate() as StandardMaterial3D
+	looks.albedo_texture = load(COLORS) as Texture2D  # the fur behind the arms painted
+	view.material_override = looks
+	out.add_child(view)
+	view.skeleton = NodePath("..")
 	model.free()
 	return out
 
 
-# Where `part` is in the space above `model` (so with the model's own scale).
-static func _within(part: Node3D, model: Node3D) -> Transform3D:
+## Joint `at` of arm `side` (0: x below 0).
+static func joint(at: Vector3, side: int) -> Vector3:
+	return at if side == 1 else at * Vector3(-1.0, 1.0, 1.0)
+
+
+## Where `part` is in the space above `model` (so with the model's own scale).
+static func within(part: Node3D, model: Node3D) -> Transform3D:
 	var at: Transform3D = part.transform
 	var node: Node3D = part
 	while node != model:
@@ -50,28 +67,19 @@ static func _within(part: Node3D, model: Node3D) -> Transform3D:
 	return at
 
 
-# A copy of the part's mesh with every point tied to the bones.
-static func _tie(part: MeshInstance3D, at: Transform3D) -> ArrayMesh:
-	var out: ArrayMesh = ArrayMesh.new()
-	var box: AABB = at * part.mesh.get_aabb()
-	for s: int in part.mesh.get_surface_count():
-		var arrays: Array = part.mesh.surface_get_arrays(s)
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var bones: PackedInt32Array = PackedInt32Array()
-		var weights: PackedFloat32Array = PackedFloat32Array()
-		bones.resize(points.size() * 4)
-		weights.resize(points.size() * 4)
-		for i: int in points.size():
-			var p: Vector3 = at * points[i]
-			var paw: float = 1.0 - smoothstep(PAW_TOP, HIP, (p.y - box.position.y) / box.size.y)
-			var right: float = smoothstep(-MIDDLE, MIDDLE, p.x / box.size.y)
-			bones[i * 4 + 1] = PAWS[0]
-			bones[i * 4 + 2] = PAWS[1]
-			weights[i * 4] = 1.0 - paw
-			weights[i * 4 + 1] = paw * (1.0 - right)
-			weights[i * 4 + 2] = paw * right
-		arrays[Mesh.ARRAY_BONES] = bones
-		arrays[Mesh.ARRAY_WEIGHTS] = weights
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(s, part.get_active_material(s))
-	return out
+## Which way the upper arm and the forearm of the arm at x above 0 point when
+## the bear just stands, as [Vector3, Vector3].
+static func resting() -> Array[Vector3]:
+	return [(ELBOW - SHOULDER).normalized(), (HAND - ELBOW).normalized()]
+
+
+## Points arm `side` (0: x below 0): the upper arm along `upper`, the forearm
+## along `lower` (body space, given for the arm at x above 0).
+func aim_arm(side: int, upper: Vector3, lower: Vector3) -> void:
+	var rest: Array[Vector3] = resting()
+	var turn_upper: Quaternion = Quaternion(joint(rest[0], side), joint(upper.normalized(), side))
+	var turn_lower: Quaternion = Quaternion(joint(rest[1], side), joint(lower.normalized(), side))
+	set_bone_pose_rotation(UPPER[side], turn_upper)
+	set_bone_pose_rotation(LOWER[side], turn_upper.inverse() * turn_lower)
+	var tuck: float = lerpf(1.0, 0.25, smoothstep(0.15, 1.0, rest[0].angle_to(upper)))
+	set_bone_pose_scale(TUCK[side], Vector3(tuck, lerpf(tuck, 1.0, 0.4), tuck))

@@ -2,10 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
+- **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
+- **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit and closing both sides gives real arms. Doing it ahead of time costs nothing when the game loads.
+- **Cost:** about 13,000 more triangles and one more picture, for one bear. The Bearville families keep the original model.
+- **Rejected:** a new Tripo model or rig (credits), and moving only the forearms (a wave would stay at belly height).
+
 ## 2026-12-25: Bears' feet follow the ground instead of a clock (Avery, BUGS B-060)
 - **Decision:** the walk is worked out from how far the bear really moved each frame. A planted paw keeps its place in the world, then swings to where the body will need it. Slow bears stroll, fast ones jog (short hops), so one rule fits every speed.
 - **Why:** a looping animation only fits one speed, and walking speeds are tuning numbers that change.
-- **The trader:** its Tripo model is one piece without bones. The game ties the lowest part to two paw bones when it loads. No Tripo credits spent, and the look of the standing bear is the same. Its arms are part of its body in the model, so they still don't swing. The Bearville families never walk and stay without bones, which is cheaper to draw.
+- **The trader:** its Tripo model is one piece without bones. No Tripo credits spent. The Bearville families never walk and stay without bones, which is cheaper to draw.
 - **Rejected:** slowing the bears to fit the old animation (changes the game), and rigging the model at Tripo (costs credits, and a ready-made walk would still slide at other speeds).
 
 ## 2026-12-25: Model lab: a web viewer fed by the game's own code (Avery)

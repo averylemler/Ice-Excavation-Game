@@ -114,11 +114,13 @@ func _move_body() -> void:
 	_body.position.y = _gait.bounce * 0.025 + absf(sin(_time * 4.5)) * 0.04 * work
 	_body.rotation.z = _gait.lean * 0.05
 	_body.scale.y = 1.0 + sin(_time * 1.6) * 0.006  # breathing: the feet stay on the ground
-	if model != null:  # its arms can't move: work with the whole body
-		_body.rotation.x = (0.1 + sin(_time * 9.0) * 0.06) * work
+	if model != null:  # leans into its work
+		_body.rotation.x = (0.08 + sin(_time * 9.0) * 0.04) * work
 
 
 func _move_arms(fade: float) -> void:
+	if _skin != null:
+		_move_skin_arms()
 	var up: float = 0.9 if _block.visible else 0.0
 	match pose:
 		Pose.HANG:
@@ -137,6 +139,27 @@ func _move_arms(fade: float) -> void:
 	var wave: float = (0.35 + sin(_time * 9.0) * 0.3) * _amount[Pose.HANG]
 	_arm_l.rotation.z = -wave
 	_arm_r.rotation.z = wave
+
+
+# The trader's arms: the way each half of the arm points in every pose,
+# mixed by how far the bear is into it. Given for the arm at x above 0.
+func _move_skin_arms() -> void:
+	var rest: Array[Vector3] = BearSkin.resting()
+	var hammer: float = sin(_time * 9.0)
+	for i: int in 2:
+		var swing: Basis = Basis(Vector3.RIGHT, 0.0 if _block.visible else _gait.feet[i].z * 1.8)
+		var upper: Vector3 = swing * rest[0]
+		var lower: Vector3 = swing * rest[1]
+		var climb: float = _climb_wave(0.5 * (1 - i))
+		var turns: float = 0.4 * hammer
+		var poses: Dictionary[Pose, Array] = {
+			Pose.HANG: [Vector3(0.9, 0.45, 0.15), Vector3(0.25 + turns, 1.0, 0.2)],
+			Pose.BUILD: [Vector3(0.3, -0.55 + 0.25 * hammer, 0.7), Vector3(-0.2, 0.35 + 0.75 * hammer, 0.8)],
+			Pose.CLIMB: [Vector3(0.45, 0.15 + 0.45 * climb, 0.75), Vector3(-0.15, 0.85 + 0.15 * climb, 0.45)]}
+		for p: Pose in poses:
+			upper = upper.lerp((poses[p][0] as Vector3).normalized(), _amount[p])
+			lower = lower.lerp((poses[p][1] as Vector3).normalized(), _amount[p])
+		_skin.aim_arm(i, upper, lower)
 
 
 # Paw `i` (0: x below 0) where the gait or the ladder has it, and its leg.
@@ -177,12 +200,12 @@ func _build() -> void:
 	_block.visible = false
 	if model != null:
 		var m: Node3D = model.instantiate() as Node3D
-		m.scale = Vector3.ONE * model_scale
 		if walks:
 			_gait = BearGait.new(0.26, 0.42, 0.11)
-			_skin = BearSkin.rig(m)
+			_skin = BearSkin.rig(m, model_scale)
 			add_child(_skin)
 		else:
+			m.scale = Vector3.ONE * model_scale
 			_body.add_child(m)
 		return
 	for i: int in 2:

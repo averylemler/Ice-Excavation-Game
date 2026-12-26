@@ -16,7 +16,11 @@ The sell crate is gone: you sell at the **polar bear's stand** at the pit's edge
 | `bear_trip.gd` | One trip: stand -> round the rim -> plot -> build up to what's paid for -> back |
 | `polar_bear.gd` | The bear's model, poses and smooth turning (also the families and the hired bears) |
 | `bear_gait.gd` | Pure math: where a bear's feet are, from the ground it covers, so they never slide |
-| `bear_skin.gd` | Bones for the Tripo bear, so its legs and arms move; the mesh comes from `tools/bear_rig/build_trader_rig.gd` |
+| `bear_skin.gd` | The bones every bear shares, its body and its clothes (`wear()`: scarf; trader's apron; crew's hard hat and vest; artist's beret, smock and chisel). The meshes in `assets/village/bear/` come from `tools/bear_rig/build_bear_looks.gd` |
+| `bear_fur.gd`, `bear_fur.gdshader` | Real fur: thin layers of hair over the skin, combed, flat under clothes; fewer layers far away and on lower graphics levels |
+| `bear_life.gd` | Pure numbers: breathing, blinking, looking around or at a player close by, ear flicks, shifting weight |
+| `bear_look.gd` (+ `data/village/bear_look.tres`) | Fur length and layers, distances, fur and scarf colours |
+| `bear_skin.gdshader`, `bear_cloth.gdshader` | The skin under the fur (all there is far away), and the cloth, tape and paint of the clothes |
 | `bear_stand_view.gd` | The stand's looks: counter, awning, price board, progress line, "Gone building" card |
 | `village_site.gd` | Puts it all in the level and registers the debug panel and cheats |
 | `village_cheats.gd` | `village_sell <litres> [layer]`, `village_build [count] [layer]`, `village_finish`, `village_clear`, `village_visit` |

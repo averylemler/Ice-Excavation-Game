@@ -51,7 +51,9 @@ func _copy_tree(from: Node3D, to: Node3D, scene: Node3D) -> void:
 		if child == null:
 			continue
 		var copy: Node3D = Node3D.new()
-		if child is MeshInstance3D and child.visible and (child as MeshInstance3D).mesh != null:
+		if child.has_meta(&"fur"):
+			pass
+		elif child is MeshInstance3D and child.visible and (child as MeshInstance3D).mesh != null:
 			var mi: MeshInstance3D = child as MeshInstance3D
 			var mesh: ArrayMesh = ArrayMesh.new()
 			for s: int in mi.mesh.get_surface_count():

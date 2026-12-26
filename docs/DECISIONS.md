@@ -2,6 +2,14 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Realistic bears from the model we already have (Avery)
+- **Ask (Avery):** bears as realistic as possible without Tripo credits.
+- **Decision:** the trader's Tripo model has a whole bear under its scarf and apron. `tools/bear_rig/build_bear_looks.gd` takes the clothes off, smooths the painted-on fur away and saves one body that the trader, the workers, the artist and the Bearville families share. The bear made of balls and boxes is gone. Clothes are laid round the body by the same tool.
+- **Fur:** 16 thin layers of hair up to 9 m away, 6 to 28 m, none further (`data/village/bear_look.tres`). High graphics uses all of them, Medium about half, Low none. One mesh and one draw call per bear.
+- **Movement:** knees, chest, head, ears and eyelids got bones, and `BearLife` decides when a bear blinks or looks around. The paws still follow `BearGait`, so they don't slide.
+- **Cost:** about 225,000 thin triangles for a bear close by on High (4,500 x 6 further away), and 0.03 ms of processor time per bear. Not measured on a real graphics card yet; if a crowd of bears is slow, lower `near_layers` or `near_metres`.
+- **Rejected:** new Tripo models (credits), hair cards (hand work, and they show their edges), painting better fur on the old picture (stays flat).
+
 ## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
 - **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
 - **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.

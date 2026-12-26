@@ -16,6 +16,8 @@ extends Resource
 ## VillageService). Big igloos count too.
 @export var igloos_needed: int = 3
 @export var igloo_kinds: Array[StringName] = [&"igloo", &"big_igloo"]
+## Size of a worker bear (the trader is VillageConfig.bear_model_scale; 0.85 is 1.87 m tall).
+@export var bear_scale: float = 0.75
 
 @export_group("Digger")
 ## How a digging bear bores its sector: same numbers as an Ice Robot

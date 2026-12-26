@@ -9,14 +9,14 @@ const TEXTURE_SIZE: int = 1024
 const TEXTURE_QUALITY: float = 0.8
 
 
-## The visible shapes under `root`: {"node", "mesh", "materials", "xforms"}
+## The visible shapes (without layers of fur) under `root`: {"node", "mesh", "materials", "xforms"}
 ## (transforms in root's space, several for a MultiMesh).
 func parts(root: Node3D) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for node: Node in _all_nodes(root):
 		var shown: Node3D = node as Node3D
-		if shown == null or not _visible_in(shown, root):
-			continue
+		if shown == null or shown.has_meta(&"fur") or not _visible_in(shown, root):
+			continue  # layers of fur only make sense with their shader
 		var at: Transform3D = _in_root(shown, root)
 		if shown is MeshInstance3D and (shown as MeshInstance3D).mesh != null:
 			var mi: MeshInstance3D = shown as MeshInstance3D

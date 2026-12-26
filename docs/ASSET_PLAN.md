@@ -28,9 +28,9 @@ Everything below is a placeholder built from shapes today. Keep this list up to 
 
 | What | Placeholder now | Wanted | Plugs in at |
 |---|---|---|---|
-| **Bear worker outfits** (3 to 4) | Polar bear shapes with a coloured hard hat and vest (orange, yellow, blue, green) | 3 to 4 distinct outfits, e.g. miner (hard hat, headlamp, overalls), hauler (vest, gloves, back harness), conveyor operator (cap, apron, ear muffs), winter parka | `features/workers/worker_view.gd` (`OUTFITS`, `_make_bear`), bear body `features/village/polar_bear.gd` |
-| **Bear artist** | The worker bear with a red beret and a smock | Its own look: beret, paint- and ice-dust-covered smock, chisel and mallet, maybe round glasses | `worker_view.gd` |
-| **Bear animations** | The shape bear's simple poses (stand, walk in place, build) | Dig, carry, shovel into a hopper, operate a lever, idle | `polar_bear.gd` poses |
+| **Bear worker outfits** (3 to 4) | The realistic bear with a fitted hard hat and safety vest (orange, yellow, blue, green) | 3 to 4 distinct outfits, e.g. miner (hard hat, headlamp, overalls), hauler (vest, gloves, back harness), conveyor operator (cap, apron, ear muffs), winter parka | `features/workers/worker_view.gd` (`OUTFITS`, `_make_bear`), bear body `features/village/polar_bear.gd` |
+| **Bear artist** | The realistic bear with a beret, a paint-spotted smock and a chisel | Its own look: beret, paint- and ice-dust-covered smock, chisel and mallet, maybe round glasses | `worker_view.gd` |
+| **Bear animations** | Stand, walk, wave, work, climb, carry, blink and look around, made in code | Dig, carry, shovel into a hopper, operate a lever, idle | `polar_bear.gd` poses |
 | **Ice Robot** | Yellow box on a drill with legs and a launcher barrel | Rugged drilling robot with a spinning drill head, braces against the bore wall, an ice cannon on top | `features/automation/automation_models.gd` `robot()` |
 | **Robot tripod / charging console** | Yellow tripod with a beacon | Tripod and winch over the bore; later the charging console the robot returns to | `automation_models.gd` `tripod()` |
 | **Hopper** | Blue funnel on legs | Big steel catcher with a chute and a fill gauge | `automation_models.gd` `hopper()` |

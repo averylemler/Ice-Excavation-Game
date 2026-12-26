@@ -42,6 +42,8 @@ const SCENES: Array[Array] = [
 const MATERIAL_KINDS: PackedStringArray = ["wood", "metal", "machine"]
 const PROP_KITS: PackedStringArray = ["res://core/prop_kit.gd", "res://core/prop_kit_town.gd", "res://core/prop_kit_museum.gd"]
 const BEAR_PATH: String = "res://features/village/polar_bear.gd"
+## Since this file exists all bears share one body and wear() their clothes.
+const BEAR_SKIN_PATH: String = "res://features/village/bear_look.gd"
 const POSES: Dictionary[String, int] = {"Stand": 0, "Walk": 1, "Wave": 2, "Work": 3, "Climb": 4}
 
 
@@ -126,11 +128,14 @@ func _add_animals(out: Array[Dictionary]) -> void:
 		{"id": "artist_bear", "name": "Bear artist", "outfit": -1, "speed": worker_speed},
 		{"id": "polar_bear_trader", "name": "Polar bear trader", "outfit": -2, "speed": village.get(&"walk_speed"),
 				"model": trader, "scale": village.get(&"bear_model_scale")}]
+	if ResourceLoader.exists(BEAR_SKIN_PATH):
+		bears.append({"id": "town_bear", "name": "Bearville bear", "outfit": -3, "speed": worker_speed})
 	for b: Dictionary in bears:
 		if (b["outfit"] as int) > -2 and not ResourceLoader.exists("res://features/workers/worker_outfit.gd"):
 			continue
-		var tripo: bool = b.get("model") != null
-		var e: Dictionary = _entry(str(b["id"]), str(b["name"]), "Animals", trader.resource_path if tripo else BEAR_PATH,
+		var tripo: bool = b.get("model") != null or ResourceLoader.exists(BEAR_SKIN_PATH)
+		var file: String = trader.resource_path if trader != null else BEAR_SKIN_PATH if tripo else BEAR_PATH
+		var e: Dictionary = _entry(str(b["id"]), str(b["name"]), "Animals", file if tripo else BEAR_PATH,
 				"Tripo" if tripo else "Code", {"bear": b})
 		e["poses"] = POSES
 		e["speed"] = b["speed"]
@@ -208,6 +213,9 @@ func _build_find(path: String) -> Node3D:
 
 func _build_bear(b: Dictionary) -> Node3D:
 	var bear: Node3D = (load(BEAR_PATH) as GDScript).new() as Node3D
+	if ResourceLoader.exists(BEAR_SKIN_PATH):
+		var workers: Resource = _data("res://data/workers/worker_config.tres")
+		bear.set(&"model_scale", b.get("scale", workers.get(&"bear_scale")))
 	if b.get("model") != null:
 		bear.set(&"model", b["model"])
 		bear.set(&"model_scale", b["scale"])
@@ -215,7 +223,9 @@ func _build_bear(b: Dictionary) -> Node3D:
 		return bear
 	var outfits: GDScript = load("res://features/workers/worker_outfit.gd") as GDScript
 	var outfit: int = b["outfit"]
-	if outfit < 0:
+	if outfit < -1:
+		bear.call(&"wear", 1 if outfit == -2 else 0)
+	elif outfit < 0:
 		outfits.call(&"artist", bear)
 	else:
 		outfits.call(&"crew", bear, outfit)

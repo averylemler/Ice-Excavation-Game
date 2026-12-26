@@ -377,7 +377,8 @@ Nothing else may be an autoload without updating this table.
 | Where the town is (square past the rim, special building spots, rings of homes, street, the town pole, the stand, the bear's paths) | `features/village/village_layout.gd` | done |
 | Building shapes made of ice blocks (homes: igloo, big igloo, ice house; special: fire pit, town square, ice tower, lodge, great hall); fire, lodge sign and tower beacon | `features/village/village_buildings.gd`, shown by `village_building.gd` | done (placeholder art) |
 | The bear's trip to build (stand, walk round the rim, plot, back) every 750 lbs of ice stored (`VillageConfig.trip_lbs`, `VillageService.built_fraction()`), partly built buildings, the bear model; bear families | `features/village/bear_trip.gd`, `polar_bear.gd`, `village_view.gd` | done (placeholder art) |
-| How bears move: feet that follow the ground they cover (no sliding), smooth turns, the poses (stand, walk, wave, work, climb), the trader's moving legs | `features/village/bear_gait.gd` (`BearGait`, pure), `polar_bear.gd` (poses, `body()` and `arm()` for clothes and tools), `bear_skin.gd` (bones for the Tripo bear; its mesh is made by `tools/bear_rig/build_trader_rig.gd`); facing a ladder `WorkerHaul.walk_pose`; tests `tests/village/test_bear_walk.gd`; check with the model lab's `steps` job | done |
+| How bears look: one realistic body for the trader, workers, artist and families, fur in layers (`fur_detail` in the graphics presets), fitted clothes, blinking and looking around | `features/village/bear_skin.gd` (`BearSkin`: bones, `wear()`), `bear_fur.gd` + `bear_fur.gdshader`, `bear_life.gd`, `bear_skin.gdshader`, `bear_cloth.gdshader`; numbers `data/village/bear_look.tres`; meshes `assets/village/bear/` made by `tools/bear_rig/build_bear_looks.gd` (`bear_cut.gd`, `bear_ties.gd`, `bear_tailor.gd`); tests `tests/village/test_bear_looks.gd` | done |
+| How bears move: feet that follow the ground they cover (no sliding), smooth turns, the poses (stand, walk, wave, work, climb), knees that bend | `features/village/bear_gait.gd` (`BearGait`, pure), `polar_bear.gd` (poses), `bear_skin.gd` (`aim_arm`, `aim_leg`); facing a ladder `WorkerHaul.walk_pose`; tests `tests/village/test_bear_walk.gd`; check with the model lab's `steps` job | done |
 | Village wiring, F3 "Village" panel, cheats | `features/village/village_site.gd`, `village_cheats.gd`; tests `tests/village/test_village.gd`; screenshots `tools/village_shots.gd` | done |
 | **Owl museum** (section 6.20) | | |
 | Walk-in museum past the rim (boardwalk from the deck, door facing camp), owl curator who announces each find it buys; freed finds fly to their stand | `features/museum/museum.gd` (placement, flight, owl), shell `museum_building.gd`, where each stand goes `museum_layout.gd`, one stand + label `museum_exhibit.gd`, numbers and owl lines `data/museum/museum_config.tres`; boardwalk direction `walkway_degrees` in `data/pit/pit_config.tres` (no mounds across it, `PitMounds._on_walkway`); made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
@@ -420,7 +421,7 @@ Nothing else may be an autoload without updating this table.
 | Speed tracker page (charts per version) | `docs/speed/index.html`, built from `docs/speed/history.json` and `template.html` by `tools/speed_report.gd` | done |
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 | Dev tool: model lab. Web viewer of every model (Tripo and built in code), before and after pictures of what a change did to the models, paw-step charts for the bears | `tools/model_lab/` (`README.md` there; list of models `model_catalog.gd`, `make_viewer.sh`, `before_after.sh`, job `steps` in `lab_steps.gd` with the math in `footfalls.gd`); tests `tests/model_lab/test_model_lab.gd` | done |
-| Worker bears' clothes (hard hat and vest colours, the artist's beret and smock) | `features/workers/worker_outfit.gd` (`WorkerOutfit`), used by `worker_view.gd` and the bear list | done (placeholder) |
+| Worker bears' clothes (hard hat and vest colours, the artist's beret and smock) | `features/workers/worker_outfit.gd` (`WorkerOutfit`: which outfit), the clothes themselves `BearSkin.wear()`; used by `worker_view.gd` and the bear list | done |
 
 ---
 
@@ -763,6 +764,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-26 | Realistic bears (Avery): workers, artist and families share the trader's body, layered fur, fitted clothes, knees, blinking and looking around (section 5, "How bears look") |
 | 2026-12-26 | The trader's arms move: shoulders and elbows cut from its one-piece Tripo model (`tools/bear_rig/`) |
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |

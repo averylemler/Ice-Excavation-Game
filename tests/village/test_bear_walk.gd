@@ -83,9 +83,8 @@ func test_faces_the_ladder_up_and_down() -> void:
 func _trader() -> PolarBear:
 	var village: VillageConfig = load("res://data/village/village_config.tres") as VillageConfig
 	var bear: PolarBear = PolarBear.new()
-	bear.model = village.bear_model
 	bear.model_scale = village.bear_model_scale
-	bear.walks = true
+	bear.wear(BearSkin.Wear.TRADER)
 	tree.root.add_child(bear)
 	return bear
 
@@ -129,7 +128,7 @@ func test_trader_arms_move_in_every_pose() -> void:
 func test_trader_arms_have_no_loose_fur() -> void:
 	var bear: PolarBear = _trader()
 	var bones: BearSkin = bear.find_children("*", "Skeleton3D", true, false)[0] as BearSkin
-	var arrays: Array = (load(BearSkin.MESH) as ArrayMesh).surface_get_arrays(0)
+	var arrays: Array = (load(BearSkin.FOLDER + "bear_body.res") as ArrayMesh).surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var ties: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var pulls: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -137,7 +136,7 @@ func test_trader_arms_have_no_loose_fur() -> void:
 	for i: int in points.size():
 		var on_arm: float = 0.0
 		for k: int in 4:
-			on_arm += pulls[i * 4 + k] if ties[i * 4 + k] >= BearSkin.UPPER[0] else 0.0
+			on_arm += pulls[i * 4 + k] if ties[i * 4 + k] >= BearSkin.UPPER[0] and ties[i * 4 + k] <= BearSkin.TWIST[1] else 0.0
 		if on_arm > 0.99:
 			var side: int = 0 if points[i].x < 0.0 else 1
 			var elbow: Vector3 = BearSkin.joint(BearSkin.ELBOW, side)

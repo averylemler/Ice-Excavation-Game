@@ -155,6 +155,7 @@ func _deep() -> void:
 		Input.action_press(InputActions.USE_TOOL)
 		await _seconds(2.0)
 		Input.action_release(InputActions.USE_TOOL)
+		GameSession.inventory.host_remove_ice(_player.get_multiplayer_authority(), 1.0e6)
 		await _seconds(1.5)
 	_say("Cave-in warning: get out!")
 	var service: CaveInService = GameSession.cave_ins
@@ -215,7 +216,7 @@ func _bears() -> void:
 	var bear: PolarBear = PolarBear.new()
 	_level.add_child(bear)
 	var from: Vector3 = town.to_global(Vector3(-4.0, 0.0, 2.0))
-	var to: Vector3 = town.to_global(Vector3(-1.6, 0.0, 9.0))
+	var to: Vector3 = town.to_global(Vector3(-1.8, 0.0, 9.6))
 	bear.look_at_from_position(from, to, Vector3.UP, true)
 	bear.pose = PolarBear.Pose.WALK
 	for i: int in int(4.0 * _fps):

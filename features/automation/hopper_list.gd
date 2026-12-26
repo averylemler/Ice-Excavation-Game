@@ -18,11 +18,14 @@ enum Mode { HOLD, LINE }
 
 ## Built hoppers: {"id": int, "pos": Vector3, "yaw": float, "litres": float, "mode": int}. Every PC.
 var hoppers: Array[Dictionary] = []
-## True once any hopper stands.
-var placed: bool = false
-## The first hopper's mode and ice (tests, cheats).
-var mode: int = Mode.HOLD
-var litres: float = 0.0
+## Read-only view of `hoppers`: true once any hopper stands, and the first
+## one's mode and ice (tests, cheats).
+var placed: bool:
+	get: return not hoppers.is_empty()
+var mode: int:
+	get: return hoppers[0]["mode"] if placed else Mode.HOLD
+var litres: float:
+	get: return hoppers[0]["litres"] if placed else 0.0
 ## What each hopper is called (child node "Names").
 var names: HopperNames = HopperNames.new()
 
@@ -93,7 +96,7 @@ func _on_hoppers_applied(list: Array, next_id: int) -> void:
 	hoppers.assign(list)
 	_next_id = maxi(next_id, 1)
 	layout_changed.emit()
-	_refresh()
+	hopper_changed.emit()
 
 
 func _set_one(id: int, fill: float, p_mode: int) -> void:
@@ -113,12 +116,4 @@ func _on_one_applied(id: int, fill: float, p_mode: int) -> void:
 		return
 	hoppers[index]["litres"] = maxf(fill, 0.0)
 	hoppers[index]["mode"] = p_mode
-	_refresh()
-
-
-func _refresh() -> void:
-	placed = not hoppers.is_empty()
-	var first: Dictionary = hoppers[0] if placed else {"mode": Mode.HOLD, "litres": 0.0}
-	mode = first["mode"]
-	litres = first["litres"]
 	hopper_changed.emit()

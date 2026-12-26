@@ -29,10 +29,14 @@ var chutes: Array[Dictionary] = []
 var lines: Array[Dictionary] = []
 ## Where the bear shop takes ice off a belt (world; INF: none).
 var store_pos: Vector3 = Vector3.INF
-## The first compactor, for older callers (bear operators stand by it).
-var compactor_placed: bool = false
-var compactor_pos: Vector3 = Vector3.ZERO
-var compactor_yaw: float = 0.0
+## Read-only view of `compactors`: is there one, where the first stands and which way it faces
+## (bear operators work at it).
+var compactor_placed: bool:
+	get: return not compactors.is_empty()
+var compactor_pos: Vector3:
+	get: return compactors[0]["pos"] if compactor_placed else Vector3.ZERO
+var compactor_yaw: float:
+	get: return compactors[0]["yaw"] if compactor_placed else 0.0
 
 var _hopper: HopperService = null
 var _line_machines: LineMachineService = null
@@ -199,9 +203,6 @@ func _on_layout_applied(belt_list: Array, compactor_list: Array, chute_list: Arr
 ## it when the bear shop moves.
 func retrace() -> void:
 	store_pos = _store.global_position if _store != null and _store.is_inside_tree() else Vector3.INF
-	compactor_placed = not compactors.is_empty()
-	compactor_pos = compactors[0]["pos"] if compactor_placed else Vector3.ZERO
-	compactor_yaw = compactors[0]["yaw"] if compactor_placed else 0.0
 	var takers: Array[Dictionary] = []
 	for chute: Dictionary in chutes:
 		takers.append(_end("t:%d" % chute["id"], chute["pos"] as Vector3, AutomationLine.CHUTE_REACH))

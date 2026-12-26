@@ -70,11 +70,24 @@ enum Motion { STAB, SWING, POWER, SAW }
 @export var hit_pitch: float = 1.0
 ## First-person animation (ToolView). Heat tools always hum.
 @export var motion: Motion = Motion.STAB
+@export_group("In the hand")
+## How the model is held, in degrees: tipped forward (x, -90 = pointing
+## straight ahead), turned toward the middle of the screen (y) and rolled
+## round its own length (z, -90 = its front looks down or ahead).
+@export var held_degrees: Vector3 = Vector3.ZERO
+## Where the model's origin sits from the hand, in metres.
+@export var held_offset: Vector3 = Vector3.ZERO
 
 
 ## True for saws: they cut drawn lines instead of chipping.
 func cuts_lines() -> bool:
 	return saw_depth > 0.0
+
+
+## The model's place in the hand (ToolView).
+func held_pose() -> Transform3D:
+	var turn: Vector3 = held_degrees * PI / 180.0
+	return Transform3D(Basis(Vector3.UP, turn.y) * Basis(Vector3.RIGHT, turn.x) * Basis(Vector3.UP, turn.z), held_offset)
 
 
 ## Rough volume of one chip in cubic metres (ball or capsule, before

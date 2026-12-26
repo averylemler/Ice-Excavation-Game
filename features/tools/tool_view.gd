@@ -1,7 +1,7 @@
 class_name ToolView
 extends Node3D
 ## First-person look of the held tool (model from ToolModels, rebuilt when the
-## tool changes) plus the swing animation: hand tools stab, swinging tools
+## tool changes, held as ToolDefinition.held_pose() says) plus the swing animation: hand tools stab, swinging tools
 ## arc, the saw pushes and pulls, power tools shake, heat tools hum
 ## (ToolDefinition.motion). Purely cosmetic. Must NOT affect gameplay.
 
@@ -24,6 +24,7 @@ func _on_equipped(tool: ToolDefinition) -> void:
 	if _model != null:
 		_model.queue_free()
 	_model = ToolModels.build(tool.model)
+	_model.transform = tool.held_pose()
 	add_child(_model)
 
 

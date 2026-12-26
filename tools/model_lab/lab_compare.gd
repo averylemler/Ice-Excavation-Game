@@ -26,9 +26,15 @@ func run(tree: SceneTree, out_dir: String, options: Dictionary[String, String]) 
 			if _print_of(before, id) != _print_of(after, id):
 				ids.append(id)
 		FileAccess.open(_dir.path_join("changed.txt"), FileAccess.WRITE).store_string(",".join(ids))
-		# Both versions are framed the same way, so the pictures line up.
-		var frames: Dictionary[String, Dictionary] = after.duplicate()
-		frames.merge(before, true)
+		# Both versions are framed the same way, so the pictures line up, with
+		# room for the bigger of the two.
+		var frames: Dictionary[String, Dictionary] = after.duplicate(true)
+		for id: String in before:
+			if frames.has(id):
+				var both: AABB = _box(before[id]).merge(_box(after[id]))
+				frames[id]["bounds"] = [both.position.x, both.position.y, both.position.z, both.size.x, both.size.y, both.size.z]
+			else:
+				frames[id] = before[id]
 		FileAccess.open(_dir.path_join("frames.json"), FileAccess.WRITE).store_string(JSON.stringify(frames.values()))
 		print("%d of %d models changed shape or colours" % [ids.size(), frames.size()])
 		return true
@@ -40,6 +46,11 @@ func run(tree: SceneTree, out_dir: String, options: Dictionary[String, String]) 
 	_write_report(rows, before.size(), after.size(), str(options.get("before", "before")), str(options.get("after", "after")),
 			_pictures("after").size())
 	return true
+
+
+func _box(entry: Dictionary) -> AABB:
+	var b: Array = entry["bounds"]
+	return AABB(Vector3(b[0] as float, b[1] as float, b[2] as float), Vector3(b[3] as float, b[4] as float, b[5] as float))
 
 
 # One model's comparison, or {} when nothing about it changed.

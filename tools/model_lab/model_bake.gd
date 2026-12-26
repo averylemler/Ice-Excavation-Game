@@ -5,6 +5,7 @@ extends RefCounted
 ## (gameplay stand-ins, collision) are left out; sign text is listed separately.
 ## Dev tool. Must NOT change game state.
 
+const LookBake: GDScript = preload("res://tools/model_lab/look_bake.gd")
 const TEXTURE_SIZE: int = 1024
 const TEXTURE_QUALITY: float = 0.8
 
@@ -103,10 +104,19 @@ func fingerprint(root: Node3D, shapes: Array[Dictionary]) -> String:
 ## mesh. Returns an error message, or "".
 func save_glb(shapes: Array[Dictionary], path: String) -> String:
 	var tools: Dictionary[Material, SurfaceTool] = {}
+	var looks: RefCounted = LookBake.new()
 	for part: Dictionary in shapes:
 		var mesh: Mesh = part["mesh"]
 		for s: int in mesh.get_surface_count():
 			var mat: Material = (part["materials"] as Array)[s]
+			if LookBake.call(&"is_worn", mat):
+				var pieces: Dictionary[Material, ArrayMesh] = looks.call(&"split", mesh, s)
+				for look: Material in pieces:
+					if not tools.has(look):
+						tools[look] = SurfaceTool.new()
+					for xf: Transform3D in part["xforms"]:
+						tools[look].append_from(pieces[look], 0, xf)
+				continue
 			if not tools.has(mat):
 				tools[mat] = SurfaceTool.new()
 			for xf: Transform3D in part["xforms"]:

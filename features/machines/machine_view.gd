@@ -10,7 +10,6 @@ const BUCKET_SIZE: Vector3 = Vector3(0.8, 0.6, 0.8)
 
 @export var wood_material: Material
 @export var metal_material: Material
-@export var machine_material: Material
 
 var _service: MachineService = null
 var _ladders: Node3D = Node3D.new()
@@ -106,8 +105,7 @@ func _build_crane(lift_world: Vector3) -> void:
 	_crane.name = "BucketLift"
 	_crane_top = lift_world + Vector3.UP * CRANE_HEIGHT
 	var mast_at: Vector3 = lift_world + Vector3(-1.4, 0.0, 0.0)
-	_box(_crane, Vector3(0.18, CRANE_HEIGHT, 0.18), mast_at + Vector3.UP * CRANE_HEIGHT * 0.5, metal_material)
-	_box(_crane, Vector3(1.8, 0.14, 0.14), Vector3(lift_world.x - 0.6, _crane_top.y, lift_world.z), metal_material)
+	MeshForge.show(_crane, PitMachineModels.crane_mesh(), "Crane", lift_world)
 	SignTag.make(_crane, mast_at + Vector3(0.0, CRANE_HEIGHT + 0.5, 0.0), "BUCKET LIFT\nload ice at the bottom",
 			UiStyle.config().ice_blue).always_show = true
 	var rope: CylinderMesh = CylinderMesh.new()
@@ -123,7 +121,7 @@ func _build_crane(lift_world: Vector3) -> void:
 	box.size = BUCKET_SIZE
 	shape.shape = box
 	_bucket.add_child(shape)
-	_box(_bucket, BUCKET_SIZE, Vector3.ZERO, wood_material, true)
+	MeshForge.show(_bucket, PitMachineModels.bucket_mesh())
 	add_child(_bucket)
 	_place_bucket(lift_world.y)
 
@@ -137,25 +135,6 @@ func _build_compactor() -> void:
 	shape.shape = box
 	_compactor.add_child(shape)
 	shape.position.y = 0.45
-	add_compactor_model(_compactor, machine_material, metal_material)
+	_compactor.add_child(PitMachineModels.ice_compactor())
 	add_child(_compactor)
 	_compactor.visible = false
-
-
-## Adds the compactor's look to `parent`, standing on its origin (also its blueprint).
-static func add_compactor_model(parent: Node3D, body: Material, metal: Material) -> void:
-	ShapeKit.box(parent, Vector3(0.8, 0.9, 0.8), body, Vector3(0.0, 0.45, 0.0))
-	ShapeKit.box(parent, Vector3(0.6, 0.12, 0.6), metal, Vector3(0.0, 0.95, 0.0))
-
-
-func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material, local: bool = false) -> void:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = size
-	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = mesh
-	view.material_override = material
-	parent.add_child(view)
-	if local:
-		view.position = at
-	else:
-		view.global_position = at

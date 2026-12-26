@@ -1,4 +1,4 @@
-[gd_scene load_steps=80 format=3]
+[gd_scene load_steps=79 format=3]
 
 [ext_resource type="Script" path="res://levels/pit_site.gd" id="1"]
 [ext_resource type="Script" path="res://features/automation/robot_service.gd" id="robot_service"]
@@ -126,10 +126,6 @@ roughness = 0.85
 albedo_color = Color(0.55, 0.57, 0.6, 1)
 metallic = 0.8
 roughness = 0.35
-
-[sub_resource type="StandardMaterial3D" id="machine"]
-albedo_color = Color(0.9, 0.62, 0.12, 1)
-roughness = 0.5
 
 [node name="PitSite" type="Node3D"]
 script = ExtResource("1")
@@ -306,7 +302,6 @@ unique_name_in_owner = true
 script = ExtResource("36")
 wood_material = SubResource("wood")
 metal_material = SubResource("metal")
-machine_material = SubResource("machine")
 
 [node name="RappelView" type="Node3D" parent="."]
 unique_name_in_owner = true

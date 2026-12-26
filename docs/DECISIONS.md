@@ -2,6 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Windows version, backup saves and crash reports (Avery)
+- **Ask (Avery):** get ready for Steam: a Windows version that runs without Godot, backup saves and crash logs.
+- **Folder with an .exe and a .pck, not one file:** Steam ships folders anyway, and a game packed inside its .exe is more likely to trip antivirus programs (a common report, not something we measured). The zip also holds the licence texts that must come with the game (Godot, both fonts).
+- **`export_presets.cfg` is in git now,** so everyone builds the same thing. It holds no passwords; those would go to `export_credentials.cfg`, which stays out of git.
+- **`config/name` stays "Ice Excavation (working title: Frostbound)" for now:** Godot names the save folder after it, so changing it would hide every existing save. When the final title is picked, set `config/use_custom_user_dir` and copy the old folder over once at the first start.
+- **No cheats or F3 in the Windows version:** they are left out of release builds on purpose. Test with cheats from the Godot editor.
+- **Steam co-op is not in this build:** the GodotSteam plugin is not in the repository. LAN and Tailscale co-op are.
+- **Backups:** a full copy each time instead of only what changed (simple, and a save is small). Minutes apart instead of every save, or all 5 would be from the last 10 minutes. Pits that a new pit replaced are kept apart, so playing on can't push them out.
+- **Crash reports stay on the player's PC:** sending them somewhere needs a server and a privacy text. A folder button is enough while testing; Steam or a service such as Sentry can come later.
+
 ## 2026-12-25: Five gaps in prices and depths (Avery)
 - **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
 - **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.

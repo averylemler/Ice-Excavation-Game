@@ -154,6 +154,7 @@ res://
 │  ├─ balance/                ← balance scorecard: simulated players and feel rules (dev tool only)
 │  ├─ speed_test/             ← dev tool: plays fixed places and measures the game's speed
 │  ├─ save/
+│  ├─ crash_reports/          ← notices a crash at the next start and writes a report
 │  ├─ ui/
 │  └─ debug/
 ├─ levels/                    ← title_screen.tscn (where the game starts) and pit_site.tscn (the open pit, the whole game)
@@ -166,6 +167,7 @@ res://
 | Name | File | Responsibility |
 |---|---|---|
 | `Log` | `autoload/log.gd` | Categorised logging (`Log.info("ice", "...")`). Can turn categories on/off |
+| `CrashReports` | `features/crash_reports/crash_reports.gd` | Notices at the start that the last session crashed and writes a report (exported games only). An autoload because it must run from the first moment until the last |
 | `Net` | `features/networking/net.gd` | Who is host, peer list, start/join/leave session. Wraps Steam or ENet or offline. Owns `Net.steam` (a `SteamLobby` child node, not a separate autoload) |
 | `GameSession` | `autoload/game_session.gd` | Holds references to the live services for the current dig (ice, specimen, inventory, economy, upgrades, pit, machines, rumors, collection, rappel, village, expedition, caves, cave-ins, robots, hopper, conveyor, line machines, blueprints, workers, milestones, day/night clock, saws and ice blocks, sleep, tool rack, building and night lights: `tool_rack` (ToolRackService), `building` (BuildingService), `lights` (NightLight)). Set when the level loads, cleared when it unloads |
 | `SaveService` | `features/save/save_service.gd` | Save and load to disk (host only) |
@@ -295,6 +297,11 @@ Nothing else may be an autoload without updating this table.
 | Shop tech tree (Avery: upgrades as a tree, not a list): 10 categories down the left (Tools, Pack, Skills, Automation with Bears and Robots paths, Production, Survival, Exploration, Bearville, Museum, Trade), cards joined by lines, details and Buy on the right | `features/ui/shop/shop_panel.gd` (screen), `tech_tree_view.gd` (one category's cards and lines), `tech_node_card.gd` (a card), `tech_detail_panel.gd` (picked upgrade, Buy); layout math `features/upgrades/tech_tree_layout.gd`; categories and card sizes `data/tech_tree/tech_tree_config.tres` (`TechTreeConfig`, `TechCategory`); each upgrade's `category` / `branch` in its `.tres`; cheat `unlock_category <id>`; screenshots `tools/tech_tree_shots.gd`. "Coming later" tools are no longer shown | done |
 | Tech tree upgrades for bears, robots, blocks, Bearville and the museum (stats `bear_dig_speed`, `bear_haul`, `bear_hire_cost`, `bear_wage`, `robot_dig_speed`, `block_price`, `build_cost`, `find_bonus`) | `data/upgrades/automation/bear_*.tres`, `robot_*.tres`, `hydraulic_press.tres`, `block_polisher.tres`; `data/upgrades/recruiting_posters.tres`, `fish_market.tres`, `builder_sleds.tres`, `ice_quarry_carts.tres`, `owls_appraisal.tres`, `display_cases.tres`, `grand_opening.tres`; read in `WorkerService` (`next_cost`, `wage`, dig, haul), `RobotService._upgrade_speed`, `ConveyorService._block_multiplier`, `VillageService.needed`, `SpecimenService._find_bonus` | done |
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
+| Safe saving and backups (5 of your pit about 10 minutes apart, the last 3 pits a new pit replaced), falling back to a backup when the save is damaged | `features/save/save_files.gd` (`SaveFiles`), numbers `data/save/save_config.tres`; the message in `levels/pit_site.gd` | done |
+| Title screen > Go back to an older save | `features/ui/title/backup_list.gd` -> `SaveService.restore_backup()` | done |
+| Crash reports: notice a crash at the next start, write a report, card on the title screen with the folder | `features/crash_reports/` (section 6.37), `features/ui/title/crash_notice.gd` | done |
+| Windows version that runs without Godot (zip), engine licence texts | `tools/build_windows.sh`, `tools/write_licences.gd`, `export_presets.cfg`; version number `config/version` in `project.godot` (and the two version lines in `export_presets.cfg`) | done |
+| Game icon | `assets/ui/app_icon.png` | done (placeholder) |
 | Debug overlay (one label per panel, laid out again only when its text changes: B-033) and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd`; every panel and cheat of the pit level registered by `levels/pit_site_debug.gd` (`PitSiteDebug`, was `level_common.gd`) | done |
 | Automated tests | `tests/run_tests.gd`, `tests/test_case.gd`, `tests/<system>/test_*.gd` | done |
 | Unit tests for the pack, rumor letters and Find Scanner (no level needed) | `tests/inventory/test_inventory.gd`, `tests/rumors/test_rumors.gd`, `tests/scanner/test_scanner.gd` | done |
@@ -556,15 +563,17 @@ Money is stored as an **integer** (whole dollars) to avoid rounding bugs. Every 
 
 **Responsibility:** save and load progress. Host only.
 
-**Format:** one file per save slot in `user://saves/slot_<n>.save` (the open pit uses `pit_<n>.save`, and each mode refuses the other's file), containing a header (`schema_version`, game version, date) and one section per service from `get_snapshot()`. The ice volume is stored compressed. Saves happen on quit, on specimen freed, and every 2 minutes.
+**Format:** `user://saves/pit_1.save`, containing a header (`schema_version`, game version, date) and one section per service from `get_snapshot()`. The ice volume is stored compressed. Saves happen on quit, on specimen freed, and every 2 minutes (`data/save/save_config.tres`).
+
+**Safe writing and backups:** `SaveFiles` writes `pit_1.save.tmp` first and only then moves it over the save, so a crash or a full disk while saving never costs the save. Every 10 minutes or so the replaced save becomes `pit_1_backup_1.save` (up to 5). A save of another pit (a new pit was started) becomes `pit_1_old_pit_1.save` (up to 3) and that pit's backups go, so a damaged save never loads a different pit. A save that can't be read is renamed to `.bad`, the newest readable backup is loaded, and the player is told. The title screen lists all backups; going back to one keeps the replaced save in the same list.
 
 **Versioning:** every save has `schema_version`. `save_migrations.gd` has one function per version bump (`_migrate_1_to_2`), so old saves never break silently.
 
-**Debug:** cheat `save_dump` prints the current save as readable text; a corrupt save is renamed to `.bad` and logged rather than crashing.
+**Debug:** F3 "Save" panel; cheats `save_dump` (the save as readable text), `save_backups` (list them), `save_break` (ruin the save on purpose, then quit and continue to see the backup load), `save_delete`. Tests: `tests/save/`.
 
 ### 6.11 Debug tools
 
-`features/debug/`: an overlay toggled with `F3` (one panel per system, each panel owned by that system) and a cheat console on the `~` key. Both are stripped from release builds. **Every new system should add a panel and the cheats it needs to reproduce bugs.**
+`features/debug/`: an overlay toggled with `F3` (one panel per system, each panel owned by that system) and a cheat console on the `~` key. Both are switched off in release builds (`switch_off()`), but stay in the level: a freed node crashes a release build as soon as something asks it a question (BUGS B-062). **Every new system should add a panel and the cheats it needs to reproduce bugs.**
 
 ### 6.12 Pit (open pit prototype)
 
@@ -732,6 +741,16 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
 
+### 6.37 Crash reports
+
+**Responsibility:** knowing what went wrong on a player's PC. While an exported game runs, `user://crash_reports/running.txt` exists; closing the game removes it. If it is still there at the next start, the last session crashed or was killed: `CrashReports` writes `crash_<date>.txt` with the game version, Windows version, graphics card, the errors and the end of that session's log, and the title screen shows a card that opens the folder. The Windows user name is taken out of paths. Nothing is sent anywhere.
+
+**Not in the editor:** the Stop button there looks like a crash, so nothing is watched. Two copies of the exported game on one PC share the marker, so the second one shows a false notice.
+
+**Logs:** Godot writes `user://logs/godot.log` and keeps the last 10. `project.godot` flushes every line (nothing is lost in a crash) and tracks GDScript call stacks in release builds, so errors say which line they came from.
+
+**Debug:** F3 "Crash logs" panel; cheats `crash_report`, `crash_folder`. Numbers in `data/crash_reports/crash_config.tres`. Tests: `tests/crash_reports/`.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -763,6 +782,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-26 | Backup saves, crash reports (section 6.37), Windows build script |
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |

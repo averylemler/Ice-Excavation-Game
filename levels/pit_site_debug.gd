@@ -43,6 +43,8 @@ static func _register_general(overlay: DebugOverlay, console: CheatConsole, coop
 		get_player: Callable) -> void:
 	overlay.register_panel("Network", Net.debug_lines)
 	overlay.register_panel("Co-op", coop.debug_lines)
+	overlay.register_panel("Save", SaveService.debug_lines)
+	CrashCheats.register(overlay, console)
 	overlay.register_panel("Steam", Net.steam.debug_lines)
 	overlay.register_panel("Ice", GameSession.ice.debug_lines)
 	overlay.register_panel("Specimen", GameSession.specimen.debug_lines)

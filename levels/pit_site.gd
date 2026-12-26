@@ -123,6 +123,10 @@ func _ready() -> void:
 		_pit.request_new_pit(new_size)
 	_register_debug()
 	_hud.bind_services()
+	if SaveService.loaded_backup_at != "":  # said once the loading screen has closed
+		_loading.toggled.connect(func(_open: bool) -> void:
+			_hud.show_message("Your save was damaged, so this is the backup from %s." % BackupList.when(SaveService.loaded_backup_at)),
+			CONNECT_ONE_SHOT)
 	_shop.bind_services()
 	_menu.bind_services(_coop, _cold_cases, _expedition_site.service)
 	_expedition_site.bind_hud(_hud.show_message)

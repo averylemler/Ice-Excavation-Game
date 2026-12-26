@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="GuideConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+refresh_seconds = 0.25
+done_seconds = 2.4
+near = 4.0
+marker_hides_within = 3.0
+night_warning_seconds = 90.0
+bear_speed = 2.4
+lead_distance = 8.0
+greet_distance = 2.8
+greet_seconds = 4.0
+beside = 2.0
+speech_height = 2.35
+path_cell = 0.75
+hole_depth = 0.35
+mound_height = 0.2
+hint_seconds = 6.0
+hint_seconds_per_letter = 0.05
+hint_gap = 1.5
+hole_hint_depth = 1.3
+dark_hint_depth = 5.0
+cold_hint_share = 0.7

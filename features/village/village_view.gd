@@ -32,6 +32,7 @@ var _pole: Node3D = null
 var _sign: Node3D = null
 var _home: Vector3 = Vector3.ZERO
 var _home_facing: float = 0.0
+var _lent: bool = false
 
 
 ## Follows the service. The bear waits behind the stand at `home` (world),
@@ -114,10 +115,33 @@ func is_bear_away() -> bool:
 	return _trip != null
 
 
+## Hands the bear over to someone else to move (GuideBear leading a new
+## player), or null if it is away building. It doesn't build until it is back.
+func lend_bear() -> PolarBear:
+	if _trip != null or _lent:
+		return null
+	_lent = true
+	return bear
+
+
+## Puts a lent bear back behind its stand; it goes to build what was paid for meanwhile.
+func take_back_bear() -> void:
+	if not _lent:
+		return
+	_lent = false
+	_send_bear_home()
+	_next_trip()
+
+
+## Where the bear waits, behind the counter (world).
+func bear_home() -> Vector3:
+	return _home
+
+
 ## Lines for the debug overlay (added to the village panel).
 func debug_lines() -> PackedStringArray:
 	return PackedStringArray(["bear %s, next job building %d, bear at %s" % [
-		"away" if _trip != null else "at the stand", _next_job(), bear.global_position.snapped(Vector3.ONE * 0.1)]])
+		"lent to the guide" if _lent else ("away" if _trip != null else "at the stand"), _next_job(), bear.global_position.snapped(Vector3.ONE * 0.1)]])
 
 
 func _on_building_added(index: int, grade: int, loaded: bool) -> void:
@@ -197,6 +221,8 @@ func _is_family_home(index: int) -> bool:
 
 
 func _next_trip() -> void:
+	if _lent or _next_job() < 0:
+		return
 	while _next_job() >= 0:
 		var index: int = _next_job()
 		var building: VillageBuilding = _buildings[index]
@@ -225,7 +251,7 @@ func _clear() -> void:
 
 
 func _send_bear_home() -> void:
-	if not bear.is_inside_tree():
+	if _lent or not bear.is_inside_tree():
 		return
 	bear.global_position = _home
 	bear.face(Vector3(sin(_home_facing), 0.0, cos(_home_facing)), true)

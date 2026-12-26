@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"letter"
+triggers = Array[StringName]([&"letter"])
+title = "You have a letter"
+text = "The snowbird brings rumors about what is buried below. Read them in the Pit menu, under Letters."
+action = &"dig_menu"
+action_text = "Open the Pit menu"

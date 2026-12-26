@@ -12,6 +12,9 @@ extends Resource
 @export var sensitivity_range: Vector2 = Vector2(0.25, 3.0)
 ## Control tips (bottom left corner) shown on first start.
 @export var default_control_tips: bool = true
+## Next goal (top left) and first-time hints (top right) shown on first start.
+@export var default_next_goal: bool = true
+@export var default_first_hints: bool = true
 
 @export_group("Ice weight")
 ## Unit for ice weights on first start: 0 = pounds, 1 = kilograms (Avery).

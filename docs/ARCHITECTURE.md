@@ -117,6 +117,7 @@ res://
 │  ├─ building/               ← BuildingConfig (lampposts, hole covers, bridges, decor)
 │  ├─ game_viewer/            ← GameViewerConfig (dev page: when a price or find counts as a gap)
 │  ├─ upgrade_looks/          ← UpgradeLooksConfig (the props upgrades add to the world)
+│  ├─ guide/                  ← GuideConfig, one GuideGoal per goal, one GuideHint per hint
 │  ├─ upgrades/building/      ← the Building & Decor upgrades
 │  ├─ balance/                ← scorecard: feel rules, play styles, guesses about players
 │  └─ economy.tres            ← EconomyConfig (price per litre, etc.)
@@ -150,6 +151,7 @@ res://
 │  ├─ tool_rack/              ← the tool rack: store, sell back or delete tools
 │  ├─ survival/               ← dying (cold nights, cave-ins), the game-over card, sleeping in the tent
 │  ├─ building/               ← lampposts, hole covers, bridges and decor; light at night for machines
+│  ├─ guide/                  ← teaches new players: next goal, the bear that leads, first-time hints
 │  ├─ upgrade_looks/          ← visible upgrades: props that appear when an upgrade is owned
 │  ├─ balance/                ← balance scorecard: simulated players and feel rules (dev tool only)
 │  ├─ speed_test/             ← dev tool: plays fixed places and measures the game's speed
@@ -290,6 +292,13 @@ Nothing else may be an autoload without updating this table.
 | Board signs grow to fit their text (Bearville, lodge, museum, bear's stand, price board, job board, Dig here) | `UiStyle.fit_board` / `fit_board_pair`, `ShapeKit.board_label` (`core/shape_kit.gd`); Dig here plank in `levels/props/dig_here_sign.tscn` | done |
 | UI icons (tools, build menu, jobs, coin, pack, find, depth, home) | `assets/ui/icons/*.png`, rendered by `tools/make_icons.gd` (+ `make_icons_steps.gd`, `make_icons_shapes.gd`) | done |
 | UI debug panel, cheats, screenshots, tests | F3 "UI" and cheats `ui_build`, `ui_controls`, `ui_hints` in `levels/pit_site_ui.gd`; `tools/ui_shots.gd`; `tests/ui/test_ui_pass.gd` | done |
+| **Guide: the first 30 minutes** (section 6.36, Avery 2026-12-25) | | |
+| Next goal: which one, how far along, when done (measured from game state, never saved) | `features/guide/guide.gd`, `guide_goal.gd`, `guide_facts.gd`; goals `data/guide/goals/*.tres` (file name order); card `features/ui/hud/goal_card.gd` (in `PitHud.add_card`) | done |
+| The polar bear leads the first dig, its way over the ice, the arrow over the goal | `features/guide/guide_bear.gd`, `guide_path.gd`, `goal_marker.gd`; borrowed with `VillageView.lend_bear` / `take_back_bear` | done |
+| First-time hints, each shown once per player | `features/guide/guide_hints.gd`, `guide_hint.gd`, events `guide_triggers.gd`; hints `data/guide/hints/*.tres`; card `features/ui/hud/hint_card.gd` (in `Hud.add_right_card`); seen ones `GameSettings.seen_hints` | done |
+| Guide wiring, places (mound, stand, shop, tent, board), on/off switches | `levels/pit_site_guide.gd`; switches `features/settings/settings_panel.gd` (`_build_guide`); numbers `data/guide/guide_config.tres` | done |
+| "Dig here" sign in a pit without mounds (most Small pits): beside the nearest top-layer find | `levels/pit_site_ui.gd` (`_over_shallow_find`) | done |
+| Guide debug panel, cheats, pictures and film, tests | F3 "Guide"; `guide_skip`, `guide_reset`, `guide_hint` in `features/guide/guide_cheats.gd`; `tools/guide_shots.gd`; `tests/guide/` | done |
 | "Dig here" sign placement | `levels/pit_site_ui.gd` (`place_dig_here_sign`, was in `pit_site.gd`) | done |
 | Shop screen ("Shop" tab: next step of each line) | `features/ui/shop/shop_panel.gd` | done |
 | Shop tech tree (Avery: upgrades as a tree, not a list): 10 categories down the left (Tools, Pack, Skills, Automation with Bears and Robots paths, Production, Survival, Exploration, Bearville, Museum, Trade), cards joined by lines, details and Buy on the right | `features/ui/shop/shop_panel.gd` (screen), `tech_tree_view.gd` (one category's cards and lines), `tech_node_card.gd` (a card), `tech_detail_panel.gd` (picked upgrade, Buy); layout math `features/upgrades/tech_tree_layout.gd`; categories and card sizes `data/tech_tree/tech_tree_config.tres` (`TechTreeConfig`, `TechCategory`); each upgrade's `category` / `branch` in its `.tres`; cheat `unlock_category <id>`; screenshots `tools/tech_tree_shots.gd`. "Coming later" tools are no longer shown | done |
@@ -731,6 +740,10 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 **Responsibility:** catching new lag before Avery does. `SpeedRunner` loads the pit level with a fixed seed and its own save folder, plays each place in `PLACES` (camp, digging, deep pit, beside a find, Bearville at night, a busy factory) for the same number of physics steps, and `SpeedProbe` times the game's own work in every frame and, with a graphics card, the whole frame. It uses cheats and `host_*` calls like the other dev tools; no game system knows about it except `PitSiteDebug`, which registers the cheat.
 
 **What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
+
+### 6.36 Guide (the first 30 minutes)
+**Responsibility:** the next goal on screen, the polar bear that leads the first dig, and a hint the first time each new thing turns up. **Read-only:** it measures the services' state and changes none, so it has no save section and no RPCs. Which hints a player has seen is a setting of theirs (`GameSettings`).
+**Debug:** F3 "Guide" lists every goal with done / to do, the hint queue and where the bear is going. Wrong goal? Look at `GuideFacts.is_done()`. See `features/guide/README.md`.
 
 ## 7. Coding conventions
 

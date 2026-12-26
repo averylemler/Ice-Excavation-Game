@@ -153,3 +153,4 @@ These are design choices only you should make. Each has a default we will use un
 | 2026-12-09 | Expeditions, finds spread over 2 to 3 expeditions, walk-in museum, Bearville growth plan |
 | 2026-12-14 | Automation: Ice Robot, Hopper, conveyor belts and Block Compactor, second robot, bear workers, depth milestones; Avery's later automation ideas on the roadmap |
 | 2026-12-19 | Saws cut drawn lines: draw on the ice, the saw cuts along it, closed shapes pop out as ice blocks; blocks over 40 lbs must be sawn smaller to carry and sell (1.25x the price of chipped ice) |
+| 2026-12-26 | Guide for the first 30 minutes built: the polar bear leads the first dig, the next goal on screen, first-time hints |

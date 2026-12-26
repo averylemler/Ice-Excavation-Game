@@ -22,6 +22,7 @@ var _tool_bar: ToolBar = ToolBar.new()
 var _hints: ContextHints = ContextHints.new()
 var _hint_card: PanelContainer = null
 var _corner: VBoxContainer = VBoxContainer.new()  # bottom left: warnings on top, tips below
+var _right: VBoxContainer = VBoxContainer.new()  # top right: stats card, first-time hints below
 var _controls: PanelContainer = PanelContainer.new()
 
 
@@ -71,6 +72,11 @@ func shown_hints() -> String:
 func add_corner_card(card: Control) -> void:
 	_corner.add_child(card)
 	_corner.move_child(card, 0)
+
+
+## Puts a card (first-time hints) in the top right corner, under the stats card.
+func add_right_card(card: Control) -> void:
+	_right.add_child(card)
 
 
 ## True while the control tips are on (Settings).
@@ -167,12 +173,16 @@ func _build() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	_stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_stats.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_stats.offset_right = -16.0
-	_stats.offset_left = -16.0
-	_stats.offset_top = 16.0
-	root.add_child(_stats)
+	_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_right.offset_right = -16.0
+	_right.offset_left = -16.0
+	_right.offset_top = 16.0
+	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.add_theme_constant_override("separation", 8)
+	_stats.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_right.add_child(_stats)
+	root.add_child(_right)
 	var cross: Label = UiStyle.new_label("+", 22, Color(1, 1, 1, 0.8))
 	_center(cross, root, 0.0)
 	_center(_prompt, root, 56.0)

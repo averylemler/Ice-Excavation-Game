@@ -157,7 +157,8 @@ static func _doorway(parent: Node3D, wide: float, high: float, door: Vector2, th
 
 
 # The chandelier in the middle of the main hall, and a crystal lamp on every
-# second pilaster of both halls (no shadows: cheap).
+# second pilaster of both halls, plus a soft light from the door side of each
+# hall (no shadows: cheap).
 static func _lamps(parent: Node3D, config: MuseumConfig, main: HallShell.Hall, giant: HallShell.Hall) -> Dictionary[OmniLight3D, float]:
 	var lamps: Dictionary[OmniLight3D, float] = {}
 	var crown: float = main.height + main.rise
@@ -174,6 +175,17 @@ static func _lamps(parent: Node3D, config: MuseumConfig, main: HallShell.Hall, g
 				var lamp: OmniLight3D = IceChandelier.sconce(parent, cut, fire, at, Vector3.LEFT * side)
 				lamp.omni_range = config.lamp_reach * (1.0 if hall == main else 1.6)
 				lamps[lamp] = config.lamp_energy * (1.0 if hall == main else 1.6)
+	# A soft light from the door side of each hall, so the finds are lit from
+	# the front as you walk in, not only from behind.
+	for hall: HallShell.Hall in [main, giant]:
+		var fill: OmniLight3D = OmniLight3D.new()
+		fill.position = Vector3(0.0, hall.height * 0.8, -hall.start - 1.0)
+		fill.light_color = great.light_color
+		fill.omni_range = config.front_light_reach
+		fill.omni_attenuation = 0.6
+		fill.light_specular = 0.1
+		parent.add_child(fill)
+		lamps[fill] = config.front_light_energy
 	cut.show(parent, "LampCrystals", config.crystal_material, false)
 	fire.show(parent, "LampFlames", config.flame_material, false)
 	return lamps
@@ -184,7 +196,7 @@ static func _bridge(parent: Node3D, config: MuseumConfig, length: float) -> void
 	var wood: StandardMaterial3D = ShapeKit.mat(WOOD, 0.85)
 	var rope: StandardMaterial3D = ShapeKit.mat(Color(0.75, 0.62, 0.4), 0.9)
 	var bw: float = config.bridge_width
-	_solid_box(parent, Vector3(bw, 0.1, length + 0.4), wood, Vector3(0.0, -0.05, length * 0.5))
+	_solid_box(parent, Vector3(bw, 0.1, length + 0.2), wood, Vector3(0.0, -0.05, length * 0.5 + 0.1))
 	for s: float in [-1.0, 1.0]:
 		var x: float = s * (bw * 0.5 - 0.05)
 		var post_z: float = 0.0

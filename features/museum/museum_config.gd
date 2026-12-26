@@ -46,6 +46,10 @@ extends Resource
 @export var lamp_height: float = 3.6
 @export var lamp_reach: float = 11.0
 @export var lamp_energy: float = 1.6
+## Soft light from the door side of each hall onto the fronts of the finds:
+## reach (m) and brightness.
+@export var front_light_reach: float = 26.0
+@export var front_light_energy: float = 2.2
 ## Share of their night brightness the lamps have by day.
 @export_range(0.0, 1.0) var lamp_by_day: float = 0.4
 ## Seconds between updates of the light to the time of day.

@@ -35,7 +35,7 @@ static func build(parent: Node3D, sheets: ArchedWall.Sheets, hall: HallShell.Hal
 	for side: float in [-1.0, 1.0]:
 		_turret(ice, Vector3(side * (edge + 0.1), -0.3, -0.1), hall.height + 1.6)
 	ice.paint(ArchedWall.TRIM)
-	ice.box(Vector3(edge * 2.0, 0.4, PORTICO + 0.55), Vector3(0.0, -0.21, (PORTICO + 0.55) * 0.5))  # the terrace
+	ice.box(Vector3(edge * 2.0, 0.4, PORTICO + 0.55), Vector3(0.0, -0.23, (PORTICO + 0.55) * 0.5))  # the terrace
 	ice.box(Vector3(edge * 2.0, 0.3, 0.3), Vector3(0.0, hall.height - 0.1, 0.12))
 	_owl_medallion(parent, ice, Vector3(0.0, COLUMN_HEIGHT + 1.75, PORTICO + 0.5))
 	var sign: MeshInstance3D = ShapeKit.box(parent, Vector3(5.4, 0.44, 0.06), ShapeKit.mat(Color(0.07, 0.2, 0.36), 0.25),

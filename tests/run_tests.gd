@@ -3,6 +3,7 @@ extends SceneTree
 ## prints PASS/FAIL. Exit code 0 = all passed, 1 = something failed.
 ##   godot --headless --path . -s res://tests/run_tests.gd
 ## Optional filter:  ... -s res://tests/run_tests.gd -- economy
+## Everything, several files at the same time (much faster): tools/run_tests.sh
 
 const TEST_ROOT: String = "res://tests"
 
@@ -23,21 +24,27 @@ func _run() -> void:
 		if filter != "" and not path.contains(filter):
 			continue
 		var script: GDScript = load(path) as GDScript
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("  FAIL  %s :: does not load (see the errors above)" % path.get_file())
+			continue
 		for method: Dictionary in script.get_script_method_list():
 			var name: String = method["name"]
 			if not name.begins_with("test_"):
 				continue
 			var test: TestCase = script.new() as TestCase
 			test.tree = self
+			var t0: int = Time.get_ticks_msec()
 			await test.before_each()
 			await test.call(name)
 			await test.after_each()
+			var seconds: float = (Time.get_ticks_msec() - t0) / 1000.0
 			if test.failures.is_empty():
 				passed += 1
-				print("  PASS  %s :: %s" % [path.get_file(), name])
+				print("  PASS  %s :: %s (%.1f s)" % [path.get_file(), name, seconds])
 			else:
 				failed += 1
-				print("  FAIL  %s :: %s" % [path.get_file(), name])
+				print("  FAIL  %s :: %s (%.1f s)" % [path.get_file(), name, seconds])
 				for f: String in test.failures:
 					print("        - " + f)
 	print("\n%d passed, %d failed" % [passed, failed])

@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Avery got stuck in the ice a couple of times (BUGS B-017): the walk
 ## collision must have no slits, and a player who does end up inside the ice
 ## is lifted out by the stuck guard (PitStuckGuard).
@@ -8,11 +8,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(559366007)  # Avery's pit
+	level = await open_pit(559366007)  # Avery's pit
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_frames(5)
 

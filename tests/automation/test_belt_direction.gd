@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Conveyor belt arrows point the way the ice rides: away from the hopper on
 ## a connected line (however the belt was laid), from the first click to the
 ## next on a loose belt. The build flow (Avery: no N key): pick the belt,
@@ -15,12 +15,7 @@ var placer: AutomationPlacer = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	hopper = GameSession.hopper
 	conveyor = GameSession.conveyor
 	blueprints = GameSession.blueprints

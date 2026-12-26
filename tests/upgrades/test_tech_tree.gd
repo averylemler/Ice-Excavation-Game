@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## The shop's tech tree (DECISIONS "Upgrades as a tech tree"): every upgrade
 ## sits in a category, the layout places every card once, one column right of
 ## the upgrade it needs, and the new Automation, Bearville, Museum and
@@ -104,12 +104,7 @@ func _def(id: StringName, requires: StringName, branch: String, cost: int) -> Up
 
 
 func test_new_upgrades_change_their_numbers() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	await wait_for_loading_screen(level)
 	var up: UpgradeService = GameSession.upgrades
 	var workers: WorkerService = GameSession.workers
@@ -137,12 +132,7 @@ func test_new_upgrades_change_their_numbers() -> void:
 
 
 func test_shop_opens_on_every_category() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	await wait_for_loading_screen(level)
 	var shop: ShopPanel = level.get_node("%ShopPanel") as ShopPanel
 	GameSession.economy.host_add_money(1000, &"test")

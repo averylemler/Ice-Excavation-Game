@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Bears' paths are searched a little each frame (WorkerPathQueue, BUGS
 ## B-052): the same path as one long search, without the freeze.
 
@@ -8,12 +8,7 @@ var level: Node3D = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 
 
 func after_each() -> void:

@@ -1,10 +1,9 @@
-extends TestCase
+extends LevelTest
 ## Plays the open pit through the real level: the pit builds with finds in
 ## the right layers, chipping fills the pack with layer-priced ice, hard
 ## layers need better tools, ladders, the bucket lift, the compactor, letters,
 ## and saving and loading the pit.
 
-const PIT_SAVE: String = "user://test_saves/pit_1.save"
 const SEED: int = 4242
 
 var level: Node3D = null
@@ -12,12 +11,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	DirAccess.remove_absolute(PIT_SAVE)
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_frames(2)
 

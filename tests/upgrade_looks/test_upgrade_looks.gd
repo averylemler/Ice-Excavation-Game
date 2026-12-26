@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Visible upgrades (Avery, 2026-12-20): owning an upgrade puts its props in
 ## the world, also for upgrades that come from a save made before looks
 ## existed; Glass Display Cases put every stand under glass; the museum's
@@ -8,10 +8,7 @@ var level: Node3D = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	await wait_frames(2)
 
 

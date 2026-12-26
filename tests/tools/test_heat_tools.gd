@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Heat tools (hair dryer, heat gun): a smooth melt, a side branch of the
 ## shop, and melt water that only counts with the Water Canister.
 ## See DECISIONS "Heat tools".
@@ -10,10 +10,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_frames(2)
 

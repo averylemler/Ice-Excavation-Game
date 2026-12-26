@@ -2,6 +2,24 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-25: Ice sounds solid (Avery)
+- **Avery:** footsteps on ice, the jackhammer and other tools sounded "like glass", every ice sound "too fragmented", "like pieces of plastic hitting each other", and ice landing in the Hopper sounded off.
+- **Cause:** glass recordings in each hit, and a layer of dozens of tiny ringing ticks meant as falling chips.
+- **Now:** one hard, dry crack with a dense knock per blow, and one smooth crunch behind it. Real ice being struck is loud for about 20 ms and almost silent after 40; the new hits fade at the same rate.
+- **Rule:** no glass and no scatter of separate ticks in an ice sound. In the Hopper you hear three heavy lumps, at the moments the three you see land.
+- **Sunrise and nightfall (Avery: "much more subtle and short"):** one quiet, round note each, 0.9 s, instead of the 3.1 s and 2.2 s stings.
+- **Alternative:** real ice recordings exist under CC BY 3.0, which needs a credit shown in the game. Kept in reserve.
+
+## 2026-12-26: Sound (Avery)
+- **Ask (Avery):** add sound first of the seven pieces of work; free sound effects are fine.
+- **Only CC0 sources** (public domain, no credit needed, commercial use allowed), plus sounds computed by our own script. CC-BY and CC-BY-SA files were left out, so nothing about sound has to be tracked in a shipped credits screen.
+- **Listeners, not calls in gameplay code:** features emit the signals they already had, and `features/audio` turns them into sound. Sound can't break digging or selling, and each PC plays its own without network messages.
+- **`Sfx` is a static class, not an autoload,** and makes a player per sound with a limit per sound id. A pool wasn't needed: the limits keep it to a few dozen players at most.
+- **A hit's pitch follows the tool only partly** (`tool_pitch_strength`), because bigger tools already have their own heavier recordings.
+- **Ice too hard for the tool** gives a quiet, thin "tink" so you hear that nothing came off.
+- **The background never creaks:** creaks are the cave-in warning. Drips only.
+- **Steps are worked out from how far each player moved,** so friends are heard too, and running is faster without extra data.
+
 ## 2026-12-25: Five gaps in prices and depths (Avery)
 - **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
 - **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.

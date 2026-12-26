@@ -7,9 +7,14 @@ extends Node3D
 ## VillageView and WorkerView move it.
 ## With `model` set (a Tripo model scene) it shows that instead of the
 ## shapes; with `walks` too it gets legs that move (BearSkin).
+## BearSounds (features/audio) finds every bear through GROUP and gives it steps,
+## work noises and a voice from its pose.
 ## Must NOT change game state.
 
 enum Pose { STAND, WALK, HANG, BUILD, CLIMB }
+
+## Every polar bear in the level is in this group.
+const GROUP: StringName = &"polar_bears"
 
 const FUR: Color = Color(0.95, 0.94, 0.9)
 const SHADE: Color = Color(0.85, 0.84, 0.8)
@@ -53,6 +58,7 @@ var _climbed: float = 0.0  # share of a pair of climbing steps
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_build()
 	for i: int in 2:
 		_move_leg(i)
@@ -102,6 +108,11 @@ func body() -> Node3D:
 ## Its right arm: tools it holds go on this (the hand is 0.47 m down).
 func arm() -> Node3D:
 	return _arm_r
+
+
+## Paws it has put down while walking so far (BearSounds).
+func steps_taken() -> int:
+	return _gait.steps
 
 
 ## Seconds one stride takes at `speed` m/s (the model lab films one).

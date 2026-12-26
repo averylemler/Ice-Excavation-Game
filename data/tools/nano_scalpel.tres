@@ -12,3 +12,5 @@ rank = 14
 coming_later = true
 model = &"nano_scalpel"
 motion = 2
+hit_sound = &"ice_tick"
+motor_sound = &"tool_beam"

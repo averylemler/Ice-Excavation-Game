@@ -20,4 +20,6 @@ reach = 2.9
 specimen_impact = 2.5
 damage_core_ratio = 0.3
 hit_pitch = 0.6
+hit_sound = &"ice_smash"
+motor_sound = &"tool_drill"
 motion = 2

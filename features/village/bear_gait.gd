@@ -34,6 +34,8 @@ var tips: Array[float] = [0.0, 0.0]
 ## (-1 to 1, toward the planted foot); 0 while standing.
 var bounce: float = 0.0
 var lean: float = 0.0
+## Paws put down since the start, while walking (BearSounds: one step each).
+var steps: int = 0
 
 var _homes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _step: float = 0.0  # m the body moves over one planted foot
@@ -138,6 +140,7 @@ func _walk(body: Transform3D, moved: Vector3, speed: float, delta: float) -> voi
 			if _swing[i] >= 0.0:
 				_planted[i] = spot + ahead * (_step * 0.5 - (at - air) * stride)
 				_swing[i] = -1.0
+				steps += 1
 			feet[i] = _planted[i]
 
 

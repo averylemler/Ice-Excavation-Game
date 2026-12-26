@@ -126,6 +126,7 @@ func _bridge(_index: int, entry: Dictionary) -> Node3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = PhysicsLayers.WORLD
 	body.collision_mask = 0
+	body.set_meta(&"step_sound", &"step_wood")  # Footsteps
 	PropKit.bridge(body, length, width)
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()

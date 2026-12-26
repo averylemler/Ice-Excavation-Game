@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SoundDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/audio/sound_definition.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/loops/tool_torch.ogg" id="s1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tool_torch"
+streams = Array[AudioStream]([ExtResource("s1")])
+channel = 0
+volume_db = 0.0
+pitch_spread = 0.0
+loops = true
+full_volume_m = 5.0
+max_distance_m = 40.0
+max_voices = 10
+min_gap = 0.0

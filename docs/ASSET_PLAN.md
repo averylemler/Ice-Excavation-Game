@@ -15,7 +15,7 @@ Code can make the ice, lighting, snow and effects look good. It can't make a fox
 | 2 | **Hand tools** (toothpick, spoon, chisel, pick, pickaxe) | Always on screen in first person | Tool/prop packs $10-40 | Give `ToolView` a scene per tool instead of `ToolModels.build()` (one small code change, planned) |
 | 3 | **Camp props** (tent, crates, shop table, generator, flags) | Makes the dig site feel like a real expedition | Arctic/camp prop packs $20-60 | Swap `levels/props/*.tscn` |
 | 4 | **Artifacts and space finds** (treasure chest, satellite, longship, UFO) | Later levels, bigger set pieces | $20-80 each, sci-fi kits $30-100 | Same as #1 |
-| 5 | **Sounds** (ice cracks, chips, tool hits, wind) | Audio sells "realism" as much as visuals | SFX packs $15-50 | Planned audio pass |
+| 5 | **Sounds** | Done with free CC0 sounds and computed ones (2026-12-26, see CREDITS.md). Recorded bear voices would be the first thing worth buying | SFX packs $15-50 | Swap files in `assets/audio/`, numbers in `data/audio/sounds/` |
 | 6 | **Snow/rock/ice textures** (PBR) | Ground and mountains | Many free (CC0, e.g. ambientCG, Poly Haven); paid $10-30 | Materials in `levels/pit_site.tscn` and `features/pit/pit_surroundings.gd` |
 
 **A sensible first purchase:** one realistic arctic animal pack plus a camp/props pack, about **$60-200** total. That covers the first 4 levels and the camp, which is everything a playtester sees in the first hour.
@@ -39,7 +39,7 @@ Everything below is a placeholder built from shapes today. Keep this list up to 
 | **Bear job board** | Blue board on two posts | Wooden Bearville notice board with paper job postings | `worker_view.gd` `_build_board()` |
 | **Ice sculptures** (bear artist) | Six simple shapes in tinted clear ice: bear, penguin, castle, leaping fish, snowflake, swan | Real carved-ice models with bevels and an engraved plinth | `features/workers/sculpture_models.gd` |
 | **Belt Splitter, Storage Silo, Sorter, Ice Polisher** | Coloured boxes, a tank with a gauge, a spinning polishing wheel | Machines that match the conveyor and compactor models | `features/automation/line_machine_models.gd` |
-| **Sounds** | None for automation | Drill whir, launch "thunk", hopper clatter, belt hum, press stamp, bear grunts | Later audio pass |
+| **Bear voices and motors** | Computed, not recorded | Real bear grunts and huffs, real drill and chainsaw recordings | `assets/audio/bears/`, `assets/audio/loops/` |
 
 ## Done in code so far (no purchase)
 - Ice: thickness-based colour and darkness, bubbles, cracks, frosty fresh cuts (`features/ice/ice.gdshader`).

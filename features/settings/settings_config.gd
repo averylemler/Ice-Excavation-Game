@@ -8,6 +8,10 @@ extends Resource
 @export var default_quality: int = 1
 ## Master volume (0..1) on first start.
 @export var default_volume: float = 0.8
+## Volume of digging, machines, bears and menus (0..1) on first start.
+@export var default_effects_volume: float = 1.0
+## Volume of the wind and the pit's air (0..1) on first start.
+@export var default_ambience_volume: float = 0.8
 ## Mouse sensitivity multiplier range (1 = PlayerConfig.mouse_sensitivity).
 @export var sensitivity_range: Vector2 = Vector2(0.25, 3.0)
 ## Control tips (bottom left corner) shown on first start.

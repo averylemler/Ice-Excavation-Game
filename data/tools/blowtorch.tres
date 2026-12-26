@@ -20,4 +20,5 @@ damage_core_ratio = 0.2
 melts = true
 water_value_ratio = 0.2
 hit_pitch = 0.9
+motor_sound = &"tool_torch"
 motion = 2

@@ -19,4 +19,5 @@ reach = 2.5
 specimen_impact = 1.0
 damage_core_ratio = 0.3
 hit_pitch = 1.0
+hit_sound = &"ice_hit"
 motion = 1

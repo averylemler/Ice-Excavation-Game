@@ -128,6 +128,7 @@ func _box(node_name: String, corner: Vector3, box_size: Vector3, material: Mater
 	body.collision_layer = PhysicsLayers.WORLD
 	body.collision_mask = 0
 	body.position = corner + box_size * 0.5
+	body.set_meta(&"step_sound", &"step_wood")  # Footsteps
 	var mesh: BoxMesh = BoxMesh.new()
 	mesh.size = box_size
 	var view: MeshInstance3D = MeshInstance3D.new()

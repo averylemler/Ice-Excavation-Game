@@ -1,6 +1,6 @@
 class_name GameSettings
 extends RefCounted
-## The player's own settings (volume, mouse sensitivity, graphics level,
+## The player's own settings (three volumes, mouse sensitivity, graphics level,
 ## pounds or kilograms for ice, control tips on or off),
 ## kept in user://settings.cfg on this PC only (never saved with a pit or sent
 ## to other players). One shared instance: GameSettings.current().
@@ -18,6 +18,10 @@ static var _current: GameSettings = null
 static var path: String = "user://settings.cfg"
 
 var volume: float = 0.8
+## Digging, machines, bears and menus (0..1), under the main volume.
+var effects_volume: float = 1.0
+## Wind and the pit's air (0..1), under the main volume.
+var ambience_volume: float = 0.8
 var sensitivity: float = 1.0
 var quality: int = 1
 ## Unit ice weights are shown in (IceWeight.LBS or IceWeight.KG).
@@ -38,6 +42,8 @@ static func current() -> GameSettings:
 ## Reads the file (missing values keep the defaults).
 func load_file() -> void:
 	volume = CONFIG.default_volume
+	effects_volume = CONFIG.default_effects_volume
+	ambience_volume = CONFIG.default_ambience_volume
 	sensitivity = 1.0
 	quality = CONFIG.default_quality
 	weight_unit = CONFIG.default_weight_unit
@@ -48,6 +54,10 @@ func load_file() -> void:
 		var sens: float = file.get_value(SECTION, "sensitivity", sensitivity)
 		var q: int = file.get_value(SECTION, "quality", quality)
 		volume = clampf(v, 0.0, 1.0)
+		var effects: float = file.get_value(SECTION, "effects_volume", effects_volume)
+		var ambience: float = file.get_value(SECTION, "ambience_volume", ambience_volume)
+		effects_volume = clampf(effects, 0.0, 1.0)
+		ambience_volume = clampf(ambience, 0.0, 1.0)
 		sensitivity = clampf(sens, CONFIG.sensitivity_range.x, CONFIG.sensitivity_range.y)
 		quality = clampi(q, 0, CONFIG.presets.size() - 1)
 		var unit: int = file.get_value(SECTION, "weight_unit", weight_unit)
@@ -58,6 +68,20 @@ func load_file() -> void:
 ## Sets master volume (0..1).
 func set_volume(value: float) -> void:
 	volume = clampf(value, 0.0, 1.0)
+	apply_audio()
+	_save()
+
+
+## Sets the volume of digging, machines, bears and menus (0..1).
+func set_effects_volume(value: float) -> void:
+	effects_volume = clampf(value, 0.0, 1.0)
+	apply_audio()
+	_save()
+
+
+## Sets the volume of the wind and the pit's air (0..1).
+func set_ambience_volume(value: float) -> void:
+	ambience_volume = clampf(value, 0.0, 1.0)
 	apply_audio()
 	_save()
 
@@ -91,10 +115,19 @@ func preset() -> GraphicsPreset:
 	return CONFIG.presets[quality]
 
 
-## Master bus volume.
+## Sets the volume of every audio bus (default_bus_layout.tres).
 func apply_audio() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
-	AudioServer.set_bus_mute(0, volume <= 0.0)
+	_set_bus(&"Master", volume)
+	_set_bus(&"Effects", effects_volume)
+	_set_bus(&"Interface", effects_volume)
+	_set_bus(&"Ambience", ambience_volume)
+
+
+static func _set_bus(bus: StringName, share: float) -> void:
+	var index: int = AudioServer.get_bus_index(bus)
+	if index >= 0:
+		AudioServer.set_bus_volume_db(index, linear_to_db(maxf(share, 0.0001)))
+		AudioServer.set_bus_mute(index, share <= 0.0)
 
 
 ## Applies the graphics level to a viewport, its environment and sun.
@@ -118,7 +151,8 @@ func debug_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"graphics %s: render %.0f %%, msaa %d, shadows %s, ssao %s, ice detail %d" % [p.display_name,
 			p.render_scale * 100.0, p.msaa, p.shadows, p.ssao, p.ice_detail],
-		"volume %.0f %%, mouse sensitivity %.2fx, ice in %s" % [volume * 100.0, sensitivity,
+		"volume %.0f %% (effects %.0f, wind %.0f), mouse sensitivity %.2fx, ice in %s" % [volume * 100.0,
+			effects_volume * 100.0, ambience_volume * 100.0, sensitivity,
 			"kg" if weight_unit == 1 else "lbs"],
 		"control tips %s" % ("on" if control_tips else "off"),
 		"FPS %d" % Engine.get_frames_per_second(),
@@ -128,6 +162,8 @@ func debug_lines() -> PackedStringArray:
 func _save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(SECTION, "volume", volume)
+	file.set_value(SECTION, "effects_volume", effects_volume)
+	file.set_value(SECTION, "ambience_volume", ambience_volume)
 	file.set_value(SECTION, "sensitivity", sensitivity)
 	file.set_value(SECTION, "quality", quality)
 	file.set_value(SECTION, "weight_unit", weight_unit)

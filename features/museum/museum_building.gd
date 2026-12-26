@@ -159,5 +159,6 @@ static func _solid(parent: Node3D, size: Vector3, at: Vector3) -> void:
 	box.size = size
 	shape.shape = box
 	body.position = at
+	body.set_meta(&"step_sound", &"step_wood")  # Footsteps
 	body.add_child(shape)
 	parent.add_child(body)

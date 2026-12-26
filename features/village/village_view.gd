@@ -21,6 +21,8 @@ var looks_anchor: Node3D = Node3D.new()
 
 ## The town's lampposts and recruiting posters (from upgrades).
 var decor: VillageDecor = VillageDecor.new()
+## Lights the tall buildings' windows after dark.
+var night: VillageNight = VillageNight.new()
 
 var _service: VillageService = null
 var _config: VillageConfig = null
@@ -49,6 +51,9 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	add_child(bear)
 	decor.name = "Decor"
 	add_child(decor)
+	night.name = "Night"
+	night.follow(_buildings)
+	add_child(night)
 	_send_bear_home()
 	place()
 	service.building_added.connect(_on_building_added)

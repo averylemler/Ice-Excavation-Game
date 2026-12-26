@@ -23,7 +23,9 @@ extends Resource
 ## Every building of the town, in the order the bear builds them. The town is
 ## finished after the last one. Homes: igloo, big_igloo, ice_house. Special
 ## buildings (each once, at its own spot): fire_pit, town_square, ice_tower,
-## lodge, great_hall.
+## lodge, great_hall. From Blue Ice down also tall ones (at tall_spots):
+## townhouse, apartments, clock_tower, high_rise, skyscraper, crystal_tower,
+## frost_spire, and the stadium that finishes the town.
 @export var plan: Array[StringName] = []
 ## The bear rides over to build once it has this many pounds of ice stored
 ## toward the next building (Avery: 1000 lbs was too rarely, 500 lbs too
@@ -63,6 +65,16 @@ extends Resource
 ## Where each special building stands: x = radius from the square's middle
 ## (m), y = angle in degrees (0 = toward the camp, 180 = the far side).
 @export var special_spots: Dictionary[StringName, Vector2] = {}
+## Where the tall buildings stand (same numbers; + degrees = to the left as
+## you face the town from the pit): the first of a kind takes its first spot,
+## and so on. Low ones at the sides, the highest behind the town, so they
+## make a skyline from the pit and hide nothing.
+@export var tall_spots: Dictionary[StringName, PackedVector2Array] = {}
+## Lanes the bear walks round the square between the rings of buildings:
+## radius (m), from the inside out.
+@export var lane_radii: PackedFloat32Array = PackedFloat32Array([11.0, 16.7, 25.8])
+## Directions (degrees) in which every lane is joined to the next one out.
+@export var lane_links: PackedFloat32Array = PackedFloat32Array([78.0, 165.0, -163.0])
 
 @export_group("Lampposts and posters")
 ## With Town Street Lamps the town starts with this many lampposts (along the

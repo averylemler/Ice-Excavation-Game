@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cave_in"
+triggers = Array[StringName]([&"fell_in"])
+title = "That was a cave-in"
+text = "A wide roof of ice can fall. When it creaks, get out. Support Beams from the tool shop hold it up."
+urgent = true

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dark"
+triggers = Array[StringName]([&"dark"])
+title = "It gets dark down here"
+text = "Sunlight doesn't reach this far. The tool shop sells a Headlamp, under Survival."

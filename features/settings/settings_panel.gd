@@ -1,7 +1,7 @@
 class_name SettingsPanel
 extends ScrollContainer
 ## Settings controls (volume, mouse sensitivity, graphics level, ice weight
-## unit, control tips on or off), used by the
+## unit, control tips, next goal and first-time hints on or off), used by the
 ## title screen and the pit menu's Settings tab, and a Controls button that
 ## shows every key (ControlsList). Writes to GameSettings only.
 ## Scrolls vertically so the long controls list never runs off the screen;
@@ -12,6 +12,8 @@ var _sensitivity: HSlider = HSlider.new()
 var _quality: OptionButton = OptionButton.new()
 var _weight_unit: OptionButton = OptionButton.new()
 var _control_tips: CheckButton = CheckButton.new()
+var _next_goal: CheckButton = CheckButton.new()
+var _first_hints: CheckButton = CheckButton.new()
 var _volume_label: Label = Label.new()
 var _sensitivity_label: Label = Label.new()
 var _box: VBoxContainer = VBoxContainer.new()
@@ -63,6 +65,7 @@ func _ready() -> void:
 	_control_tips.button_pressed = settings.control_tips
 	_control_tips.toggled.connect(func(on: bool) -> void: settings.set_control_tips(on))
 	_box.add_child(_control_tips)
+	_build_guide(settings)
 	_box.add_child(HSeparator.new())
 	var controls: ControlsList = ControlsList.new()
 	controls.visible = false
@@ -74,6 +77,24 @@ func _ready() -> void:
 	_box.add_child(toggle)
 	_box.add_child(controls)
 	_update_labels()
+
+
+# The next goal, the first-time hints, and seeing the hints again.
+func _build_guide(settings: GameSettings) -> void:
+	_next_goal.text = "Next goal and the bear's help (top left)"
+	_next_goal.button_pressed = settings.next_goal
+	_next_goal.toggled.connect(func(on: bool) -> void: settings.set_next_goal(on))
+	_box.add_child(_next_goal)
+	_first_hints.text = "Hints the first time something is new (top right)"
+	_first_hints.button_pressed = settings.first_hints
+	_first_hints.toggled.connect(func(on: bool) -> void: settings.set_first_hints(on))
+	_box.add_child(_first_hints)
+	var again: Button = Button.new()
+	again.text = "Show every hint again"
+	again.pressed.connect(func() -> void:
+		settings.forget_hints()
+		again.text = "Hints will show again")
+	_box.add_child(again)
 
 
 func _row(label: Label, slider: HSlider) -> void:

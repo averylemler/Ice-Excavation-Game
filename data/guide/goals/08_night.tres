@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 9
+urgent = true
+title = "Get to the tent before you freeze"
+text = "Nights are deadly without a jacket. Walk back to camp and stay in the tent."
+spot = &"tent"
+ready_text = "Nights are deadly without a jacket. Sleep in the tent until morning."
+ready_action = &"interact"
+ready_action_text = "Sleep in the sleeping bag"
+bear_says = "NIGHT IS COMING
+You have no jacket. Sleep in
+the tent, we dig on tomorrow!"

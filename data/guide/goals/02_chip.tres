@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+amount = 10.0
+bear_leads = true
+title = "Chip some ice"
+text = "Point at the ice by the sign and hold the button. What you chip goes into your pack."
+action = &"use_tool"
+action_text = "Chip the ice"
+spot = &"mound"
+bear_says = "DIG HERE
+Hold left click on the ice.
+Small tool, small bites!"

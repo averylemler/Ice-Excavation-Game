@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beams"
+triggers = Array[StringName]([&"buy:support_beams"])
+title = "Support Beams"
+text = "Stand one under a wide roof of ice and it won't fall near the beam."
+action = &"build_menu"
+action_text = "Build menu, then Support beam"

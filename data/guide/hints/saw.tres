@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"saw"
+triggers = Array[StringName]([&"buy:tool_hand_saw", &"buy:tool_chainsaw"])
+title = "Saws cut along a line"
+text = "Hold the button and drag across the ice, then let go. Draw a closed shape and a whole block comes out."
+action = &"use_tool"
+action_text = "Hold and drag"

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 4
+target = &"tool_spoon"
+bear_leads = true
+title = "Buy the Spoon"
+text = "Dig and sell a little more ice. The Spoon digs much faster than a toothpick."
+spot = &"mound"
+bear_says = "NOW GET A BETTER TOOL
+A bit more ice and you can
+pay for the Spoon."
+ready_bear_says = "YOU CAN BUY THE SPOON
+The table with tools in camp is
+the tool shop. Go and press E."
+ready_text = "You have enough. Go to the tool shop, the table with tools in camp."
+ready_action = &"interact"
+ready_action_text = "Open the tool shop"
+ready_spot = &"shop"

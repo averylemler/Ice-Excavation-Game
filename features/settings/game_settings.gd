@@ -1,7 +1,8 @@
 class_name GameSettings
 extends RefCounted
 ## The player's own settings (volume, mouse sensitivity, graphics level,
-## pounds or kilograms for ice, control tips on or off),
+## pounds or kilograms for ice, control tips, next goal and first-time hints on
+## or off, and which hints this player has seen),
 ## kept in user://settings.cfg on this PC only (never saved with a pit or sent
 ## to other players). One shared instance: GameSettings.current().
 ## Changing a value saves it and emits `changed`; levels listen and apply the
@@ -24,6 +25,12 @@ var quality: int = 1
 var weight_unit: int = 0
 ## Show the control tips in the bottom left corner (ContextHints).
 var control_tips: bool = true
+## Show the next goal, its arrow and the bear that leads the first dig (Guide).
+var next_goal: bool = true
+## Show a hint the first time something new turns up (GuideHints).
+var first_hints: bool = true
+## Ids of the hints this player has seen.
+var seen_hints: PackedStringArray = PackedStringArray()
 
 
 ## The shared settings, loaded from disk the first time.
@@ -42,6 +49,9 @@ func load_file() -> void:
 	quality = CONFIG.default_quality
 	weight_unit = CONFIG.default_weight_unit
 	control_tips = CONFIG.default_control_tips
+	next_goal = CONFIG.default_next_goal
+	first_hints = CONFIG.default_first_hints
+	seen_hints = PackedStringArray()
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(path) == OK:
 		var v: float = file.get_value(SECTION, "volume", volume)
@@ -53,6 +63,9 @@ func load_file() -> void:
 		var unit: int = file.get_value(SECTION, "weight_unit", weight_unit)
 		weight_unit = clampi(unit, 0, 1)
 		control_tips = file.get_value(SECTION, "control_tips", control_tips) == true
+		next_goal = file.get_value(SECTION, "next_goal", next_goal) == true
+		first_hints = file.get_value(SECTION, "first_hints", first_hints) == true
+		seen_hints = file.get_value(SECTION, "seen_hints", seen_hints)
 
 
 ## Sets master volume (0..1).
@@ -84,6 +97,36 @@ func set_weight_unit(unit: int) -> void:
 func set_control_tips(on: bool) -> void:
 	control_tips = on
 	_save()
+
+
+## Shows or hides the next goal and the bear's help.
+func set_next_goal(on: bool) -> void:
+	next_goal = on
+	_save()
+
+
+## Turns the first-time hints on or off.
+func set_first_hints(on: bool) -> void:
+	first_hints = on
+	_save()
+
+
+## True if this player has seen hint `id`.
+func has_seen_hint(id: StringName) -> bool:
+	return seen_hints.has(String(id))
+
+
+## Remembers that hint `id` was shown (no `changed`: nothing else depends on it).
+func mark_hint_seen(id: StringName) -> void:
+	if not has_seen_hint(id):
+		seen_hints.append(String(id))
+		_write()
+
+
+## Forgets the seen hints, so each shows once more.
+func forget_hints() -> void:
+	seen_hints.clear()
+	_write()
 
 
 ## The current graphics level.
@@ -120,17 +163,25 @@ func debug_lines() -> PackedStringArray:
 			p.render_scale * 100.0, p.msaa, p.shadows, p.ssao, p.ice_detail],
 		"volume %.0f %%, mouse sensitivity %.2fx, ice in %s" % [volume * 100.0, sensitivity,
 			"kg" if weight_unit == 1 else "lbs"],
-		"control tips %s" % ("on" if control_tips else "off"),
+		"control tips %s, next goal %s, first-time hints %s (%d seen)" % ["on" if control_tips else "off",
+			"on" if next_goal else "off", "on" if first_hints else "off", seen_hints.size()],
 		"FPS %d" % Engine.get_frames_per_second(),
 	])
 
 
 func _save() -> void:
+	_write()
+	changed.emit()
+
+
+func _write() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(SECTION, "volume", volume)
 	file.set_value(SECTION, "sensitivity", sensitivity)
 	file.set_value(SECTION, "quality", quality)
 	file.set_value(SECTION, "weight_unit", weight_unit)
 	file.set_value(SECTION, "control_tips", control_tips)
+	file.set_value(SECTION, "next_goal", next_goal)
+	file.set_value(SECTION, "first_hints", first_hints)
+	file.set_value(SECTION, "seen_hints", seen_hints)
 	file.save(path)
-	changed.emit()

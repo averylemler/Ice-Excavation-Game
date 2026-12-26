@@ -2,6 +2,17 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Guide for the first 30 minutes (Avery)
+- **Ask (Avery):** a guided first dig led by the bear, a hint the first time each new thing shows up, and a next goal on screen.
+- **Goals are measured, not remembered:** "sold ice", "owns the Spoon", "3 kinds of finds" are read from the services. Old saves start at the right goal, co-op needs no messages, and there is no save section to migrate.
+- **No forced steps:** nothing is locked while the bear leads. A player who runs ahead skips the goals they have done.
+- **The trader itself leads,** borrowed from its stand, so the player knows who buys the ice. Selling works while it is away.
+- **It has its own simple path finder** over the surface. `WorkerPaths` searches tunnels and floors and costs up to 0.4 s on fresh ice, which a new player would feel.
+- **Cards stack in the corner columns** (goal under the pit card, hints under the stats card), so they can't cover the warmth meter or each other. Each has its own switch in Settings.
+- **The first evening jumps ahead of every other goal,** because a night without a jacket ends the game.
+- **Most Small pits have no mound,** so the "Dig here" sign, which was missing there, now stands beside the nearest find in the top layer.
+- **Rejected:** a separate tutorial level (more to build, and players skip it).
+
 ## 2026-12-25: Five gaps in prices and depths (Avery)
 - **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
 - **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.

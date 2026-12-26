@@ -68,18 +68,37 @@ func menu_open() -> bool:
 
 
 ## A "Dig here" sign at the foot of the mound nearest the camp, facing the
-## camp, so a new player knows where to start (Avery). Called for each pit.
+## camp, so a new player knows where to start (Avery). Most Small pits have
+## no room for a mound: there it stands by the nearest find in the top layer.
+## Called for each pit.
 func place_dig_here_sign(pit: PitService) -> void:
 	var index: int = PitMounds.nearest(pit.mounds, pit.config.camp_center)
-	dig_here.visible = index >= 0
-	if index < 0:
+	var spot: Vector2 = PitMounds.sign_spot(pit.mounds[index], pit.config.camp_center) if index >= 0 \
+			else _over_shallow_find(pit)
+	dig_here.visible = spot.is_finite()
+	if not dig_here.visible:
 		return
 	if dig_here.get_parent() == null:
 		_terrain.add_child(dig_here)
-	var spot: Vector2 = PitMounds.sign_spot(pit.mounds[index], pit.config.camp_center)
 	dig_here.position = Vector3(spot.x, _terrain.surface_y(), spot.y)
 	var away: Vector2 = spot * 2.0 - pit.config.camp_center
 	dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
+
+
+# Beside the top layer's find nearest the camp, on the camp's side of it
+# (pit-space x, z), or INF if every one is under the deck.
+func _over_shallow_find(pit: PitService) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	var deck: Rect2 = pit.config.camp_rect().grow(1.0)
+	for entry: Dictionary in pit.layout:
+		var layer: int = entry["layer"]
+		var c: Vector3 = (entry["box"] as AABB).get_center()
+		var at: Vector2 = Vector2(c.x, c.z)
+		at += (pit.config.camp_center - at).normalized()
+		if layer == 0 and not deck.has_point(at) \
+				and at.distance_to(pit.config.camp_center) < best.distance_to(pit.config.camp_center):
+			best = at
+	return best
 
 
 ## The hints for the bottom-left corner, most useful first (see ContextHints).

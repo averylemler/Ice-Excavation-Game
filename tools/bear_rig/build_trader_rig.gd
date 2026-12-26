@@ -1,13 +1,14 @@
 extends SceneTree
 ## Turns the trader's Tripo model, which is one solid piece, into a mesh with
-## bones: cuts each arm loose from the body along the armpit, closes both
-## sides of the cut, and ties every point to the bones of BearSkin. Run it
+## bones: cuts each arm loose from the body along the armpit, closes the
+## body, makes the arms round, and ties every point to the bones of BearSkin. Run it
 ## again when the Tripo model changes:
 ##   godot --headless --path . -s res://tools/bear_rig/build_trader_rig.gd
 ## then import the project (--import). Dev tool. Writes polar_bear_trader_rig.res
 ## and polar_bear_trader_rig_color.jpg in assets/village/polar_bear_trader/.
 
 const Fur: GDScript = preload("res://tools/bear_rig/bear_fur.gd")
+const RoundArm: GDScript = preload("res://tools/bear_rig/round_arm.gd")
 const MODEL: String = "res://levels/props/polar_bear_model.tscn"
 const OUT: String = "res://assets/village/polar_bear_trader/polar_bear_trader_rig.res"
 const OUT_COLORS: String = "res://assets/village/polar_bear_trader/polar_bear_trader_rig_color.jpg"
@@ -21,6 +22,8 @@ const FOREARM: float = 0.42
 ## How thick the arm is (m), and the plane beside the chest where it starts.
 const THICK: float = 0.29
 const CHEST: float = 0.35
+## How far the patch on the body stands out in its middle (m).
+const BULGE: float = 0.08
 ## Loose parts with fewer points than this near the paw are claws.
 const CLAW_POINTS: int = 133
 const CLAW_REACH: float = 0.17
@@ -30,8 +33,6 @@ const FINE: float = 0.05
 ## toward the paw pads (between these distances from the tip).
 const PADS: float = 0.11
 const PADS_END: float = 0.18
-## Skin this near the cut (m) tucks in when the arm goes up.
-const RIM: float = 0.2
 
 var _points: PackedVector3Array  # every corner of every triangle, in bear space
 var _normals: PackedVector3Array
@@ -41,6 +42,7 @@ var _at: PackedVector3Array  # welded points
 var _next: Array[Dictionary] = []  # welded point -> {neighbour: true}
 var _part: PackedInt32Array  # welded point -> loose part
 var _fur: Fur = null
+var _round: Array[RoundArm] = [RoundArm.new(0), RoundArm.new(1)]
 
 
 func _initialize() -> void:
@@ -70,7 +72,9 @@ func _run() -> void:
 	for t: int in _points.size() / 3:
 		_cut(out, t * 3, arms, cuts)
 	for s: int in 2:
-		_close(out, cuts[s], s + 1)
+		_close(out, cuts[s])
+		for corner: Array in _round[s].tube():
+			_corner(out, corner[0] as Vector3, corner[1] as Vector3, _fur.spot(corner[2] as Vector2), s + 1)
 	out.index()
 	out.generate_tangents()
 	var mesh: ArrayMesh = out.commit()
@@ -212,10 +216,18 @@ func _cut(out: SurfaceTool, t: int, arms: Array[PackedFloat32Array], cuts: Array
 	_fan(out, [[_points[t], _normals[t], _uvs[t], 0.0], [_points[t + 1], _normals[t + 1], _uvs[t + 1], 0.0], [_points[t + 2], _normals[t + 2], _uvs[t + 2], 0.0]], 0)
 
 
+# Adds an outline of 3 or 4 corners. Skin of an arm that was hidden is left
+# out: the tube shows there.
 func _fan(out: SurfaceTool, ring: Array[Array], side: int) -> void:
 	for i: int in range(1, ring.size() - 1):
+		var middle: Vector3 = ((ring[0][0] as Vector3) + (ring[i][0] as Vector3) + (ring[i + 1][0] as Vector3)) / 3.0
+		if side > 0 and _round[side - 1].covers(middle) and (_round[side - 1].is_inner(middle) or _fur.is_dark([ring[0][2] as Vector2, ring[i][2] as Vector2, ring[i + 1][2] as Vector2])):
+			continue
 		for corner: Array in [ring[0], ring[i], ring[i + 1]]:
-			_corner(out, corner[0] as Vector3, corner[1] as Vector3, corner[2] as Vector2, side, corner[3] as float)
+			var skin: Array[Vector3] = [corner[0] as Vector3, corner[1] as Vector3]
+			if side > 0:
+				skin = _round[side - 1].fit(skin[0], skin[1], corner[3] as float)
+			_corner(out, skin[0], skin[1], corner[2] as Vector2, side)
 
 
 func _nearest(to: Vector3, part: int) -> int:
@@ -243,9 +255,8 @@ func _along_surface(from: int) -> PackedFloat32Array:
 	return out
 
 
-# Adds a corner, tied to the bones. `side`: 0 body, 1 or 2 an arm; `deep`: how
-# far (m) from the cut.
-func _corner(out: SurfaceTool, p: Vector3, normal: Vector3, uv: Vector2, side: int, deep: float) -> void:
+# Adds a corner, tied to the bones. `side`: 0 body, 1 or 2 an arm.
+func _corner(out: SurfaceTool, p: Vector3, normal: Vector3, uv: Vector2, side: int) -> void:
 	var weights: PackedFloat32Array = [1.0, 0.0, 0.0, 0.0]
 	var bones: PackedInt32Array = [BearSkin.BODY, 0, 0, 0]
 	var s: int = side - 1 if side > 0 else 0 if p.x < 0.0 else 1
@@ -262,9 +273,10 @@ func _corner(out: SurfaceTool, p: Vector3, normal: Vector3, uv: Vector2, side: i
 		var elbow: Vector3 = BearSkin.joint(BearSkin.ELBOW, s)
 		var toward: Vector3 = ((BearSkin.joint(BearSkin.HAND, s) - elbow).normalized() - (BearSkin.joint(BearSkin.SHOULDER, s) - elbow).normalized()).normalized()
 		var lower: float = smoothstep(-0.08, 0.1, (p - elbow).dot(toward))
-		var tuck: float = (1.0 - smoothstep(0.0, RIM, deep)) * (1.0 - top) if side > 0 else 0.0
-		bones = [BearSkin.BODY, BearSkin.UPPER[s], BearSkin.LOWER[s], BearSkin.TUCK[s]]
-		weights = [1.0 - arm, arm * (1.0 - lower) * (1.0 - tuck), arm * lower, arm * (1.0 - lower) * tuck]
+		bones = [BearSkin.BODY, BearSkin.UPPER[s], BearSkin.LOWER[s], BearSkin.TWIST[s]]
+		var shoulder: Vector3 = BearSkin.joint(BearSkin.SHOULDER, s)
+		var twist: float = smoothstep(0.0, 0.9, (p - shoulder).dot(elbow - shoulder) / (elbow - shoulder).length_squared())
+		weights = [1.0 - arm, arm * (1.0 - lower) * (1.0 - twist), arm * lower, arm * (1.0 - lower) * twist]
 	out.set_normal(normal)
 	out.set_uv(uv)
 	out.set_bones(bones)
@@ -272,22 +284,19 @@ func _corner(out: SurfaceTool, p: Vector3, normal: Vector3, uv: Vector2, side: i
 	out.add_vertex(p)
 
 
-# Closes the hole arm `side` leaves in the body, and the end of the arm, with
-# a rounded patch of fur each.
-func _close(out: SurfaceTool, cut: Array, side: int) -> void:
+# Closes the hole an arm leaves in the body with a rounded patch of fur.
+func _close(out: SurfaceTool, cut: Array) -> void:
 	var middle: Vector3 = Vector3.ZERO
 	for edge: Array in cut:
 		middle += edge[0] as Vector3
 	middle /= cut.size()
-	var outward: Vector3 = Vector3(signf(middle.x), 0.0, 0.0)
 	for edge: Array in cut:
-		_patch(out, edge[1] as Vector3, edge[0] as Vector3, middle, outward * -0.1, side)
-		_patch(out, edge[0] as Vector3, edge[1] as Vector3, middle, outward * 0.05, 0)
-	print("arm %d: cut %d edges around %v" % [side, cut.size(), middle])
+		_patch(out, edge[0] as Vector3, edge[1] as Vector3, middle, Vector3(signf(middle.x) * BULGE, 0.0, 0.0))
+	print("cut %d edges around %v" % [cut.size(), middle])
 
 
 # A strip of a dome from the edge a-b to `middle`, `bulge` high.
-func _patch(out: SurfaceTool, a: Vector3, b: Vector3, middle: Vector3, bulge: Vector3, side: int) -> void:
+func _patch(out: SurfaceTool, a: Vector3, b: Vector3, middle: Vector3, bulge: Vector3) -> void:
 	const RINGS: int = 3
 	for r: int in RINGS:
 		var corners: Array[Vector3] = []
@@ -298,4 +307,4 @@ func _patch(out: SurfaceTool, a: Vector3, b: Vector3, middle: Vector3, bulge: Ve
 		fur.append(_fur.place([corners[0], corners[2], corners[3]])[2])
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			var rim: Vector3 = (corners[k] - middle).normalized()
-			_corner(out, corners[k], (bulge.normalized() + rim * (1.0 - float(r + (1 if k > 1 else 0)) / RINGS)).normalized(), fur[k], side, 0.0)
+			_corner(out, corners[k], (bulge.normalized() + rim * (1.0 - float(r + (1 if k > 1 else 0)) / RINGS)).normalized(), fur[k], 0)

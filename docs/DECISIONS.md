@@ -4,8 +4,8 @@ One entry per technical or design decision: what, why, alternatives considered. 
 
 ## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
 - **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
-- **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit and closing both sides gives real arms. Doing it ahead of time costs nothing when the game loads.
-- **Cost:** about 13,000 more triangles and one more picture, for one bear. The Bearville families keep the original model.
+- **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.
+- **Cost:** about 11,500 more triangles and one more picture, for one bear. The Bearville families keep the original model.
 - **Rejected:** a new Tripo model or rig (credits), and moving only the forearms (a wave would stay at belly height).
 
 ## 2026-12-25: Five gaps in prices and depths (Avery)

@@ -47,8 +47,20 @@ func paint(uvs: Array[Vector2], share: Array[float]) -> void:
 func place(corners: Array[Vector3]) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for c: Vector3 in corners:
-		out.append(_clean.position + _clean.size * Vector2(clampf(inverse_lerp(-0.4, 0.55, c.z), 0.0, 1.0), clampf(inverse_lerp(1.5, 0.55, c.y), 0.0, 1.0)))
+		out.append(spot(Vector2(clampf(inverse_lerp(-0.4, 0.55, c.z), 0.0, 1.0), clampf(inverse_lerp(1.5, 0.55, c.y), 0.0, 1.0))))
 	return out
+
+
+## Whether the picture is dark in the middle of a triangle: skin that was
+## hidden, or a shadow painted on it.
+func is_dark(uvs: Array[Vector2]) -> bool:
+	var at: Vector2i = Vector2i((uvs[0] + uvs[1] + uvs[2]) / 3.0 * Vector2(colors.get_size()))
+	return not _is_fur(colors.get_pixelv(at.clamp(Vector2i.ZERO, colors.get_size() - Vector2i.ONE)), 0.5)
+
+
+## Where the picture shows `share` (0..1 each way) of the piece of plain fur.
+func spot(share: Vector2) -> Vector2:
+	return _clean.position + _clean.size * share
 
 
 # The largest square in the picture that is all light fur (share of the picture).

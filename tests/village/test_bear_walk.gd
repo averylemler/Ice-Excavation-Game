@@ -124,3 +124,40 @@ func test_trader_arms_move_in_every_pose() -> void:
 			if pose == PolarBear.Pose.HANG:
 				check(low[side].y > 1.4, "it waves with its paws up")
 	bear.free()
+
+
+func test_trader_arms_have_no_loose_fur() -> void:
+	var bear: PolarBear = _trader()
+	var bones: BearSkin = bear.find_children("*", "Skeleton3D", true, false)[0] as BearSkin
+	var arrays: Array = (load(BearSkin.MESH) as ArrayMesh).surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var ties: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var pulls: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var furthest: float = 0.0
+	for i: int in points.size():
+		var on_arm: float = 0.0
+		for k: int in 4:
+			on_arm += pulls[i * 4 + k] if ties[i * 4 + k] >= BearSkin.UPPER[0] else 0.0
+		if on_arm > 0.99:
+			var side: int = 0 if points[i].x < 0.0 else 1
+			var elbow: Vector3 = BearSkin.joint(BearSkin.ELBOW, side)
+			var upper: Vector3 = Geometry3D.get_closest_point_to_segment(points[i], BearSkin.joint(BearSkin.SHOULDER, side), elbow)
+			var lower: Vector3 = Geometry3D.get_closest_point_to_segment(points[i], elbow, BearSkin.joint(BearSkin.HAND, side))
+			furthest = maxf(furthest, minf(points[i].distance_to(upper), points[i].distance_to(lower)))
+	check(furthest < 0.24, "the fur stays close to the arm (%.2f m)" % furthest)
+	var jump: float = 0.0
+	await wait_frames(20)  # the frame that loads the bear is long
+	for pose: PolarBear.Pose in [PolarBear.Pose.HANG, PolarBear.Pose.BUILD, PolarBear.Pose.CLIMB, PolarBear.Pose.STAND]:
+		bear.pose = pose
+		var last: Array[Quaternion] = []
+		for i: int in 90:
+			bear.position.y += 0.02 if pose == PolarBear.Pose.CLIMB else 0.0
+			await wait_frames(1)
+			var now: Array[Quaternion] = []
+			for bone: int in [BearSkin.TWIST[0], BearSkin.TWIST[1], BearSkin.UPPER[0], BearSkin.UPPER[1]]:
+				now.append(bones.get_bone_pose_rotation(bone))
+				if not last.is_empty():
+					jump = maxf(jump, now[-1].angle_to(last[now.size() - 1]))
+			last = now
+	check(jump < 0.6, "the arms never snap round (%.2f rad in a frame)" % jump)
+	bear.free()

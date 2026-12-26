@@ -147,6 +147,7 @@ func _update_signs() -> void:
 		fill.visible = share > 0.005
 		fill.scale = Vector3(lerpf(0.4, 1.0, share), maxf(share, 0.01), lerpf(0.4, 1.0, share))
 		fill.position.y = 1.6 + share * 0.5
+		(body.get_node("Model/Gauge") as Node3D).scale.y = maxf(share, 0.01)
 		var line: Dictionary = _conveyor.line_from(key)
 		(_bodies[key]["sign"] as SignTag).text = "%s\n%s\n%s" % [_hopper.names.name_of(h["id"] as int), IceWeight.of(have, cap),
 				("belt to: " + sink_name(line["sink"] as String)) if line["connected"] else "lay a belt from here"]
@@ -194,6 +195,8 @@ func _on_load_released(source: String, amount: float, seconds: float, form: int)
 
 func _on_block_pressed(id: int, dollars: int) -> void:
 	var key: String = "c:%d" % id
+	if _bodies.has(key):
+		_stamp((_bodies[key]["body"] as Node).get_node("Model/Plate") as Node3D)
 	if not _bodies.has(key) or _conveyor.line_from(key)["connected"]:
 		return  # a block riding on shows on the belt instead
 	var body: Interactable = _bodies[key]["body"]
@@ -201,6 +204,13 @@ func _on_block_pressed(id: int, dollars: int) -> void:
 	body.add_child(block)
 	block.position = Vector3(0.0, 0.7, AutomationModels.COMPACTOR_SIZE.z * 0.5 + 0.4)
 	_pop_label(body, block.position + Vector3.UP * 0.6, dollars, block)
+
+
+# A compactor's plate comes down on the block and goes back up.
+func _stamp(plate: Node3D) -> void:
+	var tween: Tween = plate.create_tween()
+	tween.tween_property(plate, "position:y", AutomationModels.PLATE_DOWN, 0.18).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(plate, "position:y", AutomationModels.PLATE_UP, 0.7).set_delay(0.15).set_trans(Tween.TRANS_SINE)
 
 
 func _on_sold(sink: String, dollars: int) -> void:

@@ -42,7 +42,7 @@ func run(tree: SceneTree, out_dir: String, options: Dictionary[String, String]) 
 			stage.add_child(model)
 			await tree.process_frame
 			for view: String in str(options.get("views", "front")).split(","):
-				stage.call(&"frame", _bounds[id], view)
+				stage.call(&"frame", model.transform * _bounds[id], view)
 				var image: Image = await stage.call(&"photo", tree, WAIT_FRAMES)
 				var path: String = out_dir.path_join("%s_%s_%s" % [id, view, time])
 				if options.get("type", "png") == "jpg":

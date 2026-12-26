@@ -20,3 +20,5 @@ specimen_impact = 1.0
 damage_core_ratio = 0.3
 hit_pitch = 1.6
 motion = 0
+held_degrees = Vector3(-50, 14, 0)
+held_offset = Vector3(-0.05, 0.1, 0)

@@ -116,7 +116,7 @@ func _ready() -> void:
 	_bucket.setup(_machines, _machine_view, _terrain, _pit)  # the bucket lift's rope and floor
 	_rappel_view.bind(_rappel)
 	add_child(_audio)
-	_audio.setup(_terrain, $Players, _camp_props, _bear_stand, _village_site.view.looks_anchor, _scanner, _cold_cases, _hazards, _survival)
+	_audio.setup($Players, _camp_props, _bear_stand, _village_site.view.looks_anchor, _scanner, _cold_cases, _hazards, _survival)
 	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
 	if new_size < 0 and Net.is_host() and SaveService.has_save():
 		_loading.begin("Loading your pit")

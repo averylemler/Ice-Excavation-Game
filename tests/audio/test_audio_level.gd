@@ -67,12 +67,20 @@ func _check_steps_match_the_ground() -> void:
 	await _walk(steps, Vector3(spawn.x, GameSession.pit.config.deck_height, spawn.z))
 	check(_count(&"step_wood") > 0, "wood on the deck (%s)" % Sfx.counts)
 	await _walk(steps, terrain.to_global(_on_ice()))
-	check(_count(&"step_snow") > 0, "snow on the fresh top layer (%s)" % Sfx.counts)
+	check(_count(&"step_ice") > 0, "ice on the pit (%s)" % Sfx.counts)
+	# A friend: 20 network updates a second instead of a smooth walk.
+	Sfx.counts.clear()
+	player.set_multiplayer_authority(99, false)
+	await _walk(steps, terrain.to_global(_on_ice()), 3)
+	player.set_multiplayer_authority(1, false)
+	check(_count(&"step_ice") in [2, 3], "a friend's steps are as far apart (%s)" % Sfx.counts)
+	check_eq(_count(&"land"), 0, "and they don't land from anywhere")
 
 
-# Slides the player 1.8 m along +x and back at walking speed.
-func _walk(steps: Footsteps, from: Vector3) -> void:
-	for i: int in 60:
+# Slides the player 1.8 m along +x and back at walking speed; `hold` = frames per move.
+func _walk(steps: Footsteps, from: Vector3, hold: int = 1) -> void:
+	for frame: int in 60:
+		var i: int = frame - frame % hold
 		player.global_position = from + Vector3(0.06 * (i if i < 30 else 60 - i), 0.02, 0.0)
 		await tree.physics_frame
 		steps._physics_process(1.0 / 60.0)
@@ -84,9 +92,13 @@ func _check_selling_buying_and_finds() -> void:
 	check_eq(_count(&"sell"), 1, "one cash register for one sale")
 	GameSession.economy.money_changed.emit(5, -5, &"buy_upgrade")
 	check_eq(_count(&"buy"), 1, "buying")
-	GameSession.inventory.pack_full.emit(Net.local_peer_id())
-	GameSession.inventory.pack_full.emit(99)
-	check_eq(_count(&"pack_full"), 1, "only your own pack")
+	GameSession.inventory.pack_full_warning.emit(99)
+	check_eq(_count(&"pack_full"), 0, "a friend's full pack is silent")
+	GameSession.inventory.host_add_ice(Net.local_peer_id(), 1.0e6)
+	check(_count(&"pack_full") == 1 and _count(&"refused") == 0, "your pack fills up (%s)" % Sfx.counts)
+	GameSession.inventory.host_warn_full(Net.local_peer_id())
+	check_eq(_count(&"refused"), 1, "digging on with a full pack")
+	GameSession.inventory.host_remove_ice(Net.local_peer_id(), 1.0e6)
 
 
 func _check_robot_hums_and_fires() -> void:

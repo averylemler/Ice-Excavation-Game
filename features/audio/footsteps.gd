@@ -8,30 +8,30 @@ extends Node3D
 
 ## A jump of more than this in one frame is a teleport, not a walk (m).
 const TELEPORT_M: float = 1.5
+## How fast a friend's measured speed follows their real one (per second).
+const FRIEND_FOLLOW: float = 6.0
 const PROBE_UP: float = 0.4
 const PROBE_DOWN: float = 0.35
 
 var _config: AudioConfig = AudioConfig.shared()
 var _players: Node = null
-var _terrain: PitTerrain = null
-var _walks: Dictionary[int, Dictionary] = {}  # player instance id -> {"at", "walked", "climbed", "fall"}
+var _walks: Dictionary[int, Dictionary] = {}  # player instance id -> {"at", "walked", "climbed", "fall", "speed"}
 
 
-## `players` holds every player's node; `terrain` tells snow from ice.
-func bind(players: Node, terrain: PitTerrain) -> void:
+## `players` holds every player's node.
+func bind(players: Node) -> void:
 	_players = players
-	_terrain = terrain
 
 
-## Sound id of a step on `collider` at `where` (world).
-func surface(collider: Object, where: Vector3) -> StringName:
+## Sound id of a step on `collider`.
+static func surface(collider: Object) -> StringName:
 	var body: CollisionObject3D = collider as CollisionObject3D
 	if body == null:
 		return &"step_snow"
 	if body.has_meta(&"step_sound"):
 		return body.get_meta(&"step_sound")
 	if body.collision_layer & (PhysicsLayers.ICE_WALK | PhysicsLayers.ICE | PhysicsLayers.SPECIMEN):
-		return &"step_snow" if _terrain.layer_index_at(_terrain.to_local(where).y - 0.1) == 0 else &"step_ice"
+		return &"step_ice"
 	return &"step_wood" if body is Interactable else &"step_snow"
 
 
@@ -50,15 +50,19 @@ func _physics_process(delta: float) -> void:
 
 func _follow(player: PlayerController, delta: float) -> void:
 	var at: Vector3 = player.global_position
-	var walk: Dictionary = _walks.get_or_add(player.get_instance_id(), {"at": at, "walked": 0.0, "climbed": 0.0, "fall": 0.0})
+	var walk: Dictionary = _walks.get_or_add(player.get_instance_id(), {"at": at, "walked": 0.0, "climbed": 0.0, "fall": 0.0, "speed": Vector2.ZERO})
 	var moved: Vector3 = at - (walk["at"] as Vector3)
 	walk["at"] = at
 	if moved.length() > TELEPORT_M or player.noclip:
 		walk["fall"] = 0.0
 		return
 	var flat: float = Vector2(moved.x, moved.z).length()
-	var speed: float = flat / delta
-	var falling: float = -moved.y / delta
+	# Friends move in small jumps, one per network update: even those out.
+	var follow: float = 1.0 if player.is_multiplayer_authority() else minf(1.0, delta * FRIEND_FOLLOW)
+	var pace: Vector2 = (walk["speed"] as Vector2).lerp(Vector2(flat, -moved.y) / delta, follow)
+	walk["speed"] = pace
+	var speed: float = pace.x
+	var falling: float = pace.y
 	var fell: float = walk["fall"]
 	if falling > _config.land_speed:
 		walk["fall"] = maxf(fell, falling)
@@ -75,7 +79,7 @@ func _follow(player: PlayerController, delta: float) -> void:
 		var ground: Dictionary = _ground(at)
 		if not ground.is_empty():
 			walk["climbed"] = 0.0
-			Sfx.at(self, surface(ground["collider"] as Object, ground["position"] as Vector3), at,
+			Sfx.at(self, surface(ground["collider"] as Object), at,
 					_config.quiet_step_db if speed < _config.quiet_speed else 0.0)
 	if walk["climbed"] >= _config.ladder_stride:
 		walk["climbed"] = 0.0

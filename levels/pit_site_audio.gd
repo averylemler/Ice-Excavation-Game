@@ -16,14 +16,14 @@ var menus: InterfaceSounds = InterfaceSounds.new()
 
 
 ## Makes everything. Call once every service is registered in GameSession.
-func setup(terrain: PitTerrain, players: Node, camp_props: Node3D, stand: Node3D, town: Node3D, scanner: Scanner,
+func setup(players: Node, camp_props: Node3D, stand: Node3D, town: Node3D, scanner: Scanner,
 		cold_cases: ColdCaseService, hazards: PitSiteHazards, survival: PitSiteSurvival) -> void:
 	name = "Audio"
 	air.bind(loops, town, hazards.cold.sheltered)
 	for node: Node in [loops, digging, steps, camp, machines, bears, air, menus]:
 		add_child(node)
 	digging.bind(GameSession.ice, GameSession.specimen, loops, players)
-	steps.bind(players, terrain)
+	steps.bind(players)
 	camp.bind(stand, scanner, cold_cases)
 	survival.death.died.connect(camp.on_died)
 	machines.bind(loops, camp_props.find_child("HeaterLight", true, false) as Node3D)

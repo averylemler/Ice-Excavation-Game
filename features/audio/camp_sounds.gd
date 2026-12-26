@@ -13,6 +13,7 @@ const MONEY: Dictionary[StringName, StringName] = {
 }
 
 var _stand: Node3D = null
+var _full_heard: bool = false  # the pack is still full since "pack full" sounded
 
 
 ## Listens to the services that every dig has. `stand` is the bear's shop.
@@ -23,8 +24,10 @@ func bind(stand: Node3D, scanner: Scanner, cold_cases: ColdCaseService) -> void:
 			Sfx.flat(self, MONEY[reason])
 		if reason == &"sell":
 			Sfx.at(self, &"bear_happy", _stand.global_position + Vector3.UP * 1.5))
-	GameSession.inventory.pack_full.connect(func(peer: int) -> void: _mine(peer, &"pack_full"))
-	GameSession.inventory.pack_full_warning.connect(func(peer: int) -> void: _mine(peer, &"refused"))
+	GameSession.inventory.pack_full_warning.connect(_on_pack_full_warning)
+	GameSession.inventory.pack_changed.connect(func(peer: int, litres: float, capacity: float) -> void:
+		if peer == Net.local_peer_id() and litres < capacity - 0.001:
+			_full_heard = false)
 	_bind_finds(scanner, cold_cases)
 	_bind_world()
 
@@ -67,7 +70,9 @@ func _bind_world() -> void:
 			Sfx.flat(self, &"nightfall"))
 
 
-# Only the player it happened to hears it.
-func _mine(peer: int, id: StringName) -> void:
+# Every PC gets this for every player (inventory's pack_full is host only).
+# The pack just filled up: "pack full"; digging on with a full pack: "no".
+func _on_pack_full_warning(peer: int) -> void:
 	if peer == Net.local_peer_id():
-		Sfx.flat(self, id)
+		Sfx.flat(self, &"refused" if _full_heard else &"pack_full")
+		_full_heard = true

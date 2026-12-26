@@ -53,19 +53,37 @@ func _film() -> void:
 	print("FILM %.3f" % (Engine.get_process_frames() / _fps))
 
 
+# On the pit's surface, 3 m from the camp deck.
+func _on_ice() -> Vector3:
+	var camp: Rect2 = GameSession.pit.config.camp_rect()
+	return _terrain.to_global(Vector3(camp.end.x + 3.0, _terrain.surface_y() + 0.1, camp.get_center().y))
+
+
+# On the snow, 3 m past the pit's rim.
+func _on_snow() -> Vector3:
+	var pit: PitConfig = GameSession.pit.config
+	var c: Vector2 = PitOutline.centre(pit)
+	return _terrain.to_global(Vector3(c.x + PitOutline.radius_at(pit, 0.0) + 3.0, _terrain.surface_y() + 0.1, c.y))
+
+
 func _walk() -> void:
 	_player.head.rotation.x = -0.25
 	await _film()
-	_say("Footsteps on wood, then snow, with wind")
+	_say("Footsteps on wood, with wind")
 	Input.action_press(InputActions.MOVE_FORWARD)
-	for i: int in 9:
-		await _seconds(0.5)
-		_player.rotate_y(0.12)
+	await _seconds(3.0)
+	for step: Array in [["Ice", _on_ice()], ["Snow", _on_snow()]]:
+		_player.teleport_to(step[1] as Vector3)
+		_player.rotation.y = -PI * 0.5
+		_player.head.rotation.x = -0.35
+		_say("Footsteps on %s" % (step[0] as String).to_lower())
+		await _seconds(2.5)
 	Input.action_press(InputActions.SPRINT)
 	_say("Running")
-	await _seconds(2.5)
+	await _seconds(2.0)
 	Input.action_release(InputActions.SPRINT)
 	Input.action_release(InputActions.MOVE_FORWARD)
+	_player.teleport_to((_level.get_node("%SpawnPoint") as Node3D).global_position)
 	_say("Selling a full pack")
 	_console.execute("fill_pack")
 	_look_from(_player.camera.global_position, GameSession.workers.shop_world() + Vector3.UP * 1.4, true)
@@ -79,8 +97,7 @@ func _walk() -> void:
 
 
 func _dig() -> void:
-	var camp: Rect2 = GameSession.pit.config.camp_rect()
-	var at: Vector3 = _terrain.to_global(Vector3(camp.end.x + 3.0, _terrain.surface_y(), camp.get_center().y))
+	var at: Vector3 = _on_ice()
 	var tools: Array = [[&"toothpick", "Toothpick"], [&"chisel", "Chisel"], [&"steel_pickaxe", "Steel pickaxe"],
 		[&"jackhammer", "Jackhammer"], [&"blowtorch", "Blowtorch"], [&"mining_laser", "Mining laser"]]
 	for entry: Array in tools:
@@ -97,8 +114,8 @@ func _dig() -> void:
 		for i: int in 24:
 			await _seconds(0.125)
 			_player.rotate_y(0.045)
+			GameSession.inventory.host_remove_ice(_player.get_multiplayer_authority(), 1.0e6)
 		Input.action_release(InputActions.USE_TOOL)
-		GameSession.inventory.host_remove_ice(_player.get_multiplayer_authority(), 1.0e6)
 		await _seconds(0.4)
 	_say("A big piece breaks free")
 	await _seconds(0.4)
@@ -123,8 +140,7 @@ func _exact(at: Vector3, radius: float, seed: int) -> void:
 
 
 func _deep() -> void:
-	var camp: Rect2 = GameSession.pit.config.camp_rect()
-	var at: Vector3 = _terrain.to_global(Vector3(camp.end.x + 3.0, _terrain.surface_y(), camp.get_center().y))
+	var at: Vector3 = _on_ice()
 	_player.teleport_to(at)
 	_console.execute("pit_shaft 14")
 	_player.teleport_to(at + Vector3.DOWN * 13.6)
@@ -178,6 +194,7 @@ func _machines() -> void:
 	GameSession.robots._launch_wait[0] = 0.0
 	await _seconds(3.0)
 	GameSession.hopper.host_add(400.0, 400.0)
+	GameSession.conveyor._apply_press(0, IceLoad.loose(130.0, 130.0))  # nearly a block already
 	_look_from(b + dir * 8.0 + side * 3.5 + Vector3.UP * 3.0, b + dir * 3.5 + Vector3.UP * 0.5)
 	_say("Conveyor belt and Block Compactor")
 	await _seconds(10.0)
@@ -224,7 +241,7 @@ func _add_caption() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 120
 	_level.add_child(layer)
-	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 70)
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 190)
 	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_caption.add_theme_font_size_override("font_size", 34)
 	_caption.add_theme_color_override("font_outline_color", Color.BLACK)

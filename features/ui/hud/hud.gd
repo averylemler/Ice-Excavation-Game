@@ -160,7 +160,7 @@ func _refresh_find() -> void:
 
 
 func _on_freed(definition: SpecimenDefinition, condition: float, bonus: int) -> void:
-	_banner.text = "%s FREED!\nCondition %.0f %%   The owl curator paid %s\nKeep digging: more finds are buried deeper" % [
+	_banner.text = "%s FREED!\nCondition %.0f %%\nThe owl curator paid %s\nKeep digging: more finds are buried deeper" % [
 		definition.display_name.to_upper(), condition, Format.money(bonus)]
 	_banner.visible = true
 	get_tree().create_timer(BANNER_SECONDS).timeout.connect(func() -> void: _banner.visible = false)

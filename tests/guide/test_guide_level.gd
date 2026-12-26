@@ -155,4 +155,22 @@ func test_cards_cover_nothing() -> void:
 			for k: int in i:
 				check(not cards[i].get_global_rect().intersects(cards[k].get_global_rect()),
 						"%s and %s don't overlap (%s)" % [cards[i].name, cards[k].name, hint.id])
+	await _check_freed_banner()
 	tree.root.size = old_size
+
+
+# The "FREED!" banner stays between the goal and the hint.
+func _check_freed_banner() -> void:
+	var richest: SpecimenDefinition = null
+	for def: SpecimenDefinition in GameSession.collection.all_definitions():
+		if richest == null or def.display_name.length() > richest.display_name.length():
+			richest = def
+	GameSession.specimen.specimen_freed.emit(richest, 100.0, 1234567)
+	await wait_frames(2)
+	for node: Node in level.get_node("%Hud").find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.text.contains("FREED!"):
+			check(label.is_visible_in_tree(), "the banner shows")
+			for card: Control in [site.goal_card, site.hint_card]:
+				check(not label.get_global_rect().intersects(card.get_global_rect()), "%s is clear of the banner %s %s" % [
+						card.name, label.get_global_rect(), card.get_global_rect()])

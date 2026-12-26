@@ -14,6 +14,8 @@ const SMOOTHING: int = 10
 ## Loose parts by size (points): the eyes, and the claws (up to this).
 const EYE_POINTS: int = 222
 const CLAW_POINTS: int = 191
+## A spot on the apron's side strap, for its colour.
+const LEATHER: Vector3 = Vector3(0.475, 0.675, -0.03)
 enum Part { BEAR, HARD, EYES, SCARF, APRON }
 
 var at: PackedVector3Array = PackedVector3Array()
@@ -25,6 +27,7 @@ var pull: Array[Dictionary] = []
 var kind: PackedInt32Array = PackedInt32Array()
 ## The model's colour picture.
 var colors: Image = null
+var _leather: int = -1
 
 
 ## Reads the corners of the rig, and which part each belongs to.
@@ -72,6 +75,20 @@ func read(mesh: ArrayMesh) -> void:
 		kind.append(part)
 	for part: String in Part:
 		print("%s: %d triangles" % [part, kind.count(Part[part] as int) / 3])
+
+
+## Adds a corner of leather to the apron, coloured like its side straps.
+func add_leather(p: Vector3, out: Vector3) -> void:
+	if _leather < 0:
+		for i: int in at.size():
+			var near: float = at[i].distance_squared_to(LEATHER)
+			if kind[i] == Part.APRON and (_leather < 0 or near < at[_leather].distance_squared_to(LEATHER)):
+				_leather = i
+	at.append(p)
+	uv.append(uv[_leather] + Vector2(p.x, p.y) * 0.004)
+	normal.append(out)
+	pull.append({} as Dictionary[int, float])
+	kind.append(Part.APRON)
 
 
 # Longest edge wanted at `p`.

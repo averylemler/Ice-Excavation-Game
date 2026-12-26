@@ -110,6 +110,36 @@ func lids(add: Callable) -> void:
 					add.call(eye + ring[k] * SIZE, ring[k], BearSkin.LIDS[s])
 
 
+## Lays the back half of the apron's belt round the body, from buckle to
+## buckle. `add`: called with each corner's place and normal.
+func belt(add: Callable) -> void:
+	const STEPS: int = 36
+	const FROM: float = deg_to_rad(118.0)
+	const GAP: float = 0.034
+	var far: PackedFloat32Array = PackedFloat32Array()
+	for c: int in STEPS + 1:
+		far.append(_reach(0.71, lerpf(FROM, TAU - FROM, float(c) / STEPS)) + GAP)
+	for pass_i: int in 4:  # leather doesn't follow every dent
+		for c: int in range(1, STEPS):
+			far[c] = maxf(far[c], (far[c - 1] + far[c + 1]) * 0.5)
+	# Across the strap: (height, how far out), with rounded edges.
+	var across: Array[Vector2] = [Vector2(-0.027, -0.016), Vector2(-0.025, 0.0), Vector2(0.0, 0.004), Vector2(0.025, 0.0), Vector2(0.027, -0.016)]
+	for c: int in STEPS:
+		for r: int in across.size() - 1:
+			var ring: Array[Vector3] = []
+			var out: Array[Vector3] = []
+			for step: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, 0)]:
+				var along: float = float(c + step.x) / STEPS
+				var turn: float = lerpf(FROM, TAU - FROM, along)
+				var side: Vector3 = Vector3(sin(turn), 0.0, cos(turn))
+				var spot: Vector2 = across[r + step.y]
+				var up: float = 0.685 + 0.035 * smoothstep(0.0, 0.25, minf(along, 1.0 - along))
+				ring.append(AXIS + side * (far[c + step.x] + spot.y) + Vector3.UP * (up + spot.x))
+				out.append((side + Vector3.UP * signf(spot.x) * (0.3 if absf(spot.x) < 0.026 else 1.5)).normalized())
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				add.call(ring[k], out[k])
+
+
 # Distance from the axis to the skin at height `y`, seen in direction `turn`.
 func _reach(y: float, turn: float) -> float:
 	var out: Vector3 = Vector3(sin(turn), 0.0, cos(turn))

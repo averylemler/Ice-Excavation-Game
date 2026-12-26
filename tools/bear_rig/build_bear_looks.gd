@@ -39,6 +39,7 @@ func _run() -> void:
 	var tailor: RefCounted = Tailor.new(torso)
 	var vest: ArrayMesh = tailor.call(&"garment", 0.62, 1.5, 0.034, 0.012, 0.004)
 	var smock: ArrayMesh = tailor.call(&"garment", 0.36, 1.5, 0.036, 0.05, 0.014)
+	tailor.call(&"belt", _bear.add_leather)
 	_save("vest", vest)
 	_save("smock", smock)
 	var hat: ArrayMesh = tailor.call(&"hat") as ArrayMesh

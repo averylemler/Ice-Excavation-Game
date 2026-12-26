@@ -32,6 +32,7 @@ func _run() -> void:
 		_bear.split()
 	_bear.smooth()
 	_bear.tuck()
+	_bear.fill_shoulders()
 	var torso: PackedVector3Array = PackedVector3Array()
 	for t: int in range(0, _bear.at.size(), 3):
 		if _bear.kind[t] == Cut.Part.BEAR and _bear.on_arm(t) + _bear.on_arm(t + 1) + _bear.on_arm(t + 2) < 0.6:

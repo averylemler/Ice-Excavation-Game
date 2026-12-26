@@ -179,6 +179,24 @@ func _plain(p: Vector3) -> float:
 	return smoothstep(1.62, 1.45, p.y) * smoothstep(0.08, 0.18, p.y) * smoothstep(0.11, 0.2, hand)
 
 
+## Puts a ball of furry skin inside each shoulder, so there is no gap to see
+## through between the arm and the chest.
+func fill_shoulders() -> void:
+	const SIZE: Vector3 = Vector3(0.135, 0.15, 0.185)
+	var ball: SphereMesh = SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 2.0
+	ball.radial_segments = 20
+	ball.rings = 10
+	for s: int in 2:
+		for p: Vector3 in ball.get_faces():
+			at.append(BearSkin.joint(BearSkin.SHOULDER, s) + p * SIZE)
+			normal.append((p / SIZE).normalized())
+			uv.append(Vector2.ZERO)
+			kind.append(Part.BEAR)
+			pull.append({BearSkin.UPPER[s]: 0.45} as Dictionary[int, float])
+
+
 ## Tucks the edges of the arms' skin into the round tube under it, so no
 ## loose edge shows when an arm is up.
 func tuck() -> void:

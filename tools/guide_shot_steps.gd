@@ -99,14 +99,15 @@ func _sell() -> void:
 	var stand: Vector3 = _site.spot(&"stand")
 	var front: Vector3 = stand + Vector3(-stand.x, 0.0, -stand.z).normalized() * 2.6
 	_player.teleport_to(front + Vector3(-stand.x, 0.0, -stand.z).normalized() * 5.0 + Vector3.UP * 0.1)
-	_look = stand + Vector3.UP * 1.5 + Vector3(stand.x, 0.0, stand.z).normalized().cross(Vector3.UP) * 0.9
+	_look = stand + Vector3.UP * 1.5
 	await _seconds(11.0)  # the bear walks back to its stand
 	await _film()
 	Input.action_press(InputActions.MOVE_FORWARD)
 	while _player.global_position.distance_to(front) > 0.6:
 		await tree.process_frame
 	Input.action_release(InputActions.MOVE_FORWARD)
-	await _seconds(1.0)
+	_look = stand.lerp(_site.bear.bear.global_position, 0.6) + Vector3.UP * 1.7  # the counter and the bear beside it
+	await _seconds(1.5)
 	await _shot("g05_sell_at_the_stand")
 	GameSession.economy.request_sell()
 	await _seconds(3.6)

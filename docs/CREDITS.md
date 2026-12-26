@@ -43,13 +43,11 @@ Everything in `assets/audio/` is either CC0 (public domain: commercial use allow
 
 | Source | Licence | Used for |
 |---|---|---|
-| [Kenney](https://kenney.nl) Impact Sounds and RPG Audio | CC0 | Glass, wood, metal and stone knocks inside the ice and hammer sounds, steps, creaks, some coins and leather |
+| [Kenney](https://kenney.nl) Impact Sounds and RPG Audio | CC0 | Wood, metal and concrete knocks inside the ice, hopper and hammer sounds, steps, creaks, some coins and leather |
 | [SFX Kit](https://github.com/wyzowl/sfx-kit) 1.0.0 by Wyzowl | CC0 | Heavy impacts, cash register and coins, latches and ratchets, clicks, paper, drips, reward chimes |
 | Snow footsteps by Ryding ([freesound 94337](https://freesound.org/s/94337/)) | CC0 | Steps in snow |
-| Gravel by lolamadeus ([freesound 179341](https://freesound.org/s/179341/)) | CC0 | Crumbling and clattering ice |
-| Sand footsteps by worthahep88 ([freesound 319224](https://freesound.org/s/319224/)) | CC0 | Soft layer under steps |
 | Explosion by steveygos93 ([freesound 80401](https://freesound.org/s/80401/)), edited by TumeniNodes | CC0 | Cave-in rumble |
-| Computed by our script | Ours | Wind, pit air, motors, machine hums, bear voices, drips, ice creaks, scanner ping |
+| Computed by our script | Ours | The crack and crunch of ice, wind, pit air, motors, machine hums, bear voices, drips, ice creaks, scanner ping |
 
 The freesound files came through Minetest Game, whose licence list marks them CC0. Steam's AI question also covers sound: the computed sounds were made with an AI-written script.
 

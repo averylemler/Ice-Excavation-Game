@@ -17,6 +17,7 @@ func before_each() -> void:
 	GameSession.pit.host_start_pit(4242)
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_frames(2)
+	await wait_for_loading_screen(level)  # the ice you walk on is rebuilt until then
 	player = level.get_node("Players").get_child(0) as PlayerController
 
 

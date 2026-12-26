@@ -75,9 +75,11 @@ func _follow(player: PlayerController, delta: float) -> void:
 	walk["walked"] = (walk["walked"] as float) + flat
 	walk["climbed"] = (walk["climbed"] as float) + absf(moved.y)
 	if walk["walked"] >= _config.stride_base + _config.stride_per_speed * speed:
-		walk["walked"] = 0.0
+		# No ground (in the air, or the ice's surface was rebuilt this very frame):
+		# the step is kept and comes as soon as there is some.
 		var ground: Dictionary = _ground(at)
 		if not ground.is_empty():
+			walk["walked"] = 0.0
 			walk["climbed"] = 0.0
 			Sfx.at(self, surface(ground["collider"] as Object), at,
 					_config.quiet_step_db if speed < _config.quiet_speed else 0.0)

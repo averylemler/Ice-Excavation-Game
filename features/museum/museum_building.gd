@@ -1,131 +1,182 @@
 class_name MuseumBuilding
-## Builds the walk-in museum's shell in museum space (MuseumLayout): floor,
-## walls with a front door, the arch into the giant finds hall, roofs, ceiling
-## lamps, the side-wall tables, signs, and the boardwalk out to the camp deck.
-## Placeholder shapes; walls and tables are solid for players (layer WORLD).
+## Builds the walk-in museum in museum space (MuseumLayout): a grand European
+## hall made of ice (Avery: arched windows, high ceilings, a chandelier in the
+## middle). Puts the pieces together: two vaulted halls (HallShell), the front
+## (MuseumFacade), the arch between the halls, the floor, the chandelier and
+## wall lamps (IceChandelier), the tables, what players bump into (layer
+## WORLD), and the boardwalk out to the camp deck.
 ## Pure builder: makes nodes under `parent`, holds no state, no game logic.
 
-const STONE: Color = Color(0.86, 0.87, 0.9)
-const ROOF: Color = Color(0.42, 0.5, 0.62)
-const FLOOR: Color = Color(0.55, 0.42, 0.3)
-const GIANT_FLOOR: Color = Color(0.4, 0.44, 0.52)
 const WOOD: Color = Color(0.45, 0.31, 0.19)
-const WALL: float = 0.3
 const FOUNDATION: float = 0.3
 
 
 ## Builds everything. bridge_length: metres of boardwalk in front of the door
-## (out to the camp deck; 0 = none).
-static func build(parent: Node3D, config: MuseumConfig, layout: MuseumLayout, bridge_length: float) -> void:
-	var stone: StandardMaterial3D = ShapeKit.mat(STONE, 0.7)
-	var roof: StandardMaterial3D = ShapeKit.mat(ROOF, 0.8)
-	var w: float = layout.hall_width
-	var h: float = config.wall_height
-	var main: float = layout.main_length
-	var gw: float = layout.giant_width
-	var gh: float = config.giant_wall_height
-	var giant: float = layout.giant_length
-	# Floors (on a foundation that lifts them to the deck's height).
-	_solid_box(parent, Vector3(w + WALL * 2.0, FOUNDATION, main), ShapeKit.mat(FLOOR, 0.9),
-			Vector3(0.0, -FOUNDATION * 0.5, -main * 0.5))
-	_solid_box(parent, Vector3(gw + WALL * 2.0, FOUNDATION, giant), ShapeKit.mat(GIANT_FLOOR, 0.8),
-			Vector3(0.0, -FOUNDATION * 0.5, -main - giant * 0.5))
-	# Front wall with the door.
-	var door: Vector2 = config.door_size
-	var side_w: float = (w + WALL * 2.0 - door.x) * 0.5
-	for s: float in [-1.0, 1.0]:
-		_solid_box(parent, Vector3(side_w, h, WALL), stone, Vector3(s * (door.x + side_w) * 0.5, h * 0.5, -WALL * 0.5))
-	_solid_box(parent, Vector3(door.x, h - door.y, WALL), stone, Vector3(0.0, door.y + (h - door.y) * 0.5, -WALL * 0.5))
-	# Main hall side walls and roof.
-	for s: float in [-1.0, 1.0]:
-		_solid_box(parent, Vector3(WALL, h, main), stone, Vector3(s * (w + WALL) * 0.5, h * 0.5, -main * 0.5))
-	ShapeKit.box(parent, Vector3(w + WALL * 2.0 + 0.4, 0.3, main + 0.4), roof, Vector3(0.0, h + 0.15, -main * 0.5))
-	# Wall between the halls, with a tall arch.
-	var arch: Vector2 = Vector2(minf(w - 2.0, 7.0), minf(h - 0.3, 4.0))
-	var arch_side: float = (gw + WALL * 2.0 - arch.x) * 0.5
-	for s: float in [-1.0, 1.0]:
-		_solid_box(parent, Vector3(arch_side, gh, WALL), stone, Vector3(s * (arch.x + arch_side) * 0.5, gh * 0.5, -main))
-	_solid_box(parent, Vector3(arch.x, gh - arch.y, WALL), stone, Vector3(0.0, arch.y + (gh - arch.y) * 0.5, -main))
-	ShapeKit.label(parent, "GIANT FINDS HALL", 72, Vector3(0.0, arch.y + 0.5, -main + WALL * 0.5 + 0.02))
-	# Giant finds hall walls, back wall and roof.
-	for s: float in [-1.0, 1.0]:
-		_solid_box(parent, Vector3(WALL, gh, giant), stone, Vector3(s * (gw + WALL) * 0.5, gh * 0.5, -main - giant * 0.5))
-	_solid_box(parent, Vector3(gw + WALL * 2.0, gh, WALL), stone, Vector3(0.0, gh * 0.5, -main - giant - WALL * 0.5))
-	ShapeKit.box(parent, Vector3(gw + WALL * 2.0 + 0.4, 0.4, giant + 0.4), roof, Vector3(0.0, gh + 0.2, -main - giant * 0.5))
-	_facade(parent, config, w, stone, roof)
-	_lights(parent, config, layout)
-	_tables(parent, config, layout)
-	if bridge_length > 0.0:
-		_bridge(parent, config, bridge_length)
-
-
-# Columns, a pediment and the name over the door.
-static func _facade(parent: Node3D, config: MuseumConfig, w: float, stone: StandardMaterial3D,
-		roof: StandardMaterial3D) -> void:
-	var h: float = config.wall_height
-	for i: int in 4:
-		var x: float = lerpf(-w * 0.5 + 0.6, w * 0.5 - 0.6, float(i) / 3.0)
-		if absf(x) < config.door_size.x * 0.5 + 0.4:
-			continue
-		ShapeKit.cylinder(parent, 0.2, 0.24, h, stone, Vector3(x, h * 0.5, 1.0))
-		ShapeKit.box(parent, Vector3(0.6, 0.15, 0.6), stone, Vector3(x, 0.08, 1.0))
-	ShapeKit.box(parent, Vector3(w + 1.0, 0.4, 1.6), stone, Vector3(0.0, h + 0.2, 0.6))
-	var gable: PrismMesh = PrismMesh.new()  # the pediment over the columns
-	gable.size = Vector3(w + 1.0, 1.3, 1.6)
-	ShapeKit.add(parent, gable, roof, Vector3(0.0, h + 0.4 + 0.65, 0.6))
-	var board: MeshInstance3D = ShapeKit.box(parent, Vector3(w * 0.55, 0.6, 0.06), ShapeKit.mat(ROOF.darkened(0.3), 0.8),
-			Vector3(0.0, h - 0.45, 0.05))
-	ShapeKit.board_label(parent, board, "OWL MUSEUM OF THE ICE", 72)
-	ShapeKit.box(parent, Vector3(w + 1.0, 0.12, 1.6), stone, Vector3(0.0, 0.06, 0.6))  # front step
-
-
-# Ceiling lamps in rows across both halls (no shadows: cheap).
-static func _lights(parent: Node3D, config: MuseumConfig, layout: MuseumLayout) -> void:
-	var z: float = config.light_every * 0.5
-	while z < layout.main_length:
-		_lamp_row(parent, layout.hall_width, config.wall_height - 0.3, -z, config.light_energy, config.light_every)
-		z += config.light_every
-	var giant_z: float = layout.main_length + config.giant_pitch * 0.5
-	while giant_z < layout.total_length():
-		_lamp_row(parent, layout.giant_width, config.giant_wall_height - 0.5, -giant_z, config.light_energy * 1.6,
-				config.giant_pitch)
-		giant_z += config.giant_pitch
-
-
-# One lamp per `every` metres across a hall `width` wide.
-static func _lamp_row(parent: Node3D, width: float, y: float, z: float, energy: float, every: float) -> void:
-	var count: int = maxi(roundi(width / maxf(every * 1.6, 1.0)), 1)
-	for i: int in count:
-		var x: float = (i - (count - 1) * 0.5) * width / count
-		_lamp(parent, Vector3(x, y, z), energy, maxf(width / count, every) * 1.6)
-
-
-static func _lamp(parent: Node3D, at: Vector3, energy: float, reach: float) -> void:
-	var light: OmniLight3D = OmniLight3D.new()
-	light.position = at
-	light.omni_range = reach
-	light.light_energy = energy
-	light.light_color = Color(1.0, 0.95, 0.85)
-	light.shadow_enabled = false
-	parent.add_child(light)
-	ShapeKit.sphere(parent, Vector3.ONE * 0.3, ShapeKit.mat(Color(1.0, 0.95, 0.8), 0.3, 2.0), at)
-
-
-# The display tables along the side walls (MuseumLayout.tables).
-static func _tables(parent: Node3D, config: MuseumConfig, layout: MuseumLayout) -> void:
-	var wood: StandardMaterial3D = ShapeKit.mat(WOOD, 0.75)
-	var cloth: StandardMaterial3D = ShapeKit.mat(Color(0.18, 0.24, 0.38), 0.9)
-	var s: Vector3 = config.table_size
+## (out to the camp deck; 0 = none). Returns the lamps and how bright each is
+## at night (MuseumLight dims them by day).
+static func build(parent: Node3D, config: MuseumConfig, layout: MuseumLayout, stands: MuseumStands,
+		bridge_length: float) -> Dictionary[OmniLight3D, float]:
+	var main: HallShell.Hall = main_hall(config, layout)
+	var giant: HallShell.Hall = giant_hall(config, layout)
+	var sheets: ArchedWall.Sheets = ArchedWall.Sheets.new()
+	HallShell.build(sheets, main)
+	HallShell.build(sheets, giant)
+	MuseumFacade.build(parent, sheets, main, config.door_size)
+	_between(parent, sheets, main, giant)
+	_back_wall(sheets, giant)
+	_floor(sheets.ice, main, giant)
+	sheets.ice.show(parent, "Ice", config.ice_material)
+	sheets.trim.show(parent, "Trim", config.ice_material, false)
+	sheets.pane.show(parent, "Windows", config.pane_material, false)
+	var shafts: MeshInstance3D = sheets.shaft.show(parent, "Sunlight", config.shaft_material, false)
+	shafts.extra_cull_margin = 16.0  # the shader pushes the shafts into the hall
+	_walls_to_bump(parent, config, main, giant)
 	for table: Dictionary in layout.tables:
 		var node: Node3D = Node3D.new()
 		node.position = table["position"]  # long side along the hall (z)
 		parent.add_child(node)
-		ShapeKit.box(node, Vector3(s.x, 0.06, s.z), wood, Vector3(0.0, s.y - 0.03, 0.0))
-		ShapeKit.box(node, Vector3(s.x + 0.04, 0.4, s.z + 0.04), cloth, Vector3(0.0, s.y - 0.24, 0.0))
-		for x: float in [-s.x * 0.5 + 0.08, s.x * 0.5 - 0.08]:
-			for z: float in [-s.z * 0.5 + 0.08, s.z * 0.5 - 0.08]:
-				ShapeKit.box(node, Vector3(0.06, s.y, 0.06), wood, Vector3(x, s.y * 0.5, z))
-		_solid(node, Vector3(s.x, s.y, s.z), Vector3(0.0, s.y * 0.5, 0.0))
+		stands.show(node, MuseumLayout.Kind.TABLE)
+		_solid(node, config.table_size, Vector3(0.0, config.table_size.y * 0.5, 0.0))
+	if bridge_length > 0.0:
+		_bridge(parent, config, bridge_length)
+	return _lamps(parent, config, main, giant)
+
+
+## The main hall's measures for this layout.
+static func main_hall(config: MuseumConfig, layout: MuseumLayout) -> HallShell.Hall:
+	var hall: HallShell.Hall = HallShell.Hall.new()
+	hall.length = layout.main_length
+	hall.width = layout.hall_width
+	hall.height = config.wall_height
+	hall.rise = config.vault_rise
+	hall.thickness = config.wall_thickness
+	hall.bay = config.bay_length
+	hall.window_half = config.window_half
+	hall.window_sill = config.window_sill
+	hall.window_spring = config.window_spring
+	return hall
+
+
+## The giant finds hall's measures for this layout.
+static func giant_hall(config: MuseumConfig, layout: MuseumLayout) -> HallShell.Hall:
+	var hall: HallShell.Hall = HallShell.Hall.new()
+	hall.start = layout.main_length
+	hall.length = layout.giant_length
+	hall.width = layout.giant_width
+	hall.height = config.giant_wall_height
+	hall.rise = config.giant_vault_rise
+	hall.thickness = config.wall_thickness
+	hall.bay = config.giant_bay_length
+	hall.window_half = config.giant_window_half
+	hall.window_sill = config.window_sill
+	hall.window_spring = config.giant_window_spring
+	return hall
+
+
+# Half width of the arch between the halls, and where its curve starts.
+static func _arch(main: HallShell.Hall) -> Vector2:
+	var half: float = minf(main.width * 0.5 - 1.6, 4.0)
+	return Vector2(half, maxf(main.height + main.rise - half - 3.0, 2.6))
+
+
+# The wall between the halls with its tall arch and the hall's name.
+static func _between(parent: Node3D, sheets: ArchedWall.Sheets, main: HallShell.Hall, giant: HallShell.Hall) -> void:
+	var edge: float = giant.width * 0.5 + giant.thickness
+	var arch: Vector2 = _arch(main)
+	var wall: ArchedWall = ArchedWall.new(sheets, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -giant.start + giant.thickness * 0.5)),
+			giant.thickness)
+	wall.open(0.0, arch.x, 0.0, arch.y)
+	wall.build(-edge, edge, giant.roof_y, true)
+	wall.trim(0, 0.5, 0.16)
+	var z: float = -giant.start + giant.thickness * 0.5
+	for side: float in [-1.0, 1.0]:
+		MuseumFacade.column(sheets.ice, Vector3(side * (arch.x + 0.75), 0.0, z + 0.5), 0.3, arch.y)
+	var sign: MeshInstance3D = ShapeKit.box(parent, Vector3(4.4, 0.7, 0.06), ShapeKit.mat(Color(0.07, 0.2, 0.36), 0.25),
+			Vector3(0.0, arch.y + arch.x + 1.35, z + 0.12))
+	ShapeKit.board_label(parent, sign, "GIANT FINDS HALL", 96, 0.005)
+
+
+# The far end: three great windows, the middle one tallest.
+static func _back_wall(sheets: ArchedWall.Sheets, giant: HallShell.Hall) -> void:
+	var edge: float = giant.width * 0.5 + giant.thickness
+	var wall: ArchedWall = ArchedWall.new(sheets, Transform3D(Basis(Vector3.UP, PI),
+			Vector3(0.0, 0.0, -giant.start - giant.length - giant.thickness)), giant.thickness)
+	var half: float = giant.window_half * 1.35
+	wall.open(0.0, half, giant.window_sill, giant.window_spring + 2.0)
+	for side: float in [-1.0, 1.0]:
+		wall.open(side * giant.width * 0.27, half, giant.window_sill, giant.window_spring)
+	wall.build(-edge, edge, giant.roof_y, true)
+	for i: int in 3:
+		wall.trim(i, 0.3, 0.12)
+		wall.window(i)
+
+
+static func _floor(ice: HallMesh, main: HallShell.Hall, giant: HallShell.Hall) -> void:
+	for hall: HallShell.Hall in [main, giant]:
+		var w: float = hall.width * 0.5 + hall.thickness
+		var from: float = -hall.start
+		var to: float = from - hall.length - (hall.thickness if hall == giant else 0.0)
+		ice.paint(ArchedWall.TRIM, HallMesh.TILES)
+		ice.quad(Vector3(-w, 0.0, from), Vector3(w, 0.0, from), Vector3(w, 0.0, to), Vector3(-w, 0.0, to), Vector3.UP)
+		ice.paint(ArchedWall.DEEP)  # the foundation showing under the walls
+		for side: float in [-1.0, 1.0]:
+			ice.quad(Vector3(side * w, 0.0, from), Vector3(side * w, 0.0, to), Vector3(side * w, -FOUNDATION, to),
+					Vector3(side * w, -FOUNDATION, from), Vector3.RIGHT * side)
+	var end: float = -giant.start - giant.length - giant.thickness
+	var half: float = giant.width * 0.5 + giant.thickness
+	ice.quad(Vector3(-half, 0.0, end), Vector3(half, 0.0, end), Vector3(half, -FOUNDATION, end), Vector3(-half, -FOUNDATION, end),
+			Vector3.FORWARD)
+
+
+# Plain boxes behind the looks: floors, walls with the two doorways left
+# open, and the columns.
+static func _walls_to_bump(parent: Node3D, config: MuseumConfig, main: HallShell.Hall, giant: HallShell.Hall) -> void:
+	var t: float = config.wall_thickness
+	for hall: HallShell.Hall in [main, giant]:
+		var middle: float = -hall.start - hall.length * 0.5
+		_solid(parent, Vector3(hall.width + t * 2.0, FOUNDATION, hall.length), Vector3(0.0, -FOUNDATION * 0.5, middle))
+		for side: float in [-1.0, 1.0]:
+			_solid(parent, Vector3(t, hall.height, hall.length), Vector3(side * (hall.width + t) * 0.5, hall.height * 0.5, middle))
+	_doorway(parent, main.width + t * 2.0, main.height, config.door_size, t, -t * 0.5)
+	var arch: Vector2 = _arch(main)
+	_doorway(parent, giant.width + t * 2.0, giant.height, Vector2(arch.x * 2.0, arch.y), t, -giant.start)
+	_solid(parent, Vector3(giant.width + t * 2.0, giant.height, t), Vector3(0.0, giant.height * 0.5, -giant.start - giant.length - t * 0.5))
+	var deep: float = MuseumFacade.PORTICO + 0.55
+	_solid(parent, Vector3(main.width + t * 2.0, FOUNDATION, deep), Vector3(0.0, -FOUNDATION * 0.5 - 0.01, deep * 0.5))
+	for side: float in [-1.0, 1.0]:
+		for x: float in MuseumFacade.COLUMN_X:
+			_solid(parent, Vector3(0.6, 3.0, 0.6), Vector3(side * x, 1.5, MuseumFacade.PORTICO))
+		_solid(parent, Vector3(0.6, 3.0, 0.6), Vector3(side * (arch.x + 0.75), 1.5, -giant.start + t * 0.5 + 0.5))
+
+
+static func _doorway(parent: Node3D, wide: float, high: float, door: Vector2, thick: float, z: float) -> void:
+	var side_w: float = (wide - door.x) * 0.5
+	for side: float in [-1.0, 1.0]:
+		_solid(parent, Vector3(side_w, high, thick), Vector3(side * (door.x + side_w) * 0.5, high * 0.5, z))
+	_solid(parent, Vector3(door.x, high - door.y, thick), Vector3(0.0, door.y + (high - door.y) * 0.5, z))
+
+
+# The chandelier in the middle of the main hall, and a crystal lamp on every
+# second pilaster of both halls (no shadows: cheap).
+static func _lamps(parent: Node3D, config: MuseumConfig, main: HallShell.Hall, giant: HallShell.Hall) -> Dictionary[OmniLight3D, float]:
+	var lamps: Dictionary[OmniLight3D, float] = {}
+	var crown: float = main.height + main.rise
+	var great: OmniLight3D = IceChandelier.hang(parent, Vector3(0.0, crown - 0.15, -main.length * 0.5), config.chandelier_width,
+			crown - 0.15 - config.chandelier_clearance, config.crystal_material, config.flame_material)
+	great.omni_range = config.chandelier_reach
+	lamps[great] = config.chandelier_energy
+	var cut: HallMesh = HallMesh.new()
+	var fire: HallMesh = HallMesh.new()
+	for hall: HallShell.Hall in [main, giant]:
+		for i: int in range(1, hall.bays(), 2):
+			for side: float in [-1.0, 1.0]:
+				var at: Vector3 = Vector3(side * (hall.width * 0.5 - 0.36), config.lamp_height, -hall.start - i * hall.bay_length())
+				var lamp: OmniLight3D = IceChandelier.sconce(parent, cut, fire, at, Vector3.LEFT * side)
+				lamp.omni_range = config.lamp_reach * (1.0 if hall == main else 1.6)
+				lamps[lamp] = config.lamp_energy * (1.0 if hall == main else 1.6)
+	cut.show(parent, "LampCrystals", config.crystal_material, false)
+	fire.show(parent, "LampFlames", config.flame_material, false)
+	return lamps
 
 
 # Boardwalk from the door out to the camp deck, with rope rails.

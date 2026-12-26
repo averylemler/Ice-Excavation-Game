@@ -7,9 +7,6 @@ extends Node3D
 ## Origin = where the model's bottom centre stands (top of the stand).
 ## READ-ONLY view: shows a CollectionService record; changes no game state.
 
-const STAND: Color = Color(0.9, 0.9, 0.92)
-const STAND_TRIM: Color = Color(0.35, 0.42, 0.55)
-const PLAQUE: Color = Color(0.2, 0.16, 0.12)
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 ## The find this exhibit is for.
@@ -22,15 +19,17 @@ var _model: Node3D = null
 var _unknown: Label3D = Label3D.new()
 var _label: Label3D = Label3D.new()
 var _glass: Node3D = null
+var _letter_size: float = 0.0022
 
 
-## Builds the stand and label for `def` (call once, before adding to the tree).
-func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int) -> void:
+## Builds the stand (from `stands`) and label for `def` (call once, before
+## adding to the tree).
+func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int, stands: MuseumStands) -> void:
 	_config = config
 	definition = def
 	kind = p_kind
 	name = String(def.id)
-	_build_stand()
+	_build_stand(stands)
 	var fit: float = MuseumLayout.fit_of(config, kind)
 	_unknown.text = "?"
 	_unknown.font_size = 160 if kind == MuseumLayout.Kind.GIANT else 96
@@ -43,8 +42,12 @@ func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int) -> void:
 	add_child(_unknown)
 	_label.font_size = 40 if kind == MuseumLayout.Kind.GIANT else 28
 	_label.pixel_size = 0.0035 if kind == MuseumLayout.Kind.GIANT else (0.0017 if kind == MuseumLayout.Kind.TABLE else 0.0022)
+	_letter_size = _label.pixel_size
 	_label.outline_size = 8
-	_label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	if kind == MuseumLayout.Kind.TABLE:
+		_label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	elif kind != MuseumLayout.Kind.PODIUM:
+		_label.rotation.x = -MuseumStands.PLAQUE_LEAN  # lies on the plaque
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_label.position = _label_spot()
@@ -85,6 +88,7 @@ func show_record(record: Dictionary) -> void:
 		_model.queue_free()
 		_model = null
 	_label.text = label_text(definition, record)
+	_fit_label()
 
 
 ## True while the find's model is on show.
@@ -129,45 +133,42 @@ static func quality_word(condition: float) -> String:
 	return "Worn" if condition >= 40.0 else "Damaged"
 
 
+# Long names get smaller letters, so the text stays on its plaque or panel.
+func _fit_label() -> void:
+	var room: float = INF
+	match kind:
+		MuseumLayout.Kind.PODIUM: room = _config.podium_size.x - 0.28
+		MuseumLayout.Kind.LARGE: room = MuseumStands.LARGE_PLAQUE.x - 0.1
+		MuseumLayout.Kind.GIANT: room = MuseumStands.GIANT_PLAQUE.x - 0.16
+	_label.pixel_size = _letter_size
+	var wide: float = UiStyle.text_size_3d(_label).x
+	if wide > room:
+		_label.pixel_size *= room / wide
+
+
 func _label_spot() -> Vector3:
 	var fit: float = MuseumLayout.fit_of(_config, kind)
 	match kind:
 		MuseumLayout.Kind.TABLE:
 			return Vector3(0.0, fit + 0.2, 0.0)  # above the find (tables stand close together)
 		MuseumLayout.Kind.PODIUM:
-			return Vector3(0.0, -0.12, _config.podium_size.x * 0.5 + 0.03)  # on the podium's front
+			return Vector3(0.0, -0.2, _config.podium_size.x * 0.5 - 0.03)  # on the podium's dark panel
 		MuseumLayout.Kind.LARGE:
-			return Vector3(0.0, 0.3, _config.large_size.x * 0.5 + 0.7)  # in front of its plaque
-	return Vector3(0.0, 0.7, _config.giant_size.x * 0.5 + 1.0)
+			return MuseumStands.plaque_top(_config.large_size, MuseumStands.LARGE_PLAQUE)
+	return MuseumStands.plaque_top(_config.giant_size, MuseumStands.GIANT_PLAQUE)
 
 
 # The stand under the find (origin = its top centre), solid for players.
-func _build_stand() -> void:
+# Table finds share a table that the building puts up.
+func _build_stand(stands: MuseumStands) -> void:
+	if kind == MuseumLayout.Kind.TABLE:
+		return
+	stands.show(self, kind)
+	var s: Vector2 = _config.giant_size
 	match kind:
-		MuseumLayout.Kind.PODIUM:
-			var s: Vector2 = _config.podium_size
-			ShapeKit.box(self, Vector3(s.x, s.y, s.x), ShapeKit.mat(STAND, 0.6), Vector3(0.0, -s.y * 0.5, 0.0))
-			ShapeKit.box(self, Vector3(s.x + 0.12, 0.08, s.x + 0.12), ShapeKit.mat(STAND_TRIM, 0.7),
-					Vector3(0.0, -s.y + 0.04, 0.0))
-			_solid(Vector3(s.x, s.y, s.x), Vector3(0.0, -s.y * 0.5, 0.0))
-		MuseumLayout.Kind.LARGE:
-			var s: Vector2 = _config.large_size
-			ShapeKit.box(self, Vector3(s.x, s.y, s.x), ShapeKit.mat(STAND_TRIM, 0.7), Vector3(0.0, -s.y * 0.5, 0.0))
-			_plaque(Vector3(0.0, -s.y, s.x * 0.5 + 0.4), Vector3(0.9, 0.55, 0.1))
-			_solid(Vector3(s.x, s.y, s.x), Vector3(0.0, -s.y * 0.5, 0.0))
-		MuseumLayout.Kind.GIANT:
-			var s: Vector2 = _config.giant_size
-			ShapeKit.box(self, Vector3(s.x, s.y, s.x), ShapeKit.mat(STAND, 0.5), Vector3(0.0, -s.y * 0.5, 0.0))
-			ShapeKit.box(self, Vector3(s.x + 0.6, 0.2, s.x + 0.6), ShapeKit.mat(STAND_TRIM, 0.6),
-					Vector3(0.0, -s.y + 0.1, 0.0))
-			_plaque(Vector3(0.0, -s.y, s.x * 0.5 + 0.6), Vector3(1.6, 0.9, 0.12))
-			_solid(Vector3(s.x, s.y, s.x), Vector3(0.0, -s.y * 0.5, 0.0))
-
-
-# A dark stand-up plaque in front of a big stand (the label floats on it).
-func _plaque(base: Vector3, size: Vector3) -> void:
-	var plaque: MeshInstance3D = ShapeKit.box(self, size, ShapeKit.mat(PLAQUE, 0.8), base + Vector3.UP * size.y * 0.5)
-	plaque.rotation.x = -0.35
+		MuseumLayout.Kind.PODIUM: s = _config.podium_size
+		MuseumLayout.Kind.LARGE: s = _config.large_size
+	_solid(Vector3(s.x, s.y, s.x), Vector3(0.0, -s.y * 0.5, 0.0))
 
 
 func _solid(size: Vector3, at: Vector3) -> void:

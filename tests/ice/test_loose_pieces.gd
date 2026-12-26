@@ -86,3 +86,20 @@ func _islands(v: IceVolume) -> int:
 					seen[n] = 1
 					stack.append(n)
 	return count
+
+
+func test_a_ledge_held_only_by_the_edge_of_the_search_box_stays() -> void:
+	# The search box's outer points are visited first. A ledge joined to the
+	# rest of the ice only through one of them was taken for a loose piece
+	# and vanished (BUGS B-071).
+	var v: IceVolume = IceVolume.new()
+	v.setup(Vector3.ONE * 0.4, 0.04, 2)
+	v.values.fill(IceVolume.CLAMP_CELLS * v.cell_size)
+	for x: int in range(4, 8):
+		v.values[v.index(x, 6, 6)] = -0.02
+	var box: IceCarveResult = IceCarveResult.new()
+	box.min_point = Vector3i(4, 3, 3)
+	box.max_point = Vector3i(9, 9, 9)
+	v.remove_loose_pieces(box, 3.0)
+	check_eq(box.loose_pieces, 0, "a ledge that leaves the search box is not loose")
+	check(v.values[v.index(5, 6, 6)] < 0.0, "and it is still there")

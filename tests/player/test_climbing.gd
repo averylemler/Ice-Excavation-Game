@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## The player can walk up carved steps and climb out of a pit they dug
 ## (BUGS B-005: Avery got trapped in a pit next to the penguins).
 
@@ -12,12 +12,7 @@ const DIG_AT: Vector2 = Vector2(21.0, 23.0)  # inside the rim, beside the camp
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	terrain = GameSession.ice.block as PitTerrain
 	terrain.rebuild_all_now()
 	player = _find_player(level)
@@ -97,7 +92,7 @@ func test_climbs_out_of_a_pit_dug_in_the_ice() -> void:
 	var top: float = terrain.surface_y()
 	var lo: Vector3 = Vector3(DIG_AT.x - 0.4, top - 1.3, DIG_AT.y - 0.4)
 	var hi: Vector3 = Vector3(DIG_AT.x + 0.4, top + 1.0, DIG_AT.y + 0.4)
-	terrain.subtract_shape((lo + hi) * 0.5, (hi - lo).length() * 0.5 + 0.2,
+	terrain.subtract_shape((lo + hi) * 0.5, (hi - lo) * 0.5 + Vector3.ONE * 0.2,
 			func(p: Vector3) -> float: return _box_distance(p, lo, hi))
 	terrain.rebuild_all_now()
 	await wait_frames(5)
@@ -159,7 +154,7 @@ func test_walks_down_and_up_steps_dug_into_the_ice() -> void:
 	for k: int in steps:  # step k: floor (k + 1) rises below the surface
 		var lo: Vector3 = Vector3(x0 + k * run, top - (k + 1) * rise, z0)
 		var hi: Vector3 = Vector3(x0 + steps * run + 0.5, top + 1.0, z0 + 1.0)
-		terrain.subtract_shape((lo + hi) * 0.5, (hi - lo).length() * 0.5 + 0.2,
+		terrain.subtract_shape((lo + hi) * 0.5, (hi - lo) * 0.5 + Vector3.ONE * 0.2,
 				func(p: Vector3) -> float: return _box_distance(p, lo, hi))
 	terrain.rebuild_all_now()
 	await wait_frames(5)

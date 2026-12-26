@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Late-game tools (Avery 2026-12-08): the new ladder steps, beam tools that
 ## cut a capsule (ice auger, steam / thermal lance, mining laser), and the
 ## twist that fast tools hurt finds while gentle ones don't.
@@ -11,10 +11,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_frames(2)
 

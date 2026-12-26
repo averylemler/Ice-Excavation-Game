@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Saw grid cuts (Avery 2026-12-20): an outline, strips inside it, then lines
 ## across the strips. Every closed cell comes out, no pillars are left, and
 ## freed blocks go straight into the pack.
@@ -12,10 +12,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	GameSession.upgrades.host_unlock(&"tool_hand_saw")
 	GameSession.upgrades.host_unlock(&"tool_chainsaw")

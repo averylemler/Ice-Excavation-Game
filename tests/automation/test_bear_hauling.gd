@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Hauler bears (BUGS B-028, Avery): a hauler walks to a digger, takes its
 ## piled ice and sells it at the bear shop (or tips it into the hopper when
 ## told to, or sends it up the bucket lift from deep in the pit), standing a ladder in a bore too deep to step into. Players mark
@@ -11,12 +11,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	workers = GameSession.workers
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_for_loading_screen(level)

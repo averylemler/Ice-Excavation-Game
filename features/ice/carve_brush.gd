@@ -10,53 +10,60 @@ const NOISE_FREQUENCY: float = 1.6
 ## How fast a beam's wobble changes along it (per chip radius travelled).
 const BEAM_NOISE_SCALE: float = 0.5
 
-var _noise: FastNoiseLite = FastNoiseLite.new()
-var _op: CarveOp = null
+## The wobble and the op it belongs to (read-only outside setup(); PitCutShape
+## reads them in its per-point loop).
+var noise: FastNoiseLite = FastNoiseLite.new()
+var op: CarveOp = null
 
 
 ## Prepares the brush for one op (sets the noise seed).
-func setup(op: CarveOp) -> void:
-	_op = op
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise.seed = op.seed
-	_noise.frequency = NOISE_FREQUENCY
-	_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-	_noise.fractal_octaves = 1  # 2 octaves left thin slivers (Avery playtest)
+func setup(p_op: CarveOp) -> void:
+	op = p_op
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.seed = op.seed
+	noise.frequency = NOISE_FREQUENCY
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 1  # 2 octaves left thin slivers (Avery playtest)
 
 
 ## Largest distance from the centre the brush can ever reach.
 func max_reach() -> float:
-	return side_reach() + _op.length * 0.5
+	return side_reach() + op.length * 0.5
 
 
 ## Largest distance from the beam's centre line (the centre for a ball).
 func side_reach() -> float:
-	return _op.radius * (1.0 + _op.roughness)
+	return op.radius * (1.0 + op.roughness)
 
 
 ## Half size of a box around the centre that holds the whole chip.
 func half_extent() -> Vector3:
-	return _op.axis.abs() * _op.length * 0.5 + Vector3.ONE * side_reach()
+	return op.axis.abs() * op.length * 0.5 + Vector3.ONE * side_reach()
 
 
 ## Distance from p to the beam's centre line (to the centre for a ball).
 func axis_distance(p: Vector3) -> float:
-	return p.distance_to(_op.closest_on_axis(p))
+	return p.distance_to(op.closest_on_axis(p))
+
+
+## How far the wobble pattern moves per metre along a beam.
+func along_scale() -> float:
+	return BEAM_NOISE_SCALE / maxf(op.radius, 0.01)
 
 
 ## Signed distance from point p to the brush surface: negative = inside the chip.
 func distance(p: Vector3) -> float:
-	var on_axis: Vector3 = _op.closest_on_axis(p)
+	var on_axis: Vector3 = op.closest_on_axis(p)
 	var offset: Vector3 = p - on_axis
 	var dist: float = offset.length()
 	if dist < 0.00001:
-		return -_op.radius
+		return -op.radius
 	var dir: Vector3 = offset / dist
 	# Along a beam the wobble also changes with the distance along it, so the
 	# walls are irregular instead of straight grooves.
-	var along: Vector3 = (on_axis - _op.center) * (BEAM_NOISE_SCALE / maxf(_op.radius, 0.01))
-	var wobble: float = _noise.get_noise_3dv(dir + along)  # roughly -1..1
-	return dist - _op.radius * (1.0 + _op.roughness * wobble)
+	var along: Vector3 = (on_axis - op.center) * along_scale()
+	var wobble: float = noise.get_noise_3dv(dir + along)  # roughly -1..1
+	return dist - op.radius * (1.0 + op.roughness * wobble)
 
 
 ## The new value of a grid point that is `old` before a chip and `cut` (minus

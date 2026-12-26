@@ -2,6 +2,11 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Speed and cleanup round
+- **Chips:** the brush's math is written out inside the cutting loop. A function call per point was most of a chip's cost in GDScript. A test compares the two, so they can't drift apart. Rejected: a C++ module (every computer would need a build of it) and cutting on a worker thread (the pack, damage and co-op need the result at once).
+- **Tests run as separate games, several at once** (`tools/run_tests.sh`), each with its own save folder. Rejected: sharing one level between tests, because one test's digging would change the next one's result.
+- **Big scripts are split by base class** (`PitStore` under `PitVolume`, `PitMeshes` under `PitTerrain`, `BucketLift` under `MachineService`), so callers, node paths and network messages stay the same.
+
 ## 2026-12-25: Five gaps in prices and depths (Avery)
 - **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
 - **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.

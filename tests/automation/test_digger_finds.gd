@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Digger bears and finds (Avery): a digger walks to the nearest find, digs
 ## around it but leaves a block of ice on it, stands ladders on the way, runs
 ## to camp and waves; E on it (request_guide) walks the player to the find,
@@ -11,12 +11,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	workers = GameSession.workers
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_for_loading_screen(level)

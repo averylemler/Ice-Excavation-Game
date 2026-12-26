@@ -25,7 +25,8 @@ func carve(_op: CarveOp) -> IceCarveResult:
 
 
 ## Removes an arbitrary SDF shape (e.g. a find's own space).
-func subtract_shape(_center: Vector3, _reach: float, _shape_distance: Callable) -> IceCarveResult:
+## See PitTerrain.subtract_shape.
+func subtract_shape(_center: Vector3, _half: Vector3, _shape_distance: Callable) -> IceCarveResult:
 	push_error("IceTerrain.subtract_shape not implemented")
 	return IceCarveResult.new()
 

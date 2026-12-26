@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Late tools put less ice in the pack per hit (Avery 2026-12-20: from the
 ## Steel Pickaxe on each hit filled the pack too fast; the early tools stay
 ## as they are). See DECISIONS "Late tools keep part of each chip".
@@ -26,10 +26,7 @@ func test_early_tools_unchanged_late_tools_keep_less() -> void:
 
 
 func test_a_power_chisel_hit_fills_the_pack_by_its_share() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	GameSession.upgrades.host_unlock(&"tool_power_chisel")
 	for id: StringName in [&"tool_spoon", &"tool_chisel", &"tool_ice_pick", &"tool_hand_saw", &"tool_steel_pickaxe",

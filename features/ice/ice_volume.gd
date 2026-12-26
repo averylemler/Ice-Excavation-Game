@@ -163,6 +163,8 @@ func remove_loose_pieces(result: IceCarveResult, max_litres: float) -> void:
 				if state[n] == 1:
 					state[n] = 2
 					stack.append(n)
+				elif state[n] == 2 and edge[n] == 1:
+					reaches_edge = true  # an edge point visited before this piece (BUGS B-071)
 		if reaches_edge:
 			continue
 		var removed: float = 0.0
@@ -220,19 +222,6 @@ func is_inner_point(i: int) -> bool:
 ## wider blend would also round off untouched ice).
 func blend_width(op: CarveOp) -> float:
 	return clampf(op.blend, 0.0, CLAMP_CELLS * cell_size)
-
-
-## A cheap read-only copy for worker threads. The values array is shared
-## copy-on-write, so later carves on the original never touch the copy.
-func snapshot() -> IceVolume:
-	var copy: IceVolume = IceVolume.new()
-	copy.block_size = block_size
-	copy.cell_size = cell_size
-	copy.padding_cells = padding_cells
-	copy.points = points
-	copy.origin = origin
-	copy.values = values
-	return copy
 
 
 ## Total litres of ice currently in the block.

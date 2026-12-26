@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Rappel hooks: hang a rope over an edge (H), climb it fast, pull it up,
 ## and ropes are saved with the pit. See DECISIONS "Rappel hooks".
 
@@ -10,12 +10,7 @@ var rappel: RappelService = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	rappel = GameSession.rappel
 	player = level.find_children("*", "PlayerController", true, false)[0] as PlayerController
 	await wait_for_loading_screen(level)

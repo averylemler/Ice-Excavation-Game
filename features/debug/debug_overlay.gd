@@ -2,7 +2,7 @@ class_name DebugOverlay
 extends CanvasLayer
 ## F3 overlay: one text panel per system. Each system owns its panel by
 ## providing a `debug_lines() -> PackedStringArray` callable; this file only
-## draws them. Stripped from release builds. Must NOT change game state.
+## draws them. Switched off in release builds. Must NOT change game state.
 
 const REFRESH_SECONDS: float = 0.2
 
@@ -29,7 +29,14 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), visible))
 	if not OS.is_debug_build():
-		queue_free()
+		switch_off()
+
+
+## Makes the overlay impossible to open (release builds). It stays in the
+## level, because other systems still add panels to it (BUGS B-062).
+func switch_off() -> void:
+	set_process(false)
+	set_process_unhandled_input(false)
 
 
 ## Adds a panel. `lines` must return PackedStringArray.

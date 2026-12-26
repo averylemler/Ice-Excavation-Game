@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SaveConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/save/save_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+autosave_seconds = 120.0
+backups_kept = 5
+backup_minutes = 10.0
+old_pits_kept = 3

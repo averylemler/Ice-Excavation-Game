@@ -2,14 +2,24 @@ extends Node
 ## Autoload "SaveService": saves and loads the current dig. Host only.
 ## A save file = header (schema_version, game version, date) + one section per
 ## service, each made by that service's get_snapshot(). Saves on quit, every
-## AUTOSAVE_SECONDS, and when a specimen is freed.
+## few minutes (SaveConfig), and when a specimen is freed. The files and their
+## backups are SaveFiles' job.
 ## Must NOT know what is inside each section (services own their data).
 
-const AUTOSAVE_SECONDS: float = 120.0
 const SLOT: int = 1
 
 ## Folder for save files. Tests point this elsewhere so they never touch real saves.
-var save_dir: String = "user://saves"
+var save_dir: String = "user://saves":
+	set(value):
+		save_dir = value
+		_files = SaveFiles.new(value, "pit_%d" % SLOT)
+		_seed_on_disk = 0
+## When the backup was saved that had to be loaded because the save itself
+## could not be read ("" = the save loaded normally). Set by load_into_session.
+var loaded_backup_at: String = ""
+var _files: SaveFiles = SaveFiles.new("user://saves", "pit_%d" % SLOT)
+## Seed of the pit in the save file (0 = not looked at yet).
+var _seed_on_disk: int = 0
 var _autosave_timer: Timer = Timer.new()
 var _skip_save_on_quit: bool = false
 ## True after the player died alone: nothing is saved until the level
@@ -18,7 +28,7 @@ var _held: bool = false
 
 
 func _ready() -> void:
-	_autosave_timer.wait_time = AUTOSAVE_SECONDS
+	_autosave_timer.wait_time = SaveFiles.CONFIG.autosave_seconds
 	_autosave_timer.timeout.connect(func() -> void: save_now())
 	add_child(_autosave_timer)
 	GameSession.session_began.connect(_on_session_began)
@@ -36,13 +46,33 @@ func _notification(what: int) -> void:
 ## Path of the save file ("pit_1.save"; the removed single-block levels used
 ## "slot_1.save", which is never read or touched).
 func save_path() -> String:
-	return save_dir.path_join("pit_%d.save" % SLOT)
+	return _files.main_path()
 
 
-## True if a saved pit exists (works before the pit level is loaded, e.g. on
-## the title screen).
+## True if a saved pit exists, or a backup of it (works before the pit level
+## is loaded, e.g. on the title screen).
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path())
+	return not _files.load_order().is_empty()
+
+
+## The backups the player can go back to (see SaveFiles.backups).
+func backups() -> Array[Dictionary]:
+	return _files.backups()
+
+
+## True if there is a backup to go back to.
+func has_backups() -> bool:
+	return _files.has_backups()
+
+
+## Makes a backup (a path from backups()) the save to continue. Only for the
+## title screen: a running pit would save over it. True on success.
+func restore_backup(path: String) -> bool:
+	if GameSession.is_active() or not _files.restore(path):
+		return false
+	_seed_on_disk = 0
+	Log.info(&"save", "Went back to %s" % path)
+	return true
 
 
 ## Stops (true) or allows again (false) every save, autosave and save on
@@ -62,65 +92,62 @@ func save_now() -> bool:
 	if not Net.is_host() or not GameSession.is_active() or _held:
 		return false
 	_skip_save_on_quit = false
-	DirAccess.make_dir_recursive_absolute(save_dir)
-	var data: Dictionary = build_save_data()
-	var file: FileAccess = FileAccess.open(save_path(), FileAccess.WRITE)
-	if file == null:
-		Log.error(&"save", "Cannot write %s: %s" % [save_path(), error_string(FileAccess.get_open_error())])
+	var new_pit: bool = _saved_pit_seed() not in [0, GameSession.pit.seed]
+	if not _files.write(build_save_data(), SaveFiles.Keep.AS_OLD_PIT if new_pit else SaveFiles.Keep.WHEN_DUE):
 		return false
-	file.store_var(data)
-	file.close()
+	_seed_on_disk = GameSession.pit.seed
 	Log.info(&"save", "Saved to %s" % save_path())
 	return true
 
 
-## Loads the save into the live services. Returns true if a save was applied.
+## Loads the save into the live services. A save that can't be read is moved
+## aside and the newest backup is tried instead. Returns true if one was applied.
 func load_into_session() -> bool:
-	if not Net.is_host() or not has_save():
+	loaded_backup_at = ""
+	if not Net.is_host():
 		return false
-	var file: FileAccess = FileAccess.open(save_path(), FileAccess.READ)
-	var raw: Variant = file.get_var() if file != null else null
-	if file != null:
-		file.close()
-	if not raw is Dictionary:
-		_quarantine("is not a save file")
-		return false
-	var data: Dictionary = SaveMigrations.migrate(raw as Dictionary)
-	if data.is_empty() or not data.has("sections"):
-		_quarantine("unreadable or from a newer version")
-		return false
-	var sections: Dictionary = data["sections"]
-	if not apply_sections(sections):
-		_quarantine("did not match this level")
-		return false
-	Log.info(&"save", "Loaded save (schema %d) from %s" % [data["schema_version"], save_path()])
-	return true
+	for path: String in _files.load_order():
+		var data: Dictionary = _files.read(path)
+		if data.is_empty():
+			_quarantine(path, "is unreadable or from a newer version")
+			continue
+		if not apply_sections(data["sections"] as Dictionary):
+			_quarantine(path, "did not match this level")
+			continue
+		if path != save_path():
+			loaded_backup_at = str(data.get("saved_at", "?"))
+		_seed_on_disk = GameSession.pit.seed
+		Log.info(&"save", "Loaded save (schema %d) from %s" % [data["schema_version"], path])
+		return true
+	return false
 
 
 ## Size (index into PitConfig.sizes) of the saved pit, or -1 if there is no
 ## readable save. Works before the pit level loads (title screen's Co-op menu).
 func saved_pit_size() -> int:
-	if not has_save():
-		return -1
-	var file: FileAccess = FileAccess.open(save_path(), FileAccess.READ)
-	var raw: Variant = file.get_var() if file != null else null
-	if file != null:
-		file.close()
-	if not raw is Dictionary:
-		return -1
-	var data: Dictionary = SaveMigrations.migrate(raw as Dictionary)
-	var pit: Dictionary = _section(data.get("sections", {}) as Dictionary, "pit")
-	if pit.is_empty():
-		return -1
-	var size: int = pit.get("size", 1)
-	return size
+	for path: String in _files.load_order():
+		var pit: Dictionary = _pit_section(path)
+		if not pit.is_empty():
+			var size: int = pit.get("size", 1)
+			return size
+	return -1
 
 
-## Deletes the save (cheat `save_delete`, or "new game").
+## Drops the save and its backups, so there is nothing to continue (cheat
+## `save_delete`). The save is kept as an old pit in case it was a mistake.
 func delete_save() -> void:
 	_skip_save_on_quit = true  # otherwise quitting would write it right back
-	if has_save():
-		DirAccess.remove_absolute(save_path())
+	_files.archive_as_old_pit()
+	_seed_on_disk = 0
+
+
+## Lines for the debug overlay's Save panel.
+func debug_lines() -> PackedStringArray:
+	return PackedStringArray([
+		"files %s  held %s" % [", ".join(Array(_files.load_order()).map(func(p: String) -> String: return p.get_file())), _held],
+		"next autosave in %.0f s, loaded from a backup: %s" % [_autosave_timer.time_left,
+			loaded_backup_at if loaded_backup_at != "" else "no"],
+	])
 
 
 ## The full save dictionary for the current session (also used by save_dump).
@@ -250,7 +277,16 @@ func _on_session_began() -> void:
 		func(_d: SpecimenDefinition, _c: float, _b: int) -> void: save_now())
 
 
-func _quarantine(reason: String) -> void:
-	var bad: String = save_path() + ".bad"
-	DirAccess.rename_absolute(save_path(), bad)
-	Log.error(&"save", "Save %s; moved to %s and starting fresh" % [reason, bad])
+func _quarantine(path: String, reason: String) -> void:
+	Log.error(&"save", "Save %s %s; moved to %s" % [path, reason, _files.quarantine(path)])
+
+
+# Seed of the pit in the save file, 0 if there is none.
+func _saved_pit_seed() -> int:
+	if _seed_on_disk == 0 and FileAccess.file_exists(save_path()):
+		_seed_on_disk = _pit_section(save_path()).get("seed", 0)
+	return _seed_on_disk
+
+
+func _pit_section(path: String) -> Dictionary:
+	return _section(_files.read(path).get("sections", {}) as Dictionary, "pit")

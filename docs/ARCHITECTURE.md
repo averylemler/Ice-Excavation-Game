@@ -110,6 +110,7 @@ res://
 │  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
 │  ├─ sawing/                 ← SawConfig (groove width, block search, scrap thickness, block price bonus)
 │  ├─ tool_rack/              ← ToolRackConfig (sell-back share, where the rack stands)
+│  ├─ speed_test/             ← SpeedTarget (the computer we aim for, limits)
 │  ├─ survival/               ← SurvivalConfig (sleeping bag, when you may sleep, fades)
 │  ├─ upgrades/pit/           ← upgrades only sold in the open pit (bucket lift, compactor)
 │  ├─ tech_tree/              ← TechTreeConfig (the shop's 11 tech tree categories, card sizes)
@@ -151,6 +152,7 @@ res://
 │  ├─ building/               ← lampposts, hole covers, bridges and decor; light at night for machines
 │  ├─ upgrade_looks/          ← visible upgrades: props that appear when an upgrade is owned
 │  ├─ balance/                ← balance scorecard: simulated players and feel rules (dev tool only)
+│  ├─ speed_test/             ← dev tool: plays fixed places and measures the game's speed
 │  ├─ save/
 │  ├─ ui/
 │  └─ debug/
@@ -414,6 +416,8 @@ Nothing else may be an autoload without updating this table.
 | Pit save file (`pit_1.save`; the only save file since the single-block levels were removed) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
 | Where a frame's time goes (graphics card, scripts, physics) at the top of F3 | `features/debug/debug_overlay.gd` `_speed_line()` | done |
 | Pit speed checks (chip cost per tool, frames while meshing, memory and save size, walking in a trench) | `tests/perf/test_pit_performance.gd`; correctness `tests/pit/test_pit_volume.gd`, `tests/integration/test_pit_site.gd` | done |
+| Speed test: plays 6 places the same way in every version, compares with the versions before (cheat `speed_test`, `tools/speed_test.sh`) | `features/speed_test/` (`speed_runner.gd` `PLACES`, `speed_probe.gd`, `scenarios/`); target computer and limits `data/speed_test/speed_target.tres`; tools `tools/speed_test.gd`, `tools/speed_report.gd` (+ `_steps`); tests `tests/speed_test/` | done |
+| Speed tracker page (charts per version) | `docs/speed/index.html`, built from `docs/speed/history.json` and `template.html` by `tools/speed_report.gd` | done |
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 | Dev tool: model lab. Web viewer of every model (Tripo and built in code), before and after pictures of what a change did to the models, paw-step charts for the bears | `tools/model_lab/` (`README.md` there; list of models `model_catalog.gd`, `make_viewer.sh`, `before_after.sh`, job `steps` in `lab_steps.gd` with the math in `footfalls.gd`); tests `tests/model_lab/test_model_lab.gd` | done |
 | Worker bears' clothes (hard hat and vest colours, the artist's beret and smock) | `features/workers/worker_outfit.gd` (`WorkerOutfit`), used by `worker_view.gd` and the bear list | done (placeholder) |
@@ -722,6 +726,12 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **Responsibility:** making upgrades show in the world (Avery: "anything that would make sense to have it be a visual upgrade"). `UpgradeLooks` keeps a prop at a named anchor for each owned upgrade in `data/upgrade_looks/upgrade_looks.tres`; it listens to `stats_changed`, which also fires after a save or a join loads the owned list, so existing saves get their looks. Systems whose own models change (museum glass cases, robot floodlights) do it themselves from the same signal. Adding a look: a prop in `core/prop_kit*.gd` (if new) and one entry. **Not done here** (other threads own those models): bear claws and sledges on the bears, hydraulic press / polisher on the Block Compactor. **Files:** see `features/upgrade_looks/README.md`. **Debug:** F3 "Upgrade looks"; `unlock_all_upgrades`; `tools/upgrade_look_shots.gd`.
 
+### 6.34 Speed test (dev tool)
+
+**Responsibility:** catching new lag before Avery does. `SpeedRunner` loads the pit level with a fixed seed and its own save folder, plays each place in `PLACES` (camp, digging, deep pit, beside a find, Bearville at night, a busy factory) for the same number of physics steps, and `SpeedProbe` times the game's own work in every frame and, with a graphics card, the whole frame. It uses cheats and `host_*` calls like the other dev tools; no game system knows about it except `PitSiteDebug`, which registers the cheat.
+
+**What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -755,6 +765,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 |---|---|
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
+| 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |
 | 2026-12-22 | Haulers take ice only from diggers, unconnected compactors and the floor (Avery), use the bucket lift deep in the pit, and walk between trips instead of jumping (section 6.26); `WorkerSources` and `WorkerRoutes` split out of `WorkerHaulers`; the builder bear leaves every 750 lbs |
 | 2026-12-22 | Cave-ins: 12 s warning and a visible collapse; control tips switch, warmth meter above the tips; Bearville lampposts spread out and posters on the lodge and lampposts (Avery; sections 6.19, 6.24, 6.33) |

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpeedTarget" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/speed_test/speed_target.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+computer = "PLACEHOLDER: a mid-range gaming PC at 1080p, High graphics, 60 FPS"
+is_placeholder = true
+work_ms = Vector2(6, 10)
+stutter_ms = Vector2(16.7, 33.3)
+gpu_ms = Vector2(12, 16.7)
+frame_ms = Vector2(16.7, 22.2)
+draw_calls = Vector2(2000, 4000)
+triangles = Vector2(2000000, 4000000)
+measure_seconds = 8.0
+warm_up_seconds = 1.5
+pit_seed = 1204914878
+pit_size = 1

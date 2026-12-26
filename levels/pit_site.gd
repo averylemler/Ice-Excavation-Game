@@ -61,6 +61,7 @@ var _survival: PitSiteSurvival = PitSiteSurvival.new()  # death, game over, slee
 var _tool_rack: PitSiteToolRack = PitSiteToolRack.new()  # store, sell back or delete tools
 var _building: PitSiteBuilding = PitSiteBuilding.new()  # lampposts, hole covers, bridges, decor
 var _bucket: PitSiteBucket = PitSiteBucket.new()  # bucket lift rope and floor
+var _audio: PitSiteAudio = PitSiteAudio.new()  # every sound
 var _menu_checks: Array[Callable] = []  # one "is it open" check per menu (_watch_menus)
 
 
@@ -114,6 +115,8 @@ func _ready() -> void:
 	add_child(_bucket)
 	_bucket.setup(_machines, _machine_view, _terrain, _pit)  # the bucket lift's rope and floor
 	_rappel_view.bind(_rappel)
+	add_child(_audio)
+	_audio.setup(_terrain, $Players, _camp_props, _bear_stand, _village_site.view.looks_anchor, _scanner, _cold_cases, _hazards, _survival)
 	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
 	if new_size < 0 and Net.is_host() and SaveService.has_save():
 		_loading.begin("Loading your pit")
@@ -245,6 +248,7 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_ui.set_player(player)
 	_sawing.set_player(player)
 	PitPlayerGear.attach(player, _machines, _spawn_point, _hud.show_message)
+	_audio.set_player(player)
 
 
 # Every screen that stops the player walking while it is open: its "toggled"
@@ -256,6 +260,8 @@ func _watch_menus() -> void:
 			[_survival.menu_toggled, _survival.menu_open], [_tool_rack.menu_toggled, _tool_rack.menu_open],
 			[_building.menu_toggled, _building.menu_open]]:
 		(menu[0] as Signal).connect(_on_menu_toggled)
+		if menu[0] != _loading.toggled:
+			(menu[0] as Signal).connect(_audio.menus.on_menu_toggled)
 		_menu_checks.append(menu[1] as Callable)
 
 
@@ -273,6 +279,7 @@ func _register_debug() -> void:
 	_sawing.register_debug(_overlay, _console)
 	_survival.register_debug(_overlay, _console)
 	_building.register_debug(_overlay, _console)
+	_audio.register_debug(_overlay, _console)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

@@ -37,6 +37,22 @@ Before shipping, re-read Tripo's current Terms of Service and plan page, because
 | Owl curator | `assets/village/owl_curator/` | `01a25391-68d2-7e63-839a-70cec5c5e82b` | "A realistic snowy owl museum curator perched upright, wearing small round brass spectacles and a dark green tweed waistcoat with a tiny pocket watch chain, white feathers with black flecks, yellow eyes, wise and dignified, photorealistic, single character, standing on flat base" | Same |
 | Bear's ice stand | `assets/village/bear_stand/` | `01a25392-ad62-7a41-89a9-a24e4ba9d000` | "A small rustic arctic trading stall, wooden counter built on a base of stacked clear blue ice blocks, a striped red and white canvas awning on two wooden posts, a hanging wooden sign board, a big metal bucket and an ice scale on the counter, light snow on top, photorealistic, single object, flat base" | Same |
 
+## Sounds
+
+Everything in `assets/audio/` is either CC0 (public domain: commercial use allowed, no credit required) or computed from scratch by our own script (written by Claude; no recordings in it). The CC0 recordings were cut, layered, pitched and levelled by the same script, so most files mix several sources. Credited here anyway.
+
+| Source | Licence | Used for |
+|---|---|---|
+| [Kenney](https://kenney.nl) Impact Sounds and RPG Audio | CC0 | Glass, wood, metal and stone knocks inside the ice and hammer sounds, steps, creaks, some coins and leather |
+| [SFX Kit](https://github.com/wyzowl/sfx-kit) 1.0.0 by Wyzowl | CC0 | Heavy impacts, cash register and coins, latches and ratchets, clicks, paper, drips, reward chimes |
+| Snow footsteps by Ryding ([freesound 94337](https://freesound.org/s/94337/)) | CC0 | Steps in snow |
+| Gravel by lolamadeus ([freesound 179341](https://freesound.org/s/179341/)) | CC0 | Crumbling and clattering ice |
+| Sand footsteps by worthahep88 ([freesound 319224](https://freesound.org/s/319224/)) | CC0 | Soft layer under steps |
+| Explosion by steveygos93 ([freesound 80401](https://freesound.org/s/80401/)), edited by TumeniNodes | CC0 | Cave-in rumble |
+| Computed by our script | Ours | Wind, pit air, motors, machine hums, bear voices, drips, ice creaks, scanner ping |
+
+The freesound files came through Minetest Game, whose licence list marks them CC0. Steam's AI question also covers sound: the computed sounds were made with an AI-written script.
+
 ## Fonts
 
 Both are free Google Fonts under the SIL Open Font License 1.1, which allows bundling them in a game that is sold. The licence texts sit next to the files and must ship with the game.

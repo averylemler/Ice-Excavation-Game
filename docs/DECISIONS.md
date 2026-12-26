@@ -2,6 +2,16 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Sound (Avery)
+- **Ask (Avery):** add sound first of the seven pieces of work; free sound effects are fine.
+- **Only CC0 sources** (public domain, no credit needed, commercial use allowed), plus sounds computed by our own script. CC-BY and CC-BY-SA files were left out, so nothing about sound has to be tracked in a shipped credits screen.
+- **Listeners, not calls in gameplay code:** features emit the signals they already had, and `features/audio` turns them into sound. Sound can't break digging or selling, and each PC plays its own without network messages.
+- **`Sfx` is a static class, not an autoload,** and makes a player per sound with a limit per sound id. A pool wasn't needed: the limits keep it to a few dozen players at most.
+- **A hit's pitch follows the tool only partly** (`tool_pitch_strength`), because bigger tools already have their own heavier recordings.
+- **Ice too hard for the tool** gives a quiet, thin "tink" so you hear that nothing came off.
+- **The background never creaks:** creaks are the cave-in warning. Drips only.
+- **Steps are worked out from how far each player moved,** so friends are heard too, and running is faster without extra data.
+
 ## 2026-12-22: What haulers fetch, bears on the bucket lift, builder bear pace (Avery)
 - **Sources (Avery):** "Hauler bears should not take ice from robots directly. Robots can only shoot ice to a hopper. Hauler bears can take ice from digger bears or from compacter machines that aren't directly connected to a trade chute." Taken as the whole list, so haulers no longer empty hoppers either: a hopper needs a belt or a player. Sawn blocks on the floor stay (Avery asked for them on 2026-12-21). A compactor whose belt runs to the bear shop has nothing to fetch, like one with a chute. Players can still empty a robot's bin with E.
 - **When a bear uses the lift:** only if the ice, the bucket and the whole way between them are at least `lift_min_depth` (2 m) down. Otherwise it would climb out of one hole to climb down another. So the lift helps where the dig under its rope is joined to where the diggers work. A hauler told to fill a hopper doesn't use it, since the lift sells what it brings up.

@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends ScrollContainer
-## Settings controls (volume, mouse sensitivity, graphics level, ice weight
+## Settings controls (main, effects and wind volume, mouse sensitivity, graphics level, ice weight
 ## unit, control tips on or off), used by the
 ## title screen and the pit menu's Settings tab, and a Controls button that
 ## shows every key (ControlsList). Writes to GameSettings only.
@@ -8,11 +8,15 @@ extends ScrollContainer
 ## the parent gives it its height (expand-fill or a minimum size).
 
 var _volume: HSlider = HSlider.new()
+var _effects: HSlider = HSlider.new()
+var _ambience: HSlider = HSlider.new()
 var _sensitivity: HSlider = HSlider.new()
 var _quality: OptionButton = OptionButton.new()
 var _weight_unit: OptionButton = OptionButton.new()
 var _control_tips: CheckButton = CheckButton.new()
 var _volume_label: Label = Label.new()
+var _effects_label: Label = Label.new()
+var _ambience_label: Label = Label.new()
 var _sensitivity_label: Label = Label.new()
 var _box: VBoxContainer = VBoxContainer.new()
 
@@ -23,14 +27,9 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 10)
 	add_child(_box)
-	_row(_volume_label, _volume)
-	_volume.min_value = 0.0
-	_volume.max_value = 1.0
-	_volume.step = 0.05
-	_volume.value = settings.volume
-	_volume.value_changed.connect(func(v: float) -> void:
-		settings.set_volume(v)
-		_update_labels())
+	_volume_row(_volume_label, _volume, settings.volume, settings.set_volume)
+	_volume_row(_effects_label, _effects, settings.effects_volume, settings.set_effects_volume)
+	_volume_row(_ambience_label, _ambience, settings.ambience_volume, settings.set_ambience_volume)
 	_row(_sensitivity_label, _sensitivity)
 	_sensitivity.min_value = GameSettings.CONFIG.sensitivity_range.x
 	_sensitivity.max_value = GameSettings.CONFIG.sensitivity_range.y
@@ -82,6 +81,20 @@ func _row(label: Label, slider: HSlider) -> void:
 	_box.add_child(slider)
 
 
+# A 0 to 100 % slider that calls `apply` with the new share.
+func _volume_row(label: Label, slider: HSlider, value: float, apply: Callable) -> void:
+	_row(label, slider)
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = value
+	slider.value_changed.connect(func(v: float) -> void:
+		apply.call(v)
+		_update_labels())
+
+
 func _update_labels() -> void:
 	_volume_label.text = "Volume  %d %%" % roundi(_volume.value * 100.0)
+	_effects_label.text = "Sound effects  %d %%" % roundi(_effects.value * 100.0)
+	_ambience_label.text = "Wind and background  %d %%" % roundi(_ambience.value * 100.0)
 	_sensitivity_label.text = "Mouse sensitivity  %.2fx" % _sensitivity.value

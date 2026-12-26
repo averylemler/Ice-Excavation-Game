@@ -61,7 +61,7 @@ func spot() -> Vector3:
 func fall() -> void:
 	_falling = true
 	_age = _config.warning_seconds
-	_play(CaveInSounds.rumble(), 4.0, 1.0)
+	Sfx.at(self, &"cave_in", _spot + Vector3.UP * _roof)
 	_blocks = CaveInBlocks.new()
 	add_child(_blocks)
 	_blocks.drop(_terrain, _config, _spot, _roof)
@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 	_next_creak -= delta
 	if _next_creak <= 0.0:
 		_next_creak = lerpf(_config.creak_seconds.x, _config.creak_seconds.y, progress()) * randf_range(0.8, 1.2)
-		_play(CaveInSounds.creak(), lerpf(-6.0, 3.0, progress()), randf_range(0.75, 1.2))
+		Sfx.at(self, &"ice_creak", _spot + Vector3.UP * _roof, lerpf(-8.0, 2.0, progress()), lerpf(0.85, 1.15, progress()))
 
 
 # Draws the cracks up to where they have spread by now: ribbons that lie on
@@ -161,14 +161,3 @@ func _rain(amount: int, size: float) -> CPUParticles3D:
 func _stop_rain() -> void:
 	for p: CPUParticles3D in _bits:
 		p.emitting = false
-
-
-func _play(stream: AudioStream, volume_db: float, pitch: float) -> void:
-	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-	sound.stream = stream
-	sound.volume_db = volume_db
-	sound.pitch_scale = pitch
-	add_child(sound)
-	sound.global_position = _spot + Vector3.UP * _roof
-	sound.finished.connect(sound.queue_free)
-	sound.play()

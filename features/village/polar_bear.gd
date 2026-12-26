@@ -5,9 +5,14 @@ extends Node3D
 ## build) and can carry an ice block. Cosmetic only: VillageView moves it.
 ## With `model` set (a Tripo model scene) it shows that instead of the
 ## shapes, and walks by bobbing and swaying, since the model has no rig.
+## BearSounds (features/audio) finds every bear through GROUP and gives it steps,
+## work noises and a voice from its pose.
 ## Must NOT change game state.
 
 enum Pose { STAND, WALK, HANG, BUILD }
+
+## Every polar bear in the level is in this group.
+const GROUP: StringName = &"polar_bears"
 
 const FUR: Color = Color(0.95, 0.94, 0.9)
 const SHADE: Color = Color(0.85, 0.84, 0.8)
@@ -30,6 +35,7 @@ var _block_mat: StandardMaterial3D = ShapeKit.mat(Color.WHITE, 0.3)
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_build()
 
 

@@ -68,6 +68,11 @@ enum Motion { STAB, SWING, POWER, SAW }
 @export_group("Feel")
 ## Pitch of the hit sound (bigger tools = lower).
 @export var hit_pitch: float = 1.0
+## Sound of a hit on the ice (id in data/audio/sounds). Empty = no hit sound
+## (heat tools and saws).
+@export var hit_sound: StringName = &""
+## Sound that runs while the tool works (power and heat tools). Empty = none.
+@export var motor_sound: StringName = &""
 ## First-person animation (ToolView). Heat tools always hum.
 @export var motion: Motion = Motion.STAB
 

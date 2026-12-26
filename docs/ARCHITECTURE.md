@@ -105,6 +105,7 @@ res://
 │  ├─ rumors/                 ← one RumorLetter per letter
 │  ├─ scanner/                ← ScannerConfig
 │  ├─ settings/               ← SettingsConfig (graphics presets)
+│  ├─ audio/                  ← AudioConfig, and one SoundDefinition per sound in sounds/
 │  ├─ village/                ← VillageConfig (building pace, ice colours)
 │  ├─ museum/                 ← MuseumConfig (halls, stands, labels)
 │  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
@@ -147,6 +148,7 @@ res://
 │  ├─ tool_rack/              ← the tool rack: store, sell back or delete tools
 │  ├─ survival/               ← dying (cold nights, cave-ins), the game-over card, sleeping in the tent
 │  ├─ building/               ← lampposts, hole covers, bridges and decor; light at night for machines
+│  ├─ audio/                  ← every sound: listeners that turn events into sounds, loops, wind
 │  ├─ upgrade_looks/          ← visible upgrades: props that appear when an upgrade is owned
 │  ├─ save/
 │  ├─ ui/
@@ -243,7 +245,18 @@ Nothing else may be an autoload without updating this table.
 | Coarse ice collision players walk on (layer `ice_walk`) vs detailed collision tools aim at (layer `ice`) | `IceMesher.build_walk_faces()`, `ice_chunk.gd`, player mask in `player_controller.gd`, layers in `core/physics_layers.gd` | done |
 | Specimen collision (primitive shapes per part, from `ShapeParts` on real models) | `features/specimen/specimen.gd` `_simple_shape()` | done |
 | Carve validation, authority, RPC | `features/ice/ice_service.gd` | done |
-| Flying ice debris + hit sound (cosmetic) | `features/ice/ice_debris.gd` | done (placeholder sound) |
+| Flying ice debris (cosmetic) | `features/ice/ice_debris.gd` | done |
+| A sound's files, volume, pitch spread, hearing distance and limits | `data/audio/sounds/<id>.tres` (`SoundDefinition`), files in `assets/audio/` | done |
+| Play a sound from code | `features/audio/sfx.gd` (`Sfx.at()`, `Sfx.flat()`), hums that go on: `sound_loops.gd` | done |
+| Digging sounds: hits, cracks, motors, saws | `features/audio/dig_sounds.gd`; which hit and motor a tool has: `hit_sound`, `motor_sound` in `data/tools/*.tres` | done |
+| Footsteps, ladder rungs, landings | `features/audio/footsteps.gd` (ground picks the sound; set meta `step_sound` on a body to change it) | done |
+| Sounds for selling, buying, finds, chests, letters, sunrise | `features/audio/camp_sounds.gd` | done |
+| Robot, belt, press, polisher, winch and heater sounds | `features/audio/machine_sounds.gd` | done |
+| Bear steps, work noises and voices | `features/audio/bear_sounds.gd` | done |
+| Wind, pit air, drips, echo by depth, Bearville's bustle | `features/audio/ambience.gd`, numbers in `data/audio/audio_config.tres` | done |
+| Button clicks and menu sounds | `features/audio/interface_sounds.gd` | done |
+| Audio buses (Effects with echo, Ambience, Interface) | `default_bus_layout.tres` | done |
+| Which sounds the pit level has | `levels/pit_site_audio.gd` | done |
 | Ice material / shader (absorption tint, bubbles, cracks, frost on cuts, darker and bluer with depth, darker creases, own `light()` so the sun fades with depth) | `features/ice/ice.gdshader`, tunables in `ice_material.tres`, `top_y` set in `PitTerrain.build()`, crease value (vertex colour blue) from `IceMesher._openness` | done (third pass) |
 | Buried find hollows drawn only near the camera (lag fix, B-018) | `PitMeshQueue.is_buried`, `PitTerrain._apply_result`, `IceChunk.set_draw_distance`, `buried_ice_draw_distance` in `data/pit/pit_config.tres` | done |
 | Sealed pockets not drawn (lag fix, B-033): ice whose air can't be reached from the camera's air (a find's hollow nobody dug to, a hidden cave, a tunnel a cave-in closed) is hidden while the camera is in the open air; joined into pockets on a worker thread | `features/pit/pit_air_map.gd` (`PitTerrain.air_map`, `is_drawn`), worker pass `pit_air_pass.gd`, applied by `PitTerrain._apply_drawn` / `IceChunk.set_drawn`; numbers `air_block_cells`, `air_map_updates_per_second` in `data/pit/pit_config.tres`; cheat `pit_sealed on/off` (`pit_cheats.gd`); F3 "Ice" panel line; tests `tests/pit/test_pit_sealed.gd`; dev tool `tools/lag_probe.gd` (+ `lag_probe_steps.gd`: Avery's pit, frame and draw costs from a room 4 m down) | done |
@@ -326,7 +339,7 @@ Nothing else may be an autoload without updating this table.
 | Cave chests: next hidden upgrade, then money; open chests saved (section `caves`) | `features/caves/cave_service.gd`, `cave_chest.gd`, `cave_view.gd`; cheats `cave_cheats.gd`; F3 "Caves" | done (placeholder art) |
 | Hidden upgrades (only in caves, never in the shop) | `data/upgrades/caves/*.tres` (`UpgradeDefinition.hidden`), `UpgradeService.get_hidden_definitions()`; `get_all_definitions()` leaves them out | done |
 | Cave-ins under ice roofs deep down, rubble ice for every PC | `features/cave_ins/cave_in_service.gd`, `cave_in_view.gd`, rubble `PitTerrain.fill_shape()`; numbers `data/cave_ins/cave_in_config.tres`; cheats `cave_in_cheats.gd`; F3 "Cave-ins" | done |
-| Cave-in stages: 12 s of cracks and creaks (a beam stops it), ice blocks falling around the trapped player, black screen, game over | `features/cave_ins/cave_in_collapse.gd` (host, RPCs), `cave_in.gd`, `cave_in_effect.gd`, `cave_in_blocks.gd`, `cave_in_roof.gd`, `cave_in_sounds.gd`; warning card `features/ui/hud/cave_in_alert.gd`; holding the player still `PlayerController.pinned`; `GameOverScreen.black_out()`; screenshots `tools/cave_in_shots.gd` | done (placeholder sounds) |
+| Cave-in stages: 12 s of cracks and creaks (a beam stops it), ice blocks falling around the trapped player, black screen, game over | `features/cave_ins/cave_in_collapse.gd` (host, RPCs), `cave_in.gd`, `cave_in_effect.gd`, `cave_in_blocks.gd`, `cave_in_roof.gd`; warning card `features/ui/hud/cave_in_alert.gd`; holding the player still `PlayerController.pinned`; `GameOverScreen.black_out()`; screenshots `tools/cave_in_shots.gd` | done (placeholder sounds) |
 | Support beams (B build menu > Support beam to stand one, E to take down; section `cave_ins`) | `features/cave_ins/support_beam.gd`, `beam_kinds.gd` (blueprint), action `place_beam` (no key of its own) in `project.godot`; upgrades `data/upgrades/support_beams.tres`, `more_support_beams.tres` (stat `support_beams`) | done (placeholder art) |
 | Ice Robots (G): bore straight down to the bottom, leave an ice shell around finds, launch their ice to the nearest Hopper with room (section `robots`) | `features/automation/robot_service.gd` (`_apply_launch` uses `HopperService.host_target`), math `robot_bore.gd`, cut tier `CarveOp.ROBOT_TIER` + `PitRules.shell_boxes` (`PitTerrain.set_shell_boxes`), carve `IceService.host_machine_carve`; upgrades `data/upgrades/automation/ice_robot.tres`, `ice_robot_2.tres`; its sign hangs on the tripod at the surface (`AutomationView._make_robot`, height `sign_height`) | done (placeholder art) |
 | Hoppers beside the pit, as many as you build: catch launched ice and hold it (E takes it into your pack) or feed their own conveyor line; never sell by themselves (Avery) (section `hopper`, a list) | `features/automation/hopper_service.gd` (ice: `host_target`, `host_add_to`), its base class `hopper_list.gd` (`hoppers`, `host_build`, `front_world`), older one-hopper saves read by `automation_saves.gd`; upgrade `data/upgrades/automation/ice_hopper.tres` | done (placeholder art) |
@@ -400,7 +413,7 @@ Nothing else may be an autoload without updating this table.
 | Pit HUD (depth, layer, tool needed, finds, letters) and Pit menu (Tab) | `features/ui/hud/pit_hud.gd`, `features/ui/menus/pit_menu.gd` | done |
 | Title screen (Continue / Play or New pit with a size, Settings, Exit); the game starts here | `levels/title_screen.tscn`, `features/ui/title/title_screen.gd`; the choice is handed to the pit level by `features/pit/pit_launch.gd` (`PitLaunch`); Pit menu "Save and quit to the title screen" in `pit_menu.gd` -> `levels/pit_site.gd` `_quit_to_title` | done |
 | Ice shown as a weight: lbs by default, kg in Settings, whole numbers (the game counts litres inside); host messages carry `IceWeight.tag()` and the HUD expands it | `core/ice_weight.gd` (`IceWeight`), density and default unit in `data/settings/settings_config.tres`, `GameSettings.weight_unit`; used by `stats_card.gd`, `hud.gd`, `automation_view.gd`, `machine_view.gd`, `bear_stand_view.gd`; tests `tests/settings/test_ice_weight.gd` | done |
-| Settings (volume, mouse sensitivity, graphics Low / Medium / High, ice weight unit) on this PC only | `features/settings/game_settings.gd` (`GameSettings.current()`, `user://settings.cfg`), `graphics_preset.gd`, `settings_config.gd`, presets in `data/settings/settings_config.tres`; panel `features/settings/settings_panel.gd` (title screen and Pit menu > Settings); applied by `levels/pit_site.gd` `_apply_settings` (viewport scale, MSAA, SSAO, glow, shadows) and `IceTerrain.set_detail` (ice shader `detail`) | done |
+| Settings (main, effects and wind volume, mouse sensitivity, graphics Low / Medium / High, ice weight unit) on this PC only | `features/settings/game_settings.gd` (`GameSettings.current()`, `user://settings.cfg`), `graphics_preset.gd`, `settings_config.gd`, presets in `data/settings/settings_config.tres`; panel `features/settings/settings_panel.gd` (title screen and Pit menu > Settings); applied by `levels/pit_site.gd` `_apply_settings` (viewport scale, MSAA, SSAO, glow, shadows) and `IceTerrain.set_detail` (ice shader `detail`) | done |
 | Loading screen (melting ice block) while a pit is built or loaded | `features/ui/loading/loading_screen.gd`, `melting_block.gd`, tips and timings `data/ui/loading_config.tres`; shown by `levels/pit_site.gd` on `PitService.pit_loading` and in `_build_pit` | done |
 | Pit save file (`pit_1.save`; the only save file since the single-block levels were removed) | `features/save/save_service.gd` (`save_path`, `_build_sections`) | done |
 | Where a frame's time goes (graphics card, scripts, physics) at the top of F3 | `features/debug/debug_overlay.gd` `_speed_line()` | done |
@@ -711,6 +724,15 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **Responsibility:** making upgrades show in the world (Avery: "anything that would make sense to have it be a visual upgrade"). `UpgradeLooks` keeps a prop at a named anchor for each owned upgrade in `data/upgrade_looks/upgrade_looks.tres`; it listens to `stats_changed`, which also fires after a save or a join loads the owned list, so existing saves get their looks. Systems whose own models change (museum glass cases, robot floodlights) do it themselves from the same signal. Adding a look: a prop in `core/prop_kit*.gd` (if new) and one entry. **Not done here** (other threads own those models): bear claws and sledges on the bears, hydraulic press / polisher on the Block Compactor. **Files:** see `features/upgrade_looks/README.md`. **Debug:** F3 "Upgrade looks"; `unlock_all_upgrades`; `tools/upgrade_look_shots.gd`.
 
+### 6.34 Audio
+- **Purpose:** the game's sounds, on each PC by itself. Nothing is networked or saved: every PC already gets the signals (a carve, a sale, a robot's shot), so each plays its own.
+- **Listeners** (`DigSounds`, `Footsteps`, `CampSounds`, `MachineSounds`, `BearSounds`, `Ambience`, `InterfaceSounds`) hear signals or look at what is running and call `Sfx` or `SoundLoops`. `PitSiteAudio` makes them. Gameplay code knows nothing about sound, except the few `step_sound` metas and a tool's `hit_sound` / `motor_sound`.
+- **`Sfx`** (static, not an autoload) plays one-shots: nothing is made if the sound is out of earshot, played a moment ago (`min_gap`) or already has `max_voices` going. **`SoundLoops`** keeps hums going while someone calls `hold()`, the nearest 10 only.
+- **Buses:** Master (limiter) with Effects (echo that grows with depth), Ambience and Interface. The settings sliders are main, effects (also Interface) and wind.
+- **Rule:** creaking ice only ever means a cave-in, so the pit's background never creaks.
+- **Files:** Ogg Vorbis, mono, `assets/audio/<group>/<id>_<n>.ogg`; sources in CREDITS.md.
+- **Debug:** F3 "Sound" panel; cheats `sound <id>`, `sound_counts`. `tools/sound_tour.gd` films parts of the game with their sound.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -742,6 +764,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-26 | Sound: digging, tools, steps, selling, finds, machines, bears, wind and menus; effects and wind volume sliders (section 6.34) |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |
 | 2026-12-22 | Haulers take ice only from diggers, unconnected compactors and the floor (Avery), use the bucket lift deep in the pit, and walk between trips instead of jumping (section 6.26); `WorkerSources` and `WorkerRoutes` split out of `WorkerHaulers`; the builder bear leaves every 750 lbs |
 | 2026-12-22 | Cave-ins: 12 s warning and a visible collapse; control tips switch, warmth meter above the tips; Bearville lampposts spread out and posters on the lodge and lampposts (Avery; sections 6.19, 6.24, 6.33) |

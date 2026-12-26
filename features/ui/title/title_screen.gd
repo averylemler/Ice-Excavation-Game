@@ -18,6 +18,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	GameSettings.current()  # applies the saved volume
 	_background()
+	add_child(Ambience.new())
+	add_child(InterfaceSounds.new())
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)

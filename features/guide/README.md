@@ -21,6 +21,6 @@ Cards: `features/ui/hud/goal_card.gd` (top left), `hint_card.gd` (top right). Wi
 
 **Add a goal:** a `.tres` in `data/guide/goals/`; the number in its name is its place. **Add a hint:** a `.tres` in `data/guide/hints/` with the trigger `buy:<upgrade id>` or an event from `guide_triggers.gd`.
 
-**The bear** is the one from the stand, borrowed with `VillageView.lend_bear()` and given back with `take_back_bear()`. Selling works while it is away. It starts no building trip until it is back.
+**The bear** is the one from the stand, borrowed with `VillageView.lend_bear()` and given back with `take_back_bear()`. Selling works while it is away. Building comes first: when there is something to build (`VillageView.bear_wanted`) the guide gives it back at once.
 
 **Look at it without playing:** `tools/guide_shots.gd` (pictures or a film). Tests: `tests/guide/`.

@@ -91,6 +91,7 @@ func _check_selling_buying_and_finds() -> void:
 	GameSession.economy.money_changed.emit(10, 10, &"sell")
 	GameSession.economy.money_changed.emit(10, 10, &"load")
 	check_eq(_count(&"sell"), 1, "one cash register for one sale")
+	check_eq(_count(&"bear_happy") + _count(&"bear_grunt"), 0, "and no bear over it (Avery)")
 	GameSession.economy.money_changed.emit(5, -5, &"buy_upgrade")
 	check_eq(_count(&"buy"), 1, "buying")
 	GameSession.inventory.pack_full_warning.emit(99)

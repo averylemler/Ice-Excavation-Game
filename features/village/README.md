@@ -16,7 +16,7 @@ The sell crate is gone: you sell at the **polar bear's stand** at the pit's edge
 | `bear_trip.gd` | One trip: stand -> round the rim -> plot -> build up to what's paid for -> back |
 | `polar_bear.gd` | The bear's model, poses and smooth turning (also the families and the hired bears) |
 | `bear_gait.gd` | Pure math: where a bear's feet are, from the ground it covers, so they never slide |
-| `bear_skin.gd` | Bones for the Tripo bear, so its legs move |
+| `bear_skin.gd` | Bones for the Tripo bear, so its legs and arms move; the mesh comes from `tools/bear_rig/build_trader_rig.gd` |
 | `bear_stand_view.gd` | The stand's looks: counter, awning, price board, progress line, "Gone building" card |
 | `village_site.gd` | Puts it all in the level and registers the debug panel and cheats |
 | `village_cheats.gd` | `village_sell <litres> [layer]`, `village_build [count] [layer]`, `village_finish`, `village_clear`, `village_visit` |

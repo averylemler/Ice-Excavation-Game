@@ -12,18 +12,14 @@ const MONEY: Dictionary[StringName, StringName] = {
 	&"buy_upgrade": &"buy", &"hire_bear": &"buy", &"blueprint": &"coins",
 }
 
-var _stand: Node3D = null
 var _full_heard: bool = false  # the pack is still full since "pack full" sounded
 
 
-## Listens to the services that every dig has. `stand` is the bear's shop.
-func bind(stand: Node3D, scanner: Scanner, cold_cases: ColdCaseService) -> void:
-	_stand = stand
+## Listens to the services that every dig has.
+func bind(scanner: Scanner, cold_cases: ColdCaseService) -> void:
 	GameSession.economy.money_changed.connect(func(_total: int, _delta: int, reason: StringName) -> void:
 		if MONEY.has(reason):
-			Sfx.flat(self, MONEY[reason])
-		if reason == &"sell":
-			Sfx.at(self, &"bear_happy", _stand.global_position + Vector3.UP * 1.5))
+			Sfx.flat(self, MONEY[reason]))
 	GameSession.inventory.pack_full_warning.connect(_on_pack_full_warning)
 	GameSession.inventory.pack_changed.connect(func(peer: int, litres: float, capacity: float) -> void:
 		if peer == Net.local_peer_id() and litres < capacity - 0.001:

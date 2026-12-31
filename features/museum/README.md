@@ -9,7 +9,7 @@ It curves along the pit's edge on the snow just past the rim (Avery: "organicall
 - **Tables** along both side walls with the small finds (ice block under `small_max`, 3 per table).
 - **Podiums** in rows for the medium finds.
 - **Large stands** down the middle for the large finds (from `large_min`).
-- **Giant Finds Hall** behind an arch at the end of the left wing: a plinth for each giant final find (Avery chose a separate hall: one giant find per expedition, outside the 2 to 3 expedition promise).
+- **Giant Finds Hall** behind an arch at the end of the left wing: a long low stand for each giant final find, shown at real size, "life-size" (Avery chose a separate hall: one giant find per expedition, outside the 2 to 3 expedition promise).
 
 The building is a European hall made of ice (Avery: "arched windows and high ceilings, with a chandelier in the middle, but all made out of ice"). It is made in code because it grows with the collection. It is planned straight (hall space) and then bent along the rim. The ice takes the colour of the expedition: blue, green, amber, red, pink.
 
@@ -20,6 +20,7 @@ Every stand is there from the start with a "?" until the find is collected, so y
 | `museum.gd` | Places the museum past the rim (moves with the pit's size), builds it, fills the stands from `CollectionService`, flies freed finds in, the owl's lines |
 | `museum_site.gd` | Pure math: where the door is and how the halls curve along the rim |
 | `museum_layout.gd` | Pure math: which stand each find gets (`kind_of`) and where every stand and table goes; hall sizes |
+| `giant_rows.gd` | Where the giants stand at real size, and how long their hall must be |
 | `museum_building.gd` | Puts the ice hall together: entrance, both halls, round ends, the arch between them, floor, lamps, tables, the boardwalk |
 | `museum_solids.gd` | Floors and walls players bump into in the bent halls |
 | `look/hall_bend.gd` | Bends hall space along a curve |

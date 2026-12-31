@@ -32,6 +32,14 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
 - **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
+## 2026-12-31: Giant finds are life-size in the museum (Avery)
+- **Ask (Avery):** "I want them to be life-size [...] It needs to be items that are large but can fit in the museum".
+- **Real size comes from the model,** not from a number someone has to fill in. Anything up to 16 x 11 x 8.5 m is shown as it is; the old city-sized giants are still shrunk to 5 m until they are replaced.
+- **Along the walls, broad side to the middle.** The planned five are 7 to 15 m long. Two rows on long low stands leave a wide aisle to look at them from; the deepest one (the tree statue) stands in the round end, seen through the arch.
+- **The hall is as long as the giants need.** `GiantRows` tries every way to share them over the two walls, then moves each stand along the real curve until there are 1.6 m to walk round it. With the planned five the straight part of the hall grows from 18 m to 32 to 36 m, depending on the pit.
+- **A shown giant is solid,** so you walk round it, not through it.
+- **Rejected:** one row down the middle (twice the length), and a wider hall (it would push the building off the rim).
+
 ## 2026-12-31: The museum curves round the pit and changes colour (Avery)
 - **Ask (Avery):** "Make it more organically shaped around the pit, so it curves around the edge of the pit. The museum should change color based on the different environments".
 - **A crescent with the door in the middle.** You walk in under the chandelier; finds are in a wing to each side and the giant finds hall is past the left one. The ends are round, with half domes. A door at one end would have made one very long walk.

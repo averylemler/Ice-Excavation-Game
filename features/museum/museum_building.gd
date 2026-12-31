@@ -158,7 +158,7 @@ static func _doorway(parent: Node3D, wide: float, high: float, door: Vector2, th
 
 # The chandelier in the middle of the main hall, a crystal lamp on every
 # second pilaster, plus soft lights (no shadows: cheap) in the entrance hall,
-# in both wings and inside the giants' arch, so finds are lit from the front.
+# in both wings and all along the giants' hall, so finds are lit from the front.
 static func _lamps(parent: Node3D, config: MuseumConfig, main: HallShell.Hall, giant: HallShell.Hall,
 		bend: HallBend) -> Dictionary[OmniLight3D, float]:
 	var lamps: Dictionary[OmniLight3D, float] = {}
@@ -193,7 +193,10 @@ static func _lamps(parent: Node3D, config: MuseumConfig, main: HallShell.Hall, g
 		var lamp: OmniLight3D = IceChandelier.sconce(parent, cut, fire, at, Vector3.LEFT * side)
 		lamp.omni_range = config.lamp_reach
 		lamps[lamp] = config.lamp_energy
-	for z: float in [-main.length * 0.27, -main.length * 0.73, -giant.start - 1.0]:
+	var fills: Array[float] = [-main.length * 0.27, -main.length * 0.73, -giant.start - 1.0]
+	for i: int in ceili(giant.length / config.giant_light_every) - 1:  # a long giants' hall needs more
+		fills.append(-giant.start - 1.0 - (i + 1) * config.giant_light_every)
+	for z: float in fills:
 		var fill: OmniLight3D = OmniLight3D.new()
 		fill.position = bend.bent(Vector3(0.0, main.height * 0.95, z))
 		fill.omni_range = config.front_light_reach

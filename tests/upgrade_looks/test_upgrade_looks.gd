@@ -26,7 +26,7 @@ func _looks() -> UpgradeLooks:
 
 
 func test_every_look_names_a_real_upgrade_prop_and_anchor() -> void:
-	var anchors: PackedStringArray = ["museum", "museum_hall", "museum_giant", "bearville", "bear_stand", "camp"]
+	var anchors: PackedStringArray = ["museum", "museum_hall", "museum_giant", "museum_centre", "bearville", "bear_stand", "camp"]
 	for look: UpgradeLook in _looks().config.looks:
 		check(GameSession.upgrades.get_definition(look.upgrade) != null, "%s is an upgrade" % look.upgrade)
 		check(anchors.has(String(look.anchor)), "%s has a known anchor (%s)" % [look.upgrade, look.anchor])

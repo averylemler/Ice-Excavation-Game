@@ -12,6 +12,7 @@ const STEP: float = 0.25
 var _points: PackedVector2Array = PackedVector2Array()  # x, z
 var _rights: PackedVector2Array = PackedVector2Array()  # unit vectors toward +x
 var _from: float = 0.0  # how far along the first point is
+var _end: float = INF  # straight on from here
 
 
 ## `line`: points (x, z) along the way the halls run, close together.
@@ -45,8 +46,16 @@ static func round_end(end: Transform3D, radius: float) -> HallBend:
 	return HallBend.new(line, 4, 0.0)
 
 
+## The halls end `along` metres down hall space: from there on (inside the
+## round end) the curve goes straight ahead, as the round end does.
+func end_at(along: float) -> void:
+	_end = along
+
+
 ## The place and turn of the hall's middle line at hall-space `z`.
 func frame(z: float) -> Transform3D:
+	if -z > _end:
+		return frame(-_end).translated_local(Vector3(0.0, 0.0, z + _end))
 	var t: float = clampf((-z - _from) / STEP, 0.0, _points.size() - 1.001)
 	var i: int = int(t)
 	var p: Vector2 = _points[i].lerp(_points[i + 1], t - i)

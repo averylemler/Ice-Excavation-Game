@@ -3,6 +3,7 @@
 Co-op is player-hosted: one computer **hosts** (its pit is the shared pit) and the friend **joins**. Up to 4 players. Your friend's own saved pit is kept; they go back to it when they leave.
 
 ## 1. Same game on both computers
+0. **Easier, with the Windows version:** unzip the same Frostbound zip on both computers, start `Frostbound.exe`, and click **Co-op with a friend** as in step 4 (F3 is not in that version).
 1. On **both** computers, install **Godot 4.7.2** (the standard version, not .NET) from godotengine.org.
 2. On both, download the **same version** of the game: on GitHub, pick the same branch (for example `main`), then **Code > Download ZIP**. Unzip it.
 3. Open Godot, click **Import**, pick the game's `project.godot`, and let it import (a minute the first time).

@@ -25,6 +25,12 @@ Built in **Godot 4.7.2** with GDScript. Milestone 1 = playable single-player pro
 Your game saves automatically (on quit, every 2 minutes, and when a find is freed).
 Cheats for testing: `unlock_all_levels`, `level 7`, `add_money 100000`, `specimen_reveal 90`. Type `save_delete` in the console and restart to begin fresh.
 
+## Build the Windows version (runs without Godot)
+
+`GODOT=/path/to/godot tools/build_windows.sh` makes `build/Frostbound-<version>-windows.zip`. It needs Godot's export templates (in the editor: **Editor** > **Manage Export Templates** > **Download and Install**). You can also press **Project** > **Export** > **Windows Desktop** in the editor. For a new version, change `config/version` in `project.godot` and the two version lines in `export_presets.cfg`.
+
+The Windows version has no cheat console or F3 overlay. It uses the same saves as the game started from Godot.
+
 ## Try the open pit (prototype)
 
 Instead of one block per level, dig out one big pit and find things buried in it. Your levels save is not touched.

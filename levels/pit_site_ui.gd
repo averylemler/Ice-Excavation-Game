@@ -82,6 +82,13 @@ func place_dig_here_sign(pit: PitService) -> void:
 	dig_here.look_at(_terrain.to_global(Vector3(away.x, _terrain.surface_y(), away.y)), Vector3.UP)
 
 
+# A Small pit may have no spot for the sign. Then it was never put in the level
+# and has to be freed here: left behind, it crashes the game when it closes (BUGS B-063).
+func _exit_tree() -> void:
+	if is_instance_valid(dig_here) and dig_here.get_parent() == null:
+		dig_here.free()
+
+
 ## The hints for the bottom-left corner, most useful first (see ContextHints).
 func hints() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []

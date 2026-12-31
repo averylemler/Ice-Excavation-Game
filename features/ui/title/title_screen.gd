@@ -1,7 +1,8 @@
 class_name TitleScreen
 extends Control
 ## The first screen: Play (continue the saved pit, or a new pit of a chosen
-## size), Co-op (host, or join a friend by address), Settings and Exit. Starts the pit level through PitLaunch.
+## size), Co-op (host, or join a friend by address), older saves, Settings and
+## Exit; after a crash also a card about it. Starts the pit level through PitLaunch.
 ## READ-ONLY: changes no game state itself.
 
 const PIT_CONFIG: PitConfig = preload("res://data/pit/pit_config.tres")
@@ -10,6 +11,7 @@ var _menu: VBoxContainer = VBoxContainer.new()
 var _sizes: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
 var _coop: VBoxContainer = VBoxContainer.new()
+var _backups: BackupList = BackupList.new()
 var _address: LineEdit = LineEdit.new()
 
 
@@ -39,7 +41,8 @@ func _ready() -> void:
 	sub.add_theme_font_size_override("font_size", 22)
 	sub.modulate = Color(1, 1, 1, 0.75)
 	column.add_child(sub)
-	for box: VBoxContainer in [_menu, _sizes, _settings, _coop]:
+	column.add_child(CrashNotice.new())
+	for box: VBoxContainer in [_menu, _sizes, _settings, _coop, _backups]:
 		box.add_theme_constant_override("separation", 10)
 		box.custom_minimum_size = Vector2(420, 0)
 		column.add_child(box)
@@ -49,7 +52,11 @@ func _ready() -> void:
 	var settings_panel: SettingsPanel = SettingsPanel.new()
 	settings_panel.custom_minimum_size = Vector2(0, 480)  # scrolls past this
 	_settings.add_child(settings_panel)
+	_button(_settings, "Open the saves and logs folder", CrashReports.open_folder)
 	_button(_settings, "Back", _show.bind(_menu))
+	_button(_backups, "Back", _show.bind(_menu))
+	_backups.restored.connect(start.bind(-1))
+	_add_version()
 	_show(_menu)
 
 
@@ -73,6 +80,10 @@ func _build_menu() -> void:
 	else:
 		_button(_menu, "Play", _show.bind(_sizes))
 	_button(_menu, "Co-op with a friend", _show.bind(_coop))
+	if SaveService.has_backups():
+		_button(_menu, "Go back to an older save", func() -> void:
+			_backups.refresh()
+			_show(_backups))
 	_button(_menu, "Settings", _show.bind(_settings))
 	_button(_menu, "Exit", func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST))
 
@@ -123,7 +134,7 @@ func _note(parent: Control, text: String) -> void:
 
 
 func _show(box: VBoxContainer) -> void:
-	for b: VBoxContainer in [_menu, _sizes, _settings, _coop]:
+	for b: VBoxContainer in [_menu, _sizes, _settings, _coop, _backups]:
 		b.visible = b == box
 
 
@@ -135,6 +146,15 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+
+
+# The version in the corner, so a player can say which one they have.
+func _add_version() -> void:
+	var version: Label = Label.new()
+	version.text = "Version %s" % ProjectSettings.get_setting("application/config/version", "dev")
+	version.modulate = Color(1, 1, 1, 0.6)
+	add_child(version)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 
 
 func _background() -> void:

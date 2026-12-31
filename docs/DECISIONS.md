@@ -20,7 +20,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Ask (Avery):** "I want them to be life-size [...] It needs to be items that are large but can fit in the museum".
 - **Real size comes from the model,** not from a number someone has to fill in. Anything up to 16 x 11 x 8.5 m is shown as it is; the old city-sized giants are still shrunk to 5 m until they are replaced.
 - **Along the walls, broad side to the middle.** The planned five are 7 to 15 m long. Two rows on long low stands leave a wide aisle to look at them from; the deepest one (the tree statue) stands in the round end, seen through the arch.
-- **The hall is as long as the giants need.** `GiantRows` tries every way to share them over the two walls, then moves each stand along the real curve until there are 1.6 m to walk round it. With the planned five the hall grows from 18 m to 32 to 35 m, depending on the pit.
+- **The hall is as long as the giants need.** `GiantRows` tries every way to share them over the two walls, then moves each stand along the real curve until there are 1.6 m to walk round it. With the planned five the straight part of the hall grows from 18 m to 32 to 36 m, depending on the pit.
 - **A shown giant is solid,** so you walk round it, not through it.
 - **Rejected:** one row down the middle (twice the length), and a wider hall (it would push the building off the rim).
 

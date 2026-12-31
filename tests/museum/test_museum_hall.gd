@@ -63,7 +63,10 @@ func test_you_can_walk_in_and_round_to_the_giants() -> void:
 			check(not _way_blocked(_in_hall(wing * at, aisle), _in_hall(wing * (at + 1.0), aisle)), "down wing %d at %.0f m" % [wing, at])
 			at += 1.0
 	check(not _way_blocked(_in_hall(half - 1.0), _in_hall(half + 3.0)), "under the arch to the giants")
-	check(not _way_blocked(_in_hall(half + 3.0), _in_hall(half + hall.centre_front - 1.5)), "and on between them")
+	var past: float = 3.0
+	while past < hall.centre_front - 2.5:  # step by step: the hall curves
+		check(not _way_blocked(_in_hall(half + past), _in_hall(half + past + 1.0)), "and on between them at %.0f m" % past)
+		past += 1.0
 	check(_way_blocked(Vector3(4.0, 0.0, -2.8), Vector3(4.0, 0.0, 2.0)), "the front wall is solid")
 	var side: float = hall.hall_width * 0.5
 	check(_way_blocked(_in_hall(0.0, side - 1.2), _in_hall(0.0, side + 2.0)), "so are the walls under the windows")

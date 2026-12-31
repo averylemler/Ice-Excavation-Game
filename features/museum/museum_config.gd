@@ -131,6 +131,8 @@ extends Resource
 @export var giant_aisle: float = 1.6
 @export var giant_from_wall: float = 2.4
 @export var giant_first: float = 2.0
+## A soft light every this many metres of their hall.
+@export var giant_light_every: float = 13.0
 
 @export_group("Hearthstar")
 ## The Hearthstar stands across from the front door, under the chandelier:

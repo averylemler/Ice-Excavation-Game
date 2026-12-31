@@ -84,6 +84,7 @@ giant_margin = 0.3
 giant_aisle = 1.6
 giant_from_wall = 2.4
 giant_first = 2.0
+giant_light_every = 13.0
 hearthstar_from_wall = 2.7
 owl_spot = Vector2(2.6, 2.2)
 owl_model = ExtResource("2")

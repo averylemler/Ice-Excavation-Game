@@ -39,12 +39,13 @@ func after_each() -> void:
 	await wait_frames(2)
 
 
-# World point on the surface `out` metres outside the rim on the -x side.
+# World point on the surface `out` metres outside the rim on the +x side (the
+# museum stands on the -x side).
 func _yard(out: float, along: float = 0.0) -> Vector3:
 	var pit: PitConfig = GameSession.pit.config
 	var c: Vector2 = PitOutline.centre(pit)
-	var r: float = PitOutline.radius_at(pit, PI) + out
-	return terrain.to_global(Vector3(c.x - r, terrain.surface_y(), c.y + along))
+	var r: float = PitOutline.radius_at(pit, 0.0) + out
+	return terrain.to_global(Vector3(c.x + r, terrain.surface_y(), c.y + along))
 
 
 func _flat_dir(from: Vector3, to: Vector3) -> Vector3:

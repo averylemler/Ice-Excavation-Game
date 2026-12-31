@@ -7,6 +7,10 @@ extends TestCase
 ## fit under the vault, the light follows the time of day, and the hall still
 ## builds for 150 finds.
 
+## Of the 125 planned finds: how many go on tables and on podiums.
+const SMALL: int = 57
+const MEDIUM: int = 37
+
 var level: Node3D = null
 var museum: Museum = null
 
@@ -67,12 +71,35 @@ func test_you_can_walk_in_and_round_to_the_giants() -> void:
 
 
 func test_the_halls_follow_the_rim_of_every_pit() -> void:
+	_check_plan(GameSession.collection.all_definitions())
+
+
+# Avery: 25 finds in each of five environments, plus the giants. Sizes like
+# the planned finds: half small, a third medium, the rest large.
+func test_there_is_room_for_125_finds_and_the_giants() -> void:
+	var defs: Array[SpecimenDefinition] = []
+	for i: int in 130:
+		var def: SpecimenDefinition = SpecimenDefinition.new()
+		def.id = StringName("planned_%d" % i)
+		def.is_final = i >= 125
+		def.block_size = Vector3.ONE * (0.7 if i < SMALL else (1.8 if i < SMALL + MEDIUM else 3.2))
+		defs.append(def)
+	var plan: MuseumLayout = MuseumLayout.new(museum.config, defs)
+	check_eq(plan.exhibits.size(), 130, "a stand for every find")
+	check(plan.hall_width < 32.0 and plan.main_length <= museum.config.max_hall_length + 1.0,
+			"still a hall, not a hangar (%.0f x %.0f m)" % [plan.main_length, plan.hall_width])
+	_check_plan(defs)
+
+
+# Lays `defs` out for every size of pit: the halls stay beside the rim, off
+# Bearville's ground, and no two stands touch.
+func _check_plan(defs: Array[SpecimenDefinition]) -> void:
 	var pit: PitConfig = GameSession.pit.config
 	var size_now: int = pit.size_index
 	for size: int in pit.sizes.size():
 		pit.use_size(size)
 		var site: MuseumSite = MuseumSite.new(museum.config, pit)
-		var plan: MuseumLayout = MuseumLayout.new(museum.config, GameSession.collection.all_definitions(), site.tightest)
+		var plan: MuseumLayout = MuseumLayout.new(museum.config, defs, site.tightest)
 		var bend: HallBend = site.bend(plan)
 		var nearest: float = INF
 		var farthest: float = 0.0
@@ -86,6 +113,13 @@ func test_the_halls_follow_the_rim_of_every_pit() -> void:
 		check(farthest < 16.0, "size %d: and stay beside it (%.1f m)" % [size, farthest])
 		var turn: float = rad_to_deg(bend.frame(0.0).basis.z.angle_to(bend.frame(-plan.total_length()).basis.z))
 		check(turn > 60.0, "size %d: they curve (%.0f degrees)" % [size, turn])
+		var town: VillageLayout = VillageLayout.new(GameSession.village.config, pit)
+		var square: Vector2 = Vector2(town.centre().x, town.centre().z)
+		var ends: Array[Vector3] = [MuseumBuilding.near_end(bend) * Vector3(0.0, 0.0, -plan.hall_width * 0.5),
+			bend.frame(-plan.total_length()) * Vector3(0.0, 0.0, -plan.giant_width * 0.5)]
+		for end: Vector3 in ends:
+			var far: float = site.from_camp(end).distance_to(square)
+			check(far > 30.0, "size %d: Bearville keeps its ground (%.0f m from the square)" % [size, far])
 		var spots: Array[Dictionary] = []
 		for entry: Dictionary in plan.exhibits:
 			var kind: int = entry["kind"]

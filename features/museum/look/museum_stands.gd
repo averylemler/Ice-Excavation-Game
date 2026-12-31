@@ -15,6 +15,15 @@ var _config: MuseumConfig = null
 var _made: Dictionary[int, ArrayMesh] = {}
 
 
+## The dais and post of the Hearthstar, origin on the floor.
+func hearthstar_base() -> ArrayMesh:
+	var ice: HallMesh = HallMesh.new()
+	var parts: Array[PackedVector2Array] = HearthstarStand.base_profiles()
+	ice.paint(ArchedWall.DEEP).lathe(parts[0], Vector3.ZERO, 48)
+	ice.paint(ArchedWall.TRIM).lathe(parts[1], Vector3.ZERO, 32)
+	return ice.mesh(_config.ice_material)
+
+
 func _init(config: MuseumConfig) -> void:
 	_config = config
 

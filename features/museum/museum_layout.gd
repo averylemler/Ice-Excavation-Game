@@ -52,7 +52,7 @@ func _init(config: MuseumConfig, definitions: Array[SpecimenDefinition], tightes
 			Kind.PODIUM: medium.append(def)
 			Kind.LARGE: large.append(def)
 			_: giants.append(def)
-	large_lanes = _lanes_needed(large.size(), config.large_pitch, 1)
+	large_lanes = _lanes_needed(large.size(), config.large_pitch, config.least_large_lanes)
 	podium_rows = _lanes_needed(ceili(medium.size() / 2.0), config.podium_pitch, 1) * 2
 	hall_width = maxf(config.hall_width, large_lanes * _large_lane() + podium_rows * _podium_lane() + 2.0 * _table_lane())
 	giant_width = maxf(config.giant_hall_width, hall_width)
@@ -89,6 +89,11 @@ static func fit_of(config: MuseumConfig, kind: Kind) -> float:
 ## Length of both halls (m), without their round ends.
 func total_length() -> float:
 	return main_length + giant_length
+
+
+## Where the Hearthstar stands: across from the front door.
+func hearthstar_spot() -> Vector3:
+	return Vector3(hall_width * 0.5 - _config.hearthstar_from_wall, 0.0, -main_length * 0.5)
 
 
 ## Number of exhibits of a kind (tests, debug).

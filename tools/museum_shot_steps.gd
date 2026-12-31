@@ -80,7 +80,7 @@ func _site(museum: Museum, number: int) -> void:
 	GameSession.expedition.load_snapshot({"number": number})
 	await tree.create_timer(1.0).timeout
 	await _outside(museum, "_site%d" % number)
-	await _look(_at(museum, -9.0, 0.0, 1.8), _at(museum, 6.0, 0.0, 3.8), "m03_main_hall_site%d" % number)
+	await _look(_at(museum, -5.0, 0.0, 1.8), _at(museum, 9.0, 0.0, 3.6), "m03_main_hall_site%d" % number)
 
 
 func _outside(museum: Museum, when: String) -> void:
@@ -95,7 +95,7 @@ func _above() -> void:
 func _inside(museum: Museum, when: String) -> void:
 	var half: float = museum.layout().main_length * 0.5
 	await _look(museum.to_global(Vector3(0.0, 1.7, -0.5)), _at(museum, 0.0, 0.0, 4.4), "m03_entrance" + when)
-	await _look(_at(museum, -9.0, 0.0, 1.8), _at(museum, 6.0, 0.0, 3.8), "m03_main_hall" + when)
+	await _look(_at(museum, -5.0, 0.0, 1.8), _at(museum, 9.0, 0.0, 3.6), "m03_main_hall" + when)
 	await _look(_at(museum, -5.5, -2.0, 1.7), _at(museum, 0.0, 0.0, 7.2), "m04_chandelier" + when)
 	await _look(_at(museum, half - 1.5, 0.0, 2.0), _at(museum, half + 14.0, 0.0, 4.2), "m07_giant_hall" + when)
 

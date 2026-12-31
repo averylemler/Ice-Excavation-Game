@@ -71,8 +71,13 @@ func bend(layout: MuseumLayout) -> HallBend:
 
 ## Metres from the pit's rim to a point of museum space (tests; below 0 = over the pit).
 func rim_gap_at(p: Vector3) -> float:
+	return _rim_gap(from_camp(p))
+
+
+## A point of museum space seen from above, from the camp centre (world x, z).
+func from_camp(p: Vector3) -> Vector2:
 	var ahead: Vector2 = -direction  # museum +z, seen from above
-	return _rim_gap(direction * front + ahead * p.z + Vector2(ahead.y, -ahead.x) * p.x)
+	return direction * front + ahead * p.z + Vector2(ahead.y, -ahead.x) * p.x
 
 
 # The middle line of the halls from the front door outward: `sign` = which way

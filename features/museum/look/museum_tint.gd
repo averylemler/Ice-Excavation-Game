@@ -21,6 +21,9 @@ extends Resource
 @export var frost: Color = Color(0.93, 0.97, 1.0)
 @export var depth: Color = Color(0.09, 0.33, 0.6)
 @export var crystal_depth: Color = Color(0.3, 0.6, 0.85)
+## How white the joints between the ice blocks are. Strong white joints make
+## warm colours look like brick.
+@export_range(0.0, 1.0) var joints: float = 0.55
 
 @export_group("Light and signs")
 ## Clear ice in the windows, lamplight, and the sign boards.
@@ -37,6 +40,7 @@ func paint(config: MuseumConfig) -> void:
 		ice.set_shader_parameter(&"dark_color", dark)
 		ice.set_shader_parameter(&"plaque_color", plaque)
 		ice.set_shader_parameter(&"frost_color", frost)
+		ice.set_shader_parameter(&"joint_frost", joints)
 	config.ice_material.set_shader_parameter(&"deep_color", depth)
 	config.crystal_material.set_shader_parameter(&"deep_color", crystal_depth)
 	config.pane_material.set_shader_parameter(&"day_color", pane)

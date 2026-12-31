@@ -27,6 +27,8 @@ uniform float night_glow = 0.5;
 uniform float rim_glow : hint_range(0.0, 1.0) = 0.25;
 uniform vec2 block_size = vec2(1.5, 0.75);
 uniform float tile_size = 1.6;
+// How white the joints are.
+uniform float joint_frost : hint_range(0.0, 1.0) = 0.55;
 uniform float joint_width = 0.018;
 uniform float smooth_roughness : hint_range(0.0, 1.0) = 0.18;
 uniform float frost_roughness : hint_range(0.0, 1.0) = 0.6;
@@ -108,7 +110,7 @@ void fragment() {
 	}
 
 	vec3 body = mix(mix(tint, deep_color, depth_mix), tint, smoothstep(0.25, 0.75, cloud));
-	body = mix(body, frost_color, clamp(frost + crack + joint * 0.55, 0.0, 1.0));
+	body = mix(body, frost_color, clamp(frost + crack + joint * joint_frost, 0.0, 1.0));
 	float rim = pow(1.0 - facing, 4.0);
 	ALBEDO = body;
 	ROUGHNESS = mix(smooth_roughness, frost_roughness, clamp(frost * 1.3 + joint, 0.0, 1.0));

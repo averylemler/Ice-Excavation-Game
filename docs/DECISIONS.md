@@ -23,6 +23,8 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Planned straight, then bent.** Layout, walls and windows keep their simple straight maths; one class (`HallBend`) moves every point onto the curve, and long faces are cut into pieces of at most 1.5 m. Stands on the pit side are spaced wider in the plan, because the inside of a curve is shorter.
 - **What players bump into is wedges cut to the curve,** not turned boxes, so floors have no steps or gaps.
 - **Colour is shader values, not other models:** the mesh says which kind of ice each part is, and a `MuseumTint` per expedition gives the kinds their colours (blue, green, amber, red, pink, then again). It goes by expedition number, so it stays right when the draft environments replace today's sites.
+- **Room for all finds (Avery: 25 in each of five environments):** checked with the planned sizes, 57 small, 37 medium, 31 large and 5 giants. The main hall grows from 47 x 20 m to 65 x 25 m by itself as finds are added; `max_hall_length` went from 40 to 80 m so it grows along the pit instead of getting too wide for its vault.
+- **The Hearthstar stands across from the front door,** under the chandelier, so it is the first thing you see. Which pieces are found is its own small service, not part of the collection, because pieces are not finds: they have no price, condition or stand of their own.
 - **Cost:** the museum covers about a third of the snow round the rim. A yard machine that already stands there in a saved game ends up inside it.
 
 ## 2026-12-26: The museum is a hall of ice (Avery)

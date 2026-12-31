@@ -5,7 +5,7 @@ The owl curator's **walk-in museum** (Avery: "a building that you can walk into,
 It curves along the pit's edge on the snow just past the rim (Avery: "organically shaped around the pit"), its door in the middle facing the camp, at the end of a boardwalk from the camp deck (direction `walkway_degrees` in `data/pit/pit_config.tres`; no mounds are raised across the boardwalk). Inside:
 
 - **Entrance hall** with the owl just inside the door. The owl "buys" each freed find (the money is the find's bonus, paid by `SpecimenService`) and announces it.
-- **Under the chandelier**, open floor with a wing to each side.
+- **Under the chandelier**, open floor with a wing to each side, and the Hearthstar (`features/hearthstar/`) across from the door.
 - **Tables** along both side walls with the small finds (ice block under `small_max`, 3 per table).
 - **Podiums** in rows for the medium finds.
 - **Large stands** down the middle for the large finds (from `large_min`).

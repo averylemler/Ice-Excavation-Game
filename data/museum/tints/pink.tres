@@ -5,13 +5,14 @@
 [resource]
 script = ExtResource("1")
 display_name = "Pink"
-wall = Color(0.93, 0.44, 0.64, 1)
+wall = Color(0.96, 0.53, 0.71, 1)
 trim = Color(1, 0.84, 0.91, 1)
 dark = Color(0.54, 0.12, 0.33, 1)
 plaque = Color(0.15, 0.025, 0.085, 1)
 frost = Color(1, 0.95, 0.98, 1)
-depth = Color(0.74, 0.25, 0.5, 1)
+depth = Color(0.86, 0.38, 0.62, 1)
 crystal_depth = Color(0.96, 0.5, 0.73, 1)
 pane = Color(1, 0.85, 0.93, 1)
 lamp = Color(1, 0.94, 0.97, 1)
 sign_board = Color(0.36, 0.09, 0.23, 1)
+joints = 0.35

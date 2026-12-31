@@ -7,6 +7,7 @@ extends Node3D
 ## middle, and the giant final finds in their own hall at one end. Every
 ## stand is there from the start ("?" until found), so you can see what is
 ## still missing. A freed find rises out of the ice and flies to its stand.
+## The Hearthstar stands across from the door (HearthstarStand).
 ## The owl "buys" each freed find (SpecimenService pays the bonus) and says so.
 ## Rebuilt when a pit of another size moves the rim. Its ice takes the colour
 ## of the expedition's site (MuseumTint).
@@ -73,6 +74,8 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 		_light.set_tint(config.tint_for(GameSession.expedition.number))
 	else:
 		_light.set_tint(config.tint_for(1))
+	if GameSession.hearthstar != null:
+		GameSession.hearthstar.piece_taken.connect(_on_star_piece)
 	_idle_left = config.idle_every_seconds * 0.25
 	place()
 
@@ -176,6 +179,15 @@ func _on_freed(definition: SpecimenDefinition, _condition: float, bonus: int) ->
 	_idle_left = config.idle_every_seconds
 
 
+# The owl announces a new piece of the Hearthstar (index -1 = a load or a join).
+func _on_star_piece(index: int) -> void:
+	if index < 0:
+		return
+	var star: HearthstarService = GameSession.hearthstar
+	owl.say(star.config.owl_whole if star.is_whole() else star.config.owl_piece % star.found_count(), config.speech_seconds)
+	_idle_left = config.idle_every_seconds
+
+
 func _build(bridge_length: float) -> void:
 	if _shell != null:
 		remove_child(_shell)
@@ -193,6 +205,11 @@ func _build(bridge_length: float) -> void:
 		exhibit.transform = _bend.stand(entry["position"] as Vector3, entry["facing"] as float)
 		_shell.add_child(exhibit)
 		_exhibits[def.id] = exhibit
+	if GameSession.hearthstar != null:
+		var star: HearthstarStand = HearthstarStand.new()
+		star.setup(GameSession.hearthstar, _stands.hearthstar_base(), config.sign_material)
+		star.transform = _bend.stand(_layout.hearthstar_spot(), -PI * 0.5)  # looks at the front door
+		_shell.add_child(star)
 	if owl.get_parent() != null:
 		owl.get_parent().remove_child(owl)
 	owl.model = config.owl_model

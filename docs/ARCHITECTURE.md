@@ -139,6 +139,7 @@ res://
 │  ├─ settings/               ← the player's own settings (volume, sensitivity, graphics)
 │  ├─ village/                ← the polar bear's ice stand and Bearville, the small town it builds
 │  ├─ blueprints/             ← paid blueprints of machines and belts, filled with ice until built
+│  ├─ hearthstar/             ← the star in five pieces: which are found, its stand in the museum
 │  ├─ museum/                 ← the owl curator's walk-in museum past the rim (stands for every find)
 │  ├─ expedition/             ← expeditions: new site and giant find after each claim
 │  ├─ caves/                  ← hidden caves and their chests
@@ -382,6 +383,7 @@ Nothing else may be an autoload without updating this table.
 | **Owl museum** (section 6.20) | | |
 | Walk-in museum past the rim (boardwalk from the deck, door facing camp), owl curator who announces each find it buys; freed finds fly to their stand | `features/museum/museum.gd` (placement, flight, owl), shell `museum_building.gd`, where each stand goes `museum_layout.gd`, one stand + label `museum_exhibit.gd`, numbers and owl lines `data/museum/museum_config.tres`; boardwalk direction `walkway_degrees` in `data/pit/pit_config.tres` (no mounds across it, `PitMounds._on_walkway`); made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
 | Museum curves along the pit's edge (Avery 2026-12-31): the curve from the rim, the door at the boardwalk | `features/museum/museum_site.gd` (curve and door), `look/hall_bend.gd` (bends the straight plan), `museum_solids.gd` (floors and walls to bump into); numbers `gap_past_rim`, `wall_past_rim`, `soften_degrees` in `data/museum/museum_config.tres` | done |
+| Hearthstar (Avery 2026-12-31): five pieces, one per environment's lost city; its stand in the museum lights up when whole | which pieces are found `features/hearthstar/hearthstar_service.gd` (`GameSession.hearthstar.request_take_piece(index)`), pieces and frame `hearthstar_model.gd`, stand `hearthstar_stand.gd` (put up by `Museum._build`), numbers and words `data/hearthstar/hearthstar_config.tres`, made by `levels/pit_site_expedition.gd`; F3 "Hearthstar", `hearthstar_piece`, `hearthstar_reset`; tests `tests/hearthstar/` | stand done; nothing gives pieces until the lost cities are in |
 | Museum ice colour per expedition: blue, green, amber, red, pink (Avery 2026-12-31) | `data/museum/tints/*.tres` (`look/museum_tint.gd`), order in `MuseumConfig.tints`, set in `Museum.bind` -> `MuseumLight.set_tint`; the colours go into `museum_ice.gdshader` | done |
 | Ice hall look: arched windows, vaults, ribs, buttresses, portico, chandelier, wall lamps, ice stands and tables (Avery 2026-12-19) | put together in `features/museum/museum_building.gd`; pieces in `features/museum/look/`: `hall_shell.gd` (one vaulted hall), `hall_end.gd` (round ends), `museum_entrance.gd` (entrance hall), `arched_wall.gd` (walls and windows), `museum_facade.gd`, `ice_chandelier.gd`, `museum_stands.gd`, `hall_mesh.gd` (triangles); materials `data/museum/museum_*.tres`; sizes `data/museum/museum_config.tres`; tests `tests/museum/test_museum_hall.gd` | done |
 | Museum light by day and night (sun shafts, window glow, lamp brightness) | `features/museum/look/museum_light.gd`, wired by `Museum.follow_light` in `levels/pit_site.gd` | done |
@@ -740,6 +742,14 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
 
+### 6.37 Hearthstar
+
+**Responsibility:** a star broken into five pieces, one in each environment's lost city (Avery). `HearthstarService` keeps which pieces the team has (host authority, saved, kept across expeditions); `HearthstarStand` shows them in a frame across from the museum's front door and lights the star up once it is whole. The owl announces each piece.
+
+**Flow:** `request_take_piece(index)` -> host `_apply_take()` -> `_on_found_applied()` on every PC -> `piece_taken(index)`, and `completed()` with the last one. `index` = 0 to 4 in expedition order.
+
+**Must NOT:** know where pieces lie (the lost cities will call `request_take_piece`). **Files:** see `features/hearthstar/README.md`. **Debug:** F3 "Hearthstar"; cheats `hearthstar_piece <1-5 | all>`, `hearthstar_reset`.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -775,6 +785,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
+| 2026-12-31 | The Hearthstar's stand in the museum (section 6.37), and room for 125 finds and the giants |
 | 2026-12-31 | The museum curves along the pit's edge and its ice changes colour with the expedition (Avery; section 6.20) |
 | 2026-12-26 | The museum is a European hall made of ice (Avery; section 6.20) |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |

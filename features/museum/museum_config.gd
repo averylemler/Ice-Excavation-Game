@@ -25,7 +25,9 @@ extends Resource
 ## With many finds the hall gets more lanes (wider) rather than longer than
 ## max_hall_length.
 @export var hall_width: float = 14.0
-@export var max_hall_length: float = 52.0
+@export var max_hall_length: float = 80.0
+## At least this many lanes of large stands, however few there are.
+@export var least_large_lanes: int = 2
 @export var wall_height: float = 7.0
 @export var entrance_depth: float = 4.5
 ## How much higher than the walls the middle of the vaulted ceiling is, and
@@ -121,6 +123,11 @@ extends Resource
 @export var giant_row_x: float = 5.0
 ## Biggest side of a shown giant find (m).
 @export var giant_fit: float = 5.0
+
+@export_group("Hearthstar")
+## The Hearthstar stands across from the front door, under the chandelier:
+## how far its middle is from the wall behind it (m).
+@export var hearthstar_from_wall: float = 2.7
 
 @export_group("Glass cases")
 ## Owning this upgrade puts every find under glass (Avery: visible upgrades).

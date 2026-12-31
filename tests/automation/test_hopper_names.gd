@@ -187,7 +187,10 @@ func test_right_click_aims_at_a_hopper() -> void:
 		player = level.get_node("Players/1") as PlayerController
 	var placer: WorkerPlacer = player.get_node("WorkerPlacer") as WorkerPlacer
 	var at: Vector3 = hopper.hoppers[1]["pos"]
-	player.teleport_to(at + Vector3(0.0, 0.1, 5.0))
+	var pit: Vector2 = PitOutline.centre(GameSession.pit.config)
+	var inward: Vector3 = terrain.to_global(Vector3(pit.x, terrain.surface_y(), pit.y)) - at
+	inward.y = 0.0
+	player.teleport_to(at + inward.normalized() * 3.0 + Vector3.UP * 0.1)  # on the pit's side: the museum may stand behind it
 	await wait_frames(3)
 	player.camera.look_at(at + Vector3.UP * 1.3)
 	await tree.physics_frame

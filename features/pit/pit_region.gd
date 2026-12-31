@@ -84,6 +84,69 @@ static func from_volume(volume: PitVolume, lo: Vector3i, hi: Vector3i) -> PitReg
 	return region
 
 
+## Same result as IceVolume's, but looks at whole rows first: a loose piece
+## can't touch the region's faces, so it is made only of runs of ice that
+## start and end inside a row. Nearly every chip leaves none, and then the slow
+## point-by-point search is skipped (BUGS B-070).
+func remove_loose_pieces(result: IceCarveResult, max_litres: float) -> void:
+	if _may_have_loose_piece():
+		super(result, max_litres)
+
+
+# True if some ice in the region is not joined to its outer faces.
+func _may_have_loose_piece() -> bool:
+	var width: int = points.x
+	var layer: int = width * points.y
+	var ice: PackedFloat32Array = values
+	# Runs of ice with air at both ends, as [first point, point after the last].
+	var runs: Array[Vector2i] = []
+	var in_run: PackedByteArray = PackedByteArray()  # 1 = part of such a run
+	for z: int in range(1, points.z - 1):
+		for y: int in range(1, points.y - 1):
+			var row: int = width * y + layer * z
+			if ice.slice(row, row + width).count(ice[row]) == width:
+				continue  # all air, or ice from face to face (native, fast)
+			var from: int = 0 if ice[row] < 0.0 else -1
+			for i: int in range(row + 1, row + width):
+				if ice[i] < 0.0:
+					if from < 0:
+						from = i
+				elif from >= 0:
+					if from > row:
+						runs.append(Vector2i(from, i))
+					from = -1
+	if runs.is_empty():
+		return false
+	in_run.resize(ice.size())
+	for run: Vector2i in runs:
+		for i: int in range(run.x, run.y):
+			in_run[i] = 1
+	# Drop every run that touches other ice, until none does.
+	var dropped: bool = true
+	while dropped and not runs.is_empty():
+		dropped = false
+		var left: Array[Vector2i] = []
+		for run: Vector2i in runs:
+			if not _touches_held_ice(run, ice, in_run, width, layer):
+				left.append(run)
+				continue
+			dropped = true
+			for i: int in range(run.x, run.y):
+				in_run[i] = 0
+		runs = left
+	return not runs.is_empty()
+
+
+# True if a point beside the run is ice that is not part of an undecided run.
+func _touches_held_ice(run: Vector2i, ice: PackedFloat32Array, in_run: PackedByteArray,
+		width: int, layer: int) -> bool:
+	for i: int in range(run.x, run.y):
+		if (ice[i - width] < 0.0 and in_run[i - width] == 0) or (ice[i + width] < 0.0 and in_run[i + width] == 0) \
+				or (ice[i - layer] < 0.0 and in_run[i - layer] == 0) or (ice[i + layer] < 0.0 and in_run[i + layer] == 0):
+			return true
+	return false
+
+
 ## The untouched pit is flat ice up to surface_y, so cut surfaces are frosty
 ## everywhere below it (see IceMesher frost).
 func original_distance(p: Vector3) -> float:

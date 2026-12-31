@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Building around camp (Avery, 2026-12-20): lampposts keep machines working
 ## at night, hole covers rest over holes and flip open, bridges span from the
 ## deck to the rim, decor stands where you look, and it is all saved.
@@ -12,10 +12,7 @@ var building: BuildingService = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	building = GameSession.building
 	await wait_frames(2)

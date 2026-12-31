@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Tools keep working with a full pack (Avery): the ice is still dug, nothing
 ## is collected, and the HUD flashes the pack full warning.
 ## See DECISIONS 2026-12-20 "Tools work with a full pack".
@@ -11,10 +11,7 @@ var warnings: Array[int] = []
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	warnings.clear()
 	GameSession.inventory.pack_full_warning.connect(func(peer: int) -> void: warnings.append(peer))

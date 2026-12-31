@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## The tool rack (Avery 2026-12-20): tools come off the hotbar onto the
 ## rack and back, are sold back to the tool shop for part of their price or
 ## deleted, and the shop sells them again. Starter tools can only be stored,
@@ -13,10 +13,7 @@ var user: ToolUser = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	rack = GameSession.tool_rack
 	for id: StringName in [&"tool_spoon", &"tool_chisel", &"tool_ice_pick"]:
 		GameSession.upgrades.host_unlock(id)

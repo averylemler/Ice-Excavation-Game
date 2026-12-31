@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Saw lines and ice blocks (Avery 2026-12-19): saws cut grooves along a
 ## drawn line, a closed shape pops out as a block and goes into the pack
 ## when it fits (Avery 2026-12-20), blocks bigger than a pack must be sawn
@@ -12,10 +12,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	GameSession.upgrades.host_unlock(&"tool_hand_saw")
 	GameSession.upgrades.host_unlock(&"tool_chainsaw")

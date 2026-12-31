@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Deeper ice is harder (PitLayer.hardness): chips hold 1/hardness of the ice
 ## and saws cut slower, in the real pit. The Spoon digs as fast as the Toothpick.
 
@@ -10,10 +10,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_frames(2)
 

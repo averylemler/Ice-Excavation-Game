@@ -73,6 +73,33 @@ func setup(config: PitConfig, grid_points: Vector3i, limit: float) -> void:
 		row_base[y] = clampf(maxf(h - surface_y, floor_y - h), -limit, limit)
 
 
+## A copy for worker threads. The lookup tables are shared: they never change
+## after setup(). The boxes and mounds are copied, because the level can
+## replace or edit those while a worker reads.
+func snapshot() -> PitRules:
+	var copy: PitRules = PitRules.new()
+	copy.layer_bottoms = layer_bottoms
+	copy.layer_tiers = layer_tiers
+	copy.layer_values = layer_values
+	copy.layer_shades = layer_shades
+	copy.surface_y = surface_y
+	copy.soft_boxes = soft_boxes.duplicate()
+	copy.shell_boxes = shell_boxes.duplicate()
+	copy.mounds = mounds.duplicate()
+	copy.rim_r = rim_r
+	copy.rim_radius = rim_radius
+	copy.row_scale = row_scale
+	copy.row_base = row_base
+	copy._posts = _posts
+	copy._post_r2 = _post_r2
+	copy._last_point = _last_point
+	copy._row = _row
+	copy._skin = _skin
+	copy._cell = _cell
+	copy._limit = _limit
+	return copy
+
+
 ## Distance to the rim at grid point (x, y, z), clamped (negative = inside).
 func outline_at(x: int, y: int, z: int) -> float:
 	var i: int = x + _row * z
@@ -105,8 +132,12 @@ func box_is_free(lo: Vector3i, hi: Vector3i, plo: Vector3, phi: Vector3, tier: i
 	if not rim_r.is_empty():
 		var mid: Vector2i = (Vector2i(lo.x, lo.z) + Vector2i(hi.x, hi.z)) / 2
 		var half_diag: float = Vector2(hi.x - lo.x, hi.z - lo.z).length() * 0.5 * _cell
-		# The rim is narrowest at the box's top row.
-		if outline_at(mid.x, mini(hi.y, row_scale.size() - 1), mid.y) + half_diag * 1.1 > _skin:
+		# The rim is narrowest at the box's top row. No clamp here: outline_at()
+		# never goes below -_limit, which is so close to _skin that every box in
+		# the pit looked like it might touch the rim (BUGS B-070).
+		var i: int = mid.x + _row * mid.y
+		var to_rim: float = PitOutline.value(rim_r[i], rim_radius[i], row_scale[mini(hi.y, row_scale.size() - 1)], INF)
+		if to_rim + half_diag * 1.1 > _skin:
 			return false  # the box may reach the rock skin at the rim
 	var post_r: float = sqrt(_post_r2)
 	for post: Vector2 in _posts:
@@ -119,8 +150,8 @@ func box_is_free(lo: Vector3i, hi: Vector3i, plo: Vector3, phi: Vector3, tier: i
 				return false
 	if tier >= CarveOp.ANY_TIER:
 		return true
-	for i: int in range(layer_index_at(minf(phi.y, surface_y)), layer_index_at(plo.y) + 1):
-		if layer_tiers[i] > tier:
+	for layer: int in range(layer_index_at(minf(phi.y, surface_y)), layer_index_at(plo.y) + 1):
+		if layer_tiers[layer] > tier:
 			return false
 	return true
 

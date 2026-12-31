@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Bear workers and depth milestones: hiring needs 3 igloos in Bearville and money and
 ## doubles in price, wages are paid each day, diggers bore the nearest
 ## sector, operators raise block prices (haulers: test_bear_hauling.gd), and
@@ -10,12 +10,7 @@ var milestones: MilestoneService = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	workers = GameSession.workers
 	milestones = GameSession.milestones
 	await wait_for_loading_screen(level)

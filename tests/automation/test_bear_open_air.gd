@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Bears only go through open air (BUGS B-040 and B-041, Avery: "All bears can only walk
 ## through areas that are open air. They cannot walk through the ice or the
 ## ground"), diggers dig a staircase of ladders instead of a straight shaft,
@@ -12,12 +12,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	workers = GameSession.workers
 	terrain = GameSession.ice.block as PitTerrain
 	await wait_for_loading_screen(level)

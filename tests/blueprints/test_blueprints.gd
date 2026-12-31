@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Blueprints (Avery): paying to place one ($500 for the first machine of a
 ## kind, $1,000 more for each next one, belts $50 a metre), filling it with
 ## ice from the pack until it is built, cancelling it for the money and ice
@@ -13,12 +13,7 @@ var view: BlueprintView = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	blueprints = GameSession.blueprints
 	hopper = GameSession.hopper
 	conveyor = GameSession.conveyor

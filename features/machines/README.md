@@ -4,7 +4,7 @@ Things you place or unlock in the open pit to get around and move ice. Section 6
 
 | File | Job |
 |---|---|
-| `machine_service.gd` | Authority for ladders, the bucket lift and the compactor (`request_*` -> `_apply_*` -> `_on_*_applied`) |
+| `machine_service.gd` | Authority for ladders and the compactor (`request_*` -> `_apply_*` -> `_on_*_applied`); extends `bucket_lift.gd`, the same for the bucket lift |
 | `machine_config.gd` (+ `data/pit/machine_config.tres`) | Ladder count and height, lift position, bucket size and trip time, compaction ratio |
 | `ladder.gd` | A ladder node: rails, rungs, a climb zone (layer `ladder`), and a backboard you press E on to take it down |
 | `machine_view.gd` | Crane, rope, bucket and compactor models with their "press E" spots. Read-only, calls `request_*` |

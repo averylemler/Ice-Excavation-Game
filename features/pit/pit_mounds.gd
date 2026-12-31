@@ -132,9 +132,35 @@ static func mound_distance(p: Vector3, surface_y: float, mound: AABB) -> float:
 	var raw: float = p.y - surface_y - h
 	if absf(raw) > FAR:
 		return raw * FAR_SCALE  # far from the surface: a safe underestimate, no slope needed
-	var gx: float = (height_at(p.x + SLOPE_STEP, p.z, mound) - h) / SLOPE_STEP
-	var gz: float = (height_at(p.x, p.z + SLOPE_STEP, mound) - h) / SLOPE_STEP
-	return raw / sqrt(1.0 + gx * gx + gz * gz)
+	return raw / _steepness(p.x, p.z, h, mound)
+
+
+## mound_distance() for one mound as a Callable(Vector3) -> float that
+## remembers each column's height and slope: raising a mound asks for every
+## point of the same few thousand columns.
+static func distance_to(surface_y: float, mound: AABB) -> Callable:
+	var heights: Dictionary[Vector2, float] = {}
+	var steepness: Dictionary[Vector2, float] = {}
+	return func(p: Vector3) -> float:
+		var at: Vector2 = Vector2(p.x, p.z)
+		if not heights.has(at):
+			heights[at] = height_at(p.x, p.z, mound)
+		var h: float = heights[at]
+		if h <= 0.0:
+			return p.y - surface_y
+		var raw: float = p.y - surface_y - h
+		if absf(raw) > FAR:
+			return raw * FAR_SCALE
+		if not steepness.has(at):
+			steepness[at] = _steepness(p.x, p.z, h, mound)
+		return raw / steepness[at]
+
+
+# How much longer the way straight up out of a mound is than the shortest way.
+static func _steepness(x: float, z: float, h: float, mound: AABB) -> float:
+	var gx: float = (height_at(x + SLOPE_STEP, z, mound) - h) / SLOPE_STEP
+	var gz: float = (height_at(x, z + SLOPE_STEP, mound) - h) / SLOPE_STEP
+	return sqrt(1.0 + gx * gx + gz * gz)
 
 
 # Three wobble phases from the mound's position (cheap, same on every PC).

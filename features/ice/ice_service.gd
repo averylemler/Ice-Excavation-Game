@@ -27,7 +27,7 @@ func hollow_out(specimen: Specimen) -> void:
 		var center: Vector3 = part["center"]
 		var reach: float = part["reach"]
 		var distance: Callable = part["distance"]
-		block.subtract_shape(center, reach, distance)
+		block.subtract_shape(center, Vector3.ONE * reach, distance)
 
 
 ## Starts counting carves from zero (a fresh block or pit).

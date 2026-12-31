@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Hidden caves with chests, cave-ins with support beams, and the deep cold.
 ## One level per test (each builds pit 4242).
 
@@ -9,12 +9,7 @@ var console: CheatConsole = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	player = level.find_children("*", "PlayerController", true, false)[0] as PlayerController
 	hazards = level.get_node("Hazards") as PitSiteHazards
 	console = level.get_node("%CheatConsole") as CheatConsole

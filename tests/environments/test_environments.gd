@@ -4,7 +4,8 @@ extends TestCase
 
 const IDS: Array[String] = ["blue", "green", "amber", "red", "pink"]
 const FINDS: String = "res://data/environments/finds/"
-const SLOTS: Array[String] = ["ICE", "ROOF", "PAVE", "CAVE", "SNOW", "CLOTH", "GLOW", "CLEAR", "SHARD", "FLAME"]
+const SLOTS: Array[String] = ["ICE", "ROOF", "PAVE", "CAVE", "SNOW", "CLOTH", "GLOW", "CLEAR", "SHARD", "FLAME",
+	"WATER", "LAVA", "EARTH", "FOLIAGE", "DEEP", "PALE"]
 
 var _made: Array[Node] = []
 
@@ -90,3 +91,43 @@ func test_every_piece_in_every_layout_exists() -> void:
 				check(made != null, "%s: %s has a model" % [id, piece])
 				if made != null:
 					made.free()
+
+
+func test_lost_cities_are_different_places() -> void:
+	# Avery: not the same city in five colours. Lamps and carts may be shared,
+	# but every city has its own ground, landmark and buildings.
+	var landmarks: Dictionary[String, String] = {"blue": "harbor_hall", "green": "great_tree",
+		"amber": "step_temple", "red": "fortress_keep", "pink": "rose_palace"}
+	for id: String in IDS:
+		var own: Dictionary[String, bool] = {}
+		for piece: String in _look(id).city.pieces:
+			for other: String in IDS:
+				if piece.begins_with("kit/%s_" % other):
+					check_eq(other, id, "%s stands only in its own city" % piece)
+					own[piece] = true
+		check(own.size() >= 5, "%s: %d pieces of its own" % [id, own.size()])
+		check(own.has("kit/%s_%s" % [id, landmarks[id]]), "%s: has its landmark" % id)
+		check(own.has("kit/%s_ground" % id), "%s: has its own ground" % id)
+
+
+func test_lost_cities_can_be_abandoned_or_lit() -> void:
+	for id: String in IDS:
+		var look: EnvironmentLook = _look(id)
+		check(look.city.pieces.has("kit/frozen_wall"), "%s: townsfolk frozen in the ice" % id)
+		check(not look.city.lamps.is_empty(), "%s: has lamps to light" % id)
+		var city: EnvironmentSet = EnvironmentSet.new()
+		_made.append(city)
+		city.is_lit = false
+		tree.root.add_child(city)
+		city.build(look.city, look)
+		check_eq(_lamps_on(city), 0, "%s: dark when first found" % id)
+		city.set_lit(true)
+		check_eq(_lamps_on(city), look.city.lamps.size(), "%s: every lamp lights up" % id)
+
+
+func _lamps_on(city: EnvironmentSet) -> int:
+	var on: int = 0
+	for child: Node in city.get_children():
+		if child is OmniLight3D and (child as OmniLight3D).visible:
+			on += 1
+	return on

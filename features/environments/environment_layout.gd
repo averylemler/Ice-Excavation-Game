@@ -8,3 +8,5 @@ extends Resource
 
 @export var pieces: PackedStringArray = PackedStringArray()
 @export var at: Array[Transform3D] = []
+## Where lights stand (metres) when the place is lit.
+@export var lamps: PackedVector3Array = PackedVector3Array()

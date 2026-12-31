@@ -47,11 +47,9 @@ extends Resource
 
 @export_group("Chamber")
 ## The cave under the pit (PitChamber): the final find stands on its floor at
-## its block_size times final_find_scale ("near life-size").
-@export var final_find_scale: float = 0.8
-## Room (m) between the final find and the chamber's wall, and above its top.
-@export var chamber_margin: float = 6.0
-@export var chamber_headroom: float = 8.0
+## real size, with this much room (m) to walk around it and above its top.
+@export var chamber_margin: float = 4.0
+@export var chamber_headroom: float = 4.0
 ## Falling into the chamber is slowed to this speed (m/s), so the drop is safe
 ## and you get a look at the find on the way down.
 @export var chamber_fall_speed: float = 8.0

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/mosswick_tree_statue.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"mosswick_tree_statue"
+display_name = "Statue of the Mosswick Tree"
+description = "The great tree of Mosswick in bronze, with every home, bridge and leaf in its place. The town is said to stand below it, just the same."
+category = "Final find"
+scene = ExtResource("2")
+block_size = Vector3(6.25, 9.3, 6.4)
+cell_size = 0.16
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 10000000
+freed_threshold = 0.9
+damage_per_hit = 4.0
+sample_point_count = 450
+exposure_probe_distance = 0.17
+is_final = true
+replaces = &"sunken_cathedral"

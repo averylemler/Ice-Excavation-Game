@@ -21,19 +21,24 @@ const SHARED: Dictionary = {
 	"BLOSSOM": ["cloth", "bark_n", 0.85, 0.0, Color(1.0, 0.66, 0.79)],
 }
 
+## Slots that look different in a city nobody lives in.
+const DARK: Array[String] = ["GLOW", "FLAME", "CLOTH", "FOLIAGE"]
+
 static var _made: Dictionary[String, StandardMaterial3D] = {}
 static var _grounds: Dictionary[StringName, ShaderMaterial] = {}
 
 
-## Gives every named surface under `root` the look's colours.
-static func dress(root: Node, look: EnvironmentLook) -> void:
+## Gives every named surface under `root` the look's colours. `lit` = false
+## gives the abandoned look: dark windows, no fires, faded cloth.
+static func dress(root: Node, look: EnvironmentLook, lit: bool = true) -> void:
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var view: MeshInstance3D = node as MeshInstance3D
 		for i: int in view.mesh.get_surface_count():
 			var from: Material = view.mesh.surface_get_material(i)
 			if from == null:
 				continue
-			var made: StandardMaterial3D = surface(from.resource_name.get_slice(".", 0), look)
+			var slot: String = from.resource_name.get_slice(".", 0)
+			var made: StandardMaterial3D = surface(slot, look) if lit or not DARK.has(slot) else dark(slot, look)
 			if made != null:
 				view.set_surface_override_material(i, made)
 
@@ -46,6 +51,30 @@ static func surface(slot: String, look: EnvironmentLook) -> StandardMaterial3D:
 	var mat: StandardMaterial3D = _make(slot, look)
 	if mat != null:
 		_made[key] = mat
+	return mat
+
+
+## The abandoned version of one of the DARK slots.
+static func dark(slot: String, look: EnvironmentLook) -> StandardMaterial3D:
+	var key: String = "%s/%s/dark" % [look.id, slot]
+	if _made.has(key):
+		return _made[key]
+	var mat: StandardMaterial3D = surface(slot, look).duplicate() as StandardMaterial3D
+	match slot:
+		"GLOW":  # frosted glass with no light behind it
+			mat.emission_enabled = false
+			mat.albedo_color = look.cave_fog.darkened(0.35).lerp(look.layer_colors[3], 0.12)
+			mat.roughness = 0.16
+			mat.metallic_specular = 0.7
+		"FLAME":
+			mat.albedo_texture = null
+			mat.albedo_color = Color(0, 0, 0, 0)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		"CLOTH":
+			mat.albedo_color = look.cloth_color.lerp(look.layer_colors[4], 0.45).darkened(0.25)
+		"FOLIAGE":
+			mat.albedo_color = Color(0.62, 0.78, 0.74)
+	_made[key] = mat
 	return mat
 
 
@@ -82,7 +111,7 @@ static func _make(slot: String, look: EnvironmentLook) -> StandardMaterial3D:
 			mat.emission_texture = mat.albedo_texture
 		"SHARD":
 			mat = StandardMaterial3D.new()
-			mat.albedo_color = look.layer_colors[1]
+			mat.albedo_color = look.layer_colors[2]
 			mat.roughness = 0.08
 			mat.metallic_specular = 0.8
 			mat.normal_enabled = true
@@ -99,8 +128,35 @@ static func _make(slot: String, look: EnvironmentLook) -> StandardMaterial3D:
 			mat.albedo_texture = _flame_ramp()
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"WATER":  # a canal frozen over
+			mat = _textured("ice_cave_%s" % look.id, "ice_cave_n", 0.05, 0.0)
+			mat.albedo_color = Color(1.25, 1.3, 1.35)
+			mat.metallic_specular = 0.9
+			mat.normal_scale = 0.3
+		"LAVA":
+			mat = _textured("lava", "lava_n", 0.8, 0.0)
+			mat.emission_enabled = true
+			mat.emission_texture = load(DIR + "lava_glow.jpg") as Texture2D
+			mat.emission_energy_multiplier = 0.7
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"EARTH":
+			mat = _textured("ground_%s" % look.id, "ground_%s_n" % look.id, 0.95, 0.0)
+		"FOLIAGE":
+			mat = StandardMaterial3D.new()
+			mat.albedo_texture = load(DIR + "leaves.png") as Texture2D
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			mat.alpha_scissor_threshold = 0.4
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.roughness = 0.85
+			mat.backlight_enabled = true
+			mat.backlight = Color(0.2, 0.32, 0.16)
+		"DEEP", "PALE":  # the same cut ice from deeper down, or from the top
+			mat = surface("ICE", look).duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.6, 0.6, 0.64) if slot == "DEEP" else Color(1.5, 1.45, 1.45)
+			mat.emission_enabled = slot == "PALE"
 		"CAVE":
 			mat = _textured("ice_cave_%s" % look.id, "ice_cave_n", 0.3, 0.0)
+			mat.uv1_scale = Vector3.ONE * 0.45
 			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"ROOF":
 			mat = _textured("roof_%s" % look.id, "roof_n", 0.6, 0.0)

@@ -46,11 +46,11 @@
 [ext_resource type="Resource" path="res://data/specimens/narwhal.tres" id="s_narwhal"]
 [ext_resource type="Resource" path="res://data/specimens/ice_king.tres" id="s_ice_king"]
 [ext_resource type="Resource" path="res://data/specimens/frost_dragon.tres" id="s_frost_dragon"]
-[ext_resource type="Resource" path="res://data/specimens/sunken_cathedral.tres" id="f_sunken_cathedral"]
-[ext_resource type="Resource" path="res://data/specimens/atlantis_city.tres" id="f_atlantis_city"]
-[ext_resource type="Resource" path="res://data/specimens/ocean_liner.tres" id="f_ocean_liner"]
-[ext_resource type="Resource" path="res://data/specimens/ancient_pyramid.tres" id="f_ancient_pyramid"]
-[ext_resource type="Resource" path="res://data/specimens/garden_of_eden.tres" id="f_garden_of_eden"]
+[ext_resource type="Resource" path="res://data/specimens/mosswick_tree_statue.tres" id="f_mosswick_tree_statue"]
+[ext_resource type="Resource" path="res://data/specimens/mining_locomotive.tres" id="f_mining_locomotive"]
+[ext_resource type="Resource" path="res://data/specimens/steam_tugboat.tres" id="f_steam_tugboat"]
+[ext_resource type="Resource" path="res://data/specimens/spinosaurus_skeleton.tres" id="f_spinosaurus_skeleton"]
+[ext_resource type="Resource" path="res://data/specimens/jade_dragon.tres" id="f_jade_dragon"]
 
 [sub_resource type="Resource" id="layer_0"]
 script = ExtResource("2")
@@ -196,6 +196,6 @@ find_gap = 0.4
 find_box_scale = 0.8
 placement_tries = 300
 find_spread = 0.6
-final_finds = Array[ExtResource("3")]([ExtResource("f_sunken_cathedral"), ExtResource("f_atlantis_city"), ExtResource("f_ocean_liner"), ExtResource("f_ancient_pyramid"), ExtResource("f_garden_of_eden")])
+final_finds = Array[ExtResource("3")]([ExtResource("f_steam_tugboat"), ExtResource("f_mosswick_tree_statue"), ExtResource("f_spinosaurus_skeleton"), ExtResource("f_mining_locomotive"), ExtResource("f_jade_dragon")])
 expeditions_to_find_all = 2
 max_kind_share = 0.6

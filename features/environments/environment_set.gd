@@ -8,11 +8,23 @@ extends Node3D
 const ART: String = "res://assets/environments/"
 const VILLAGE: String = "village/"
 const GROUND_REACH: float = 700.0
+## Pieces that only stand in an abandoned city: snow drifts, wrecks, rubble.
+const OLD: String = "kit/old_"
+const LAMP_REACH: float = 24.0
+
+## Whether the windows, fires and lamps are lit (see `set_lit`).
+var is_lit: bool = true
+
+var _look: EnvironmentLook = null
+var _dressed: Array[Node3D] = []
+var _old: Array[Node3D] = []
+var _lamps: Array[OmniLight3D] = []
 
 
 ## Puts every piece of `layout` in place, leaving out pieces nearer the middle
 ## than `clear_radius` metres (so a town can stand inside its landscape).
 func build(layout: EnvironmentLayout, look: EnvironmentLook, clear_radius: float = 0.0) -> void:
+	_look = look
 	for i: int in layout.pieces.size():
 		var spot: Vector3 = layout.at[i].origin
 		if clear_radius > 0.0 and Vector2(spot.x, spot.z).length() < clear_radius:
@@ -21,6 +33,31 @@ func build(layout: EnvironmentLayout, look: EnvironmentLook, clear_radius: float
 		if piece != null:
 			add_child(piece)
 			piece.transform = layout.at[i]
+			if layout.pieces[i].begins_with("kit/"):
+				_dressed.append(piece)
+			if layout.pieces[i].begins_with(OLD):
+				_old.append(piece)
+	for spot: Vector3 in layout.lamps:
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.position = spot
+		lamp.light_color = look.window_color
+		lamp.light_energy = 5.0
+		lamp.omni_range = LAMP_REACH
+		add_child(lamp)
+		_lamps.append(lamp)
+	set_lit(is_lit)
+
+
+## Lights the place up, or leaves it dark and abandoned: windows, fires and
+## lamps go out, cloth fades, and drifts and wrecks lie in the streets.
+func set_lit(lit: bool) -> void:
+	is_lit = lit
+	for piece: Node3D in _dressed:
+		EnvironmentMaterials.dress(piece, _look, lit)
+	for piece: Node3D in _old:
+		piece.visible = not lit
+	for lamp: OmniLight3D in _lamps:
+		lamp.visible = lit
 
 
 ## One piece on its own, or null (with a warning) when its file is missing.

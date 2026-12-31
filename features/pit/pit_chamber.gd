@@ -1,8 +1,10 @@
 class_name PitChamber
 extends Node3D
 ## The cave under the pit: dig through the last ice and you drop (slowly, see
-## PlayerController.fall_speed_limit) into a round rock chamber where the
-## pit's giant final find stands at near life-size (PitConfig.final_find_scale).
+## PlayerController.fall_speed_limit) into a round rock bowl where the pit's
+## life-size giant final find stands. The bowl is as wide as the pit at the top
+## and slopes in to a small floor that just fits the find: the chamber is a
+## stop on the way down, the lost city below it is the finale (ARCHITECTURE 6.35).
 ## Walk up to it and press E to claim it (PitService.request_claim_final); a
 ## rope beacon by the wall takes you back up to camp.
 ## Built in pit space (same transform as PitTerrain), placeholder rock shapes,
@@ -28,7 +30,9 @@ const LIGHT_COUNT: int = 4
 var _config: PitConfig = null
 var _definition: SpecimenDefinition = null
 var _centre: Vector2 = Vector2.ZERO
+## Radius at the ceiling (the pit's own rim) and of the flat floor.
 var _radius: float = 0.0
+var _floor_radius: float = 0.0
 var _ceiling: float = 0.0
 var _floor: float = 0.0
 var _show_below: float = 0.0
@@ -37,12 +41,13 @@ var _plaque: Interactable = null
 var _claimed: bool = false
 
 
-## Pit-space room the chamber needs for this find: (radius, height).
-static func room(config: PitConfig, definition: SpecimenDefinition) -> Vector2:
-	var size: Vector3 = definition.block_size * config.final_find_scale if definition != null else Vector3.ONE * 10.0
+## Pit-space room the chamber needs for this find: x = radius at the ceiling,
+## y = height, z = radius of the flat floor.
+static func room(config: PitConfig, definition: SpecimenDefinition) -> Vector3:
+	var size: Vector3 = definition.block_size if definition != null else Vector3.ONE * 10.0
 	var rim: float = PitOutline.radius_range(config).y * config.rim_scale(0.0) + RIM_CLEARANCE
-	var radius: float = maxf(rim, Vector2(size.x, size.z).length() * 0.5 + config.chamber_margin)
-	return Vector2(radius, size.y + config.chamber_headroom)
+	var floor_radius: float = Vector2(size.x, size.z).length() * 0.5 + config.chamber_margin
+	return Vector3(maxf(rim, floor_radius), size.y + config.chamber_headroom, floor_radius)
 
 
 ## (Re)builds the chamber for a pit whose final find is `definition` (null = an
@@ -55,8 +60,9 @@ func build(config: PitConfig, definition: SpecimenDefinition) -> void:
 	_definition = definition
 	_model = null
 	_claimed = false
-	var r: Vector2 = room(config, definition)
+	var r: Vector3 = room(config, definition)
 	_radius = r.x
+	_floor_radius = r.z
 	_ceiling = PitSurroundings.ceiling_y(config)
 	_floor = _ceiling - r.y
 	_centre = PitOutline.centre(config)
@@ -74,7 +80,7 @@ func contains(p: Vector3) -> bool:
 
 ## Pit-space spot on the chamber floor beside the find (cheat `chamber`).
 func floor_spot() -> Vector3:
-	return Vector3(_centre.x, _floor + 0.2, _centre.y + _radius * 0.75)
+	return Vector3(_centre.x, _floor + 0.2, _centre.y + _floor_radius * 0.85)
 
 
 ## Shows the chamber only when the camera (pit space) is deep enough to see it.
@@ -94,7 +100,7 @@ func set_claimed(claimed: bool) -> void:
 
 ## Lines for the debug overlay's pit panel.
 func debug_lines() -> PackedStringArray:
-	return PackedStringArray(["chamber r %.1f m, floor %.1f m, %s, model %s" % [_radius, _floor,
+	return PackedStringArray(["chamber r %.1f m (floor r %.1f m), floor %.1f m, %s, model %s" % [_radius, _floor_radius, _floor,
 		"shown" if visible else "hidden", "made" if _model != null else "not made"]])
 
 
@@ -106,7 +112,6 @@ func _plaque_prompt() -> String:
 func _make_model() -> void:
 	_model = FindModels.display_model(_definition, 0.0)
 	_model.name = "FinalFind"
-	_model.scale *= _config.final_find_scale
 	var bounds: AABB = FindModels.visual_bounds(_model)
 	var bottom: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	_model.position = Vector3(_centre.x, _floor, _centre.y) - bottom
@@ -131,8 +136,8 @@ func _build_rock() -> void:
 		ceiling.append_array(PackedVector3Array([in0, out1, in1, in0, out0, out1]))  # and from above
 		var t0: Vector3 = _at(a0, _radius, _ceiling)
 		var t1: Vector3 = _at(a1, _radius, _ceiling)
-		var b0: Vector3 = _at(a0, _radius, _floor)
-		var b1: Vector3 = _at(a1, _radius, _floor)
+		var b0: Vector3 = _at(a0, _floor_radius, _floor)
+		var b1: Vector3 = _at(a1, _floor_radius, _floor)
 		wall.append_array(PackedVector3Array([t0, t1, b1, t0, b1, b0]))  # seen from inside
 		ground.append_array(PackedVector3Array([mid, b0, b1]))  # seen from above
 	_faces_body("Ceiling", ceiling)
@@ -144,7 +149,7 @@ func _build_lights() -> void:
 	for i: int in LIGHT_COUNT:
 		var a: float = TAU * (i + 0.5) / LIGHT_COUNT
 		var light: OmniLight3D = OmniLight3D.new()
-		light.position = _at(a, _radius * 0.7, lerpf(_floor, _ceiling, 0.35))
+		light.position = _at(a, _floor_radius, lerpf(_floor, _ceiling, 0.55))
 		light.omni_range = _radius * 1.6
 		light.light_energy = _config.chamber_light_energy
 		light.light_color = Color(0.75, 0.88, 1.0)
@@ -154,11 +159,11 @@ func _build_lights() -> void:
 
 # The claim plaque in front of the find, and the rope beacon by the wall.
 func _build_props() -> void:
-	var size: Vector3 = _definition.block_size * _config.final_find_scale if _definition != null else Vector3.ONE
-	_plaque = _prop("ClaimPlaque", Vector3(_centre.x, _floor, _centre.y + size.z * 0.5 + 2.0),
+	var size: Vector3 = _definition.block_size if _definition != null else Vector3.ONE
+	_plaque = _prop("ClaimPlaque", Vector3(_centre.x, _floor, _centre.y + size.z * 0.5 + 1.0),
 			Vector3(1.4, 1.1, 0.4), Color(0.85, 0.7, 0.3), _plaque_prompt())
 	_plaque.interacted.connect(claim_requested.emit)
-	var rope: Interactable = _prop("RopeUp", Vector3(_centre.x, _floor, _centre.y + _radius - 1.5),
+	var rope: Interactable = _prop("RopeUp", Vector3(_centre.x + _floor_radius - 1.0, _floor, _centre.y),
 			Vector3(0.5, 3.0, 0.5), Color(1.0, 0.55, 0.15), "Press E to climb the rope back to camp")
 	rope.interacted.connect(way_up_requested.emit)
 

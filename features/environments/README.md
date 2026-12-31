@@ -21,9 +21,11 @@ The look of the five environments (Avery's story: blue, green, amber, red, pink)
 | `environment_sky.gd`, `aurora.gdshader` | Sky, sun, cavern air, northern lights |
 | `ground.gdshader` | Snow, sand, ash or petals, laid so the picture's repeat does not show |
 
-**Art:** `assets/environments/scenery/` (land and trees), `kit/` (city buildings, signs, props), `bears/` (the lost bears), `textures/` (repeating surfaces); finds in `assets/specimens/<find>/`. All of it was made with scripts in Blender and no new Tripo credits; the lost bears and the Ember Dragon reshape Tripo models the game already had (`docs/CREDITS.md`).
+**Lost cities:** five different places, each with its own ground, plan and landmark (section 6.35). Build one with `is_lit = false` for the dark, abandoned city the player finds; `set_lit(true)` lights it.
 
-**Pictures:** `godot --path . --fixed-fps 60 -s res://tools/environment_shots.gd -- /tmp/shots [blue,green,...] [land,town,city,finds]`.
+**Art:** `assets/environments/scenery/` (land and trees), `kit/` (city buildings, signs, props), `bears/` (the lost bears and the frozen townsfolk), `textures/` (repeating surfaces); finds in `assets/specimens/<find>/`. All of it was made with scripts in Blender and no new Tripo credits; the lost bears and the Ember Dragon reshape Tripo models the game already had (`docs/CREDITS.md`).
+
+**Pictures:** in `docs/screenshots/environments/` (`cities_before_after.jpg` has the first cities on the left). New ones: `godot --path . --fixed-fps 60 -s res://tools/environment_shots.gd -- /tmp/shots [blue,green,...] [land,town,city,finds]`.
 **Tests:** `tests/environments/test_environments.gd`.
 
 **To put it in play later:** move a find's `.tres` to `data/specimens/`; give the pit the look's layer names and colours; build `look.scenery` around the rim instead of `Mountains`; the city needs collision (it has none now) and somewhere to stand under the chamber. The Hearthstar pieces come from the museum's `HearthstarModel` and float over `kit/star_stand` (1.9 m up).

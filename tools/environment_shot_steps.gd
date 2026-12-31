@@ -19,10 +19,39 @@ const VIEWS: Dictionary = {
 		["street", Vector3(6.5, 5.2, 37), Vector3(-0.5, 2.6, 8), 55.0],
 		["square", Vector3(-9, 10, 27), Vector3(1.5, 0.5, 2), 60.0],
 	],
-	"city": [
-		["gate", Vector3(3, 9, 54), Vector3(0, 12, -30), 62.0],
-		["square", Vector3(3.6, 2.6, 13.5), Vector3(-1.2, 3.4, -10), 60.0],
-		["bear", Vector3(-3.2, 1.9, 6.4), Vector3(-4.3, 1.5, 1.2), 45.0],
+}
+
+## Lost city id -> its own views, because every city has its own plan.
+const CITY_VIEWS: Dictionary = {
+	"blue": [
+		["wide", Vector3(5, 17, 66), Vector3(-1.5, 8, -20), 62.0],
+		["street", Vector3(8.6, 2.6, 41), Vector3(-3, 5, 4), 65.0],
+		["bear", Vector3(3.4, 2.2, -14.5), Vector3(-1, 3.2, -27), 62.0],
+		["folk", Vector3(24, 2.4, -22), Vector3(24, 1.6, -31), 58.0],
+	],
+	"green": [
+		["wide", Vector3(5, 13, 47), Vector3(0, 21, -18), 72.0],
+		["street", Vector3(-1.5, 2.4, 33), Vector3(0, 13, -18), 72.0],
+		["bear", Vector3(2.4, 2.6, 16.5), Vector3(-1.2, 5.4, 0), 62.0],
+		["folk", Vector3(-4.5, 2.6, 9.5), Vector3(-14.0, 1.5, 12.0), 58.0],
+	],
+	"amber": [
+		["wide", Vector3(3, 14, 68), Vector3(0, 17, -20), 64.0],
+		["street", Vector3(-27, 14.5, 21), Vector3(6, 19, -26), 68.0],
+		["bear", Vector3(2.4, 2.4, 34.5), Vector3(-1, 6, 12), 62.0],
+		["folk", Vector3(-7, 2.4, 25), Vector3(-13, 1.6, 17), 58.0],
+	],
+	"red": [
+		["wide", Vector3(12, 17, 62), Vector3(-2, 10, -24), 64.0],
+		["street", Vector3(-22, 6, 33), Vector3(8, 6, -14), 68.0],
+		["bear", Vector3(1.8, 2.5, 11), Vector3(-1.2, 4.2, -8), 74.0],
+		["folk", Vector3(-7, 2.6, 12), Vector3(-12, 1.8, 5), 58.0],
+	],
+	"pink": [
+		["wide", Vector3(8, 15, 60), Vector3(-1, 21, -40), 66.0],
+		["street", Vector3(3.2, 2.4, 50), Vector3(-2, 11, -30), 66.0],
+		["bear", Vector3(2.4, 4.0, 5.5), Vector3(-1.2, 7, -20), 62.0],
+		["folk", Vector3(8.6, 2.8, -13), Vector3(14, 1.8, -22), 58.0],
 	],
 }
 
@@ -59,15 +88,22 @@ func _build_set(kind: String, look: EnvironmentLook) -> void:
 	stage.add_child(world)
 	var built: EnvironmentSet = EnvironmentSet.new()
 	stage.add_child(built)
+	built.is_lit = kind != "city"
 	built.build(layout, look)
 	if kind == "town" and look.scenery != null:
 		built.build(look.scenery, look, TOWN_CLEARING)
 	if kind == "city":
-		world.environment = EnvironmentSky.cavern(look)
-		_city_lights(stage, look)
+		world.environment = EnvironmentSky.cavern(look, built.is_lit)
+		_daylight(stage, look)
 		var piece: Node3D = HearthstarModel.loose_piece(load(HEARTHSTAR) as HearthstarConfig, ORDER.find(String(look.id)), 1.0)
-		piece.position = Vector3(0, 2.1, 0)
+		piece.position = layout.at[layout.pieces.find("kit/star_stand")].origin + Vector3.UP * 2.1
 		stage.add_child(piece)
+		var shine: OmniLight3D = OmniLight3D.new()  # all the light an abandoned city has left
+		shine.position = piece.position + Vector3(0, 0.3, 1.6)
+		shine.light_color = look.layer_colors[1]
+		shine.light_energy = 4.0
+		shine.omni_range = 15.0
+		stage.add_child(shine)
 	else:
 		world.environment = EnvironmentSky.outdoors(look)
 		stage.add_child(EnvironmentSky.sun(look))
@@ -76,8 +112,14 @@ func _build_set(kind: String, look: EnvironmentLook) -> void:
 			stage.add_child(_pit(look))
 		if look.has_aurora:
 			stage.add_child(EnvironmentSky.aurora(420.0))
-	for view: Array in VIEWS[kind]:
+	var views: Array = CITY_VIEWS[String(look.id)] if kind == "city" else VIEWS[kind]
+	for view: Array in views:
 		await _shoot(stage, "%s_%s_%s" % [look.id, kind, view[0]], view[1] as Vector3, view[2] as Vector3, view[3] as float)
+	if kind == "city":  # and once with everyone home again
+		built.set_lit(true)
+		world.environment = EnvironmentSky.cavern(look, true)
+		var wide: Array = views[0]
+		await _shoot(stage, "%s_city_lit" % look.id, wide[1] as Vector3, wide[2] as Vector3, wide[3] as float)
 	stage.queue_free()
 	await _tree.process_frame
 
@@ -109,8 +151,8 @@ func _pit(look: EnvironmentLook) -> Node3D:
 	return root
 
 
-# Daylight through the hole in the roof, and warm light in the square.
-func _city_lights(stage: Node3D, look: EnvironmentLook) -> void:
+# A shaft of daylight through the hole in the cavern's roof.
+func _daylight(stage: Node3D, look: EnvironmentLook) -> void:
 	var beam: SpotLight3D = SpotLight3D.new()
 	beam.position = Vector3(8, 62, 6)
 	beam.rotation_degrees = Vector3(-84, 0, 0)
@@ -120,13 +162,18 @@ func _city_lights(stage: Node3D, look: EnvironmentLook) -> void:
 	beam.light_color = look.layer_colors[0]
 	beam.shadow_enabled = true
 	stage.add_child(beam)
-	for at: Vector3 in [Vector3(-7.6, 3, 3.2), Vector3(7.6, 3, 3.2), Vector3(-4, 3, 20), Vector3(4, 3, 27), Vector3(-4, 3, 41), Vector3(0, 9, -42), Vector3(-26, 8, -20), Vector3(26, 8, -22)]:
-		var lamp: OmniLight3D = OmniLight3D.new()
-		lamp.position = at
-		lamp.light_color = look.window_color
-		lamp.light_energy = 5.0
-		lamp.omni_range = 22.0
-		stage.add_child(lamp)
+	var back: OmniLight3D = OmniLight3D.new()  # sets the landmark off from the cave wall
+	back.position = Vector3(26, 34, -58)
+	back.omni_range = 75.0
+	back.light_energy = 7.0
+	back.light_color = look.layer_colors[1]
+	stage.add_child(back)
+	var front: OmniLight3D = OmniLight3D.new()
+	front.position = Vector3(-22, 30, 26)
+	front.omni_range = 70.0
+	front.light_energy = 3.0
+	front.light_color = look.layer_colors[0]
+	stage.add_child(front)
 
 
 # The pit's 25 finds on a table of ice, all scaled to the same size.

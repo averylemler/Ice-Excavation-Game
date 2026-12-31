@@ -30,17 +30,17 @@ static func outdoors(look: EnvironmentLook) -> Environment:
 	return env
 
 
-## The dim, coloured air of the lost city's cavern.
-static func cavern(look: EnvironmentLook) -> Environment:
+## The dim, coloured air of the lost city's cavern; darker while it is abandoned.
+static func cavern(look: EnvironmentLook, lit: bool = true) -> Environment:
 	var env: Environment = _base()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = look.cave_fog
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = look.layer_colors[2].lerp(NEUTRAL, 0.7)
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.42 if lit else 0.27
 	env.fog_enabled = true
 	env.fog_light_color = look.cave_fog
-	env.fog_density = 0.0065
+	env.fog_density = 0.0038
 	return env
 
 

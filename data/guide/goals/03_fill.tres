@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 2
+bear_leads = true
+title = "Fill your pack"
+text = "Keep chipping until the bar is full. If you hit something frozen in there, dig around it."
+action = &"use_tool"
+action_text = "Chip the ice"
+spot = &"mound"
+bear_says = "GOOD! KEEP GOING
+Things are frozen in this ice.
+Chip around them, not on them."

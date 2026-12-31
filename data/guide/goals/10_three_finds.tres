@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 5
+amount = 3.0
+title = "Free 3 kinds of finds"
+text = "Every find goes to the owl's museum. The mounds near camp each hide one, and deeper ice hides bigger ones."

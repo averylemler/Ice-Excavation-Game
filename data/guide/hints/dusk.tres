@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dusk"
+triggers = Array[StringName]([&"dusk"])
+title = "The sun is going down"
+text = "Without an Insulated Jacket the night can kill you. Go to the tent and sleep until morning."
+action = &"interact"
+action_text = "Sleep in the sleeping bag"
+urgent = true

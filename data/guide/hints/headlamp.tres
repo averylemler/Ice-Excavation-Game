@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"headlamp"
+triggers = Array[StringName]([&"buy:headlamp_1"])
+title = "Headlamp"
+text = "It turns on by itself when it gets dark."

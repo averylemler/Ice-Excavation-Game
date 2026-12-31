@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deeper"
+triggers = Array[StringName]([&"deeper"])
+title = "A new layer of ice"
+text = "Deeper ice is harder to dig and pays more. The card at the top left shows which tool it needs."

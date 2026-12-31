@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 5
+amount = 1.0
+bear_leads = true
+title = "Free your first find"
+text = "Something is frozen in the ice by the sign. Clear all the ice around it. Hits on it lower what the owl pays."
+action = &"crouch"
+action_text = "Crouch to see up close"
+spot = &"mound"
+bear_says = "SOMETHING IS IN THERE
+Clear the ice around it. The owl
+pays well if it isn't scratched."

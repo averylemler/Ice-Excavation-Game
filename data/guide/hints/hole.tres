@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hole"
+triggers = Array[StringName]([&"hole"])
+title = "Getting out of a hole"
+text = "Hold Space against a ledge to climb it. For deeper holes, put up a ladder. It takes a little ice from your pack."
+action = &"place_ladder"
+action_text = "Place a ladder"

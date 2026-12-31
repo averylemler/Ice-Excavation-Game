@@ -9,6 +9,8 @@ Read-only screens. They listen to service signals and call `request_*`. Section 
 | `hud/pit_hud.gd` | Top-left card: depth and layer, the tool it needs, finds and letters |
 | `hud/prompt_view.gd`, `hud/prompt_parser.gd` | The prompt under the crosshair with keycap badges ("Press E to sell" -> [E] Sell) |
 | `hud/context_hints.gd` | Bottom-left hints that change with what you are doing (source set by `levels/pit_site_ui.gd`) |
+| `hud/goal_card.gd` | Top left, under the pit card: the next goal, its key, progress, an arrow and the distance (features/guide) |
+| `hud/hint_card.gd` | Top right, under the stats card: a hint the first time something is new (features/guide) |
 | `hud/tool_bar.gd` | Bottom hotbar: one icon slot per owned tool, number keys, held one raised with its name |
 | `menus/build_menu.gd` | B build menu: a card per buildable thing (icon, what it does, quick key), greyed until bought; picking presses that thing's own key action |
 | `menus/bear_roster.gd` | The bear list (job board E, or right-click a bear): every bear, a job icon button per job, Send home, Hire |

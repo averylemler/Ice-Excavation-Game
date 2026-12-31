@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 4
+target = &"tool_chisel"
+title = "Buy the Chisel"
+text = "It cuts the harder ice further down. Sell ice or free finds to pay for it."
+ready_text = "You have enough. Go to the tool shop, the table with tools in camp."
+ready_action = &"interact"
+ready_action_text = "Open the tool shop"
+ready_spot = &"shop"

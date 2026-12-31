@@ -1,13 +1,15 @@
 class_name PitHud
 extends CanvasLayer
 ## Open pit status card in the top-left corner: how deep you are, which layer
-## you're in and which tool it needs, finds freed and letters received.
+## you're in and which tool it needs, finds freed and letters received. Other
+## cards for that corner (the next goal) stack under it (add_card).
 ## READ-ONLY: reads the player's position and service state a few times a second.
 
 const REFRESH_SECONDS: float = 0.25
 
 var _label: Label = Label.new()
 var _counts: Label = Label.new()
+var _cards: VBoxContainer = VBoxContainer.new()  # this card, then the next goal
 var _player: PlayerController = null
 var _terrain: PitTerrain = null
 var _wait: float = 0.0
@@ -17,8 +19,12 @@ func _ready() -> void:
 	layer = 10
 	var style: UiStyleConfig = UiStyle.config()
 	var card: PanelContainer = UiStyle.card(12)
-	card.position = Vector2(16, 16)
-	add_child(card)
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_cards.position = Vector2(16, 16)
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards.add_theme_constant_override("separation", 8)
+	add_child(_cards)
+	_cards.add_child(card)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	card.add_child(column)
@@ -34,6 +40,11 @@ func _ready() -> void:
 func bind(player: PlayerController, terrain: PitTerrain) -> void:
 	_player = player
 	_terrain = terrain
+
+
+## Puts a card (the next goal) under this one.
+func add_card(card: Control) -> void:
+	_cards.add_child(card)
 
 
 func _process(delta: float) -> void:

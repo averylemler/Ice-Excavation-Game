@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"robot"
+triggers = Array[StringName]([&"buy:ice_robot"])
+title = "Ice Robot"
+text = "It bores straight down while you do something else. Empty its bin when it's full."
+action = &"place_robot"
+action_text = "Place it on the ice"

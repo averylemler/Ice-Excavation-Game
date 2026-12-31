@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rope"
+triggers = Array[StringName]([&"buy:rappel_hooks"])
+title = "Rappel Hooks"
+text = "Stand at an edge and look over it to hang a rope. It's much faster than a ladder."
+action = &"place_rope"
+action_text = "Hang a rope"

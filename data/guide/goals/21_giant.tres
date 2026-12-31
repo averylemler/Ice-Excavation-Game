@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 10
+title = "Find the giant under the ice"
+text = "Dig through the bottom of the pit and walk up to what stands there."

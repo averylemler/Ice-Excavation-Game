@@ -2,8 +2,8 @@ class_name VillageLayout
 ## Where Bearville sits: a small town on the snow past the pit rim, in
 ## VillageConfig.direction_degrees from the camp. A paved town square with a
 ## fire pit in the middle, special buildings at their own spots
-## (special_spots), and homes in rings around the square, leaving a street
-## toward the camp where the bear walks in from its stand at the pit's edge.
+## (special_spots), homes in rings around the square and the tall buildings
+## round and behind them (tall_spots), leaving a street toward the camp where the bear walks in from its stand at the pit's edge.
 ## Also the town pole, the stand, and the bear's walking paths. World space (the
 ## camp centre is the origin, the snow is at y = 0). Read from the pit's
 ## config each time, so it follows the pit size. Pure math, no nodes.
@@ -14,6 +14,8 @@ const RIM_CLEARANCE: float = 2.5
 const SPECIAL_GAP_DEGREES: float = 30.0
 ## How far in front of a building the bear stands to build it (m past its footprint).
 const BUILD_STANDOFF: float = 0.8
+## This many lanes start at the street; the ones further out would be over the pit there.
+const STREET_LANES: int = 2
 
 var _village: VillageConfig
 var _pit: PitConfig
@@ -105,30 +107,33 @@ func stand_path(home: Vector3) -> PackedVector3Array:
 
 ## Walking path on the snow from the foot of the town pole to the spot in
 ## front of building `index` (world points, first = pole foot). Goes up the
-## street to the square, then straight to an inner building, or around
-## between the rings to an outer one.
+## street to the square and across it to an inner building, or round the lane
+## in front of its ring to one further out. Lanes past the second ring lie
+## behind the rings, so the bear goes out to them where lanes are joined.
 func path_to_plot(index: int) -> PackedVector3Array:
 	var pole: Vector3 = village_pole_top()
 	var path: PackedVector3Array = PackedVector3Array([Vector3(pole.x, 0.0, pole.z)])
 	var spot: Vector2 = _spot(index)
 	var standoff: float = VillageBuildings.footprint(_kind(index)) + BUILD_STANDOFF
 	var edge: float = _village.square_radius + 0.5
-	path.append(_world(Vector2(edge, 0.0)))  # top of the street
 	if spot.x < 0.1:  # the fire pit or the square: build from the street side
+		path.append(_world(Vector2(edge, 0.0)))
 		path.append(_world(Vector2(minf(standoff, edge), 0.0)))
 		return path
-	var inner: float = _ring_radius(0)
-	if spot.x <= inner + 0.1:  # inner ring: straight across the square
+	if spot.x <= _ring_radius(0) + 0.1:  # inner ring: straight across the square
+		path.append(_world(Vector2(edge, 0.0)))
 		path.append(_world(Vector2(edge, spot.y)))
 		path.append(_world(Vector2(spot.x - standoff, spot.y)))
 		return path
-	# Outer ring: back down the street gap, around between the rings, then in.
-	var between: float = (inner + spot.x) * 0.5
-	path.append(_world(Vector2(between, 0.0)))
-	var turn: float = _wrap(spot.y)
-	var steps: int = maxi(2, int(absf(turn) / 20.0))
-	for i: int in range(1, steps + 1):
-		path.append(_world(Vector2(between, turn * float(i) / steps)))
+	var lane: int = _lane_before(spot.x - standoff)
+	var street_lane: int = mini(lane, STREET_LANES - 1)
+	var at: Vector2 = Vector2(_village.lane_radii[street_lane], 0.0)
+	path.append(_world(at))
+	if lane > street_lane:  # out through a gap between the buildings
+		at.y = _go_round(path, at, _nearest_link(spot.y))
+		at.x = _village.lane_radii[lane]
+		path.append(_world(at))
+	_go_round(path, at, _wrap(spot.y))
 	path.append(_world(Vector2(spot.x - standoff, spot.y)))
 	return path
 
@@ -148,6 +153,36 @@ func rim_distance() -> float:
 	return _rim
 
 
+# The furthest lane out that is not past `radius`.
+func _lane_before(radius: float) -> int:
+	var lane: int = 0
+	for i: int in _village.lane_radii.size():
+		if _village.lane_radii[i] <= radius + 0.5:
+			lane = i
+	return lane
+
+
+# The direction where lanes are joined that is nearest to `degrees`.
+func _nearest_link(degrees: float) -> float:
+	var best: float = _village.lane_links[0]
+	for link: float in _village.lane_links:
+		if absf(_wrap(link - degrees)) < absf(_wrap(best - degrees)):
+			best = link
+	return best
+
+
+# Adds the way along a lane from `at` (radius, degrees) to `degrees`, never
+# across the street side, where the outer lanes would run into the pit.
+func _go_round(path: PackedVector3Array, at: Vector2, degrees: float) -> float:
+	var turn: float = degrees - at.y
+	if absf(turn) > 180.0 and at.x > _village.lane_radii[STREET_LANES - 1]:
+		turn = _wrap(turn)
+	var steps: int = maxi(1, ceili(absf(turn) / 12.0))
+	for i: int in range(1, steps + 1):
+		path.append(_world(Vector2(at.x, at.y + turn * i / steps)))
+	return degrees
+
+
 func _kind(index: int) -> StringName:
 	var plan: Array[StringName] = _village.plan
 	return plan[index] if index >= 0 and index < plan.size() else &"igloo"
@@ -157,15 +192,20 @@ func _spot(index: int) -> Vector2:
 	return _spots[index] if index >= 0 and index < _spots.size() else Vector2(_ring_radius(0), 90.0)
 
 
-# Specials get their own spots; homes take the free ring spots in order
+# Specials and tall buildings get their own spots; homes take the free ring spots in order
 # (inner ring first, nearest the street first).
 func _assign_spots() -> void:
 	_spots.clear()
 	var homes: Array[Vector2] = _home_spots()
 	var next_home: int = 0
+	var used: Dictionary[StringName, int] = {}
 	for kind: StringName in _village.plan:
+		var nth: int = used.get(kind, 0)
+		used[kind] = nth + 1
 		if _village.special_spots.has(kind):
 			_spots.append(_village.special_spots[kind])
+		elif _village.tall_spots.has(kind) and nth < _village.tall_spots[kind].size():
+			_spots.append(_village.tall_spots[kind][nth])
 		else:
 			var outer: float = _ring_radius(_village.ring_radii.size() - 1) + 5.5
 			_spots.append(homes[next_home] if next_home < homes.size() else Vector2(outer, 90.0 + 25.0 * next_home))

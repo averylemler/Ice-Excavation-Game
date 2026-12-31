@@ -18,6 +18,22 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Not in play:** `data/specimens/` puts a find in the game at once, so new definitions sit in `data/environments/finds/` until Avery says to add them.
 - **Ember Dragon:** the Frost Dragon's model with new colours, since the volcano pit has it instead.
 
+## 2026-12-26: Realistic Bearville buildings without bought or generated models (Avery)
+- **Decision:** every building stays a list of parts, now sorted by material (ice, timber, snow, windows, icicles). One block mesh is stretched to every size and a shader keeps its rounded edges the same width, so buildings still go up block by block and take the colour of the ice you sold. No Tripo credits used.
+- **Looks:** the pictures of ice, wood and snow are made by `tools/village_textures.py`. Clouds and cracks in the ice slide behind the surface as you move, windows show a room behind the glass, igloo walls glow from the lamp inside at night.
+- **Speed:** a building is at most one draw per material. Rounded blocks are drawn only within 26 m, and shadows always use plain blocks. Lanterns cast no shadows and fade out with distance.
+- **Rejected:** see-through ice (slow to draw, and sorts badly with hundreds of blocks); one finished model per building (couldn't be built bit by bit or change colour).
+
+## 2026-12-26: Bearville grows upward with deeper ice (Avery)
+- **Ask (Avery):** "once they're able to start building with the permafrost or with the lower levels of ice, they can start building large almost skyscraper buildings, or a stadium". Item 5 of the seven Avery picked on December 25.
+- **Decision:** the third ring of homes became tall buildings, and every layer builds higher than the one above: 3 storeys in Blue Ice, 5 storeys and a clock tower in Ancient Blue Ice, 8 storeys in Black Ice, three skyscrapers (37 to 50 m) and the stadium in Primordial Ice. The stadium finishes the town instead of the great hall, which moved up to Ancient Blue Ice.
+- **Pace unchanged:** still 41 buildings with the same costs and the same share per layer, because a pit was just rebalanced to 15 to 20 hours and the scorecard has the town finish at 90 to 95 % of a pit. Only what stands on the plots changed.
+- **Where:** low ones at the sides, the highest behind the town, the stadium to the left. The skyline shows from the camp and from inside the pit, and hides nothing.
+- **Old saves:** a save stores only the ice of each building in order, so a town past its 18th building shows the new ones on their new spots. The first 18 stay the same and where they are.
+- **Bears walk lanes:** the bear used to cut through the second ring of homes to reach the third. It now follows lanes between the rings.
+- **Looks:** blocks and windows are one draw each per building, fans in the stadium are one mesh. In the speed test's Bearville the finished town draws about 11 % more triangles. No Tripo credits.
+- **Left out** (from `BEARVILLE_GROWTH.md`, not approved): permafrost, town perks, a district per expedition.
+
 ## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
 - **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
 - **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.

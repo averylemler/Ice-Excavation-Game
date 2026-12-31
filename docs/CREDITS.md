@@ -63,3 +63,6 @@ Both are free Google Fonts under the SIL Open Font License 1.1, which allows bun
 
 `assets/ui/icons/*.png` are rendered from the game's own placeholder models by `tools/make_icons.gd`. No third-party content.
 
+## Bearville's building surfaces
+
+`assets/village/surfaces/*.png` (ice, wood, snow) are made by `tools/village_textures.py`. No third-party or AI-generated pictures.

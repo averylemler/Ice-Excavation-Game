@@ -142,13 +142,18 @@ func debug_lines() -> PackedStringArray:
 	])
 
 
-## The time as a 24 h clock face ("06:00" at sunrise, "18:00" at sunset),
-## for the HUD and the debug panel.
-func clock_text() -> String:
+## The time in hours, 0..24 (6 at sunrise, 18 at sunset).
+func clock_hours() -> float:
 	var t: float = time_of_day()
 	var hours: float = 6.0 + (t / config.day_seconds * 12.0 if t < config.day_seconds \
 			else 12.0 + (t - config.day_seconds) / config.night_seconds * 12.0)
-	var minutes: int = floori(fposmod(hours, 24.0) * 60.0)
+	return fposmod(hours, 24.0)
+
+
+## The time as a 24 h clock face ("06:00" at sunrise, "18:00" at sunset),
+## for the HUD and the debug panel.
+func clock_text() -> String:
+	var minutes: int = floori(clock_hours() * 60.0)
 	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 

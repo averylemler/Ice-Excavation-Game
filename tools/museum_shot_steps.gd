@@ -1,7 +1,8 @@
 extends RefCounted
 ## Steps for tools/museum_shots.gd: the museum from the camp and inside (half
 ## the finds collected, so both shown finds and "?" stands are in the shots),
-## the giant finds hall, by day and at night, and the next expedition's sky.
+## the giant finds hall, by day and at night, its colour on each expedition, and
+## the next expedition's sky.
 
 var tree: SceneTree = null
 var _out_dir: String = ""
@@ -37,18 +38,25 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	clock.request_set_speed(0.0)
 	clock.request_set_time(clock.config.day_seconds * 0.4)
 	await tree.create_timer(1.0).timeout  # the light follows a moment later
-	var main: float = museum.layout().main_length
-	var w: float = museum.layout().hall_width
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("sites="):
+			for number: String in arg.trim_prefix("sites=").split(","):
+				await _site(museum, number.to_int())
+			tree.quit()
+			return
 	await _look(Vector3(0.0, 4.0, 0.0), museum.to_global(Vector3(0.0, 5.0, 0.0)), "m01_museum_from_camp")
-	await _look(museum.to_global(Vector3(15.0, 7.0, 21.0)), museum.to_global(Vector3(0.0, 4.5, -5.0)), "m02_museum_outside")
-	await _inside(museum, main, "")
-	await _look(museum.to_global(Vector3(-w * 0.5 + 3.2, 1.6, -6.0)), museum.to_global(Vector3(-w * 0.5 + 0.6, 1.7, -11.0)), "m05_tables")
-	await _look(museum.to_global(Vector3(3.4, 1.7, -4.6)), museum.to_global(Vector3(5.4, 0.8, -8.0)), "m06_podiums")
-	await _look(museum.to_global(Vector3(0.0, 2.6, -9.0)), museum.to_global(Vector3(0.0, 3.2, 0.0)), "m08_front_door_from_inside")
+	await _outside(museum, "")
+	await _above()
+	await _inside(museum, "")
+	var hall: MuseumLayout = museum.layout()
+	var side: float = hall.hall_width * 0.5
+	await _look(_at(museum, 3.0, side - 3.2, 1.6), _at(museum, 8.0, side - 0.6, 1.5), "m05_tables")
+	await _look(_at(museum, 3.6, -side + 3.2, 1.7), _at(museum, 7.5, -side + 5.4, 0.9), "m06_podiums")
+	await _look(_at(museum, -1.0, side - 2.0, 1.8), museum.to_global(Vector3(0.0, 2.6, 0.0)), "m08_front_door_from_inside")
 	clock.request_set_time(clock.config.day_seconds + clock.config.night_seconds * 0.5)
 	await tree.create_timer(1.0).timeout
-	await _look(museum.to_global(Vector3(15.0, 7.0, 21.0)), museum.to_global(Vector3(0.0, 4.5, -5.0)), "m02_museum_outside_night")
-	await _inside(museum, main, "_night")
+	await _outside(museum, "_night")
+	await _inside(museum, "_night")
 	if OS.get_cmdline_user_args().has("museum"):  # leave out the next expedition's sky
 		tree.quit()
 		return
@@ -61,11 +69,35 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	tree.quit()
 
 
-# The main hall from the door, the chandelier, and the giant finds hall.
-func _inside(museum: Museum, main: float, when: String) -> void:
-	await _look(museum.to_global(Vector3(0.0, 1.7, -0.9)), museum.to_global(Vector3(0.0, 3.6, -20.0)), "m03_main_hall" + when)
-	await _look(museum.to_global(Vector3(0.0, 1.7, -main * 0.5 + 8.0)), museum.to_global(Vector3(0.0, 7.5, -main * 0.5)), "m04_chandelier" + when)
-	await _look(museum.to_global(Vector3(0.0, 2.0, -main + 3.0)), museum.to_global(Vector3(0.0, 4.0, -main - 14.0)), "m07_giant_hall" + when)
+# A spot in the bent halls (world): `along` metres from the front door toward
+# the giants, `x` metres off the middle line (below 0 = the pit side).
+func _at(museum: Museum, along: float, x: float, y: float) -> Vector3:
+	return museum.to_global(museum.bend().bent(Vector3(x, y, -museum.layout().main_length * 0.5 - along)))
+
+
+# The museum's colour (and the sky) on expedition `number`.
+func _site(museum: Museum, number: int) -> void:
+	GameSession.expedition.load_snapshot({"number": number})
+	await tree.create_timer(1.0).timeout
+	await _outside(museum, "_site%d" % number)
+	await _look(_at(museum, -9.0, 0.0, 1.8), _at(museum, 6.0, 0.0, 3.8), "m03_main_hall_site%d" % number)
+
+
+func _outside(museum: Museum, when: String) -> void:
+	await _look(museum.to_global(Vector3(10.0, 17.0, 33.0)), museum.to_global(Vector3(-3.0, 2.0, -4.0)), "m02_museum_outside" + when)
+
+
+func _above() -> void:
+	await _look(Vector3(0.0, 88.0, 0.5), Vector3.ZERO, "m10_from_above")
+
+
+# The entrance hall, the main hall, the chandelier, and the giant finds hall.
+func _inside(museum: Museum, when: String) -> void:
+	var half: float = museum.layout().main_length * 0.5
+	await _look(museum.to_global(Vector3(0.0, 1.7, -0.5)), _at(museum, 0.0, 0.0, 4.4), "m03_entrance" + when)
+	await _look(_at(museum, -9.0, 0.0, 1.8), _at(museum, 6.0, 0.0, 3.8), "m03_main_hall" + when)
+	await _look(_at(museum, -5.5, -2.0, 1.7), _at(museum, 0.0, 0.0, 7.2), "m04_chandelier" + when)
+	await _look(_at(museum, half - 1.5, 0.0, 2.0), _at(museum, half + 14.0, 0.0, 4.2), "m07_giant_hall" + when)
 
 
 func _look(from: Vector3, look_at: Vector3, name: String) -> void:

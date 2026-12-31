@@ -1,7 +1,9 @@
 extends TestCase
-## The museum's ice hall (Avery: arched windows, high ceilings, a chandelier
-## in the middle, all made of ice): you can walk in at the door and through to
-## the giant finds hall, nothing hangs in the way, props of museum upgrades
+## The museum's ice halls (Avery: arched windows, high ceilings, a chandelier
+## in the middle, all made of ice; "curves around the edge of the pit"): they
+## follow the rim of every size of pit without touching it, you can walk in at
+## the door and round to the giant finds hall, nothing hangs in the way, the
+## ice takes the colour of each expedition's site, props of museum upgrades
 ## fit under the vault, the light follows the time of day, and the hall still
 ## builds for 150 finds.
 
@@ -24,6 +26,12 @@ func after_each() -> void:
 	await wait_frames(2)
 
 
+# A spot in the bent halls: `along` metres from the front door toward the
+# giants, `x` metres off the middle line (below 0 = the pit side).
+func _in_hall(along: float, x: float = 0.0) -> Vector3:
+	return museum.bend().bent(Vector3(x, 0.0, -museum.layout().main_length * 0.5 - along))
+
+
 # What a player-sized capsule sweeping from a to b (museum space) runs into.
 func _way_blocked(a: Vector3, b: Vector3) -> bool:
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
@@ -38,22 +46,91 @@ func _way_blocked(a: Vector3, b: Vector3) -> bool:
 	return free[0] < 0.999
 
 
-func test_you_can_walk_in_and_through_to_the_giants() -> void:
+func test_you_can_walk_in_and_round_to_the_giants() -> void:
 	await wait_frames(3)
 	var hall: MuseumLayout = museum.layout()
+	var half: float = hall.main_length * 0.5
 	check(not _way_blocked(Vector3(0.0, 0.0, 3.0), Vector3(0.0, 0.0, -3.0)), "in through the front door")
-	check(not _way_blocked(Vector3(0.0, 0.0, -3.0), Vector3(0.0, 0.0, -hall.main_length - 0.9)), "down the middle and under the arch")
-	check(_way_blocked(Vector3(6.0, 0.0, -2.0), Vector3(6.0, 0.0, 2.0)), "the front wall is solid")
+	check(not _way_blocked(Vector3(0.0, 0.0, -3.0), _in_hall(0.0)), "through the archway to under the chandelier")
+	var aisle: float = 0.0 if hall.large_lanes % 2 == 0 else 2.45  # past the large stands
+	for wing: float in [-1.0, 1.0]:
+		var at: float = 0.0
+		while at < half - 2.0:
+			check(not _way_blocked(_in_hall(wing * at, aisle), _in_hall(wing * (at + 1.0), aisle)), "down wing %d at %.0f m" % [wing, at])
+			at += 1.0
+	check(not _way_blocked(_in_hall(half - 1.0), _in_hall(half + 3.0)), "under the arch to the giants")
+	check(_way_blocked(Vector3(4.0, 0.0, -2.8), Vector3(4.0, 0.0, 2.0)), "the front wall is solid")
 	var side: float = hall.hall_width * 0.5
-	check(_way_blocked(Vector3(side - 1.2, 0.0, -3.0), Vector3(side + 2.0, 0.0, -3.0)), "so are the walls under the windows")
+	check(_way_blocked(_in_hall(0.0, side - 1.2), _in_hall(0.0, side + 2.0)), "so are the walls under the windows")
+	var end: Transform3D = MuseumBuilding.near_end(museum.bend())
+	check(_way_blocked(end * Vector3(0.0, 0.0, 1.5 - side), end * Vector3(0.0, 0.0, -side - 2.0)), "and the round end")
+
+
+func test_the_halls_follow_the_rim_of_every_pit() -> void:
+	var pit: PitConfig = GameSession.pit.config
+	var size_now: int = pit.size_index
+	for size: int in pit.sizes.size():
+		pit.use_size(size)
+		var site: MuseumSite = MuseumSite.new(museum.config, pit)
+		var plan: MuseumLayout = MuseumLayout.new(museum.config, GameSession.collection.all_definitions(), site.tightest)
+		var bend: HallBend = site.bend(plan)
+		var nearest: float = INF
+		var farthest: float = 0.0
+		for i: int in 60:
+			var z: float = -(plan.total_length()) * i / 59.0
+			var wide: float = plan.hall_width if -z < plan.main_length else plan.giant_width
+			var gap: float = site.rim_gap_at(bend.bent(Vector3(-wide * 0.5 - museum.config.wall_thickness, 0.0, z)))
+			nearest = minf(nearest, gap)
+			farthest = maxf(farthest, gap)
+		check(nearest >= museum.config.wall_past_rim - 0.3, "size %d: the halls keep off the rim (%.1f m)" % [size, nearest])
+		check(farthest < 16.0, "size %d: and stay beside it (%.1f m)" % [size, farthest])
+		var turn: float = rad_to_deg(bend.frame(0.0).basis.z.angle_to(bend.frame(-plan.total_length()).basis.z))
+		check(turn > 60.0, "size %d: they curve (%.0f degrees)" % [size, turn])
+		var spots: Array[Dictionary] = []
+		for entry: Dictionary in plan.exhibits:
+			var kind: int = entry["kind"]
+			var r: float = 0.1
+			match kind:
+				MuseumLayout.Kind.PODIUM: r = 0.45
+				MuseumLayout.Kind.LARGE: r = 1.75
+				MuseumLayout.Kind.GIANT: r = 3.1
+			spots.append({"at": bend.bent(entry["position"] as Vector3), "r": r})
+		for table: Dictionary in plan.tables:
+			for end: float in [-1.0, 0.0, 1.0]:
+				var at: Transform3D = bend.stand(table["position"] as Vector3)
+				spots.append({"at": at * Vector3(0.0, 0.0, end * 1.25), "r": 0.0, "table": table})
+		for i: int in spots.size():
+			for j: int in i:
+				if spots[i].get("table") == spots[j].get("table") and spots[i].has("table"):
+					continue
+				if (spots[i]["r"] as float) + (spots[j]["r"] as float) < 0.15 and spots[i].has("table") != spots[j].has("table"):
+					continue  # a find on its table
+				var gap: Vector3 = (spots[i]["at"] as Vector3) - (spots[j]["at"] as Vector3)
+				var far: float = Vector2(gap.x, gap.z).length() - (spots[i]["r"] as float) - (spots[j]["r"] as float)
+				check(far > 0.15, "size %d: stands %d and %d keep apart (%.2f m)" % [size, i, j, far])
+	pit.use_size(size_now)
+
+
+func test_the_ice_takes_the_colour_of_each_site() -> void:
+	var seen: Array[Color] = []
+	var names: PackedStringArray = PackedStringArray()
+	for i: int in 5:
+		var wall: Color = museum.config.ice_material.get_shader_parameter(&"wall_color")
+		check(not seen.has(wall), "expedition %d has its own colour" % (i + 1))
+		seen.append(wall)
+		names.append(museum.config.tint_for(i + 1).display_name)
+		check(museum.config.sign_material.albedo_color.is_equal_approx(museum.config.tint_for(i + 1).sign_board), "signs too")
+		GameSession.expedition.load_snapshot({"number": i + 2})  # announces the next site without a new pit
+	check_eq(", ".join(names), "Blue, Green, Amber, Red, Pink", "in Avery's order")
+	check((museum.config.ice_material.get_shader_parameter(&"wall_color") as Color).is_equal_approx(seen[0]), "and then it starts over")
 
 
 func test_the_chandelier_hangs_high_in_the_middle() -> void:
 	var lamp: Node3D = museum.find_child("Chandelier", true, false) as Node3D
 	check(lamp != null, "there is a chandelier")
 	var at: Vector3 = museum.to_local(lamp.global_position)
-	check_near(at.x, 0.0, 0.01, "in the middle across")
-	check_near(at.z, -museum.layout().main_length * 0.5, 0.01, "in the middle along")
+	check(Vector2(at.x, at.z).distance_to(Vector2(_in_hall(0.0).x, _in_hall(0.0).z)) < 0.01, "in the middle of the main hall")
+	check(absf(at.x) < 0.5, "straight in from the front door (%.2f m off)" % at.x)
 	var crystals: MeshInstance3D = lamp.get_node("Crystals") as MeshInstance3D
 	var lowest: float = at.y + crystals.get_aabb().position.y
 	check(lowest > museum.config.large_size.y + museum.config.large_fit + 1.0, "clear of the largest finds (%.1f m)" % lowest)
@@ -108,13 +185,14 @@ func test_the_hall_builds_for_150_finds() -> void:
 		var def: SpecimenDefinition = base[i % base.size()].duplicate() as SpecimenDefinition
 		def.is_final = i < 5
 		defs.append(def)
-	var big: MuseumLayout = MuseumLayout.new(museum.config, defs)
+	var site: MuseumSite = MuseumSite.new(museum.config, GameSession.pit.config)
+	var big: MuseumLayout = MuseumLayout.new(museum.config, defs, site.tightest)
 	var root: Node3D = Node3D.new()
 	level.add_child(root)
 	var from: int = Time.get_ticks_msec()
-	var lamps: Dictionary[OmniLight3D, float] = MuseumBuilding.build(root, museum.config, big, MuseumStands.new(museum.config), 6.0)
+	var lamps: Dictionary[OmniLight3D, float] = MuseumBuilding.build(root, museum.config, big, site.bend(big), MuseumStands.new(museum.config), 6.0)
 	var took: int = Time.get_ticks_msec() - from
 	check(took < 2000, "built in %d ms" % took)
-	check(lamps.size() <= 32, "a sane number of lamps (%d)" % lamps.size())
+	check(lamps.size() <= 40, "a sane number of lamps (%d)" % lamps.size())
 	var hall: HallShell.Hall = MuseumBuilding.main_hall(museum.config, big)
 	check(hall.bay_length() > hall.window_half * 2.0 + 0.8, "windows keep apart")

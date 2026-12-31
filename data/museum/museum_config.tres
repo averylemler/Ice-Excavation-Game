@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MuseumConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="MuseumConfig" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://features/museum/museum_config.gd" id="1"]
 [ext_resource type="PackedScene" path="res://levels/props/owl_curator_model.tscn" id="2"]
@@ -7,19 +7,35 @@
 [ext_resource type="Material" path="res://data/museum/museum_shaft.tres" id="5"]
 [ext_resource type="Material" path="res://data/museum/museum_crystal.tres" id="6"]
 [ext_resource type="Material" path="res://data/museum/museum_flame.tres" id="7"]
+[ext_resource type="StandardMaterial3D" path="res://data/museum/museum_sign.tres" id="8"]
+[ext_resource type="Script" path="res://features/museum/look/museum_tint.gd" id="9"]
+[ext_resource type="Resource" path="res://data/museum/tints/blue.tres" id="10"]
+[ext_resource type="Resource" path="res://data/museum/tints/green.tres" id="11"]
+[ext_resource type="Resource" path="res://data/museum/tints/amber.tres" id="12"]
+[ext_resource type="Resource" path="res://data/museum/tints/red.tres" id="13"]
+[ext_resource type="Resource" path="res://data/museum/tints/pink.tres" id="14"]
 
 [resource]
 script = ExtResource("1")
 gap_past_rim = 2.5
+wall_past_rim = 3.0
+soften_degrees = 32.0
+tightest_bend = 0.75
 bridge_width = 1.6
 hall_width = 14.0
-max_hall_length = 40.0
+max_hall_length = 52.0
 wall_height = 7.0
 entrance_depth = 4.5
 vault_rise = 5.0
 wall_thickness = 0.6
 door_size = Vector2(3, 4.5)
-bay_length = 4.6
+bay_length = 5.0
+arch_half = 2.0
+arch_spring = 3.9
+entrance_length = 4.6
+entrance_width = 12.4
+entrance_rise = 4.2
+entrance_window_half = 0.75
 window_half = 1.05
 window_sill = 2.2
 window_spring = 5.0
@@ -39,6 +55,8 @@ pane_material = ExtResource("4")
 shaft_material = ExtResource("5")
 crystal_material = ExtResource("6")
 flame_material = ExtResource("7")
+sign_material = ExtResource("8")
+tints = Array[ExtResource("9")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14")])
 small_max = 1.2
 large_min = 2.6
 table_size = Vector3(0.8, 0.8, 2.6)
@@ -58,7 +76,7 @@ giant_bay_length = 6.0
 giant_window_half = 1.4
 giant_window_spring = 7.0
 giant_size = Vector2(6, 0.6)
-giant_pitch = 8.0
+giant_pitch = 8.6
 giant_row_x = 5.0
 giant_fit = 5.0
 owl_spot = Vector2(2.6, 2.2)

@@ -3,7 +3,7 @@ class_name HallShell
 ## every bay, pilasters and cornices, a high coffered barrel vault on ribs,
 ## and outside the curved roof, buttresses and spires. The main hall and the
 ## giant finds hall are both made here, so they grow bay by bay with the
-## collection. Pure builder: adds triangles to ArchedWall.Sheets.
+## collection. The round ends (HallEnd) use its walls too. Pure builder: adds triangles to ArchedWall.Sheets.
 
 ## How thick the roof is over the vault (m).
 const ROOF: float = 0.45
@@ -21,10 +21,21 @@ class Hall:
 	var window_half: float = 1.0
 	var window_sill: float = 2.3
 	var window_spring: float = 5.0
+	## Half width of the archway to the entrance in the middle of the pit side
+	## (0 = no archway), and where its arch starts. Such a hall has an odd
+	## number of bays, so the archway is in the middle of one.
+	var door_half: float = 0.0
+	var door_spring: float = 3.0
 
 	## How many bays (one window each side per bay) and how long each is.
 	func bays() -> int:
+		if door_half > 0.0:
+			return maxi(roundi((length / maxf(bay, 1.0) - 1.0) * 0.5), 1) * 2 + 1
 		return maxi(roundi(length / maxf(bay, 1.0)), 1)
+
+	## How many bays bay `i` is from the archway's (99 = there is none here).
+	func from_door(i: int, side: float) -> int:
+		return absi(i - bays() / 2) if door_half > 0.0 and side < 0.0 else 99
 
 	func bay_length() -> float:
 		return length / bays()
@@ -42,34 +53,57 @@ class Hall:
 ## Builds the hall's two side walls, vault, roof and trim.
 static func build(sheets: ArchedWall.Sheets, hall: Hall) -> void:
 	for side: float in [-1.0, 1.0]:
-		_side_wall(sheets, hall, side)
+		side_wall(sheets, hall, side)
 	_vault(sheets, hall)
 	for i: int in hall.bays() + 1:
-		_rib(sheets.trim, hall, -hall.start - i * hall.bay_length(), i > 0 and i < hall.bays())
+		var z: float = -hall.start - i * hall.bay_length()
+		var middle: bool = i > 0 and i < hall.bays()
+		_rib(sheets.trim, hall, z)
+		for side: float in [-1.0, 1.0]:
+			var at_door: bool = hall.from_door(i, side) == 0 or hall.from_door(i - 1, side) == 0
+			pier(sheets.trim, hall, side, z, middle and not at_door)
 
 
-static func _side_wall(sheets: ArchedWall.Sheets, hall: Hall, side: float) -> void:
-	var ice: HallMesh = sheets.trim
+## One long wall of the hall (side -1 or 1) with its windows and mouldings.
+static func side_wall(sheets: ArchedWall.Sheets, hall: Hall, side: float) -> void:
 	var xf: Transform3D = Transform3D(Basis(Vector3.UP, PI * 0.5 * side),
 			Vector3(side * (hall.width * 0.5 + hall.thickness), 0.0, -hall.start))
 	var wall: ArchedWall = ArchedWall.new(sheets, xf, hall.thickness)
 	for i: int in hall.bays():
-		wall.open(side * (i + 0.5) * hall.bay_length(), hall.window_half, hall.window_sill, hall.window_spring)
+		var x: float = side * (i + 0.5) * hall.bay_length()
+		if hall.from_door(i, side) == 0:
+			wall.open(x, hall.door_half, 0.0, hall.door_spring)
+		elif hall.from_door(i, side) > 1:  # the entrance stands in front of the bays next to it
+			wall.open(x, hall.window_half, hall.window_sill, hall.window_spring)
 	wall.build(minf(side * hall.length, 0.0), maxf(side * hall.length, 0.0), func(_x: float) -> float: return hall.height)
-	for i: int in hall.bays():
-		wall.trim(i, 0.24, 0.09)
-		wall.window(i)
-	# Skirting, cornice under the vault, and the eaves outside.
+	for i: int in wall.openings.size():
+		var doorway: bool = is_zero_approx(wall.openings[i]["sill"] as float)
+		wall.trim(i, 0.4 if doorway else 0.24, 0.14 if doorway else 0.09)
+		if not doorway:
+			wall.window(i)
+	var gap: float = hall.door_half if side < 0.0 else 0.0
+	if gap > 0.0:
+		var part: float = hall.length * 0.5 - gap - 0.4
+		_mouldings(sheets.trim, hall, side, hall.start + part * 0.5, part)
+		_mouldings(sheets.trim, hall, side, hall.start + hall.length - part * 0.5, part)
+	else:
+		_mouldings(sheets.trim, hall, side, hall.start + hall.length * 0.5, hall.length)
+	# The cornice under the vault, and the eaves outside.
 	var inside: float = side * hall.width * 0.5
-	var outside: float = side * (hall.width * 0.5 + hall.thickness)
 	var z: float = -hall.start - hall.length * 0.5
+	sheets.trim.paint(ArchedWall.TRIM)
+	sheets.trim.box(Vector3(0.24, 0.18, hall.length), Vector3(inside - side * 0.12, hall.height - 0.32, z))
+	sheets.trim.box(Vector3(0.40, 0.16, hall.length), Vector3(inside - side * 0.2, hall.height - 0.14, z))
+	sheets.trim.box(Vector3(0.36, 0.3, hall.length), Vector3(inside + side * (hall.thickness + 0.18), hall.height - 0.1, z))
+
+
+# Skirting inside and the plinth outside, `long` metres of it round `middle`.
+static func _mouldings(ice: HallMesh, hall: Hall, side: float, middle: float, long: float) -> void:
+	var inside: float = side * hall.width * 0.5
 	ice.paint(ArchedWall.DEEP)
-	ice.box(Vector3(0.12, 0.45, hall.length), Vector3(inside - side * 0.06, 0.225, z))
+	ice.box(Vector3(0.12, 0.45, long), Vector3(inside - side * 0.06, 0.225, -middle))
 	ice.paint(ArchedWall.TRIM)
-	ice.box(Vector3(0.24, 0.18, hall.length), Vector3(inside - side * 0.12, hall.height - 0.32, z))
-	ice.box(Vector3(0.40, 0.16, hall.length), Vector3(inside - side * 0.2, hall.height - 0.14, z))
-	ice.box(Vector3(0.36, 0.3, hall.length), Vector3(outside + side * 0.18, hall.height - 0.1, z))
-	ice.box(Vector3(0.24, 0.5, hall.length), Vector3(outside + side * 0.12, 0.05, z))
+	ice.box(Vector3(0.24, 0.5, long), Vector3(inside + side * (hall.thickness + 0.12), 0.05, -middle))
 
 
 # The barrel vault seen from inside, and the roof over it.
@@ -102,9 +136,8 @@ static func _vault(sheets: ArchedWall.Sheets, hall: Hall) -> void:
 	bars.place = Transform3D.IDENTITY
 
 
-# At the end of a bay: the rib across the vault, the pilasters it stands on,
-# and outside the rib over the roof, a buttress and a spire.
-static func _rib(ice: HallMesh, hall: Hall, z: float, middle: bool) -> void:
+# At the end of a bay: the rib across the vault, and the one over the roof.
+static func _rib(ice: HallMesh, hall: Hall, z: float) -> void:
 	var a: float = hall.width * 0.5
 	var line: PackedVector2Array = PackedVector2Array()
 	var over: PackedVector2Array = PackedVector2Array()
@@ -115,21 +148,27 @@ static func _rib(ice: HallMesh, hall: Hall, z: float, middle: bool) -> void:
 	ice.paint(ArchedWall.TRIM)
 	ice.band(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z - 0.22)), line, 0.44, 0.44)
 	ice.band(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z - 0.15)), over, 0.3, 0.3)
-	for side: float in [-1.0, 1.0]:
-		var x: float = side * a
-		var h: float = hall.height
-		ice.box(Vector3(0.2, h, 0.7), Vector3(x - side * 0.1, h * 0.5, z))
-		ice.box(Vector3(0.36, 0.5, 0.86), Vector3(x - side * 0.18, 0.25, z))
-		ice.lathe(PackedVector2Array([Vector2(0.27, 0.5), Vector2(0.27, 0.6), Vector2(0.2, 0.7), Vector2(0.17, h - 1.0),
-				Vector2(0.21, h - 0.95), Vector2(0.19, h - 0.88), Vector2(0.3, h - 0.55), Vector2(0.3, h - 0.42)]),
-				Vector3(x - side * 0.2, 0.0, z), 14)
-		if not middle:
-			continue
-		var out: float = side * (a + hall.thickness)
-		ice.taper_box(Vector3(0.7, h * 0.5, 0.8), Vector2(0.7, 0.8), Vector3(out + side * 0.35, h * 0.25 - 0.3, z))
-		ice.taper_box(Vector3(0.7, 0.5, 0.8), Vector2(0.3, 0.7), Vector3(out + side * 0.35, h * 0.5 - 0.05, z))
-		ice.box(Vector3(0.4, h * 0.5, 0.7), Vector3(out + side * 0.2, h * 0.75 - 0.1, z))
-		spire(ice, Vector3(out + side * 0.2, h, z), 0.5, 1.7)
+
+
+## The pilaster a rib stands on and, if `outside`, the buttress and spire
+## behind it on the other side of the wall.
+static func pier(ice: HallMesh, hall: Hall, side: float, z: float, outside: bool) -> void:
+	var a: float = hall.width * 0.5
+	var x: float = side * a
+	var h: float = hall.height
+	ice.paint(ArchedWall.TRIM)
+	ice.box(Vector3(0.2, h, 0.7), Vector3(x - side * 0.1, h * 0.5, z))
+	ice.box(Vector3(0.36, 0.5, 0.86), Vector3(x - side * 0.18, 0.25, z))
+	ice.lathe(PackedVector2Array([Vector2(0.27, 0.5), Vector2(0.27, 0.6), Vector2(0.2, 0.7), Vector2(0.17, h - 1.0),
+			Vector2(0.21, h - 0.95), Vector2(0.19, h - 0.88), Vector2(0.3, h - 0.55), Vector2(0.3, h - 0.42)]),
+			Vector3(x - side * 0.2, 0.0, z), 14)
+	if not outside:
+		return
+	var out: float = side * (a + hall.thickness)
+	ice.taper_box(Vector3(0.7, h * 0.5, 0.8), Vector2(0.7, 0.8), Vector3(out + side * 0.35, h * 0.25 - 0.3, z))
+	ice.taper_box(Vector3(0.7, 0.5, 0.8), Vector2(0.3, 0.7), Vector3(out + side * 0.35, h * 0.5 - 0.05, z))
+	ice.box(Vector3(0.4, h * 0.5, 0.7), Vector3(out + side * 0.2, h * 0.75 - 0.1, z))
+	spire(ice, Vector3(out + side * 0.2, h, z), 0.5, 1.7)
 
 
 ## A square ice pinnacle, `height` tall and `wide` across, standing at `foot`.

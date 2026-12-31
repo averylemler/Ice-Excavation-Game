@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MuseumTint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/museum/look/museum_tint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Amber"
+wall = Color(0.96, 0.62, 0.2, 1)
+trim = Color(1, 0.9, 0.62, 1)
+dark = Color(0.62, 0.25, 0.03, 1)
+plaque = Color(0.15, 0.06, 0.01, 1)
+frost = Color(1, 0.97, 0.88, 1)
+depth = Color(0.8, 0.42, 0.08, 1)
+crystal_depth = Color(0.96, 0.64, 0.22, 1)
+pane = Color(1, 0.9, 0.66, 1)
+lamp = Color(1, 0.95, 0.84, 1)
+sign_board = Color(0.36, 0.18, 0.04, 1)

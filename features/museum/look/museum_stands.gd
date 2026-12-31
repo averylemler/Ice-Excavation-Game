@@ -5,7 +5,6 @@ extends RefCounted
 ## is asked for and shared by every stand of that kind.
 ## Looks only (MuseumExhibit and MuseumBuilding add what players bump into).
 
-const PLAQUE: Color = Color(0.03, 0.1, 0.2)
 ## The plaques in front of big stands: width, height, and distance from the
 ## stand's edge (m), and how far they lean back (radians).
 const LARGE_PLAQUE: Vector3 = Vector3(1.0, 0.6, 0.4)
@@ -77,7 +76,7 @@ static func _block(ice: HallMesh, size: Vector2, plaque: Vector3) -> void:
 	ice.taper_box(Vector3(w, h * 0.45, w), Vector2(w - 0.06, w - 0.06), Vector3(0.0, -h * 0.775, 0.0))
 	ice.paint(ArchedWall.TRIM)
 	ice.taper_box(Vector3(w - 0.24, h * 0.55, w - 0.24), Vector2(w - 0.32, w - 0.32), Vector3(0.0, -h * 0.275, 0.0))
-	ice.paint(PLAQUE)
+	ice.paint(ArchedWall.PLAQUE)
 	ice.place = Transform3D(Basis(Vector3.RIGHT, -PLAQUE_LEAN), _plaque_middle(size, plaque))
 	ice.box(Vector3(plaque.x, plaque.y, 0.08), Vector3.ZERO)
 	ice.paint(ArchedWall.TRIM)

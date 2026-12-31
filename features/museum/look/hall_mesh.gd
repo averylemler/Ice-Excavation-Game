@@ -5,18 +5,24 @@ extends RefCounted
 ## crystals. One mesh per material keeps the whole hall cheap to draw.
 ## Colour alpha tells museum_ice.gdshader what is cut into the surface: PLAIN,
 ## BLOCKS (ice block joints) or TILES (floor tiles).
+## With a `bend`, long faces are cut short and everything follows its curve.
 ## No game logic. Must NOT know about any feature.
 
 const PLAIN: float = 0.0
 const BLOCKS: float = 0.5
 const TILES: float = 1.0
+## Longest piece (m along the hall) that stays straight in a bent hall.
+const STRAIGHT: float = 1.5
 
 ## Where the next parts go (moved and turned together).
 var place: Transform3D = Transform3D.IDENTITY
+## The curve the parts are bent along, after `place` (null = straight).
+var bend: HallBend = null
 
 var _points: PackedVector3Array = PackedVector3Array()
 var _normals: PackedVector3Array = PackedVector3Array()
 var _colors: PackedColorArray = PackedColorArray()
+var _joints: PackedVector2Array = PackedVector2Array()  # where block joints and tiles are cut (UV)
 var _color: Color = Color(1.0, 1.0, 1.0, 0.0)
 
 
@@ -40,6 +46,7 @@ func mesh(material: Material) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = _points
 	arrays[Mesh.ARRAY_NORMAL] = _normals
 	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _joints
 	var out: ArrayMesh = ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	out.surface_set_material(0, material)
@@ -85,10 +92,15 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> HallMesh:
 func shaft_side(a: Vector3, b: Vector3, n: Vector3) -> HallMesh:
 	var near: Color = Color(1.0, 1.0, 1.0, 1.0)
 	var far: Color = Color(1.0, 1.0, 1.0, 0.0)
-	_points.append_array([a, b, b, a, b, a])
-	_colors.append_array([near, near, far, near, far, far])
-	for i: int in 6:
-		_normals.append(n)
+	_color = near
+	var first: int = _points.size()
+	_corner(a, n, Vector2.ZERO)
+	_corner(b, n, Vector2.ZERO)
+	for i: int in [1, 0, 1, 0]:
+		_points.append(_points[first + i])
+		_normals.append(_normals[first + i])
+		_joints.append(Vector2.ZERO)
+	_colors.append_array([far, near, far, far])
 	return self
 
 
@@ -210,7 +222,41 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vect
 	var facing: Vector3 = (c - a).cross(b - a)
 	if facing.length_squared() < 1e-14:
 		return
-	var turned: bool = facing.dot(na + nb + nc) < 0.0
-	_points.append_array([place * a, place * (c if turned else b), place * (b if turned else c)])
-	_normals.append_array([place.basis * na, place.basis * (nc if turned else nb), place.basis * (nb if turned else nc)])
-	_colors.append_array([_color, _color, _color])
+	if facing.dot(na + nb + nc) > 0.0:
+		_cut(place * a, place * b, place * c, place.basis * na, place.basis * nb, place.basis * nc)
+	else:
+		_cut(place * a, place * c, place * b, place.basis * na, place.basis * nc, place.basis * nb)
+
+
+# In a bent hall, halves a triangle at its longest side along the hall until
+# every piece is short enough to follow the curve. Neighbours cut a shared
+# side in the same place, so no cracks open.
+func _cut(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3) -> void:
+	var ab: float = absf(a.z - b.z)
+	var bc: float = absf(b.z - c.z)
+	var ca: float = absf(c.z - a.z)
+	if bend == null or maxf(ab, maxf(bc, ca)) <= STRAIGHT:
+		var n: Vector3 = (na + nb + nc).abs()
+		for i: int in 3:
+			var p: Vector3 = [a, b, c][i]
+			var joint: Vector2 = Vector2(p.x, p.z) if n.y > 2.1 else (Vector2(p.z, p.y) if n.x > n.z else Vector2(p.x, p.y))
+			_corner(p, [na, nb, nc][i] as Vector3, joint)
+	elif ab >= bc and ab >= ca:
+		var n: Vector3 = (na + nb).normalized()
+		_cut(a, (a + b) * 0.5, c, na, n, nc)
+		_cut((a + b) * 0.5, b, c, n, nb, nc)
+	elif bc >= ca:
+		_cut(b, c, a, nb, nc, na)
+	else:
+		_cut(c, a, b, nc, na, nb)
+
+
+func _corner(p: Vector3, n: Vector3, joint: Vector2) -> void:
+	if bend != null:
+		var at: Transform3D = bend.frame(p.z)
+		p = at * Vector3(p.x, p.y, 0.0)
+		n = at.basis * n
+	_points.append(p)
+	_normals.append(n)
+	_joints.append(joint)
+	_colors.append(_color)

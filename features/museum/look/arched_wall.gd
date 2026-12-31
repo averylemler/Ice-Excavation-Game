@@ -13,10 +13,25 @@ class Sheets:
 	var pane: HallMesh = HallMesh.new()  # clear ice in the windows
 	var shaft: HallMesh = HallMesh.new()  # sunlight falling in through them
 
-## Tints of ice (museum_ice.gdshader mixes frost and depth into them).
-const WALL: Color = Color(0.42, 0.67, 0.88)
-const TRIM: Color = Color(0.80, 0.92, 1.0)
-const DEEP: Color = Color(0.10, 0.34, 0.62)
+	## Bends what is built next along `bend` (null = straight). Returns the
+	## bend used until now.
+	func bend_with(bend: HallBend) -> HallBend:
+		var before: HallBend = ice.bend
+		for sheet: HallMesh in [ice, trim, pane, shaft]:
+			sheet.bend = bend
+		return before
+
+	## Puts what is built next at `at`.
+	func place(at: Transform3D) -> void:
+		for sheet: HallMesh in [ice, trim, pane, shaft]:
+			sheet.place = at
+
+## Kinds of ice, not colours: museum_ice.gdshader gives each the colour of the
+## expedition's MuseumTint. PLAQUE = dark ice that text is read against.
+const WALL: Color = Color(1.0, 0.0, 0.0)
+const TRIM: Color = Color(0.0, 1.0, 0.0)
+const DEEP: Color = Color(0.0, 0.0, 1.0)
+const PLAQUE: Color = Color(0.0, 0.0, 0.0)
 
 ## Openings: {"x", "half" (half width), "sill", "spring" (where the arch starts)}.
 var openings: Array[Dictionary] = []

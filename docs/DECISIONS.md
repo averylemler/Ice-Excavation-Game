@@ -16,6 +16,15 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
 - **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
+## 2026-12-31: The museum curves round the pit and changes colour (Avery)
+- **Ask (Avery):** "Make it more organically shaped around the pit, so it curves around the edge of the pit. The museum should change color based on the different environments".
+- **A crescent with the door in the middle.** You walk in under the chandelier; finds are in a wing to each side and the giant finds hall is past the left one. The ends are round, with half domes. A door at one end would have made one very long walk.
+- **The curve is the rim's own outline, softened,** so each size of pit gives another shape. Where the rim wobbles, the wings move out until they are `wall_past_rim` from the edge.
+- **Planned straight, then bent.** Layout, walls and windows keep their simple straight maths; one class (`HallBend`) moves every point onto the curve, and long faces are cut into pieces of at most 1.5 m. Stands on the pit side are spaced wider in the plan, because the inside of a curve is shorter.
+- **What players bump into is wedges cut to the curve,** not turned boxes, so floors have no steps or gaps.
+- **Colour is shader values, not other models:** the mesh says which kind of ice each part is, and a `MuseumTint` per expedition gives the kinds their colours (blue, green, amber, red, pink, then again). It goes by expedition number, so it stays right when the draft environments replace today's sites.
+- **Cost:** the museum covers about a third of the snow round the rim. A yard machine that already stands there in a saved game ends up inside it.
+
 ## 2026-12-26: The museum is a hall of ice (Avery)
 - **Ask (Avery):** "european architecture with arched windows and high ceilings, with a chandelier in the middle, but all made out of ice". What the museum holds and does is unchanged; only its look and size are.
 - **Built in code, bay by bay,** because the hall grows with the collection, which a bought or Tripo building can't. No credits spent. A main hall 12 m high and a giant finds hall 15.5 m high, one arched window per bay each side.

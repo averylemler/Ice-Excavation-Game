@@ -2,12 +2,19 @@
 // frosty, with paler clouds and hairline cracks that sit deeper inside than
 // the surface, and a soft glow of daylight in it. Cheap next to the pit's
 // ice.gdshader, because it never looks at the screen behind it.
-// Vertex colour = the ice's tint; its alpha picks what is cut into the
-// surface (HallMesh): 0 plain, 0.5 ice block joints, 1 floor tiles.
+// Vertex colour = which kind of ice (ArchedWall: red wall, green trim, blue
+// deep, black plaque); its alpha picks what is cut into the surface (HallMesh):
+// 0 plain, 0.5 ice block joints, 1 floor tiles. UV = where, in metres, so the
+// joints follow the curve of a bent hall.
+// The colours are set for the expedition's site (MuseumTint).
 // `daylight` follows the time of day (MuseumLight). Numbers: museum_ice.tres.
 shader_type spatial;
 render_mode cull_back;
 
+uniform vec3 wall_color = vec3(0.42, 0.67, 0.88);
+uniform vec3 trim_color = vec3(0.80, 0.92, 1.0);
+uniform vec3 dark_color = vec3(0.10, 0.34, 0.62);
+uniform vec3 plaque_color = vec3(0.03, 0.10, 0.20);
 uniform vec3 frost_color : source_color = vec3(0.93, 0.97, 1.0);
 uniform vec3 deep_color : source_color = vec3(0.16, 0.42, 0.68);
 // How much deep blue shows in the clearer parts.
@@ -59,11 +66,11 @@ void fragment() {
 	vec3 v = normalize(local_view);
 	float facing = clamp(dot(n, v), 0.0, 1.0);
 	vec3 inside = local_pos - v * 0.3 / max(facing, 0.35);  // a point under the surface
-	vec3 tint = COLOR.rgb;
+	float clean = clamp(1.0 - COLOR.r - COLOR.g - COLOR.b, 0.0, 1.0);  // plaques: no frost or glare on their text
+	vec3 tint = wall_color * COLOR.r + trim_color * COLOR.g + dark_color * COLOR.b + plaque_color * clean;
 
 	float cloud = noise3(inside * vec3(0.9, 0.5, 0.9)) * 0.7 + noise3(inside * 3.1) * 0.3;
-	float frost = smoothstep(0.3, 0.95, noise3(local_pos * 1.3) * 0.65 + noise3(local_pos * 6.0) * 0.35) * frost_amount
-			* smoothstep(0.15, 0.5, tint.b);  // dark plaques stay clean, so their text reads well
+	float frost = smoothstep(0.3, 0.95, noise3(local_pos * 1.3) * 0.65 + noise3(local_pos * 6.0) * 0.35) * frost_amount * (1.0 - clean);
 	float crack = 0.0;
 	if (detail > 0) {
 		// Fracture planes inside the ice: a sharp bright edge that fades out
@@ -78,7 +85,7 @@ void fragment() {
 	float joint = 0.0;
 	if (COLOR.a > 0.25) {
 		bool tiles = COLOR.a > 0.75;
-		vec2 at = abs(n.y) > 0.7 ? local_pos.xz : (abs(n.x) > abs(n.z) ? local_pos.zy : local_pos.xy);
+		vec2 at = UV;
 		vec2 size = tiles ? vec2(tile_size) : block_size;
 		vec2 cell = at / size;
 		if (!tiles) {
@@ -106,6 +113,6 @@ void fragment() {
 	ALBEDO = body;
 	ROUGHNESS = mix(smooth_roughness, frost_roughness, clamp(frost * 1.3 + joint, 0.0, 1.0));
 	SPECULAR = 0.55;
-	ROUGHNESS = max(ROUGHNESS, 1.0 - smoothstep(0.2, 0.5, tint.b));  // no glare on the text of dark plaques
+	ROUGHNESS = max(ROUGHNESS, clean);
 	EMISSION = mix(body, tint, 0.5) * (inner_glow * (0.5 + cloud) + rim * rim_glow) * mix(night_glow, 1.0, daylight);
 }

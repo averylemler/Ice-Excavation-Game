@@ -12,8 +12,9 @@ const COLUMN_HEIGHT: float = 6.0
 
 
 ## Builds the front of `hall` (its front wall at z = 0) with a door of
-## `door` (width, height at the top of its arch).
-static func build(parent: Node3D, sheets: ArchedWall.Sheets, hall: HallShell.Hall, door: Vector2) -> void:
+## `door` (width, height at the top of its arch); `sign_board` is its material.
+static func build(parent: Node3D, sheets: ArchedWall.Sheets, hall: HallShell.Hall, door: Vector2,
+		sign_board: Material) -> void:
 	var ice: HallMesh = sheets.ice
 	var edge: float = hall.width * 0.5 + hall.thickness
 	var wall: ArchedWall = ArchedWall.new(sheets, Transform3D.IDENTITY, hall.thickness)
@@ -37,8 +38,8 @@ static func build(parent: Node3D, sheets: ArchedWall.Sheets, hall: HallShell.Hal
 	ice.paint(ArchedWall.TRIM)
 	ice.box(Vector3(edge * 2.0, 0.4, PORTICO + 0.55), Vector3(0.0, -0.23, (PORTICO + 0.55) * 0.5))  # the terrace
 	ice.box(Vector3(edge * 2.0, 0.3, 0.3), Vector3(0.0, hall.height - 0.1, 0.12))
-	_owl_medallion(parent, ice, Vector3(0.0, COLUMN_HEIGHT + 1.75, PORTICO + 0.5))
-	var sign: MeshInstance3D = ShapeKit.box(parent, Vector3(5.4, 0.44, 0.06), ShapeKit.mat(Color(0.07, 0.2, 0.36), 0.25),
+	_owl_medallion(parent, ice, Vector3(0.0, COLUMN_HEIGHT + 1.75, PORTICO + 0.5), sign_board)
+	var sign: MeshInstance3D = ShapeKit.box(parent, Vector3(5.4, 0.44, 0.06), sign_board,
 			Vector3(0.0, COLUMN_HEIGHT + 0.41, PORTICO + 0.42))
 	ShapeKit.board_label(parent, sign, "OWL MUSEUM OF THE ICE", 84, 0.0042)
 
@@ -129,11 +130,10 @@ static func _turret(ice: HallMesh, foot: Vector3, height: float) -> void:
 
 
 # The owl's face in a ring, in the middle of the pediment.
-static func _owl_medallion(parent: Node3D, ice: HallMesh, at: Vector3) -> void:
+static func _owl_medallion(parent: Node3D, ice: HallMesh, at: Vector3, dark: Material) -> void:
 	ice.paint(ArchedWall.TRIM)
 	ice.band(Transform3D(Basis.IDENTITY, at - Vector3(0.0, 0.0, 0.12)), HallMesh.ring_line(Vector2.ZERO, 0.55, 24), 0.12, 0.14, true)
 	var white: Material = ShapeKit.mat(Color(0.93, 0.97, 1.0), 0.35)
-	var dark: Material = ShapeKit.mat(Color(0.07, 0.2, 0.36), 0.2)
 	ShapeKit.sphere(parent, Vector3(0.74, 0.72, 0.2), white, at - Vector3(0.0, 0.04, 0.02))
 	for s: float in [-1.0, 1.0]:
 		var ear: MeshInstance3D = ShapeKit.cylinder(parent, 0.0, 0.1, 0.24, white, at + Vector3(s * 0.25, 0.32, -0.02))

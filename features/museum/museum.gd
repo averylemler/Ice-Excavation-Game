@@ -2,31 +2,35 @@ class_name Museum
 extends Node3D
 ## The owl curator's walk-in museum (Avery: "a building that you can walk
 ## into", stands for every find with labels). It stands on the snow past the
-## pit rim, a boardwalk away from the camp deck: small finds on tables along
-## the walls, medium finds on podiums, large finds on large stands down the
-## middle, and the giant final finds in their own hall at the back. Every
+## pit rim, a boardwalk away from the camp deck, and curves along the pit's
+## edge to both sides (MuseumSite): small finds on tables along the walls, medium finds on podiums, large finds on large stands down the
+## middle, and the giant final finds in their own hall at one end. Every
 ## stand is there from the start ("?" until found), so you can see what is
 ## still missing. A freed find rises out of the ice and flies to its stand.
 ## The owl "buys" each freed find (SpecimenService pays the bonus) and says so.
-## Rebuilt when a pit of another size moves the rim.
+## Rebuilt when a pit of another size moves the rim. Its ice takes the colour
+## of the expedition's site (MuseumTint).
 ## READ-ONLY view: listens to CollectionService, SpecimenService and
 ## PitService; changes no game state.
 
 @export var config: MuseumConfig
 
 var owl: OwlCurator = OwlCurator.new()
-## Where upgrade props stand (UpgradeLooks anchors): the front of the main
-## hall (door at the origin, hall toward -z) and the giant finds hall's middle.
+## Where upgrade props stand (UpgradeLooks anchors): the front door (entrance
+## hall toward -z), and on the floor in the middle of the main hall (under the
+## chandelier) and of the giant finds hall, both with the hall along z.
 var front_anchor: Node3D = Node3D.new()
+var hall_anchor: Node3D = Node3D.new()
 var giant_anchor: Node3D = Node3D.new()
 
 var _collection: CollectionService = null
 var _pit_config: PitConfig = null
 var _layout: MuseumLayout = null
+var _bend: HallBend = null
 var _exhibits: Dictionary[StringName, MuseumExhibit] = {}
 var _flying: Dictionary[StringName, int] = {}
 var _shell: Node3D = null
-var _built_for: float = -1.0  # rim distance the building was placed for
+var _built_for: float = -1.0  # distance from the camp to the door it was built for
 var _idle_left: float = 0.0
 var _line: int = 0
 var _light: MuseumLight = MuseumLight.new()
@@ -48,7 +52,6 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 	name = "Museum"
 	_collection = collection
 	_pit_config = pit_config
-	_layout = MuseumLayout.new(config, collection.all_definitions())
 	_stands = MuseumStands.new(config)
 	_light.setup(config, self)
 	add_child(_light)
@@ -58,10 +61,18 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 	specimens.specimen_freed.connect(_on_freed)
 	front_anchor.name = "LooksFront"
 	add_child(front_anchor)
+	hall_anchor.name = "LooksHall"
+	add_child(hall_anchor)
 	giant_anchor.name = "LooksGiant"
 	add_child(giant_anchor)
 	if GameSession.upgrades != null:
 		GameSession.upgrades.stats_changed.connect(_apply_glass)
+	if GameSession.expedition != null:
+		GameSession.expedition.expedition_started.connect(func(number: int, _site: ExpeditionSite, _fresh: bool) -> void:
+			_light.set_tint(config.tint_for(number)))
+		_light.set_tint(config.tint_for(GameSession.expedition.number))
+	else:
+		_light.set_tint(config.tint_for(1))
 	_idle_left = config.idle_every_seconds * 0.25
 	place()
 
@@ -74,15 +85,15 @@ func follow_light(sun: DirectionalLight3D, clock: DayNightService) -> void:
 ## Puts the museum past the rim of the current pit (camp centre = world
 ## origin, deck at the pit config's deck_height) and builds it if the rim moved.
 func place() -> void:
-	var dir: Vector2 = Vector2.from_angle(deg_to_rad(_pit_config.walkway_degrees))
-	var rim: float = _clear_distance(dir)
-	var front: float = rim + config.gap_past_rim
-	position = Vector3(dir.x * front, _pit_config.deck_height, dir.y * front)
-	rotation.y = atan2(-dir.x, -dir.y)  # the door (+z) faces the camp
-	if is_equal_approx(rim, _built_for):
+	var site: MuseumSite = MuseumSite.new(config, _pit_config)
+	position = Vector3(site.direction.x * site.front, _pit_config.deck_height, site.direction.y * site.front)
+	rotation.y = atan2(-site.direction.x, -site.direction.y)  # the door (+z) faces the camp
+	if is_equal_approx(site.front, _built_for):
 		return
-	_built_for = rim
-	_build(front - _deck_edge(dir))
+	_built_for = site.front
+	_layout = MuseumLayout.new(config, _collection.all_definitions(), site.tightest)
+	_bend = site.bend(_layout)
+	_build(site.bridge_length)
 
 
 ## Where a visitor stands just inside the door (world, for the teleport cheat).
@@ -134,9 +145,13 @@ func exhibit_for(id: StringName) -> MuseumExhibit:
 	return _exhibits.get(id) as MuseumExhibit
 
 
-## The layout in use (tests, debug).
+## The layout in use, and the curve it is bent along (tests, debug).
 func layout() -> MuseumLayout:
 	return _layout
+
+
+func bend() -> HallBend:
+	return _bend
 
 
 ## Lines for the debug overlay's museum panel.
@@ -169,14 +184,13 @@ func _build(bridge_length: float) -> void:
 	_shell = Node3D.new()
 	_shell.name = "Building"
 	add_child(_shell)
-	_light.set_lamps(MuseumBuilding.build(_shell, config, _layout, _stands, bridge_length))
+	_light.set_lamps(MuseumBuilding.build(_shell, config, _layout, _bend, _stands, bridge_length))
 	for entry: Dictionary in _layout.exhibits:
 		var exhibit: MuseumExhibit = MuseumExhibit.new()
 		var def: SpecimenDefinition = entry["definition"]
 		var kind: int = entry["kind"]
 		exhibit.setup(config, def, kind, _stands)
-		exhibit.position = entry["position"]
-		exhibit.rotation.y = entry["facing"]
+		exhibit.transform = _bend.stand(entry["position"] as Vector3, entry["facing"] as float)
 		_shell.add_child(exhibit)
 		_exhibits[def.id] = exhibit
 	if owl.get_parent() != null:
@@ -187,7 +201,8 @@ func _build(bridge_length: float) -> void:
 	# The owl faces +z; turn it to look at the door (x = 0 on the front wall,
 	# z = 0), where visitors come in (Avery: it faced the wall, B-045).
 	owl.rotation.y = atan2(-config.owl_spot.x, config.owl_spot.y)
-	giant_anchor.position = Vector3(0.0, 0.0, -_layout.main_length - _layout.giant_length * 0.5)
+	hall_anchor.transform = _bend.frame(-_layout.main_length * 0.5)
+	giant_anchor.transform = _bend.frame(-_layout.main_length - _layout.giant_length * 0.5)
 	_refresh_all()
 	_apply_glass()
 
@@ -213,31 +228,3 @@ func _refresh(id: StringName) -> void:
 
 func _flying_count(id: StringName) -> int:
 	return _flying[id] if _flying.has(id) else 0
-
-
-# Distance from the camp centre (along `dir`) at which the museum's whole
-# front, as wide as its widest hall, is outside the pit rim.
-func _clear_distance(dir: Vector2) -> float:
-	var pit_centre: Vector2 = PitOutline.centre(_pit_config) - _pit_config.camp_center
-	var side: Vector2 = Vector2(-dir.y, dir.x)
-	var half: float = maxf(_layout.hall_width, _layout.giant_width) * 0.5 + config.wall_thickness + 0.6
-	var d: float = 0.0
-	while d < 300.0:
-		var clear: bool = true
-		for k: int in 5:
-			var p: Vector2 = dir * d + side * lerpf(-half, half, k / 4.0) - pit_centre
-			if p.length() <= PitOutline.radius_at(_pit_config, p.angle()):
-				clear = false
-				break
-		if clear:
-			return d
-		d += 0.25
-	return 0.0
-
-
-# Distance from the camp centre to the deck's edge in direction `dir`.
-func _deck_edge(dir: Vector2) -> float:
-	var half: Vector2 = _pit_config.camp_size * 0.5
-	var tx: float = half.x / absf(dir.x) if absf(dir.x) > 0.001 else INF
-	var tz: float = half.y / absf(dir.y) if absf(dir.y) > 0.001 else INF
-	return minf(tx, tz)

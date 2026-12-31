@@ -10,6 +10,7 @@ var _hall: Node3D = null
 var _sun: DirectionalLight3D = null
 var _clock: DayNightService = null
 var _lamps: Dictionary[OmniLight3D, float] = {}
+var _tint: MuseumTint = null
 var _wait: float = 0.0
 
 
@@ -33,12 +34,21 @@ func set_lamps(lamps: Dictionary[OmniLight3D, float]) -> void:
 	refresh()
 
 
+## Colours the ice, the windows, the signs and the lamplight.
+func set_tint(tint: MuseumTint) -> void:
+	_tint = tint
+	tint.paint(_config)
+	refresh()
+
+
 ## Sets the light for the time it is now.
 func refresh() -> void:
 	_wait = _config.light_update_seconds
 	var day: float = 1.0 - (_clock.darkness() if _clock != null else 0.0)
 	for lamp: OmniLight3D in _lamps:
 		lamp.light_energy = _lamps[lamp] * lerpf(1.0, _config.lamp_by_day, day)
+		if _tint != null:
+			lamp.light_color = _tint.lamp
 	var level: int = GameSettings.current().preset().ice_detail
 	for ice: ShaderMaterial in [_config.ice_material, _config.crystal_material]:
 		ice.set_shader_parameter(&"daylight", day)

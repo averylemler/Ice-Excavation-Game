@@ -3,7 +3,8 @@ extends SceneTree
 ## tables, the giant finds hall) and of two expedition sites' skies.
 ## Needs a display/GPU.
 ##   godot --path . --rendering-driver opengl3 -s res://tools/museum_shots.gd -- /tmp/shots
-## Add "museum" after the folder to skip the second expedition.
+## Add "museum" after the folder to skip the second expedition's sky, or
+## "sites=2,3" for only the museum's colours on those expeditions.
 ## (The steps live in museum_shot_steps.gd because autoloads are not visible
 ## to the script passed with -s.)
 

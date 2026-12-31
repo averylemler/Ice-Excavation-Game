@@ -9,16 +9,23 @@ extends Resource
 ## Clear snow (m) between the pit rim and the front of the museum. Its
 ## direction from the camp is the boardwalk's (PitConfig.walkway_degrees).
 @export var gap_past_rim: float = 2.5
+## The halls curve along the rim (MuseumSite): least clear snow (m) between
+## the rim and their walls, how much of the rim's wobble is smoothed out (the
+## curve is averaged over this many degrees to each side), and the tightest
+## curve to plan the stands for, as a share of the distance to the pit's middle.
+@export var wall_past_rim: float = 3.0
+@export var soften_degrees: float = 32.0
+@export var tightest_bend: float = 0.75
 ## Width of the boardwalk from the camp deck to the door (m).
 @export var bridge_width: float = 1.6
 
 @export_group("Hall")
-## Least inside width and the wall height of the main hall, and the open
-## space inside the door (the owl's desk) before the first exhibits (m).
+## Least inside width and the wall height of the main hall, and the open floor
+## under the chandelier to each side of the door, before the first exhibits (m).
 ## With many finds the hall gets more lanes (wider) rather than longer than
 ## max_hall_length.
 @export var hall_width: float = 14.0
-@export var max_hall_length: float = 40.0
+@export var max_hall_length: float = 52.0
 @export var wall_height: float = 7.0
 @export var entrance_depth: float = 4.5
 ## How much higher than the walls the middle of the vaulted ceiling is, and
@@ -30,10 +37,22 @@ extends Resource
 ## One arched window per bay on both sides. Wished-for bay length (the hall is
 ## divided evenly), half a window's width, and the heights of its sill and of
 ## where its arch starts (m).
-@export var bay_length: float = 4.6
+@export var bay_length: float = 5.0
 @export var window_half: float = 1.05
 @export var window_sill: float = 2.2
 @export var window_spring: float = 5.0
+
+@export_group("Entrance hall")
+## The archway from the entrance hall into the main hall: half its width, and
+## where its arch starts (m).
+@export var arch_half: float = 2.0
+@export var arch_spring: float = 3.9
+## The entrance hall in front of it: length from the door, outside width, how
+## much its vault rises over the walls, and half its side windows' width (m).
+@export var entrance_length: float = 4.6
+@export var entrance_width: float = 12.4
+@export var entrance_rise: float = 4.2
+@export var entrance_window_half: float = 0.75
 
 @export_group("Light")
 ## The chandelier: width, free height under its lowest crystal (m), how far
@@ -56,12 +75,15 @@ extends Resource
 @export var light_update_seconds: float = 0.5
 
 @export_group("Ice")
-## Materials: walls and stands, window panes, sun shafts, crystals, flames.
+## Materials: walls and stands, window panes, sun shafts, crystals, flames, sign boards.
 @export var ice_material: ShaderMaterial
 @export var pane_material: ShaderMaterial
 @export var shaft_material: ShaderMaterial
 @export var crystal_material: ShaderMaterial
 @export var flame_material: Material
+@export var sign_material: StandardMaterial3D
+## The ice's colour on each expedition, in order; starts over after the last.
+@export var tints: Array[MuseumTint] = []
 
 @export_group("Exhibits")
 ## A find is small (on a table) when its ice block's longest side is under
@@ -95,7 +117,7 @@ extends Resource
 @export var giant_window_spring: float = 7.0
 ## Plinths: side, height, spacing (m); two rows this far from the middle.
 @export var giant_size: Vector2 = Vector2(6.0, 0.6)
-@export var giant_pitch: float = 8.0
+@export var giant_pitch: float = 8.6
 @export var giant_row_x: float = 5.0
 ## Biggest side of a shown giant find (m).
 @export var giant_fit: float = 5.0
@@ -107,7 +129,7 @@ extends Resource
 @export var glass_margin: float = 0.12
 
 @export_group("Owl")
-## Where the owl's perch stands inside the door (x from the middle, z in from the front wall).
+## Where the owl's perch stands in the entrance hall (x from the middle, z in from the front wall).
 @export var owl_spot: Vector2 = Vector2(2.6, 2.2)
 ## Tripo model of the owl (origin at its feet, facing +z). Empty = shapes.
 @export var owl_model: PackedScene
@@ -126,3 +148,8 @@ extends Resource
 @export var fly_seconds: float = 2.2
 ## Spins this many turns on the way.
 @export var spin_turns: float = 1.0
+
+
+## The colour of the ice on expedition `number` (1 = the first).
+func tint_for(number: int) -> MuseumTint:
+	return tints[(maxi(number, 1) - 1) % tints.size()]

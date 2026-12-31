@@ -52,7 +52,13 @@ func run(p_tree: SceneTree, out_dir: String) -> void:
 	var side: float = hall.hall_width * 0.5
 	await _look(_at(museum, 3.0, side - 3.2, 1.6), _at(museum, 8.0, side - 0.6, 1.5), "m05_tables")
 	await _look(_at(museum, 3.6, -side + 3.2, 1.7), _at(museum, 7.5, -side + 5.4, 0.9), "m06_podiums")
-	await _look(_at(museum, -1.0, side - 2.0, 1.8), museum.to_global(Vector3(0.0, 2.6, 0.0)), "m08_front_door_from_inside")
+	await _look(_at(museum, -3.0, side - 1.5, 1.8), museum.to_global(Vector3(0.0, 2.6, 0.0)), "m08_front_door_from_inside")
+	for pieces: int in [2, 5]:  # the Hearthstar with some pieces, then whole
+		for i: int in pieces:
+			GameSession.hearthstar.request_take_piece(i)
+		GameSession.hearthstar.load_snapshot(GameSession.hearthstar.get_snapshot())  # skips the ceremony
+		var star: float = hall.hearthstar_spot().x
+		await _look(_at(museum, -2.2, star - 5.6, 1.7), _at(museum, 0.0, star, 2.9), "m11_hearthstar_%d" % pieces)
 	clock.request_set_time(clock.config.day_seconds + clock.config.night_seconds * 0.5)
 	await tree.create_timer(1.0).timeout
 	await _outside(museum, "_night")

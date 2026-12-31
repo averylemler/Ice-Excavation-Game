@@ -9,6 +9,8 @@ extends Node3D
 
 const DAIS: float = 1.9
 const POST: float = 0.42
+## Size of the bright heart of the whole star (m).
+const CORE: float = 0.5
 
 var _config: HearthstarConfig = null
 var _service: HearthstarService = null
@@ -34,7 +36,7 @@ func setup(service: HearthstarService, ice: Mesh, sign_board: Material) -> void:
 	_star.position.y = _config.height
 	add_child(_star)
 	HearthstarModel.frame(_star, _config)
-	_core = ShapeKit.sphere(_star, Vector3.ONE * 0.3, ShapeKit.mat(_config.light_color, 0.4, 2.0), Vector3(0.0, 0.0, 0.16))
+	_core = ShapeKit.sphere(_star, Vector3.ONE * CORE, ShapeKit.mat(_config.light_color, 0.4, 2.0), Vector3(0.0, 0.0, 0.16))
 	_rays = HearthstarModel.rays(_config)
 	_rays.position.z = -0.35
 	_star.add_child(_rays)
@@ -117,7 +119,7 @@ func _shine(amount: float) -> void:
 	var share: float = _config.share_when_broken * _pieces.size() / _config.count()
 	_light.light_energy = _config.light_energy * lerpf(share, 1.0, amount)
 	_core.visible = amount > 0.0
-	_core.scale = Vector3.ONE * maxf(amount, 0.01)
+	_core.scale = Vector3.ONE * CORE * maxf(amount, 0.01)
 	_rays.visible = amount > 0.0
 	_rays.scale = Vector3.ONE * maxf(amount, 0.01)
 

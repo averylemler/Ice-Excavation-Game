@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SoundDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://features/audio/sound_definition.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/bears/bear_dig_1.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://assets/audio/bears/bear_dig_2.ogg" id="s2"]
+[ext_resource type="AudioStream" path="res://assets/audio/bears/bear_dig_3.ogg" id="s3"]
+[ext_resource type="AudioStream" path="res://assets/audio/bears/bear_dig_4.ogg" id="s4"]
+
+[resource]
+script = ExtResource("1")
+id = &"bear_dig"
+streams = Array[AudioStream]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3"), ExtResource("s4")])
+channel = 0
+volume_db = 0.0
+pitch_spread = 0.07
+loops = false
+full_volume_m = 4.0
+max_distance_m = 35.0
+max_voices = 4
+min_gap = 0.1

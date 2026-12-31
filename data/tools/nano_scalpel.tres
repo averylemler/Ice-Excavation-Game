@@ -14,3 +14,5 @@ model = &"nano_scalpel"
 motion = 2
 held_degrees = Vector3(-55, 12, 0)
 held_offset = Vector3(-0.05, 0.12, 0)
+hit_sound = &"ice_tick"
+motor_sound = &"tool_beam"

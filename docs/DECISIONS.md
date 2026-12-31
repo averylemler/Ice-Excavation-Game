@@ -42,6 +42,24 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Cost:** about 225,000 thin triangles for a bear close by on High (84,000 further away), and 0.03 ms of processor time per bear. Not measured on a real graphics card yet; if a crowd of bears is slow, lower `near_layers` or `near_metres`.
 - **Rejected:** new Tripo models (credits), hair cards (hand work, and they show their edges), painting better fur on the old picture (stays flat).
 
+## 2026-12-26: Ice sounds are recorded ice with a pick on stone (Avery)
+- **Avery:** the first version sounded "like glass" and "too fragmented", "like pieces of plastic hitting each other". The second, a computed dry knock, sounded "like wood". From four versions Avery picked D, "rock-hard ice".
+- **Now:** real ice breaking, mixed with a pick on stone and a soft low thump under heavy blows. Glass: ringing recordings. Plastic: dozens of separate tiny ticks. Wood: a short tone between 200 and 900 Hz. Keep all three out of ice sounds.
+- **Cost:** four recordings are CC BY 3.0, which needs a credit in the game, so the title screen has Credits.
+- **Kept from the second version (Avery likes them):** ice landing in the Hopper (three heavy lumps, at the moments the three you see land) and the Ice Robot.
+- **Sunrise and nightfall (Avery: "much more subtle and short"):** one quiet, round note each, 0.9 s, instead of the 3.1 s and 2.2 s stings. Avery: "good now".
+
+## 2026-12-26: Sound (Avery)
+- **Ask (Avery):** add sound first of the seven pieces of work; free sound effects are fine.
+- **Only CC0 sources** (public domain, no credit needed, commercial use allowed), plus sounds computed by our own script. CC-BY and CC-BY-SA files were left out, so nothing about sound has to be tracked in a shipped credits screen. (Changed later that day for ice: see the entry above.)
+- **Listeners, not calls in gameplay code:** features emit the signals they already had, and `features/audio` turns them into sound. Sound can't break digging or selling, and each PC plays its own without network messages.
+- **`Sfx` is a static class, not an autoload,** and makes a player per sound with a limit per sound id. A pool wasn't needed: the limits keep it to a few dozen players at most.
+- **A hit's pitch follows the tool only partly** (`tool_pitch_strength`), because bigger tools already have their own heavier recordings.
+- **Ice too hard for the tool** gives a quiet, thin "tink" so you hear that nothing came off.
+- **The background never creaks:** creaks are the cave-in warning. Drips only.
+- **Selling is only the money (Avery, 2026-12-30: "just have the selling sound be the money sound"):** the trader no longer growls over the cash register.
+- **Steps are worked out from how far each player moved,** so friends are heard too, and running is faster without extra data.
+
 ## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
 - **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
 - **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.

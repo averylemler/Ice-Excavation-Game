@@ -5,9 +5,14 @@ extends Node3D
 ## Its feet follow the ground it covers (BearGait), so they never slide, it
 ## turns smoothly, and it breathes, blinks and looks around (BearLife). The
 ## body, fur and clothes are BearSkin's. Cosmetic only: VillageView,
-## VillageBuilding and WorkerView move it. Must NOT change game state.
+## VillageBuilding and WorkerView move it. BearSounds (features/audio) finds
+## every bear through GROUP and gives it steps, work noises and a voice from
+## its pose. Must NOT change game state.
 
 enum Pose { STAND, WALK, HANG, BUILD, CLIMB }
+
+## Every polar bear in the level is in this group.
+const GROUP: StringName = &"polar_bears"
 
 ## Where the carried block is on a bear as big as the mesh: in its arms, or on
 ## its back while it climbs.
@@ -46,6 +51,7 @@ var _climbed: float = 0.0  # share of a pair of climbing steps
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_build()
 	_move()
 
@@ -92,6 +98,11 @@ func face(direction: Vector3, at_once: bool = false) -> void:
 	if at_once or not _last.is_finite() or global_position.distance_to(_last) > BearGait.TELEPORT:
 		rotation.y = _yaw
 		_turning = false
+
+
+## Paws it has put down while walking so far (BearSounds).
+func steps_taken() -> int:
+	return _gait.steps
 
 
 ## Seconds one stride takes at `speed` m/s (the model lab films one).

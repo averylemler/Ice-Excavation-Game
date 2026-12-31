@@ -18,6 +18,7 @@ reach = 2.7
 specimen_impact = 3.0
 damage_core_ratio = 0.6
 hit_pitch = 0.75
+motor_sound = &"tool_chainsaw"
 motion = 2
 saw_depth = 0.7
 saw_speed = 1.6

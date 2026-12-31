@@ -2,6 +2,13 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-30: Environment art is made by scripts, and waits outside the game (Avery)
+- **Ask (Avery):** make the 84 new finds as realistic as possible without Tripo credits, plus the land, the towns (each with its own name) and the lost cities.
+- **Decision:** the models are sculpted by Python scripts in Blender. Finds and land are baked to one light mesh with colour, normal and roughness pictures, like the Tripo finds. Buildings and signs are not baked: their surfaces are named (ICE, ROOF, TIMBER ...) and share repeating textures, so one building can be blue, green, amber, red or pink and stays sharp up close.
+- **Pictures beside the model:** new `.glb` files point to their pictures instead of also holding them, so each picture is stored once (the Tripo ones are stored twice).
+- **Not in play:** `data/specimens/` puts a find in the game at once, so new definitions sit in `data/environments/finds/` until Avery says to add them.
+- **Ember Dragon:** the Frost Dragon's model with new colours, since the volcano pit has it instead.
+
 ## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
 - **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
 - **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.

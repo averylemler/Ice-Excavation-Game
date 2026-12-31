@@ -108,6 +108,7 @@ res://
 │  ├─ village/                ← VillageConfig (building pace, ice colours)
 │  ├─ museum/                 ← MuseumConfig (halls, stands, labels)
 │  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
+│  ├─ environments/           ← the five environments: looks, layouts, and new finds that are not in play yet
 │  ├─ sawing/                 ← SawConfig (groove width, block search, scrap thickness, block price bonus)
 │  ├─ tool_rack/              ← ToolRackConfig (sell-back share, where the rack stands)
 │  ├─ speed_test/             ← SpeedTarget (the computer we aim for, limits)
@@ -141,6 +142,7 @@ res://
 │  ├─ blueprints/             ← paid blueprints of machines and belts, filled with ice until built
 │  ├─ museum/                 ← the owl curator's walk-in museum past the rim (stands for every find)
 │  ├─ expedition/             ← expeditions: new site and giant find after each claim
+│  ├─ environments/           ← the five environments' land, towns and lost cities (art, not in play yet)
 │  ├─ caves/                  ← hidden caves and their chests
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
@@ -421,6 +423,9 @@ Nothing else may be an autoload without updating this table.
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 | Dev tool: model lab. Web viewer of every model (Tripo and built in code), before and after pictures of what a change did to the models, paw-step charts for the bears | `tools/model_lab/` (`README.md` there; list of models `model_catalog.gd`, `make_viewer.sh`, `before_after.sh`, job `steps` in `lab_steps.gd` with the math in `footfalls.gd`); tests `tests/model_lab/test_model_lab.gd` | done |
 | Worker bears' clothes (hard hat and vest colours, the artist's beret and smock) | `features/workers/worker_outfit.gd` (`WorkerOutfit`), used by `worker_view.gd` and the bear list | done (placeholder) |
+| The five environments' look: land, sky, town extras and names, lost cities, lost bears, 25 finds each (Avery) | `features/environments/` (`README.md` there), `data/environments/looks/*.tres`, `data/environments/layouts/*.tres`, `assets/environments/` | art done, not in play |
+| The 84 new finds and the Ember Dragon | models `assets/specimens/<find>/`, scenes `features/specimen/models/`, definitions `data/environments/finds/` (move to `data/specimens/` to put one in play) | art done, not in play |
+| Dev tool: pictures of the environments | `tools/environment_shots.gd`, `tools/environment_shot_steps.gd` | done |
 
 ---
 
@@ -732,6 +737,10 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
 
+### 6.35 Environments (art, not in play yet)
+
+**Responsibility:** what each of the five environments looks like. An `EnvironmentLook` holds the names, colours, sky and finds; an `EnvironmentLayout` says which piece stands where; `EnvironmentSet` builds it and `EnvironmentMaterials` colours it. Looks only: no game state, no collision. No game system uses it yet, so there is no debug panel or cheat; `tools/environment_shots.gd` shows every set. When a system starts to use it, that system adds its panel and cheats.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -763,6 +772,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Art for the five environments: 84 new finds, the Ember Dragon, land, town extras, lost cities and lost bears, not in play yet (Avery; section 6.35) |
 | 2026-12-26 | The trader's arms move: shoulders and elbows cut from its one-piece Tripo model (`tools/bear_rig/`) |
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |

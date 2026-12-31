@@ -37,6 +37,18 @@ Before shipping, re-read Tripo's current Terms of Service and plan page, because
 | Owl curator | `assets/village/owl_curator/` | `01a25391-68d2-7e63-839a-70cec5c5e82b` | "A realistic snowy owl museum curator perched upright, wearing small round brass spectacles and a dark green tweed waistcoat with a tiny pocket watch chain, white feathers with black flecks, yellow eyes, wise and dignified, photorealistic, single character, standing on flat base" | Same |
 | Bear's ice stand | `assets/village/bear_stand/` | `01a25392-ad62-7a41-89a9-a24e4ba9d000` | "A small rustic arctic trading stall, wooden counter built on a base of stacked clear blue ice blocks, a striped red and white canvas awning on two wooden posts, a hanging wooden sign board, a big metal bucket and an ice scale on the counter, light snow on top, photorealistic, single object, flat base" | Same |
 
+## Models made by script (no third-party content)
+
+Shaped, coloured and baked by Claude with Python scripts in [Blender](https://www.blender.org) 5.3 (a free tool; what you make with it is yours). No Tripo credits, no downloaded models, photos or textures. They are still AI-generated content for Steam's survey. The scripts are in the project's files under `environment-art/scripts/`.
+
+| Asset | Files |
+|---|---|
+| The 84 new finds (`data/environments/finds/`) | `assets/specimens/<find>/` |
+| Land, trees and rocks of Aurora Pines, Amber Dunes, Ember Ridge and Blossom Vale | `assets/environments/scenery/` |
+| Lost city buildings, town signs, landmarks and props | `assets/environments/kit/`, `assets/environments/textures/` |
+
+Two are made from Tripo models already listed above, so those terms apply to them too: the five lost bears (`assets/environments/bears/`, from the polar bear trader) and the Ember Dragon (`assets/specimens/ember_dragon/`, the Frost Dragon with new colours).
+
 ## Fonts
 
 Both are free Google Fonts under the SIL Open Font License 1.1, which allows bundling them in a game that is sold. The licence texts sit next to the files and must ship with the game.

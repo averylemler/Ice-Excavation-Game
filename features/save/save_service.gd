@@ -156,6 +156,8 @@ func _build_sections() -> Dictionary:
 		sections["cave_ins"] = GameSession.cave_ins.get_snapshot()
 	if GameSession.expedition != null:
 		sections["expedition"] = GameSession.expedition.get_snapshot()
+	if GameSession.hearthstar != null:
+		sections["hearthstar"] = GameSession.hearthstar.get_snapshot()
 	if GameSession.robots != null:
 		sections["robots"] = GameSession.robots.get_snapshot()
 		sections["hopper"] = GameSession.hopper.get_snapshot()
@@ -185,6 +187,8 @@ func apply_sections(sections: Dictionary) -> bool:
 		return false
 	if GameSession.expedition != null:  # older saves have none: expedition 1
 		GameSession.expedition.load_snapshot(_section(sections, "expedition"))
+	if GameSession.hearthstar != null:  # older saves have none: no pieces
+		GameSession.hearthstar.load_snapshot(_section(sections, "hearthstar"))
 	# The pit first: it rebuilds the pit for the saved ice to load into.
 	GameSession.pit.load_snapshot(_section(sections, "pit"))
 	# No ice section = a fresh pit (an older save whose pit was replaced, see

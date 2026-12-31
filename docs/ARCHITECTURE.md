@@ -139,6 +139,7 @@ res://
 │  ├─ settings/               ← the player's own settings (volume, sensitivity, graphics)
 │  ├─ village/                ← the polar bear's ice stand and Bearville, the small town it builds
 │  ├─ blueprints/             ← paid blueprints of machines and belts, filled with ice until built
+│  ├─ hearthstar/             ← the star in five pieces: which are found, its stand in the museum
 │  ├─ museum/                 ← the owl curator's walk-in museum past the rim (stands for every find)
 │  ├─ expedition/             ← expeditions: new site and giant find after each claim
 │  ├─ caves/                  ← hidden caves and their chests
@@ -381,6 +382,11 @@ Nothing else may be an autoload without updating this table.
 | Village wiring, F3 "Village" panel, cheats | `features/village/village_site.gd`, `village_cheats.gd`; tests `tests/village/test_village.gd`; screenshots `tools/village_shots.gd` | done |
 | **Owl museum** (section 6.20) | | |
 | Walk-in museum past the rim (boardwalk from the deck, door facing camp), owl curator who announces each find it buys; freed finds fly to their stand | `features/museum/museum.gd` (placement, flight, owl), shell `museum_building.gd`, where each stand goes `museum_layout.gd`, one stand + label `museum_exhibit.gd`, numbers and owl lines `data/museum/museum_config.tres`; boardwalk direction `walkway_degrees` in `data/pit/pit_config.tres` (no mounds across it, `PitMounds._on_walkway`); made by `levels/pit_site.gd`; "The owl curator paid" in `features/ui/hud/hud.gd` | done (placeholder art) |
+| Museum curves along the pit's edge (Avery 2026-12-31): the curve from the rim, the door at the boardwalk | `features/museum/museum_site.gd` (curve and door), `look/hall_bend.gd` (bends the straight plan), `museum_solids.gd` (floors and walls to bump into); numbers `gap_past_rim`, `wall_past_rim`, `soften_degrees` in `data/museum/museum_config.tres` | done |
+| Hearthstar (Avery 2026-12-31): five pieces, one per environment's lost city; its stand in the museum lights up when whole | which pieces are found `features/hearthstar/hearthstar_service.gd` (`GameSession.hearthstar.request_take_piece(index)`), pieces and frame `hearthstar_model.gd`, stand `hearthstar_stand.gd` (put up by `Museum._build`), numbers and words `data/hearthstar/hearthstar_config.tres`, made by `levels/pit_site_expedition.gd`; F3 "Hearthstar", `hearthstar_piece`, `hearthstar_reset`; tests `tests/hearthstar/` | stand done; nothing gives pieces until the lost cities are in |
+| Museum ice colour per expedition: blue, green, amber, red, pink (Avery 2026-12-31) | `data/museum/tints/*.tres` (`look/museum_tint.gd`), order in `MuseumConfig.tints`, set in `Museum.bind` -> `MuseumLight.set_tint`; the colours go into `museum_ice.gdshader` | done |
+| Ice hall look: arched windows, vaults, ribs, buttresses, portico, chandelier, wall lamps, ice stands and tables (Avery 2026-12-19) | put together in `features/museum/museum_building.gd`; pieces in `features/museum/look/`: `hall_shell.gd` (one vaulted hall), `hall_end.gd` (round ends), `museum_entrance.gd` (entrance hall), `arched_wall.gd` (walls and windows), `museum_facade.gd`, `ice_chandelier.gd`, `museum_stands.gd`, `hall_mesh.gd` (triangles); materials `data/museum/museum_*.tres`; sizes `data/museum/museum_config.tres`; tests `tests/museum/test_museum_hall.gd` | done |
+| Museum light by day and night (sun shafts, window glow, lamp brightness) | `features/museum/look/museum_light.gd`, wired by `Museum.follow_light` in `levels/pit_site.gd` | done |
 | Museum stands: small finds on tables along the walls, medium on podiums, large on large stands, giant finds in the Giant Finds Hall; the hall gets more lanes (wider) past `max_hall_length` | `features/museum/museum_layout.gd` (`kind_of`, size limits `small_max` / `large_min` in `museum_config.tres`) | done |
 | Exhibit labels (name, first found date and expedition, best quality %, quality word, times found) | `MuseumExhibit.label_text` in `features/museum/museum_exhibit.gd` | done |
 | Screenshots of the museum and an expedition sky | `tools/museum_shots.gd`, `museum_shot_steps.gd` | done |
@@ -397,7 +403,7 @@ Nothing else may be an autoload without updating this table.
 | Night pause: at night machines and operator bears only work with a light nearby (camp lanterns, lampposts, campfires); Robot Floodlights let robots dig anywhere | `features/building/night_light.gd` (`GameSession.lights.works_at_night`), shared rule `features/automation/automation_work.gd` (`AutomationWork.set_rule` / `works`), robots `RobotService.works_now` (sign: "Stopped for the night"); nightfall hint `PitSiteBuilding._warn_dark_machines`; radius stat `lamp_radius` | done (hopper, belts and compactors follow once the conveyor thread's guard lands) |
 | Bears' path searches spread over frames | `features/workers/worker_path_queue.gd` (`WorkerService.path_queue`, stepped each frame; `path_ms_per_frame` in `data/workers/worker_config.tres`), tests `tests/automation/test_path_queue.gd` | done |
 | Bridges for the bears' walk grid | `PitSiteBuilding._share_bridges` -> `WorkerPaths.set_walk_surfaces(boxes)` (added by the bears thread), boxes from `BuildingRules.bridge_boxes` | waiting on the bears thread |
-| Visible upgrades: props that appear at the museum, Bearville, the bear's stand and the camp while an upgrade is owned (also for upgrades bought before) | `features/upgrade_looks/upgrade_looks.gd`, list `data/upgrade_looks/upgrade_looks.tres` (generator `/mnt/project-files/tech-tree-2/looks.py`), anchors in `levels/pit_site_looks.gd`, `Museum.front_anchor` / `giant_anchor`, `VillageView.looks_anchor`; props `core/prop_kit_town.gd`, `core/prop_kit_museum.gd`; F3 "Upgrade looks"; cheat `unlock_all_upgrades` | done (placeholder art) |
+| Visible upgrades: props that appear at the museum, Bearville, the bear's stand and the camp while an upgrade is owned (also for upgrades bought before) | `features/upgrade_looks/upgrade_looks.gd`, list `data/upgrade_looks/upgrade_looks.tres` (generator `/mnt/project-files/tech-tree-2/looks.py`), anchors in `levels/pit_site_looks.gd`, `Museum.front_anchor` / `hall_anchor` / `giant_anchor`, `VillageView.looks_anchor`; props `core/prop_kit_town.gd`, `core/prop_kit_museum.gd`; F3 "Upgrade looks"; cheat `unlock_all_upgrades` | done (placeholder art) |
 | Bearville's lampposts (spread out, more as the bear builds) and recruiting posters (lodge wall, lampposts, town pole) | `features/village/village_decor.gd` (`VillageView.decor`), spots `village_lamps.gd`, numbers in `data/village/village_config.tres`; poster model `PropKitTown.bear_poster` | done |
 | Glass cases over every museum stand (Glass Display Cases) | `MuseumExhibit.set_glass`, `Museum._apply_glass`, `MuseumConfig.glass_upgrade` / `glass_margin` | done |
 | Robot Floodlights on each robot's tripod | `features/automation/robot_lamps.gd` (made by `PitSiteLooks`), `AutomationConfig.floodlight_upgrade` | done |
@@ -648,7 +654,11 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 ### 6.20 Museum (owl curator)
 
-**Responsibility:** the owl's walk-in museum (Avery): a building on the snow past the pit rim, reached by a boardwalk from the camp deck. Every kind of find has a stand from the start ("?" until found): small finds on tables along the walls, medium finds on podiums, large finds on large stands down the middle, the giant final finds in the Giant Finds Hall at the back. Each stand has a label with the find's name, when and on which expedition it was first found, and its best quality. The owl announces each find it buys (the money is the find's bonus, paid by `SpecimenService`). Read-only view of `CollectionService`; moves when a pit of another size moves the rim.
+**Responsibility:** the owl's walk-in museum (Avery): a building on the snow past the pit rim, reached by a boardwalk from the camp deck. Every kind of find has a stand from the start ("?" until found): small finds on tables along the walls, medium finds on podiums, large finds on large stands down the middle, the giant final finds in the Giant Finds Hall at one end. Each stand has a label with the find's name, when and on which expedition it was first found, and its best quality. The owl announces each find it buys (the money is the find's bonus, paid by `SpecimenService`). Read-only view of `CollectionService`; moves when a pit of another size moves the rim.
+
+**Look:** a European hall made of ice (Avery): `MuseumBuilding` puts together the pieces in `features/museum/look/`; `MuseumLight` makes them follow the time of day and gives the ice the colour of the expedition (`MuseumTint`).
+
+**Shape:** a crescent along the pit's edge with the front door in its middle (Avery). Everything is planned in straight **hall space** (`MuseumLayout`, `HallShell`: halls run along -z, the pit on the -x side) and bent into **museum space** (door at the origin, +z to the camp) by the `HallBend` that `MuseumSite` makes from the pit's rim. To put something in a hall, use `Museum.bend().stand(position, facing)`, or hang it on `hall_anchor` / `giant_anchor`.
 
 **Files:** see `features/museum/README.md`. **Debug:** F3 "Museum" panel; cheats `museum_visit`, `owl_say`. Screenshots: `tools/museum_shots.gd`.
 
@@ -732,6 +742,14 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
 
+### 6.37 Hearthstar
+
+**Responsibility:** a star broken into five pieces, one in each environment's lost city (Avery). `HearthstarService` keeps which pieces the team has (host authority, saved, kept across expeditions); `HearthstarStand` shows them in a frame across from the museum's front door and lights the star up once it is whole. The owl announces each piece.
+
+**Flow:** `request_take_piece(index)` -> host `_apply_take()` -> `_on_found_applied()` on every PC -> `piece_taken(index)`, and `completed()` with the last one. `index` = 0 to 4 in expedition order.
+
+**Must NOT:** know where pieces lie (the lost cities will call `request_take_piece`). **Files:** see `features/hearthstar/README.md`. **Debug:** F3 "Hearthstar"; cheats `hearthstar_piece <1-5 | all>`, `hearthstar_reset`.
+
 ## 7. Coding conventions
 
 - **Style:** follow the official GDScript style guide: `snake_case` files, functions and variables; `PascalCase` classes and nodes; `CONSTANT_CASE` constants.
@@ -767,6 +785,9 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
+| 2026-12-31 | The Hearthstar's stand in the museum (section 6.37), and room for 125 finds and the giants |
+| 2026-12-31 | The museum curves along the pit's edge and its ice changes colour with the expedition (Avery; section 6.20) |
+| 2026-12-26 | The museum is a European hall made of ice (Avery; section 6.20) |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |
 | 2026-12-22 | Haulers take ice only from diggers, unconnected compactors and the floor (Avery), use the bucket lift deep in the pit, and walk between trips instead of jumping (section 6.26); `WorkerSources` and `WorkerRoutes` split out of `WorkerHaulers`; the builder bear leaves every 750 lbs |
 | 2026-12-22 | Cave-ins: 12 s warning and a visible collapse; control tips switch, warmth meter above the tips; Bearville lampposts spread out and posters on the lodge and lampposts (Avery; sections 6.19, 6.24, 6.33) |

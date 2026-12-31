@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MuseumTint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/museum/look/museum_tint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Red"
+wall = Color(0.95, 0.38, 0.35, 1)
+trim = Color(1, 0.74, 0.67, 1)
+dark = Color(0.55, 0.07, 0.09, 1)
+plaque = Color(0.14, 0.015, 0.025, 1)
+frost = Color(1, 0.93, 0.91, 1)
+depth = Color(0.8, 0.22, 0.24, 1)
+crystal_depth = Color(0.92, 0.34, 0.3, 1)
+pane = Color(1, 0.8, 0.74, 1)
+lamp = Color(1, 0.92, 0.88, 1)
+sign_board = Color(0.33, 0.05, 0.07, 1)
+joints = 0.25

@@ -54,15 +54,17 @@ static func velvet_ropes(root: Node3D, length: float) -> void:
 			ShapeKit.stick(root, Vector3(0.0, 0.85, z), Vector3(0.0, 0.85, length * (i + 1) / float(n - 1)), 0.025, rope)
 
 
-## A row of hanging spotlights that glow (Gallery Lights).
+## A row of spotlights that glow (Gallery Lights), on long rods: the museum's
+## vaulted ceiling is high.
 static func spotlights(root: Node3D) -> void:
 	var iron: StandardMaterial3D = ShapeKit.mat(PropKit.IRON, 0.4)
 	var glow: StandardMaterial3D = ShapeKit.mat(PropKit.WARM, 0.3, 4.0)
+	var drop: float = 5.4
 	for i: int in 5:
 		var z: float = -i * 3.0
-		ShapeKit.stick(root, Vector3(0.0, 0.0, z), Vector3(0.0, -0.6, z), 0.015, iron)
-		ShapeKit.cylinder(root, 0.12, 0.22, 0.25, iron, Vector3(0.0, -0.72, z))
-		ShapeKit.cylinder(root, 0.2, 0.2, 0.02, glow, Vector3(0.0, -0.85, z))
+		ShapeKit.stick(root, Vector3(0.0, 0.0, z), Vector3(0.0, -drop, z), 0.02, iron)
+		ShapeKit.cylinder(root, 0.12, 0.22, 0.25, iron, Vector3(0.0, -drop - 0.12, z))
+		ShapeKit.cylinder(root, 0.2, 0.2, 0.02, glow, Vector3(0.0, -drop - 0.25, z))
 
 
 static func ticket_booth(root: Node3D) -> void:

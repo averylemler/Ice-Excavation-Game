@@ -26,6 +26,7 @@ static func register(overlay: DebugOverlay, console: CheatConsole, coop: CoopSer
 	village_site.register_debug(overlay, console, get_player)
 	MuseumCheats.register(overlay, console, museum, get_player)
 	ExpeditionCheats.register(overlay, console, expedition)
+	HearthstarCheats.register(overlay, console, GameSession.hearthstar)
 	overlay.register_panel("Day / night", GameSession.day_night.debug_lines)
 	DayNightCheats.register(console, GameSession.day_night)
 	_register_general(overlay, console, coop, get_player)

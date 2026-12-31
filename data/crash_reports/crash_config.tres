@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CrashConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/crash_reports/crash_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reports_kept = 10
+log_lines = 300
+error_lines = 20

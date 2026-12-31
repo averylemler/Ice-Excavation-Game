@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Expeditions (features/expedition/): after the giant final find is claimed
 ## a new expedition starts at a new site with a different giant find; the
 ## collection, Bearville and money carry over; new pits bury missing kinds
@@ -9,12 +9,7 @@ var expedition: ExpeditionService = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	await wait_frames(2)
 	expedition = GameSession.expedition
 

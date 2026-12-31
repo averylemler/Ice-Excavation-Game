@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"melt"
+triggers = Array[StringName]([&"buy:tool_hair_dryer"])
+title = "Heat melts ice gently"
+text = "It's safe right next to a find. The water drains away, so use another tool for ice you want to sell."

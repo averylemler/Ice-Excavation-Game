@@ -156,6 +156,7 @@ func _check_plan(defs: Array[SpecimenDefinition]) -> void:
 		for end: Vector3 in ends:
 			var far: float = site.from_camp(end).distance_to(square)
 			check(far > 30.0, "size %d: Bearville keeps its ground (%.0f m from the square)" % [size, far])
+		_check_town(size, site, plan, bend, town)
 		var spots: Array[Dictionary] = []
 		for entry: Dictionary in plan.exhibits:
 			var kind: int = entry["kind"]
@@ -309,3 +310,18 @@ func test_the_hall_builds_for_150_finds() -> void:
 	check(lamps.size() <= 40, "a sane number of lamps (%d)" % lamps.size())
 	var hall: HallShell.Hall = MuseumBuilding.main_hall(museum.config, big)
 	check(hall.bay_length() > hall.window_half * 2.0 + 0.8, "windows keep apart")
+
+
+# No building of the finished town (tall ones and the stadium too) reaches the halls.
+func _check_town(size: int, site: MuseumSite, plan: MuseumLayout, bend: HallBend, town: VillageLayout) -> void:
+	var kinds: Array[StringName] = GameSession.village.config.plan
+	for i: int in kinds.size():
+		var plot: Vector2 = Vector2(town.plot(i).x, town.plot(i).z)
+		var room: float = INF
+		for k: int in 121:
+			var z: float = -plan.total_length() * k / 120.0
+			var half: float = (plan.hall_width if -z < plan.main_length else plan.giant_width) * 0.5 + museum.config.wall_thickness
+			for side: float in [-1.0, 0.0, 1.0]:
+				room = minf(room, site.from_camp(bend.bent(Vector3(side * half, 0.0, z))).distance_to(plot))
+		room -= VillageBuildings.footprint(kinds[i])
+		check(room > 2.0, "size %d: %s %d is %.1f m from the museum" % [size, kinds[i], i, room])

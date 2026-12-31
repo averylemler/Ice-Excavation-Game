@@ -13,6 +13,7 @@ shadow_distance = 40.0
 ssao = false
 glow = false
 ice_detail = 0
+fur_detail = 0
 
 [sub_resource type="Resource" id="medium"]
 script = ExtResource("2")
@@ -24,6 +25,7 @@ shadow_distance = 40.0
 ssao = false
 glow = true
 ice_detail = 1
+fur_detail = 1
 
 [sub_resource type="Resource" id="high"]
 script = ExtResource("2")
@@ -35,6 +37,7 @@ shadow_distance = 60.0
 ssao = true
 glow = true
 ice_detail = 2
+fur_detail = 2
 
 [resource]
 script = ExtResource("1")
@@ -43,6 +46,8 @@ default_quality = 2
 default_volume = 0.8
 sensitivity_range = Vector2(0.25, 3)
 default_control_tips = true
+default_next_goal = true
+default_first_hints = true
 default_weight_unit = 0
 ice_kg_per_litre = 0.917
 lbs_per_kg = 2.20462

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 6
+amount = 3.1
+title = "Dig down to the Firn"
+text = "Three metres down the ice is worth more. Put up a ladder to get back out."
+action = &"place_ladder"
+action_text = "Place a ladder"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+bear_leads = true
+title = "Follow the polar bear"
+text = "The bear buys all your ice. First it wants to show you where to dig."
+spot = &"mound"
+bear_says = "WELCOME, DIGGER!
+I buy ice, and you have a whole
+pit of it. Come, I'll show you."

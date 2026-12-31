@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GuideGoal" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_goal.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 3
+bear_leads = true
+title = "Sell your ice to the bear"
+text = "Take your pack to the bear's stand at the edge of the pit. Deeper ice pays more."
+action = &"interact"
+action_text = "Sell at the stand"
+spot = &"stand"
+bear_says = "THIS IS MY STAND
+Press E here and I'll buy
+everything in your pack."

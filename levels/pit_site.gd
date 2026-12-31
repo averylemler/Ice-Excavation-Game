@@ -61,6 +61,8 @@ var _survival: PitSiteSurvival = PitSiteSurvival.new()  # death, game over, slee
 var _tool_rack: PitSiteToolRack = PitSiteToolRack.new()  # store, sell back or delete tools
 var _building: PitSiteBuilding = PitSiteBuilding.new()  # lampposts, hole covers, bridges, decor
 var _bucket: PitSiteBucket = PitSiteBucket.new()  # bucket lift rope and floor
+var _audio: PitSiteAudio = PitSiteAudio.new()  # every sound
+var _guide: PitSiteGuide = PitSiteGuide.new()  # next goal, the bear that leads, first-time hints
 var _menu_checks: Array[Callable] = []  # one "is it open" check per menu (_watch_menus)
 
 
@@ -115,6 +117,11 @@ func _ready() -> void:
 	add_child(_bucket)
 	_bucket.setup(_machines, _machine_view, _terrain, _pit)  # the bucket lift's rope and floor
 	_rappel_view.bind(_rappel)
+	add_child(_audio)
+	_audio.setup($Players, _camp_props, _village_site.view.looks_anchor, _scanner, _cold_cases, _hazards, _survival)
+	add_child(_guide)
+	_guide.setup({&"mound": _ui.dig_here, &"stand": _bear_stand, &"shop": _shop_table, &"tent": _survival.bag, &"board": _automation.worker_view.board()},
+			_hazards.cold, _village_site.view, _terrain, _hud, _pit_hud, _any_menu_open)
 	var new_size: int = PitLaunch.take_new_pit_size()  # the title screen's choice
 	if new_size < 0 and Net.is_host() and SaveService.has_save():
 		_loading.begin("Loading your pit")
@@ -124,6 +131,10 @@ func _ready() -> void:
 		_pit.request_new_pit(new_size)
 	_register_debug()
 	_hud.bind_services()
+	if SaveService.loaded_backup_at != "":  # said once the loading screen has closed
+		_loading.toggled.connect(func(_open: bool) -> void:
+			_hud.show_message("Your save was damaged, so this is the backup from %s." % BackupList.when(SaveService.loaded_backup_at)),
+			CONNECT_ONE_SHOT)
 	_shop.bind_services()
 	_menu.bind_services(_coop, _cold_cases, _expedition_site.service)
 	_expedition_site.bind_hud(_hud.show_message)
@@ -245,7 +256,9 @@ func _on_local_player_spawned(player: PlayerController) -> void:
 	_automation.set_player(player)
 	_ui.set_player(player)
 	_sawing.set_player(player)
+	_guide.set_player(player)
 	PitPlayerGear.attach(player, _machines, _spawn_point, _hud.show_message)
+	_audio.set_player(player)
 
 
 # Every screen that stops the player walking while it is open: its "toggled"
@@ -257,12 +270,18 @@ func _watch_menus() -> void:
 			[_survival.menu_toggled, _survival.menu_open], [_tool_rack.menu_toggled, _tool_rack.menu_open],
 			[_building.menu_toggled, _building.menu_open]]:
 		(menu[0] as Signal).connect(_on_menu_toggled)
+		if menu[0] != _loading.toggled:
+			(menu[0] as Signal).connect(_audio.menus.on_menu_toggled)
 		_menu_checks.append(menu[1] as Callable)
 
 
 func _on_menu_toggled(_is_open: bool) -> void:
 	if is_instance_valid(_player):
-		_player.set_input_enabled(not _menu_checks.any(func(is_open: Callable) -> bool: return is_open.call()))
+		_player.set_input_enabled(not _any_menu_open())
+
+
+func _any_menu_open() -> bool:
+	return _menu_checks.any(func(is_open: Callable) -> bool: return is_open.call())
 
 
 func _register_debug() -> void:
@@ -274,6 +293,8 @@ func _register_debug() -> void:
 	_sawing.register_debug(_overlay, _console)
 	_survival.register_debug(_overlay, _console)
 	_building.register_debug(_overlay, _console)
+	_audio.register_debug(_overlay, _console)
+	_guide.register_debug(_overlay, _console)
 	_console.register(&"scan", "Light up every buried find in the pit (no scanner needed)",
 		func(_args: PackedStringArray) -> String:
 			_scanner.scan(true)

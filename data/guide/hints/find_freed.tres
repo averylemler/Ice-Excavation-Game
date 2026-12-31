@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"find_freed"
+triggers = Array[StringName]([&"find_freed"])
+title = "Your find is in the museum"
+text = "The owl pays more for finds in good condition. Walk over the boardwalk behind camp to see yours on show."

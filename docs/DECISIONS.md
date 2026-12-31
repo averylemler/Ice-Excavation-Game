@@ -2,6 +2,10 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-31: Combining PRs 68 to 77 (Avery: "all finished work that has not been merged yet should be merged")
+- **Stadium bears:** the hockey players and fans (PR 73) were built from the old ball-and-box bear, which PR 76 removed. They now use the realistic body. A player's stick follows its paw and slides over the ice (`PolarBear.paw()`). The fans are one bear baked without bones or fur (`BearSkin.still()`), with lighter versions for further away, because nine bears with fur would be up to 750,000 triangles.
+- **Renumbered:** the builder bear's path bug is B-073 (two branches used B-062); Audio is section 6.38 and Crash reports 6.39 of ARCHITECTURE.
+
 ## 2026-12-31: Life-size giants, a small chamber, and five different lost cities (Avery)
 - **Ask (Avery):** giants must be life-size and fit the museum, so no cathedral or Atlantis; the chamber gets smaller and the lost city is the finale; the lost cities must not be "all the same just different colors", and look abandoned until the Hearthstar is lit.
 - **Giants:** tugboat 15 m, Spinosaurus 14 m, locomotive with tender 12 m, jade dragon 12 m, and a statue of Mosswick's tree 8 m tall like the tallest of the others. The model is the real size, so `final_find_scale` is gone.
@@ -10,27 +14,6 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **The cathedral's Tripo model stays in the project** but is not used, because it cost credits.
 - **No townsfolk in the dark cities (Avery, same day):** bears frozen in the ice around the city were tried and taken out, because they distract from digging out the lost bear. The townsfolk return when the Hearthstar is lit; their three models are kept for that.
 - **One switch for a city's lights:** the same set is dark or lit, so the ending does not need a second copy of each city. The old city pieces nobody uses were removed.
-
-## 2026-12-30: Environment art is made by scripts, and waits outside the game (Avery)
-- **Ask (Avery):** make the 84 new finds as realistic as possible without Tripo credits, plus the land, the towns (each with its own name) and the lost cities.
-- **Decision:** the models are sculpted by Python scripts in Blender. Finds and land are baked to one light mesh with colour, normal and roughness pictures, like the Tripo finds. Buildings and signs are not baked: their surfaces are named (ICE, ROOF, TIMBER ...) and share repeating textures, so one building can be blue, green, amber, red or pink and stays sharp up close.
-- **Pictures beside the model:** new `.glb` files point to their pictures instead of also holding them, so each picture is stored once (the Tripo ones are stored twice).
-- **Not in play:** `data/specimens/` puts a find in the game at once, so new definitions sit in `data/environments/finds/` until Avery says to add them.
-- **Ember Dragon:** the Frost Dragon's model with new colours, since the volcano pit has it instead.
-
-## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
-- **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
-- **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.
-- **Cost:** about 11,500 more triangles and one more picture, for one bear. The Bearville families keep the original model.
-- **Rejected:** a new Tripo model or rig (credits), and moving only the forearms (a wave would stay at belly height).
-
-## 2026-12-25: Five gaps in prices and depths (Avery)
-- **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
-- **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.
-- **Storage Silo $10,000 -> $8,000,** like the Trading Chute beside it.
-- **Grand Opening, Winter Festival and Penguin Tour Guide unlock at 18 m instead of 12 m.** Their prices ($100,000 to $150,000) stay, because lower prices would make a pit shorter. That also gives Ancient Blue Ice its milestone and something new to buy.
-- **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
-- **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
 ## 2026-12-31: Giant finds are life-size in the museum (Avery)
 - **Ask (Avery):** "I want them to be life-size [...] It needs to be items that are large but can fit in the museum".
@@ -51,6 +34,96 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **The Hearthstar stands across from the front door,** under the chandelier, so it is the first thing you see. Which pieces are found is its own small service, not part of the collection, because pieces are not finds: they have no price, condition or stand of their own.
 - **Cost:** the museum covers about a third of the snow round the rim. A yard machine that already stands there in a saved game ends up inside it.
 
+## 2026-12-30: Environment art is made by scripts, and waits outside the game (Avery)
+- **Ask (Avery):** make the 84 new finds as realistic as possible without Tripo credits, plus the land, the towns (each with its own name) and the lost cities.
+- **Decision:** the models are sculpted by Python scripts in Blender. Finds and land are baked to one light mesh with colour, normal and roughness pictures, like the Tripo finds. Buildings and signs are not baked: their surfaces are named (ICE, ROOF, TIMBER ...) and share repeating textures, so one building can be blue, green, amber, red or pink and stays sharp up close.
+- **Pictures beside the model:** new `.glb` files point to their pictures instead of also holding them, so each picture is stored once (the Tripo ones are stored twice).
+- **Not in play:** `data/specimens/` puts a find in the game at once, so new definitions sit in `data/environments/finds/` until Avery says to add them.
+- **Ember Dragon:** the Frost Dragon's model with new colours, since the volcano pit has it instead.
+
+## 2026-12-26: Realistic Bearville buildings without bought or generated models (Avery)
+- **Decision:** every building stays a list of parts, now sorted by material (ice, timber, snow, windows, icicles). One block mesh is stretched to every size and a shader keeps its rounded edges the same width, so buildings still go up block by block and take the colour of the ice you sold. No Tripo credits used.
+- **Looks:** the pictures of ice, wood and snow are made by `tools/village_textures.py`. Clouds and cracks in the ice slide behind the surface as you move, windows show a room behind the glass, igloo walls glow from the lamp inside at night.
+- **Speed:** a building is at most one draw per material. Rounded blocks are drawn only within 26 m, and shadows always use plain blocks. Lanterns cast no shadows and fade out with distance.
+- **Rejected:** see-through ice (slow to draw, and sorts badly with hundreds of blocks); one finished model per building (couldn't be built bit by bit or change colour).
+
+## 2026-12-26: Bearville grows upward with deeper ice (Avery)
+- **Ask (Avery):** "once they're able to start building with the permafrost or with the lower levels of ice, they can start building large almost skyscraper buildings, or a stadium". Item 5 of the seven Avery picked on December 25.
+- **Decision:** the third ring of homes became tall buildings, and every layer builds higher than the one above: 3 storeys in Blue Ice, 5 storeys and a clock tower in Ancient Blue Ice, 8 storeys in Black Ice, three skyscrapers (37 to 50 m) and the stadium in Primordial Ice. The stadium finishes the town instead of the great hall, which moved up to Ancient Blue Ice.
+- **Pace unchanged:** still 41 buildings with the same costs and the same share per layer, because a pit was just rebalanced to 15 to 20 hours and the scorecard has the town finish at 90 to 95 % of a pit. Only what stands on the plots changed.
+- **Where:** low ones at the sides, the highest behind the town, the stadium to the left. The skyline shows from the camp and from inside the pit, and hides nothing.
+- **Old saves:** a save stores only the ice of each building in order, so a town past its 18th building shows the new ones on their new spots. The first 18 stay the same and where they are.
+- **Bears walk lanes:** the bear used to cut through the second ring of homes to reach the third. It now follows lanes between the rings.
+- **Looks:** blocks and windows are one draw each per building, fans in the stadium are one mesh. In the speed test's Bearville the finished town draws about 11 % more triangles. No Tripo credits.
+- **Left out** (from `BEARVILLE_GROWTH.md`, not approved): permafrost, town perks, a district per expedition.
+
+## 2026-12-26: Realistic bears from the model we already have (Avery)
+- **Ask (Avery):** bears as realistic as possible without Tripo credits.
+- **Decision:** the trader's Tripo model has a whole bear under its scarf and apron. `tools/bear_rig/build_bear_looks.gd` takes the clothes off, smooths the painted-on fur away and saves one body that the trader, the workers, the artist and the Bearville families share. The bear made of balls and boxes is gone. Clothes are laid round the body by the same tool.
+- **Fur:** 16 thin layers of hair up to 9 m away, 6 to 28 m, none further (`data/village/bear_look.tres`). High graphics uses all of them, Medium about half, Low none. One mesh and one draw call per bear.
+- **Movement:** knees, chest, head, ears and eyelids got bones, and `BearLife` decides when a bear blinks or looks around. The paws still follow `BearGait`, so they don't slide.
+- **Cost:** about 225,000 thin triangles for a bear close by on High (84,000 further away), and 0.03 ms of processor time per bear. Not measured on a real graphics card yet; if a crowd of bears is slow, lower `near_layers` or `near_metres`.
+- **Rejected:** new Tripo models (credits), hair cards (hand work, and they show their edges), painting better fur on the old picture (stays flat).
+
+## 2026-12-26: Ice sounds are recorded ice with a pick on stone (Avery)
+- **Avery:** the first version sounded "like glass" and "too fragmented", "like pieces of plastic hitting each other". The second, a computed dry knock, sounded "like wood". From four versions Avery picked D, "rock-hard ice".
+- **Now:** real ice breaking, mixed with a pick on stone and a soft low thump under heavy blows. Glass: ringing recordings. Plastic: dozens of separate tiny ticks. Wood: a short tone between 200 and 900 Hz. Keep all three out of ice sounds.
+- **Cost:** four recordings are CC BY 3.0, which needs a credit in the game, so the title screen has Credits.
+- **Kept from the second version (Avery likes them):** ice landing in the Hopper (three heavy lumps, at the moments the three you see land) and the Ice Robot.
+- **Sunrise and nightfall (Avery: "much more subtle and short"):** one quiet, round note each, 0.9 s, instead of the 3.1 s and 2.2 s stings. Avery: "good now".
+
+## 2026-12-26: Sound (Avery)
+- **Ask (Avery):** add sound first of the seven pieces of work; free sound effects are fine.
+- **Only CC0 sources** (public domain, no credit needed, commercial use allowed), plus sounds computed by our own script. CC-BY and CC-BY-SA files were left out, so nothing about sound has to be tracked in a shipped credits screen. (Changed later that day for ice: see the entry above.)
+- **Listeners, not calls in gameplay code:** features emit the signals they already had, and `features/audio` turns them into sound. Sound can't break digging or selling, and each PC plays its own without network messages.
+- **`Sfx` is a static class, not an autoload,** and makes a player per sound with a limit per sound id. A pool wasn't needed: the limits keep it to a few dozen players at most.
+- **A hit's pitch follows the tool only partly** (`tool_pitch_strength`), because bigger tools already have their own heavier recordings.
+- **Ice too hard for the tool** gives a quiet, thin "tink" so you hear that nothing came off.
+- **The background never creaks:** creaks are the cave-in warning. Drips only.
+- **Selling is only the money (Avery, 2026-12-30: "just have the selling sound be the money sound"):** the trader no longer growls over the cash register.
+- **Steps are worked out from how far each player moved,** so friends are heard too, and running is faster without extra data.
+
+## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
+- **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
+- **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.
+- **Cost:** about 11,500 more triangles and one more picture, for one bear. The Bearville families keep the original model.
+- **Rejected:** a new Tripo model or rig (credits), and moving only the forearms (a wave would stay at belly height).
+
+## 2026-12-26: Speed and cleanup round
+- **Chips:** the brush's math is written out inside the cutting loop. A function call per point was most of a chip's cost in GDScript. A test compares the two, so they can't drift apart. Rejected: a C++ module (every computer would need a build of it) and cutting on a worker thread (the pack, damage and co-op need the result at once).
+- **Tests run as separate games, several at once** (`tools/run_tests.sh`), each with its own save folder. Rejected: sharing one level between tests, because one test's digging would change the next one's result.
+- **Big scripts are split by base class** (`PitStore` under `PitVolume`, `PitMeshes` under `PitTerrain`, `BucketLift` under `MachineService`), so callers, node paths and network messages stay the same.
+
+## 2026-12-26: Windows version, backup saves and crash reports (Avery)
+- **Ask (Avery):** get ready for Steam: a Windows version that runs without Godot, backup saves and crash logs.
+- **Folder with an .exe and a .pck, not one file:** Steam ships folders anyway, and a game packed inside its .exe is more likely to trip antivirus programs (a common report, not something we measured). The zip also holds the licence texts that must come with the game (Godot, both fonts).
+- **`export_presets.cfg` is in git now,** so everyone builds the same thing. It holds no passwords; those would go to `export_credentials.cfg`, which stays out of git.
+- **`config/name` stays "Ice Excavation (working title: Frostbound)" for now:** Godot names the save folder after it, so changing it would hide every existing save. When the final title is picked, set `config/use_custom_user_dir` and copy the old folder over once at the first start.
+- **No cheats or F3 in the Windows version:** they are left out of release builds on purpose. Test with cheats from the Godot editor.
+- **Steam co-op is not in this build:** the GodotSteam plugin is not in the repository. LAN and Tailscale co-op are.
+- **Backups:** a full copy each time instead of only what changed (simple, and a save is small). Minutes apart instead of every save, or all 5 would be from the last 10 minutes. Pits that a new pit replaced are kept apart, so playing on can't push them out.
+- **Crash reports stay on the player's PC:** sending them somewhere needs a server and a privacy text. A folder button is enough while testing; Steam or a service such as Sentry can come later.
+
+## 2026-12-26: Tools and machines are built in code from detailed parts (Avery)
+- **Ask (Avery):** better-looking tools and machines, without spending Tripo credits.
+- **Decision:** `MeshForge` (`core/look/`) builds each model from rounded boxes, turned shapes, bent tubes, cut plates and drill threads, all in one mesh. Every corner stores what it is made of, so one material draws paint, steel, wood, rubber and lamps together.
+- **Why one mesh:** a machine used to be 5 to 20 separate shapes, each drawn on its own. Now it is one, plus the parts that move. More triangles, fewer things to draw.
+- **Wear, grime and snow are in the shader,** not in pictures, so there are no texture files and they stay sharp up close. Numbers in `data/look/*.tres`. Moving parts have no snow.
+- **Power and heat tools now point forward** and have a grip you could really hold. How each tool sits in the hand is in its `.tres` (`held_degrees`, `held_offset`). Reach, swing timing and chips are unchanged.
+- **Sizes, collision boxes, belt heights and part names are unchanged,** so saved yards look the same but nicer. Machine colours are kept, so you can still tell them apart at a glance.
+- **Rejected:** Tripo models (credits, and one solid piece each, so drills, presses and wheels couldn't move), and bought packs (cost, mixed styles).
+
+## 2026-12-26: Guide for the first 30 minutes (Avery)
+- **Ask (Avery):** a guided first dig led by the bear, a hint the first time each new thing shows up, and a next goal on screen.
+- **Goals are measured, not remembered:** "sold ice", "owns the Spoon", "3 kinds of finds" are read from the services. Old saves start at the right goal, co-op needs no messages, and there is no save section to migrate.
+- **No forced steps:** nothing is locked while the bear leads. A player who runs ahead skips the goals they have done.
+- **The trader itself leads,** borrowed from its stand, so the player knows who buys the ice. Selling works while it is away.
+- **It has its own simple path finder** over the surface. `WorkerPaths` searches tunnels and floors and costs up to 0.4 s on fresh ice, which a new player would feel.
+- **Cards stack in the corner columns** (goal under the pit card, hints under the stats card), so they can't cover the warmth meter or each other. Each has its own switch in Settings.
+- **The first evening jumps ahead of every other goal,** because a night without a jacket ends the game.
+- **Most Small pits have no mound,** so the "Dig here" sign, which was missing there, now stands beside the nearest find in the top layer.
+- **Rejected:** a separate tutorial level (more to build, and players skip it).
+
 ## 2026-12-26: The museum is a hall of ice (Avery)
 - **Ask (Avery):** "european architecture with arched windows and high ceilings, with a chandelier in the middle, but all made out of ice". What the museum holds and does is unchanged; only its look and size are.
 - **Built in code, bay by bay,** because the hall grows with the collection, which a bought or Tripo building can't. No credits spent. A main hall 12 m high and a giant finds hall 15.5 m high, one arched window per bay each side.
@@ -59,6 +132,14 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Light follows the clock:** sun shafts swing with the sun by day; chandelier and wall lamps take over at night. The shafts are drawn shapes, not volumetric fog, so they work at every graphics setting.
 - **Plaque text lies on the plaque** instead of turning to the player: the turning text slid off the plaque when seen from the side. Table labels still turn.
 - **Rejected:** columns down the middle of the hall (they would stand between the exhibits, whose lanes move as the collection grows).
+
+## 2026-12-25: Five gaps in prices and depths (Avery)
+- **Ask (Avery):** fix the five gaps the game viewer found. One pit should take at most 15 to 20 hours, since players need several pits to collect everything.
+- **Leprechaun $300,000 -> $15,000:** its pay dates from the single-block levels, where it was the ninth. It is buried in Firn and Glacier Ice, so it is now the best find of those layers but one (the treasure chest pays $20,000), a lucky dig that buys the next tool or two. It stays in both layers.
+- **Storage Silo $10,000 -> $8,000,** like the Trading Chute beside it.
+- **Grand Opening, Winter Festival and Penguin Tour Guide unlock at 18 m instead of 12 m.** Their prices ($100,000 to $150,000) stay, because lower prices would make a pit shorter. That also gives Ancient Blue Ice its milestone and something new to buy.
+- **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
+- **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
 ## 2026-12-25: Game viewer page (Avery)
 - **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.
@@ -136,14 +217,6 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Warmth meter and tips share one column** in the HUD corner instead of two fixed positions, so they can't overlap at any number of tips.
 - **Lampposts come from a seeded search** that avoids doors, the bear's paths, walls and other props, with room kept for buildings not built yet, so they never move as the town grows. No real lights, as before: a dozen and a half lights would cost frame rate.
 
-## 2026-12-21: Everything is placed the same way (Avery)
-- **Ask (Avery):** picking a build menu card should give a blueprint that follows the mouse, placed exactly where you click and then made out of ice from the pack; "this mechanic should be the same across all buildable items".
-- **Everything is a BlueprintKind:** ladder, support beam, rope, ice compactor, robot, lamppost, hole cover, bridge and decor register one next to the hopper, chute and belts. A new buildable needs a kind and a card, nothing in the placer. The kind's `fit` turns "where you look" into a spot (the foot of a wall, over a hole, past an edge, from the deck) and its `model` is both the outline and the blueprint.
-- **One placer:** `BlueprintPlacer` replaces `MachinePlacer`, `RappelPlacer`, `BeamPlacer` and `BuildingPlacer`; `AutomationPlacer` extends it with belts and the quick keys.
-- **Cost:** what was free to place still costs no money, only a little ice (ladder 10 L, rope 8 L, beam 12 L, lamppost 15 L, cover 20 L, robot and compactor 30 L, bridge 60 L, decor 8 to 30 L), all under one starter pack. A little for ladders on purpose: you may need one to get out. Numbers are in each system's `data/*.tres`.
-- **The instant `request_place_*` calls are gone,** so nothing (a co-op friend's game included) can build without the ice. Bears still stand their own ladders and beams.
-- **Taking down is X** for covers and bridges: picking the card again while looking at one used to do it, which can't work when the card starts a blueprint.
-
 ## 2026-12-22: Line machines and the bear artist (Avery)
 - **Ask (Avery):** Storage Silo, Belt Splitter, Ice Polisher and Sorter; an artist bear, bought as a shop upgrade, instead of a Sculpture Press; sculptures need clear ice made from the lower levels, never the top ones. No generator, no Ice Elevator.
 - **Clear ice starts at Blue Ice (12 m, the 4th of 7 layers):** Avery said "any of the lower levels". One number, `clear_min_layer`. The three top layers still polish and sell for more, but never turn clear.
@@ -154,6 +227,14 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Haulers leave these machines alone:** Avery's rule from the same day is that haulers only fetch from digger bears and compactors no belt empties. A silo or polisher with no belt out is emptied with E.
 - **Artist:** one per team, from 33 m. 200 L of clear ice, 90 s, worth 2.5x that ice. The polisher holds 400 L back for it so belts can't sell it all first. Sculptures in Bearville earn nothing; they are for looks and stay in every later pit.
 - **Alternatives:** clear ice by dollar value (wrong for mixed ice); separate services per machine (four copies of the same code).
+
+## 2026-12-21: Everything is placed the same way (Avery)
+- **Ask (Avery):** picking a build menu card should give a blueprint that follows the mouse, placed exactly where you click and then made out of ice from the pack; "this mechanic should be the same across all buildable items".
+- **Everything is a BlueprintKind:** ladder, support beam, rope, ice compactor, robot, lamppost, hole cover, bridge and decor register one next to the hopper, chute and belts. A new buildable needs a kind and a card, nothing in the placer. The kind's `fit` turns "where you look" into a spot (the foot of a wall, over a hole, past an edge, from the deck) and its `model` is both the outline and the blueprint.
+- **One placer:** `BlueprintPlacer` replaces `MachinePlacer`, `RappelPlacer`, `BeamPlacer` and `BuildingPlacer`; `AutomationPlacer` extends it with belts and the quick keys.
+- **Cost:** what was free to place still costs no money, only a little ice (ladder 10 L, rope 8 L, beam 12 L, lamppost 15 L, cover 20 L, robot and compactor 30 L, bridge 60 L, decor 8 to 30 L), all under one starter pack. A little for ladders on purpose: you may need one to get out. Numbers are in each system's `data/*.tres`.
+- **The instant `request_place_*` calls are gone,** so nothing (a co-op friend's game included) can build without the ice. Bears still stand their own ladders and beams.
+- **Taking down is X** for covers and bridges: picking the card again while looking at one used to do it, which can't work when the card starts a blueprint.
 
 ## 2026-12-21: Hopper names, and a hopper picked per hauler (Avery)
 - **Ask (Avery):** choose which hopper haulers go to; hoppers called "Hopper 1", "Hopper 2", ... in the order they were built; click a name to rename it.
@@ -179,18 +260,21 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Why not smaller chips:** Avery likes that the big tools dig fast to go where they want; only the pack filling was the problem. Chips stay the same size, so digging speed is unchanged.
 - **Left alone:** saws (their blocks are deliberate and worth more), the Nano Scalpel (tiny chips), heat tools (a side branch; melt water is already worth only 20 %). All numbers are in `data/tools/*.tres`.
 - **Trade-off:** money per hit drops for late tools by the same share; money per trip to the bear stays the same. Retune with `pack_share` if income feels slow.
+
 ## 2026-12-20: Tool rack: store, sell back or delete tools (Avery)
 - **Ask (Avery):** "the ability for the player to edit their inventory and to remove tools. They can either delete the tool or put it in a chest for storage ... like a tool rack. Or they can sell it back to the shop. The tool shop, that is."
 - **Decision:** a tool rack stands beside the tool shop table. E opens a screen listing every tool the team owns: hang it on the rack (off the hotbar) or take it back, sell it to the shop for 50 % of its price (`sell_back_ratio`), or delete it (asks once more). Selling or deleting gives the tool's unlock upgrade back, so the tool can be bought again in the tech tree at full price.
 - **Team-wide:** tools are owned by the team (one upgrade list), so the rack is too: storing a tool takes it off every player's hotbar. Per-player hotbars would need players to have saved identities, which co-op doesn't have yet.
 - **Guards:** starter tools can only be stored (they have no price and can't be bought again); the last digging tool on the hotbar (not a heat tool or saw) can't be stored, sold or deleted, so nobody is left unable to dig. Upgrades bought after a sold tool stay owned; upgrades that need it can't be bought until it is bought again.
 - **Alternatives:** a chest you carry tools to (more walking for the same result); an inventory key that works anywhere (selling should happen at the shop, as Avery said; this can be added later for storing and deleting).
+
 ## 2026-12-20: Saw grid cuts pop every cell; freed blocks go straight into the pack (Avery)
 - **Ask (Avery):** "anytime a block is cut out and is free ... that block automatically goes into your pack", and the grid pattern (outline, strips, lines across) should be the natural way to saw; "it's leaving a spot of ice". Agreed in the project chat: every closed cell pops out at the saw's full depth, leftover scraps are cleaned up, freed blocks go into the pack, and blocks that don't fit stay on the floor for E (or a hauler).
 - **Decision:** (1) a cut's bottom is `saw_depth` below the median depth of the line as drawn (BUGS B-042), so every cut of one saw on one floor shares the same bottom and the cells come apart. (2) A line into the pit that ends within `end_snap` (15 cm) of an older groove or a hole is stretched to meet it. (3) Ice at most `sliver_cells` (2 cells, 12 cm) thick left between a cut and an older cut is swept into the pack with the crumbs (`PitSliverSweep`). (4) Every freed block that fits in the sawing player's pack goes straight in, smallest first, at the sawn block price. A block that doesn't fit stays on the floor and E puts it in the pack once there is room. The old 40 lbs carry limit is gone: the pack's room is the only limit, and a block bigger than a whole pack must be sawn smaller.
 - **Why the median:** a hand-drawn line crosses older grooves; the few points that dip into them must not move the floor. The surface the player drew on is what most points sit on.
 - **Hauler bears** now carry blocks left on the floor to the bear shop (PR 52, `IceBlockService.host_take_by_bear`).
 - **Alternatives:** keeping the 20 L carry limit (Avery asked for every freed block to go into the pack); trying several floor depths per piece (slower, and still wrong when the line's own floor is off).
+
 ## 2026-12-20: Building and Decor, night pause, visible upgrades, 10+ upgrades per category (Avery)
 - **Decision:** an 11th tech tree category, Building & Decor (paths Lights, Paths, Decor). One `BuildingService` owns every built piece (lamppost, hole cover, bridge, decor) as one synced list, because they share placing, taking down, saving and what a new pit keeps. Pieces are data (`data/building/building_config.tres`); a new decor kind is a prop plus a config entry plus its upgrade.
 - **Night pause:** at night a machine only works if a light reaches it across the ground (camp lanterns 7 m, lampposts 9 m, x1.5 with Bright Bulbs, campfires 5 m). The rule is one function (`NightLight.works_at_night`) handed to `AutomationWork.set_rule`, so the automation code asks `AutomationWork.works(spot)` without knowing about lamps. Robot Floodlights let robots skip the rule. Operator bears only boost a compactor, so they pause with it. Agreed with the conveyor thread, which guards its hopper, belts and compactors with the same call.
@@ -200,6 +284,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **10+ per category:** 53 new upgrades, mostly multipliers on existing stats; new stats only where a number already existed in a config (`cave_in_chance`, `warmth_recover`, `climb_speed`, scanner times, tether speed, bucket lift trip and capacity, compactor squeeze, lamp count and reach, bridge count, museum tickets). Prices sit between the existing tiers of each category. They need a playtest.
 - **Rejected:** a zip line instead of bridges (the builder bear's zipline stays a Bearville look; a bridge is walkable for players and bears alike); one placeable kind per input action (the build menu already had 8 keys; cards can now call a function instead).
 - **Expedition tab:** says a rumour of something big lies at the bottom, never the giant find's name until it is claimed (Avery).
+
 ## 2026-12-20: Many conveyor systems, built from blueprints (Avery)
 - **Decision:** the team can build as many Hoppers, Block Compactors and Trading Chutes as it likes, and belts between them. Each one starts as a **blueprint**: you pay to place it (the first of a kind $500, each next one $1,000 more, counting built ones and blueprints; belts $50 per metre), it stays saved where it is until it is built or cancelled (X: the money and the ice come back), and you fill it with ice from your pack (E; machines 200 lbs-ish, belts about 12 L per metre; several trips are fine). The outline glows blue and fills in with the machine's own colours from the bottom up (a belt from its start to its end). The upgrades (Hopper, Conveyor Belts, Trading Chute) still unlock each kind.
 - **Lines:** every hopper has its own line, traced along the belts to the first compactor, chute or the bear shop it reaches; every compactor sends its blocks down its own line to a chute or the shop. A connected line claims its belts, so a belt carries one line. Robots throw to the nearest hopper with room.
@@ -213,34 +298,69 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Code health (Avery asked):** blueprints are their own system (`features/blueprints/`) that knows nothing about conveyors; each system registers its kinds (`AutomationKinds`), so a future machine is one `BlueprintKind` plus a `host_build`. Line tracing is pure static code (`AutomationLine`) with its own tests.
 - **Rejected:** paying when the blueprint is finished (Avery chose paying to place); a schema bump for the save change (other branches are bumping too; reading both forms is enough); taking built machines down (not asked for yet; belts can be taken down with X).
 
-## 2026-12-19: Window stretch mode canvas_items, aspect expand (Avery)
-- **Decision:** `display/window/stretch/mode = canvas_items`, `aspect = expand`, base size 1600 x 900. In a bigger or fullscreen window the UI scales up with the window height and the 3D view fills the whole window (wider screens just see more to the sides).
-- **Why:** with no stretch mode the UI stayed at 1600 x 900 pixel sizes, tiny on a big screen; Avery asked for the game to fill a fullscreen window.
-- **Rejected:** `viewport` mode (renders 3D at 1600 x 900 and blurs it up); `keep` aspect (black bars on non-16:9 screens).
-## 2026-12-19: Ice around sealed pockets is not drawn (lag fix, BUGS B-033)
-- **Decision:** while the camera is in the open air, the pit draws only chunks whose air connects to the open air (`PitAirMap`). Pockets nobody has opened (find hollows, hidden caves, a tunnel a cave-in sealed) are skipped, whatever made them and however far away they are.
-- **Why it can't change the look:** the ice is opaque to other ice (ice shader pass 4: the view through comes only from the opaque scene), so ice behind ice is always painted over. Finds, rock and machines are not ice and are still drawn.
-- **Safe side:** air is joined in blocks of 4 cells that overlap by a grid point and count as air if any point is air, so pockets can only merge, never split; chunks changed since the last pass are drawn; inside a pocket or the ice everything is drawn. The pass runs on a worker thread (about 0.2 s after a dig, 2 s once for a new pit, during which everything is drawn).
-- **Alternatives tried:** (1) Godot occlusion culling with each chunk's walk mesh as an occluder: cut draw calls a further 50 %, but it also hides opaque things behind thin ice (a ladder, a robot, a friend in a tunnel), which the ice shows through within a few metres. Not used; finds could opt out, but everything else would need to as well. (2) Drawing ice front to back (sorting offsets) so hidden ice fails the depth test: within run-to-run noise in the software-GPU test, and needs updating every frame. (3) The B-018 distance limit for buried hollows stays: it also covers hollows next to open air (in the same block).
 ## 2026-12-20: Tools work with a full pack (Avery)
 - **Decision:** a full pack no longer refuses a swing. The tool digs as usual, but the ice (or melt water kept by the Water Canister) is not collected, and the HUD flashes "PACK FULL! Ice isn't being collected" above the crosshair on every hit that would have collected something (Avery). Heat tools without the canister never warn: their water drains anyway.
 - **Why:** with tools blocked, a player who got stuck in the ice with a full pack could not dig themselves out (Avery).
 - **How:** `IceService._apply_carve` carves first, then calls `InventoryService.host_warn_full(peer_id)` instead of `host_add_ice` when the pack was already full. That broadcasts `pack_full_warning(peer_id)` (no state change); the HUD flashes for the local player. Becoming full also flashes it (replaces the old "Pack full!" message). Flash length, blinks and size are in `data/ui/ui_style.tres` (`pack_warning_*`).
 - **Alternative:** let the tool work only when the player is stuck. Rejected: "stuck" is hard to detect reliably, and digging without collecting is harmless.
+
 ## 2026-12-20: Belt arrows show the real flow, not the click order (Avery)
 - **Decision:** a belt that is part of the line from the hopper draws its arrows the way the ice really rides (away from the hopper), even if it was laid the other way round; those arrows are bright green and slide at the belt speed. A belt not joined to the line has still, orange arrows from its first click to its second, which is the way it will run once it is joined from that end. `AutomationLine.flow` works this out from the traced line, so the view and the rules can't disagree.
 - **Why:** the line trace already lets belts join either way round (DECISIONS "Pit automation"), so the click order alone can lie about where ice goes. Colour plus motion also shows at a glance which belts are hooked up.
 - **Alternative:** make belts one-way (ice only rides a to b) so click order is the truth. Rejected: it would break lines people have already laid and saved.
+
 ## 2026-12-20: Bearville takes longer per layer (Avery)
 - **Pace (Avery: Firn ran out long before Glacier Ice, then Glacier Ice ran out at once):** 41 buildings instead of 23 (a third ring of homes at 20 m, town square 20 m past the rim, great hall at the far end), each costing 500 L x 1.12^n (about 430,000 L in all, was 220,000 L), and each layer lets the bear finish about 6 more (2, 11, 17, 23, 29, 35, 41). So Firn now builds up to about 10,300 L (21,000 lbs) sold, Glacier Ice to 24,400 L, Blue Ice to 52,300 L. The first 4 buildings cost about the same as before, so hiring bears (3 igloos) comes at the same point.
 - **Less per trip (Avery):** the bear rides over every 500 lbs (was 1000 lbs), so each visit adds a smaller piece.
 - **No banking past the waiting building (B-029):** while the bear waits for deeper ice, sales count only up to the waiting building's cost. Before, every litre was kept and the next layer's first sale spent it all, building that layer's whole share at once. Alternative: keep banking but spend it one building per trip (the bank would still skip the next layer's ice colour and pace).
+
 ## 2026-12-20: Bears find their way, diggers dig out finds, machines stop selling on their own (Avery)
 - **Pathfinding (Avery: "add pathfinding for the worker bears"):** `WorkerPaths`, A* on a 1 m grid in world space. Each cell's height is the camp deck or boardwalk where they are, the top of the ice inside the rim (`RobotBore.start_y`), or the snow outside; heights are cached and dropped when the ice changes. A step up or down of up to 0.7 m is walked; a taller one is a ladder edge (straight moves only) that costs 8 extra cells unless a ladder stands there already, and the bear stands it when it gets there (`MachineService.host_place_bear_ladder`, not counted against the team's ladders). The route is then pulled straight over easy ground (idea from the Bearville thread, whose own `WorkerPath` was dropped in favour of this one so there is one pathfinder). Search is capped at 6,000 cells and falls back to a straight line. Alternatives: Godot's `NavigationServer3D` (needs a navmesh rebaked every time the ice is cut, slow on this terrain and blind to ladders); a 3D voxel graph through tunnels (far more cells; the grid follows the top surface, so a bear in a tunnel walks to the shaft above it). Bears still don't collide with players.
 - **Diggers dig out finds (Avery):** a digger with no dig mark takes the nearest find nobody else is on, that its bore can reach (`WorkerFinds.nearest`). It digs a shaft beside the find on the camp side from the top of the ice to just under the find, then 8 columns in a ring round it and one over its top, all with `CarveOp.ROBOT_TIER`, so the 0.3 m ice shell (the "cube of ice") stays for the player to chip. Digging a find is 4x a normal bore's rate (`find_dig_multiplier`, a tuning guess to keep the wait short; adjust after playing). Then it climbs out, runs to camp, jumps and waves (arms up), and every player is told. E on it (`request_guide`) walks it back to the find; once the find is freed it takes the next nearest. Its ice piles up for haulers or is delivered like any digger's. A dig mark still wins over finds. Find jobs are saved.
 - **Beams for diggers digging finds:** `WorkerService.host_brace` before the first bite of a find, same rule as bores (B-028 entry).
 - **No machine sells by itself (Avery: "a conveyor belt going directly to the store, or a hauler bear ... or the player can manually bring product to the store"):** the hopper holds its ice (E fills your pack; haulers fetch it) unless belts join it to the compactor or the bear shop. The compactor keeps its blocks (up to `compactor_stock_litres`, 2,000 L; full -> the line stops) unless a belt runs from it to the bear shop, where they sell at 1.6x. Belts may now be laid on the camp deck and the boardwalk so they can reach the shop. A hauler set to "Hopper" never fetches from the hopper or compactor (it would only carry ice in a circle).
 - **Code split:** `ConveyorBelts` (belts, placing, tracing) became the base class of `ConveyorService`; the job board became `WorkerBoard`; find jobs are a child node `WorkerDiggers`; debug lines moved to `WorkerDebug`.
+
+## 2026-12-20: Death, game over and sleeping through the night (Avery)
+- **Decision:** freezing on a night without a jacket and being caught in a cave-in kill the player (Avery). Alone, death is game over: the game pauses behind a game-over card and "Load last save" reloads the level from the save file. Every save is held from the moment of death (`SaveService.hold_saves`), so neither the autosave nor quitting can write the death over the last save.
+- **Night cold:** warmth drains at 0.4 a second at night anywhere outside the tent unless the team owns the Insulated Jacket or the Expedition Parka (`night_proof_upgrades`), about 4 minutes from full warmth. Night is 12 minutes, so a jacketless player has to sleep or shelter. Owning a jacket makes the night harmless at the surface; deep cold still works as before. By day a deep freeze still sends you to camp (Avery only asked for deaths at night and from collapses).
+- **Cave-ins:** anyone within 0.8 m of where the roof falls is crushed (injury), anyone else inside the 1.5 m rubble is buried and suffocates. The 3 s warning stays, so you can still run.
+- **Co-op:** the save belongs to the host and loading it would throw every friend out, so a player who dies in co-op gets the same card with "Wake up at camp" instead (a cave-in still costs half the pack). Alternatives: end the game for everyone when anyone dies (harsh, and a friend's mistake wipes the host's progress), or spectate until everyone is dead (needs a spectator camera; could come later).
+- **Sleeping:** the sleeping bag lies in the camp tent. From 90 s before sunset and all night, E on it gets you in; once every player in the game is in the bag (alone: at once) the host jumps to sunrise. That sunrise fires as a fresh one (a new day: bears are paid), unlike a cheat or load jump, because a night really passed. Sleeping also saves the game, so the bag doubles as a save point.
+- **Not saved:** who is asleep and whether you are dead. A loaded game starts with everyone awake and alive.
+
+## 2026-12-20: Smooth digging (Avery: "dug out ice is too sharp, difficult to walk through")
+- **Decision:** two kinds of smoothing, each a number in `data/ice_config.tres`:
+  1. `carve_blend_ratio` (1.0): each chip blends into the dug ice next to it over `blend = radius x ratio` metres (capped at 3 cells), a smooth max instead of a hard one, so the ridge where two chips meet is rounded off.
+  2. `carve_smooth_passes` (2): after a chip, the points it changed near the surface are moved towards the average of their neighbours, only ever towards air. Thin fins and spikes wear away; flat and hollow surfaces don't change, so it never digs on its own.
+- **Sync and saves:** both change the ice, so the host puts `blend` and `smooth_passes` in every `CarveOp` (sent as `b`, `p`); every PC cuts the same. Old ops and saves without them carve with hard edges. Hard layers, the rock skin and camp posts stay protected: smoothing only touches points the chip itself was allowed to change.
+- **Measured** with `tools/screenshot_tunnel.gd` (a scripted 3.5 m steel pickaxe tunnel at 3.8 m depth, about 900 swings): the player walks 3 m into the smooth tunnel (1 m into the old one, stopped by a ridge). Chip cost goes up about 10 % (plasma cutter about 24 ms instead of 21 on the cloud machine, which varies 20 to 37 ms run to run).
+- **Trade-off:** rounding the ridges removes the ice that formed them, so in a tunnel each swing removes about 1.8x as much ice as before (about +45 % in a random block test). Digging is faster and the pack fills sooner. Ask Avery whether to keep the faster digging or win it back (smaller chips, cheaper ice).
+- **Rejected:** relaxing the mesh vertices (no extra ice, but each vertex may only move within its 6 cm cell, too little for the big ridges, and new ice took about 5x longer to appear: 0.4 s to 2.7 s after a burst of jackhammering); lower tool roughness (0.25 to 0.12 made no visible difference; the ridges come from chips meeting, not from each chip's lumps); a global blur of the ice (would also round untouched ice and finds' hollows).
+
+## 2026-12-20: Upgrades as a tech tree (Avery)
+- **Decision:** the shop is a tech tree instead of a list. 10 categories: Tools (Digging tools and Heat tools paths), Pack, Skills, Automation (a Bears path and a Robots path), Production, Survival, Exploration, Bearville, Museum, Trade. Each upgrade names its category (and path) in its `.tres`; cards sit one column right of the upgrade they need, laid out by `TechTreeLayout` from the existing `requires` links, so no positions are stored. An upgrade that needs one from another category (Hair Dryer needs the Find Scanner, the jackets need the Ice Pick) starts a line and says "Needs X (in Exploration)".
+- **New upgrades** so every category has a tree: Bears (Sharpened Claws, Hauling Sledges, Ice Claws), Robots (Diamond Drill Bits, Turbo Bores), Production (Hydraulic Press, Block Polisher), Bearville (Recruiting Posters, Fish Market, Builder Sleds, Quarry Carts), Museum (Owl's Appraisal, Glass Display Cases, Grand Opening). They are plain stat modifiers, read where the number is used.
+- **Dropped:** the old "Shop" list tab and the "coming later" tool cards. Collection bonuses (Museum) and selling sawn blocks (Trade) are left for later.
+
+## 2026-12-20: Bears walk open air only; diggers dig a staircase of ladders (Avery)
+- **Walk grid:** bears path over floors, not one height per cell. Each 0.5 m column is read top down (0.25 m steps through air, about 1 m through ice, edges refined) into floors with at least 1.3 m of air above, so tunnels, landings and bore bottoms are all walkable and ice never is. Columns are cached and dropped where the ice changes; a search stays within 10 m of the box around its two ends, so a way that doesn't exist costs at most a few thousand columns. First search over fresh ice about 0.4 s, later ones about 50 ms (headless, test machine). No path means no walk: haulers skip that source for 10 s, diggers wait and look again every 10 s.
+- **Ladders:** a new ladder needs the lower column open past the higher floor and its own line clear of ice. Standing ladders are links between the floor at the foot and the floor beside the top. `MachineService` now only replaces a bear ladder within 1 m that also reaches the same height (a longer ladder in the same bore), so a staircase's ladders stay; bear ladders 10 -> 40.
+- **Staircase of ladders, not steps:** Avery asked for steps or ladders, "whatever would be most efficient". A ladder climbs 1 m in 0.8 s (climb 1.2 m/s); walkable steps (0.5 m up per 0.9 m) take 1.6 s per metre and would need a ramp longer than a sector is wide. So a digger digs stages 2.5 m tall, each 0.7 m across from the last and turning a quarter (centre, east, north, west, south, east, ...), leaving the floor above as a landing, and stands a ladder in each finished stage. Stair bites are balls (reach 1.8 m up) instead of the Ice Robot's 3.6 m capsule, so a stage never cuts the landing above it. Ice Robots still bore straight down.
+- **Walk surfaces:** other systems (a bridge) give bears floors with `WorkerPaths.set_walk_surfaces(boxes)` instead of reaching into the grid.
+- **Haulers:** a source that stopped because it is full (digger pile, robot bin) is fetched first, then the most ice. Hauling Sledges was already applied to every pickup; only its description named robot bins.
+- **Sawn blocks on the floor (Avery 2026-12-21):** haulers carry a whole block up to `loose_block_litres` (200 L, times Hauling Sledges) to the bear shop, one hauler per block, sold at the block price with the block's own layer rate (B-031). Bigger blocks still need sawing. Taking it goes through a new `IceBlockService.host_take_by_bear`, so the sawing system still owns its blocks.
+
+## 2026-12-19: Window stretch mode canvas_items, aspect expand (Avery)
+- **Decision:** `display/window/stretch/mode = canvas_items`, `aspect = expand`, base size 1600 x 900. In a bigger or fullscreen window the UI scales up with the window height and the 3D view fills the whole window (wider screens just see more to the sides).
+- **Why:** with no stretch mode the UI stayed at 1600 x 900 pixel sizes, tiny on a big screen; Avery asked for the game to fill a fullscreen window.
+- **Rejected:** `viewport` mode (renders 3D at 1600 x 900 and blurs it up); `keep` aspect (black bars on non-16:9 screens).
+
+## 2026-12-19: Ice around sealed pockets is not drawn (lag fix, BUGS B-033)
+- **Decision:** while the camera is in the open air, the pit draws only chunks whose air connects to the open air (`PitAirMap`). Pockets nobody has opened (find hollows, hidden caves, a tunnel a cave-in sealed) are skipped, whatever made them and however far away they are.
+- **Why it can't change the look:** the ice is opaque to other ice (ice shader pass 4: the view through comes only from the opaque scene), so ice behind ice is always painted over. Finds, rock and machines are not ice and are still drawn.
+- **Safe side:** air is joined in blocks of 4 cells that overlap by a grid point and count as air if any point is air, so pockets can only merge, never split; chunks changed since the last pass are drawn; inside a pocket or the ice everything is drawn. The pass runs on a worker thread (about 0.2 s after a dig, 2 s once for a new pit, during which everything is drawn).
+- **Alternatives tried:** (1) Godot occlusion culling with each chunk's walk mesh as an occluder: cut draw calls a further 50 %, but it also hides opaque things behind thin ice (a ladder, a robot, a friend in a tunnel), which the ice shows through within a few metres. Not used; finds could opt out, but everything else would need to as well. (2) Drawing ice front to back (sorting offsets) so hidden ice fails the depth test: within run-to-run noise in the software-GPU test, and needs updating every frame. (3) The B-018 distance limit for buried hollows stays: it also covers hollows next to open air (in the same block).
 
 ## 2026-12-19: Hauler bears walk, players mark dig spots, bears stand ladders and beams (Avery)
 - **Haulers walk now** (Avery: "the hauler bears should take ice from the digger bears and bring it to the bear shop", B-028). This drops the 2026-12-14 "no walking bears" rule for haulers only. A trip is a fixed timeline (`WorkerHaul`: walk to the bore, climb down, load for 2 s, climb up, walk back) at 2.4 m/s walking and 1.2 m/s climbing, so the host sends a trip only when it starts, at the pickup and at the end, and every PC moves the bear along the same timeline. No pathfinding: the bear walks a straight line from the shop to the bore and the view sets it on the ground (the camp deck, or the first ice below the sky). Trips aren't saved; after loading, haulers start again from the shop.
@@ -251,6 +371,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Beams (Avery):** before a bite, a digger whose bore opens under a deep, unbraced ice roof (`CaveInService.at_risk`: 7 m down, roof within 3.2 m) stands a support beam beside the hole. Bear beams don't use the team's beam upgrades (up to 12, `max_bear_beams`). A bore under open sky never needs one.
 - **Code split:** `WorkerService` grew past 300 lines, so the crew part (bear list, hiring, wages, roles, sync) moved to a base class `WorkerCrew`, and marks and hauler trips are child nodes (`WorkerMarks`, `WorkerHaulers`) with their own `request_*` / `_apply_*` / `_on_*_applied`.
 - **Alternatives:** a navmesh with real pathfinding (the dug pit changes all the time, so it would need rebuilding constantly; too costly for now); instant transfers with a walking animation only (looks like the bug again).
+
 ## 2026-12-19: Saws cut drawn lines; ice blocks (Avery)
 - **Ask (Avery):** "the handsaw and similar tools [should] have the player able to draw a line in the ice and the saw cuts where the player drew ... actually cut chunks out of the ice. The player must cut large chunks into smaller pieces to be able to sell them." Before, the hand saw chipped like every other tool.
 - **Decision:** the Hand Saw and the Chainsaw (`saw_depth` > 0) no longer chip. Hold the tool button and drag to draw a line; let go and the saw works along it (0.5 m/s hand saw, 1.6 m/s chainsaw), then cuts a 9 cm groove straight into the surface, 35 cm deep (chainsaw 70 cm). A groove that walls a piece of ice in (a closed shape, or lines that meet other cuts or open air) frees it as an ice block, levered off at the bottom of the cut. Blocks up to 40 lbs (20 L) are picked up with E; heavier ones must be sawn (or chipped) into pieces first. Sawn blocks sell for 1.25x the same ice chipped out.
@@ -260,13 +381,6 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Same on every PC:** only the line (a few points) goes over the network; each PC cuts the same grooves and finds the same blocks, with the same ids. Blocks are saved (section `ice_blocks`) and sent to joining friends with the rest of the dig.
 - **Alternatives:** physics blocks that tumble (not the same on every PC without sending every block's position, and blocks would need their own collision from voxels each frame); cuts along the view direction (angled cuts are harder to aim and the "levered off" rule needs one flat bottom); keeping a click-to-chip on the saws (Avery said the saw felt like every other tool).
 - **Limits:** a block is only found if it fits within 1.2 m of the last cut (`search_margin`); blocks drop straight down only, they don't tip or slide; at most 150 blocks lie around at once (more cuts then free no more blocks until some are picked up).
-## 2026-12-20: Death, game over and sleeping through the night (Avery)
-- **Decision:** freezing on a night without a jacket and being caught in a cave-in kill the player (Avery). Alone, death is game over: the game pauses behind a game-over card and "Load last save" reloads the level from the save file. Every save is held from the moment of death (`SaveService.hold_saves`), so neither the autosave nor quitting can write the death over the last save.
-- **Night cold:** warmth drains at 0.4 a second at night anywhere outside the tent unless the team owns the Insulated Jacket or the Expedition Parka (`night_proof_upgrades`), about 4 minutes from full warmth. Night is 12 minutes, so a jacketless player has to sleep or shelter. Owning a jacket makes the night harmless at the surface; deep cold still works as before. By day a deep freeze still sends you to camp (Avery only asked for deaths at night and from collapses).
-- **Cave-ins:** anyone within 0.8 m of where the roof falls is crushed (injury), anyone else inside the 1.5 m rubble is buried and suffocates. The 3 s warning stays, so you can still run.
-- **Co-op:** the save belongs to the host and loading it would throw every friend out, so a player who dies in co-op gets the same card with "Wake up at camp" instead (a cave-in still costs half the pack). Alternatives: end the game for everyone when anyone dies (harsh, and a friend's mistake wipes the host's progress), or spectate until everyone is dead (needs a spectator camera; could come later).
-- **Sleeping:** the sleeping bag lies in the camp tent. From 90 s before sunset and all night, E on it gets you in; once every player in the game is in the bag (alone: at once) the host jumps to sunrise. That sunrise fires as a fresh one (a new day: bears are paid), unlike a cheat or load jump, because a night really passed. Sleeping also saves the game, so the bag doubles as a save point.
-- **Not saved:** who is asleep and whether you are dead. A loaded game starts with everyone awake and alive.
 
 ## 2026-12-18: Ice shown in pounds (or kilograms), bear builds every 1000 lbs (Avery)
 - **Decision:** every amount of ice the player reads (pack, robot bins, hopper, compactor, bucket lift, bear stand, messages) is a weight: pounds by default, kilograms if picked in Settings > Ice weight, always a whole number (Avery). Prices on the bear's board are per lb (or per kg).
@@ -274,6 +388,9 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Messages from the host** (`Net.notify_peer`) carry `IceWeight.tag(litres)` and the reader's HUD turns it into their own unit, so in co-op each friend sees their own setting.
 - **Bear trips:** the bear rides over to build once it has 1000 lbs of ice stored toward the next building (`VillageConfig.trip_lbs`, Avery), and when a building is paid off. Before, it went every quarter of a building (`build_stages` 4), which grew with every building (about 900 lbs a trip by the 10th building, much more later). A building waiting for deeper ice stops at `waiting_fraction` (75 %). The building costs are unchanged.
 - **Alternative:** convert everything to kilograms inside. Rejected: it touches every config and save for no gameplay change.
+
+## 2026-12-16: Upgrade and layer names in the title font (Avery)
+- **Decision:** upgrade names (shop list, tech tree boxes and line names) and ice layer names (Tab menu) use Lilita One, Avery's "bold" font. The Tab menu splits each layer into a name line and a details line, since a Label has one font.
 
 ## 2026-12-15: Bears unlock with 3 igloos in Bearville, not at 3 m deep (Avery)
 - **Decision:** hiring bear workers needs 3 igloos (or big igloos) built in Bearville (`WorkerConfig.igloos_needed`, `igloo_kinds`), instead of the 3 m depth milestone. The bears come from Bearville, so the town has to exist first.
@@ -295,9 +412,6 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Ice at night:** the ice shader's "light seen through the ice" is emitted, not lit, so it glowed in the dark. A new `sky_light` uniform dims it (to 12 % at night).
 - **Headlamp at night:** the existing lights come on anywhere once it's dark (`on_at_darkness`), so the Headlamp upgrade is useful on the surface at night too.
 - **Not done yet (ideas):** stars, gameplay changes at night (colder, rarer finds shown by moonlight, bears sleeping), a sleep / skip-the-night option.
-
-## 2026-12-16: Upgrade and layer names in the title font (Avery)
-- **Decision:** upgrade names (shop list, tech tree boxes and line names) and ice layer names (Tab menu) use Lilita One, Avery's "bold" font. The Tab menu splits each layer into a name line and a details line, since a Label has one font.
 
 ## 2026-12-15: UI pass: fonts, hints, build menu, bear list, signs (Avery)
 - **Fonts (Avery's picks):** Lilita One for titles, big numbers and short sign names; Quicksand (semi-bold, bold for keycaps) for everything else. Lilita One has only one weight, so it can't be the body font. Both are OFL, bundled in `assets/fonts/`.
@@ -442,6 +556,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 
 ## 2026-12-08: The final find: a slot now, the big pit later
 - **Decision:** `PitConfig.final_finds` holds the 5 giant final finds (being made in another thread). Each pit buries one, picked by its seed, at the bottom of the last layer. Near life-size finds (60 to 120 m) don't fit in today's 23.5 m deep grid, so the deeper pit that widens as it goes down is planned as its own round (GAME_DESIGN roadmap).
+
 ## 2026-12-08: Polar bear village and owl museum (Avery)
 - **Decision:** the sell crate became a polar bear's stand. Ice sold counts toward the next building in Bearville, an igloo village on the snow past the pit rim (building n costs $60 x 1.42^n, 35 buildings, about $5 million in all). A building is made of the deepest layer's ice sold since the last one, each layer with its own colour. The bear rides a zipline from a pole on the deck to the village and back.
 - **Why the zipline:** the bear has to cross the pit, and the ice under any walking path may be dug away or covered by a mound. A rope 4 m up is never in the way, and digging can't break it.
@@ -449,6 +564,7 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **How the bear knows the layer:** the pack keeps the best value per litre of any chip in it (`InventoryService.get_best_rate`), and the layer is the deepest one worth at most that. So a pack with even one chip of blue ice sells as blue ice to the bear (the money is still worked out from the whole pack's value). Tracking litres per layer in the pack was more exact but meant changing the carve result, the pack, the bucket and the save.
 - **Museum:** the owl's museum is a building put up around the existing find board, as a child of the board. Finds are still paid when freed (the bonus), and the owl announces it, so no new state and no "carry it to the museum" step. A sell-to-the-owl step can come later if Avery wants finds to be carried back.
 - **Alternatives:** bear walks over the ice (breaks when the pit is dug); village on a deck extension (eats dig area, mounds poke through it).
+
 ## 2026-12-08: 12 Tripo finds instead of 100, and how they fit the pit (Avery)
 - **Decision:** generate 12 new finds (2 each in the top four layers, 1 each in the bottom three, plus one giant final find, the Sunken Cathedral) instead of the planned 69 + 5. The rest of the 100-find list stays as a plan (`FINDS_PLAN.md` in the project files).
 - **Why:** each Tripo model costs about 115 credits (100 model, 10 texture, 5 PBR), not 1 as estimated, so 74 would have cost about 8,500.
@@ -465,14 +581,6 @@ One entry per technical or design decision: what, why, alternatives considered. 
 ## 2026-12-07: Bigger camp deck (Avery: the board sat on top of the tent)
 - **Decision:** the camp deck is 11 x 11 m (was 6 x 6). Tent and heater on the west half, find board along the north edge, shop table and sell crate on the east half, the bucket lift's crane at the east edge (`lift_from_camp` 6.4, 0; was `lift_position` 26.4, 20).
 - **Why:** the find board (4 m tall, 31 slots) and the tent overlapped on the small deck.
-## 2026-12-20: Smooth digging (Avery: "dug out ice is too sharp, difficult to walk through")
-- **Decision:** two kinds of smoothing, each a number in `data/ice_config.tres`:
-  1. `carve_blend_ratio` (1.0): each chip blends into the dug ice next to it over `blend = radius x ratio` metres (capped at 3 cells), a smooth max instead of a hard one, so the ridge where two chips meet is rounded off.
-  2. `carve_smooth_passes` (2): after a chip, the points it changed near the surface are moved towards the average of their neighbours, only ever towards air. Thin fins and spikes wear away; flat and hollow surfaces don't change, so it never digs on its own.
-- **Sync and saves:** both change the ice, so the host puts `blend` and `smooth_passes` in every `CarveOp` (sent as `b`, `p`); every PC cuts the same. Old ops and saves without them carve with hard edges. Hard layers, the rock skin and camp posts stay protected: smoothing only touches points the chip itself was allowed to change.
-- **Measured** with `tools/screenshot_tunnel.gd` (a scripted 3.5 m steel pickaxe tunnel at 3.8 m depth, about 900 swings): the player walks 3 m into the smooth tunnel (1 m into the old one, stopped by a ridge). Chip cost goes up about 10 % (plasma cutter about 24 ms instead of 21 on the cloud machine, which varies 20 to 37 ms run to run).
-- **Trade-off:** rounding the ridges removes the ice that formed them, so in a tunnel each swing removes about 1.8x as much ice as before (about +45 % in a random block test). Digging is faster and the pack fills sooner. Ask Avery whether to keep the faster digging or win it back (smaller chips, cheaper ice).
-- **Rejected:** relaxing the mesh vertices (no extra ice, but each vertex may only move within its 6 cm cell, too little for the big ridges, and new ice took about 5x longer to appear: 0.4 s to 2.7 s after a burst of jackhammering); lower tool roughness (0.25 to 0.12 made no visible difference; the ridges come from chips meeting, not from each chip's lumps); a global blur of the ice (would also round untouched ice and finds' hollows).
 
 ## 2026-12-07: Co-op step 2: Steam lobbies through GodotSteam, test App ID 480 for now
 - **Decision:** internet co-op uses Steam lobbies (friends-only, 4 players) and GodotSteam's `SteamMultiplayerPeer`, from the GodotSteam 4.24 GDExtension plugin (free, MIT, installed from the editor's AssetLib). Until Avery has a Steam App ID we use Valve's free test app 480 ("Spacewar"); the ID lives only in `data/steam_config.tres`.
@@ -696,16 +804,3 @@ One entry per technical or design decision: what, why, alternatives considered. 
 
 ## 2026-12-06: GDScript, standard Godot 4.7.2 build
 - **Why:** Godot's built-in language, nothing extra to install, fastest iteration. Performance-critical pieces (ice meshing) may move to C++ GDExtension later behind the same interface.
-
-## 2026-12-20: Upgrades as a tech tree (Avery)
-- **Decision:** the shop is a tech tree instead of a list. 10 categories: Tools (Digging tools and Heat tools paths), Pack, Skills, Automation (a Bears path and a Robots path), Production, Survival, Exploration, Bearville, Museum, Trade. Each upgrade names its category (and path) in its `.tres`; cards sit one column right of the upgrade they need, laid out by `TechTreeLayout` from the existing `requires` links, so no positions are stored. An upgrade that needs one from another category (Hair Dryer needs the Find Scanner, the jackets need the Ice Pick) starts a line and says "Needs X (in Exploration)".
-- **New upgrades** so every category has a tree: Bears (Sharpened Claws, Hauling Sledges, Ice Claws), Robots (Diamond Drill Bits, Turbo Bores), Production (Hydraulic Press, Block Polisher), Bearville (Recruiting Posters, Fish Market, Builder Sleds, Quarry Carts), Museum (Owl's Appraisal, Glass Display Cases, Grand Opening). They are plain stat modifiers, read where the number is used.
-- **Dropped:** the old "Shop" list tab and the "coming later" tool cards. Collection bonuses (Museum) and selling sawn blocks (Trade) are left for later.
-
-## 2026-12-20: Bears walk open air only; diggers dig a staircase of ladders (Avery)
-- **Walk grid:** bears path over floors, not one height per cell. Each 0.5 m column is read top down (0.25 m steps through air, about 1 m through ice, edges refined) into floors with at least 1.3 m of air above, so tunnels, landings and bore bottoms are all walkable and ice never is. Columns are cached and dropped where the ice changes; a search stays within 10 m of the box around its two ends, so a way that doesn't exist costs at most a few thousand columns. First search over fresh ice about 0.4 s, later ones about 50 ms (headless, test machine). No path means no walk: haulers skip that source for 10 s, diggers wait and look again every 10 s.
-- **Ladders:** a new ladder needs the lower column open past the higher floor and its own line clear of ice. Standing ladders are links between the floor at the foot and the floor beside the top. `MachineService` now only replaces a bear ladder within 1 m that also reaches the same height (a longer ladder in the same bore), so a staircase's ladders stay; bear ladders 10 -> 40.
-- **Staircase of ladders, not steps:** Avery asked for steps or ladders, "whatever would be most efficient". A ladder climbs 1 m in 0.8 s (climb 1.2 m/s); walkable steps (0.5 m up per 0.9 m) take 1.6 s per metre and would need a ramp longer than a sector is wide. So a digger digs stages 2.5 m tall, each 0.7 m across from the last and turning a quarter (centre, east, north, west, south, east, ...), leaving the floor above as a landing, and stands a ladder in each finished stage. Stair bites are balls (reach 1.8 m up) instead of the Ice Robot's 3.6 m capsule, so a stage never cuts the landing above it. Ice Robots still bore straight down.
-- **Walk surfaces:** other systems (a bridge) give bears floors with `WorkerPaths.set_walk_surfaces(boxes)` instead of reaching into the grid.
-- **Haulers:** a source that stopped because it is full (digger pile, robot bin) is fetched first, then the most ice. Hauling Sledges was already applied to every pickup; only its description named robot bins.
-- **Sawn blocks on the floor (Avery 2026-12-21):** haulers carry a whole block up to `loose_block_litres` (200 L, times Hauling Sledges) to the bear shop, one hauler per block, sold at the block price with the block's own layer rate (B-031). Bigger blocks still need sawing. Taking it goes through a new `IceBlockService.host_take_by_bear`, so the sawing system still owns its blocks.

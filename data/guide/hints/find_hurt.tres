@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"find_hurt"
+triggers = Array[StringName]([&"find_hurt"])
+title = "The find is getting damaged"
+text = "Aim beside it instead of at it, and use a small tool for the last bit of ice."
+action = &"tool_next"
+action_text = "Change tool"
+urgent = true

@@ -1,14 +1,10 @@
-extends TestCase
+extends LevelTest
 ## Avery's playtest (BUGS B-007): spots in a toothpick-dug patch were see-through
 ## and could not be dug. Rays from above, at a few angles, must all hit ice.
 
 
 func test_toothpick_patch_has_no_holes() -> void:
-	SaveService.save_dir = "user://test_saves"
-	var level: Node3D = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	var level: Node3D = await open_pit()
 	await wait_frames(5)
 	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
 	var sy: float = terrain.surface_y()
@@ -54,11 +50,7 @@ func test_rough_trench_walls_have_no_cracks() -> void:
 	# big brush, then chip its walls sideways and its floor with mixed small
 	# brushes, like a player working along a wall. Rays from above at steep
 	# and shallow angles, over the trench and its rim, must all stop at ice.
-	SaveService.save_dir = "user://test_saves"
-	var level: Node3D = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	var level: Node3D = await open_pit()
 	var terrain: PitTerrain = GameSession.ice.block as PitTerrain
 	var sy: float = terrain.surface_y()
 	var seed: int = 1

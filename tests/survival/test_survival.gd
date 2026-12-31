@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Dying and sleeping (Avery): a night without a jacket freezes you to death
 ## outside the tent, death shows the game-over card and holds saves so the
 ## last save is the way back, co-op players wake up at camp instead, and
@@ -13,12 +13,7 @@ var clock: DayNightService = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	player = level.find_children("*", "PlayerController", true, false)[0] as PlayerController
 	cold = (level.get_node("Hazards") as PitSiteHazards).cold
 	survival = level.get_node("Survival") as PitSiteSurvival

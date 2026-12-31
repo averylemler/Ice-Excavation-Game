@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bucket"
+triggers = Array[StringName]([&"buy:bucket_lift"])
+title = "Bucket Lift"
+text = "Put your ice in the bucket at the bottom of the pit. It rides up and sells by itself."
+action = &"interact"
+action_text = "Load the bucket"

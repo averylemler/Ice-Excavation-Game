@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SoundDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/audio/sound_definition.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/steps/step_ice_1.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://assets/audio/steps/step_ice_2.ogg" id="s2"]
+[ext_resource type="AudioStream" path="res://assets/audio/steps/step_ice_3.ogg" id="s3"]
+[ext_resource type="AudioStream" path="res://assets/audio/steps/step_ice_4.ogg" id="s4"]
+[ext_resource type="AudioStream" path="res://assets/audio/steps/step_ice_5.ogg" id="s5"]
+
+[resource]
+script = ExtResource("1")
+id = &"step_ice"
+streams = Array[AudioStream]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3"), ExtResource("s4"), ExtResource("s5")])
+channel = 0
+volume_db = 0.0
+pitch_spread = 0.07
+loops = false
+full_volume_m = 3.0
+max_distance_m = 28.0
+max_voices = 8
+min_gap = 0.05

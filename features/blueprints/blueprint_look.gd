@@ -75,6 +75,11 @@ static func _solid_for(source: Material) -> ShaderMaterial:
 		if standard.emission_enabled:
 			m.set_shader_parameter(&"emission", Vector3(standard.emission.r, standard.emission.g,
 					standard.emission.b) * standard.emission_energy_multiplier)
+	var worn: ShaderMaterial = source as ShaderMaterial
+	if worn != null and worn.shader == MeshForge.MACHINE.shader:  # built by MeshForge: its colours are in the mesh
+		m.set_shader_parameter(&"from_forge", true)
+		for part: StringName in [&"detail", &"wear", &"grime", &"snow", &"bare_metal"]:
+			m.set_shader_parameter(part, worn.get_shader_parameter(part))
 	_solids[key] = m
 	return m
 

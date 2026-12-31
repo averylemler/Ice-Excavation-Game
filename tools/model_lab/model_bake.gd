@@ -5,18 +5,19 @@ extends RefCounted
 ## (gameplay stand-ins, collision) are left out; sign text is listed separately.
 ## Dev tool. Must NOT change game state.
 
+const LookBake: GDScript = preload("res://tools/model_lab/look_bake.gd")
 const TEXTURE_SIZE: int = 1024
 const TEXTURE_QUALITY: float = 0.8
 
 
-## The visible shapes under `root`: {"node", "mesh", "materials", "xforms"}
+## The visible shapes (without layers of fur) under `root`: {"node", "mesh", "materials", "xforms"}
 ## (transforms in root's space, several for a MultiMesh).
 func parts(root: Node3D) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for node: Node in _all_nodes(root):
 		var shown: Node3D = node as Node3D
-		if shown == null or not _visible_in(shown, root):
-			continue
+		if shown == null or shown.has_meta(&"fur") or not _visible_in(shown, root):
+			continue  # layers of fur only make sense with their shader
 		var at: Transform3D = _in_root(shown, root)
 		if shown is MeshInstance3D and (shown as MeshInstance3D).mesh != null:
 			var mi: MeshInstance3D = shown as MeshInstance3D
@@ -103,10 +104,19 @@ func fingerprint(root: Node3D, shapes: Array[Dictionary]) -> String:
 ## mesh. Returns an error message, or "".
 func save_glb(shapes: Array[Dictionary], path: String) -> String:
 	var tools: Dictionary[Material, SurfaceTool] = {}
+	var looks: RefCounted = LookBake.new()
 	for part: Dictionary in shapes:
 		var mesh: Mesh = part["mesh"]
 		for s: int in mesh.get_surface_count():
 			var mat: Material = (part["materials"] as Array)[s]
+			if LookBake.call(&"is_worn", mat):
+				var pieces: Dictionary[Material, ArrayMesh] = looks.call(&"split", mesh, s)
+				for look: Material in pieces:
+					if not tools.has(look):
+						tools[look] = SurfaceTool.new()
+					for xf: Transform3D in part["xforms"]:
+						tools[look].append_from(pieces[look], 0, xf)
+				continue
 			if not tools.has(mat):
 				tools[mat] = SurfaceTool.new()
 			for xf: Transform3D in part["xforms"]:
@@ -143,6 +153,10 @@ func web_material(mat: Material) -> StandardMaterial3D:
 	var out: StandardMaterial3D = StandardMaterial3D.new()
 	if base == null:
 		out.albedo_color = Color(0.75, 0.88, 0.97)
+		var made: ShaderMaterial = mat as ShaderMaterial
+		for own: StringName in [&"albedo", &"glass"]:  # Bearville's tall buildings: their ice and windows
+			if made != null and made.get_shader_parameter(own) is Color:
+				out.albedo_color = made.get_shader_parameter(own)
 		return out
 	out.albedo_color = base.albedo_color
 	out.roughness = base.roughness

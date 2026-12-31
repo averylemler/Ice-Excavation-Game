@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## The day and night cycle: 12 min of day then 12 of night, darkness fades
 ## over twilight, sunrise and sunset fire once each, a jump (cheat, load)
 ## fires no sunrise, bears are paid at sunrise, the clock is saved, and the
@@ -9,12 +9,7 @@ var clock: DayNightService = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	clock = GameSession.day_night
 	await wait_for_loading_screen(level)
 

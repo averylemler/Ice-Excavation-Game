@@ -6,8 +6,7 @@ extends Node3D
 ## bear shop to a bore, down its ladder and back with a block of ice; on the
 ## ground where they walk, straight down and up where they climb), or
 ## waiting by the shop. The dig marks players set are flags. Each wears its
-## outfit (a hard hat and vest, placeholder for the 3 to 4 real outfits in
-## docs/ASSET_PLAN.md). Also the job board (E opens the bear list, where
+## outfit (WorkerOutfit). Also the job board (E opens the bear list, where
 ## you hire bears and give them jobs). Read-only. Must NOT change game state.
 
 ## The player pressed E on the job board (the level opens the bear list).
@@ -19,7 +18,7 @@ var _workers: WorkerService = null
 var _hopper: HopperService = null
 var _conveyor: ConveyorService = null
 var _robots: RobotService = null
-var _nodes: Array[Dictionary] = []  # {"body": Interactable, "bear": PolarBear, "sign": SignTag}
+var _nodes: Array[Dictionary] = []  # {"body": Interactable, "bear": PolarBear, "dressed": int, "sign": SignTag}
 var _board: WorkerBoard = WorkerBoard.new()
 var _walked: Array[float] = []  # seconds into each bear's trip (or rest after it), on this PC
 var _dug_walk: Array[float] = []  # seconds into each digger's walk, on this PC
@@ -213,7 +212,7 @@ func _refresh() -> void:
 			_walk(i, body, 0.0)
 		if role == WorkerService.Role.OPERATOR and _conveyor.compactor_placed:
 			bear.face(_conveyor.compactor_pos - at)  # looks at the machine it runs
-		_dress(_nodes[i], role == WorkerService.Role.ARTIST)
+		_dress(_nodes[i], bear_data["outfit"] as int, role == WorkerService.Role.ARTIST)
 		if role == WorkerService.Role.ARTIST and _workers.artist.stand_world() != Vector3.INF:
 			bear.face(_workers.artist.block_world() - at)
 			if _workers.artist.carving.is_empty():
@@ -250,20 +249,24 @@ func _make_bear(index: int) -> Dictionary:
 	shape.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape)
 	var bear: PolarBear = PolarBear.new()
+	bear.nature = index + 1
+	bear.model_scale = _workers.config.bear_scale
 	body.add_child(bear)
-	var outfit: int = _workers.bears[index]["outfit"]
-	var crew: Array[MeshInstance3D] = WorkerOutfit.crew(bear, outfit)
 	add_child(body)
 	body.visible = false
-	return {"body": body, "crew": crew, "artist": WorkerOutfit.artist(bear), "bear": bear, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
+	return {"body": body, "bear": bear, "dressed": -1, "sign": AutomationModels.sign(body, Vector3(0.0, 2.35, 0.0), UiStyle.config().green)}
 
 
-# Work clothes, or the artist's.
-func _dress(nodes: Dictionary, artist: bool) -> void:
-	for part: MeshInstance3D in nodes["crew"]:
-		part.visible = not artist
-	for part: MeshInstance3D in nodes["artist"]:
-		part.visible = artist
+# Work clothes, or the artist's. "dressed": its outfit, -2 the artist's, -1 nothing yet.
+func _dress(nodes: Dictionary, outfit: int, artist: bool) -> void:
+	var wanted: int = -2 if artist else outfit
+	if nodes["dressed"] as int == wanted:
+		return
+	nodes["dressed"] = wanted
+	if artist:
+		WorkerOutfit.artist(nodes["bear"] as PolarBear)
+	else:
+		WorkerOutfit.crew(nodes["bear"] as PolarBear, outfit)
 
 
 # E on a bear: a digger waving at camp leads the way to its find.

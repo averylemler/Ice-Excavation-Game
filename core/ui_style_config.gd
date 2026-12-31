@@ -40,7 +40,7 @@ extends Resource
 @export var small_size: int = 15
 @export var prompt_size: int = 20
 @export var message_size: int = 22
-@export var banner_size: int = 48
+@export var banner_size: int = 42
 @export var corner_radius: int = 12
 ## Icon size in the stats card and hints (px).
 @export var icon_size: int = 26

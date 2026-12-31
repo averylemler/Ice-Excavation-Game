@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## The find collection and the walk-in museum: a freed find leaves the ice,
 ## flies to its stand, its label shows when and how well it was found, and
 ## the collection is saved.
@@ -10,12 +10,7 @@ var console: CheatConsole = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	SaveService.delete_save()
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(4242)
+	level = await open_pit()
 	(GameSession.ice.block as PitTerrain).rebuild_all_now()
 	await wait_frames(2)
 	museum = level.get_node("Museum") as Museum

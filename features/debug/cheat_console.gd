@@ -2,7 +2,7 @@ class_name CheatConsole
 extends CanvasLayer
 ## The ~ console. Systems register their own cheats (see each feature's
 ## *_cheats.gd); this file only parses input and shows output.
-## Type `help` to list commands. Stripped from release builds.
+## Type `help` to list commands. Switched off in release builds.
 
 ## Emitted when the console opens/closes (the level pauses player input).
 signal toggled(is_open: bool)
@@ -21,7 +21,15 @@ func _ready() -> void:
 	register(&"log", "log <category> on|off", _cmd_log)
 	Log.line_logged.connect(_print_line)
 	if not OS.is_debug_build():
-		queue_free()
+		switch_off()
+
+
+## Makes the console impossible to open (release builds). It stays in the level:
+## other systems still ask it things, and asking a freed node crashes the game
+## in a release build (BUGS B-062).
+func switch_off() -> void:
+	set_process_input(false)
+	Log.line_logged.disconnect(_print_line)
 
 
 ## Adds a command. `run` receives the arguments (PackedStringArray) and returns

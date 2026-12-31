@@ -20,6 +20,8 @@ signal block_added(block: IceBlock)
 signal block_removed(id: int)
 ## Every PC: a block moved (dropped onto what is below it).
 signal block_moved(block: IceBlock)
+## Every PC: a tool chipped a block here (world), or melted it (sound).
+signal block_chipped(at: Vector3, melted: bool)
 
 @export var config: SawConfig
 
@@ -259,6 +261,7 @@ func _on_chip_applied(id: int, op_data: Dictionary) -> Dictionary:
 		return {"cut": 0.0, "crumbs": 0.0, "crumb_value": 0.0}
 	var op: CarveOp = CarveOp.from_dict(op_data)
 	var cut: float = block.grid.carve(op).litres
+	block_chipped.emit(_terrain.to_global(op.entry_point()), op.melt)
 	var out: Dictionary = _split(block)
 	out["cut"] = cut
 	return out

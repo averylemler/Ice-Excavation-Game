@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GuideHint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/guide/guide_hint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"building"
+triggers = Array[StringName]([&"building"])
+title = "Bearville is growing"
+text = "The bear builds it from the ice you sell. Deeper ice makes bluer houses. With 3 igloos you can hire bears."

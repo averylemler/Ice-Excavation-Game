@@ -1,4 +1,4 @@
-extends TestCase
+extends LevelTest
 ## Sealed pockets in the ice are not drawn while the camera is in the open air
 ## (PitAirMap, BUGS B-033): a find's hollow nobody has dug to is hidden, it
 ## shows once a shaft reaches it, a fresh chip is drawn at once, and from
@@ -11,11 +11,7 @@ var terrain: PitTerrain = null
 
 
 func before_each() -> void:
-	SaveService.save_dir = "user://test_saves"
-	level = (load("res://levels/pit_site.tscn") as PackedScene).instantiate() as Node3D
-	tree.root.add_child(level)
-	await wait_frames(3)
-	GameSession.pit.host_start_pit(SEED)
+	level = await open_pit(SEED)
 	terrain = GameSession.ice.block as PitTerrain
 	terrain.rebuild_all_now()
 

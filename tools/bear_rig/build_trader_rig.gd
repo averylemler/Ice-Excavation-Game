@@ -4,13 +4,14 @@ extends SceneTree
 ## body, makes the arms round, and ties every point to the bones of BearSkin. Run it
 ## again when the Tripo model changes:
 ##   godot --headless --path . -s res://tools/bear_rig/build_trader_rig.gd
-## then import the project (--import). Dev tool. Writes polar_bear_trader_rig.res
-## and polar_bear_trader_rig_color.jpg in assets/village/polar_bear_trader/.
+## then import the project (--import) and run build_bear_looks.gd. Dev tool.
+## Writes polar_bear_trader_rig.res beside this script and
+## polar_bear_trader_rig_color.jpg in assets/village/polar_bear_trader/.
 
 const Fur: GDScript = preload("res://tools/bear_rig/bear_fur.gd")
 const RoundArm: GDScript = preload("res://tools/bear_rig/round_arm.gd")
 const MODEL: String = "res://levels/props/polar_bear_model.tscn"
-const OUT: String = "res://assets/village/polar_bear_trader/polar_bear_trader_rig.res"
+const OUT: String = "res://tools/bear_rig/polar_bear_trader_rig.res"
 const OUT_COLORS: String = "res://assets/village/polar_bear_trader/polar_bear_trader_rig_color.jpg"
 ## Up to PAW_TOP (m) a point belongs to its paw; above HIP to the body. Within
 ## MIDDLE of the middle both paws pull (the apron).

@@ -31,7 +31,7 @@ func before_each() -> void:
 	find.position = Vector3(WIDTH * 0.5, terrain.surface_y() - 3.0, WIDTH * 0.5)
 	find.setup(def)
 	for part: Dictionary in find.cavity_parts():
-		terrain.subtract_shape(part["center"] as Vector3, part["reach"] as float, part["distance"] as Callable)
+		terrain.subtract_shape(part["center"] as Vector3, Vector3.ONE * (part["reach"] as float), part["distance"] as Callable)
 	player = (load("res://features/player/player.tscn") as PackedScene).instantiate() as PlayerController
 	player.name = "1"
 	tree.root.add_child(player)

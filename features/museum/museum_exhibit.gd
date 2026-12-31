@@ -19,15 +19,27 @@ var _model: Node3D = null
 var _unknown: Label3D = Label3D.new()
 var _label: Label3D = Label3D.new()
 var _glass: Node3D = null
+var _barrier: StaticBody3D = null  # a shown giant is solid
+var _turn: float = 0.0
+var _shown: Vector3 = Vector3.ONE  # room the model takes (m)
+var _stand: Vector3 = Vector3.ONE  # length, height, depth
 var _letter_size: float = 0.0022
 
 
 ## Builds the stand (from `stands`) and label for `def` (call once, before
 ## adding to the tree).
-func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int, stands: MuseumStands) -> void:
+## `size` = length, height and depth of a giant's stand, `turn` = how far its
+## model is turned on it (rotation.y).
+func setup(config: MuseumConfig, def: SpecimenDefinition, p_kind: int, stands: MuseumStands, size: Vector3, turn: float) -> void:
 	_config = config
 	definition = def
 	kind = p_kind
+	_turn = turn
+	_shown = GiantRows.shown(config, def) if kind == MuseumLayout.Kind.GIANT else Vector3.ONE * MuseumLayout.fit_of(config, kind)
+	match kind:
+		MuseumLayout.Kind.PODIUM: _stand = MuseumStands.square(config.podium_size)
+		MuseumLayout.Kind.LARGE: _stand = MuseumStands.square(config.large_size)
+		_: _stand = size
 	name = String(def.id)
 	_build_stand(stands)
 	var fit: float = MuseumLayout.fit_of(config, kind)
@@ -79,16 +91,28 @@ func show_record(record: Dictionary) -> void:
 	var found: bool = not record.is_empty()
 	_unknown.visible = not found
 	if found and _model == null:
-		_model = FindModels.display_model(definition, MuseumLayout.fit_of(_config, kind))
+		_model = FindModels.display_model(definition, fit())
 		_model.name = "Model"
+		_model.rotation.y += _turn
 		add_child(_model)
 		FindModels.stand_on(_model, Vector3.ZERO)
+		if kind == MuseumLayout.Kind.GIANT:
+			_barrier = _solid(_shown * 0.85, Vector3(0.0, _shown.y * 0.425, 0.0))
+			_barrier.rotation.y = _turn
 	elif not found and _model != null:
 		remove_child(_model)
 		_model.queue_free()
 		_model = null
+		if _barrier != null:
+			_barrier.queue_free()
+			_barrier = null
 	_label.text = label_text(definition, record)
 	_fit_label()
+
+
+## Longest side (m) the find is shown at.
+func fit() -> float:
+	return maxf(_shown.x, maxf(_shown.y, _shown.z))
 
 
 ## True while the find's model is on show.
@@ -154,8 +178,8 @@ func _label_spot() -> Vector3:
 		MuseumLayout.Kind.PODIUM:
 			return Vector3(0.0, -0.2, _config.podium_size.x * 0.5 - 0.03)  # on the podium's dark panel
 		MuseumLayout.Kind.LARGE:
-			return MuseumStands.plaque_top(_config.large_size, MuseumStands.LARGE_PLAQUE)
-	return MuseumStands.plaque_top(_config.giant_size, MuseumStands.GIANT_PLAQUE)
+			return MuseumStands.plaque_top(_stand, MuseumStands.LARGE_PLAQUE)
+	return MuseumStands.plaque_top(_stand, MuseumStands.GIANT_PLAQUE)
 
 
 # The stand under the find (origin = its top centre), solid for players.
@@ -163,15 +187,11 @@ func _label_spot() -> Vector3:
 func _build_stand(stands: MuseumStands) -> void:
 	if kind == MuseumLayout.Kind.TABLE:
 		return
-	stands.show(self, kind)
-	var s: Vector2 = _config.giant_size
-	match kind:
-		MuseumLayout.Kind.PODIUM: s = _config.podium_size
-		MuseumLayout.Kind.LARGE: s = _config.large_size
-	_solid(Vector3(s.x, s.y, s.x), Vector3(0.0, -s.y * 0.5, 0.0))
+	stands.show(self, kind, _stand)
+	_solid(_stand, Vector3(0.0, -_stand.y * 0.5, 0.0))
 
 
-func _solid(size: Vector3, at: Vector3) -> void:
+func _solid(size: Vector3, at: Vector3) -> StaticBody3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = PhysicsLayers.WORLD
 	body.collision_mask = 0
@@ -182,6 +202,7 @@ func _solid(size: Vector3, at: Vector3) -> void:
 	body.position = at
 	body.add_child(shape)
 	add_child(body)
+	return body
 
 
 # A clear box with a thin brass frame, just bigger than the find's fit.

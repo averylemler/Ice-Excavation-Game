@@ -103,7 +103,9 @@ func _inside(museum: Museum, when: String) -> void:
 	await _look(museum.to_global(Vector3(0.0, 1.7, -0.5)), _at(museum, 0.0, 0.0, 4.4), "m03_entrance" + when)
 	await _look(_at(museum, -5.0, 0.0, 1.8), _at(museum, 9.0, 0.0, 3.6), "m03_main_hall" + when)
 	await _look(_at(museum, -5.5, -2.0, 1.7), _at(museum, 0.0, 0.0, 7.2), "m04_chandelier" + when)
+	var giants: float = museum.layout().giant_length
 	await _look(_at(museum, half - 1.5, 0.0, 2.0), _at(museum, half + 14.0, 0.0, 4.2), "m07_giant_hall" + when)
+	await _look(_at(museum, half + giants + 1.0, 0.0, 1.8), _at(museum, half + 4.0, 0.0, 3.5), "m12_giant_hall_back" + when)
 
 
 func _look(from: Vector3, look_at: Vector3, name: String) -> void:

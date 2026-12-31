@@ -388,6 +388,7 @@ Nothing else may be an autoload without updating this table.
 | Ice hall look: arched windows, vaults, ribs, buttresses, portico, chandelier, wall lamps, ice stands and tables (Avery 2026-12-19) | put together in `features/museum/museum_building.gd`; pieces in `features/museum/look/`: `hall_shell.gd` (one vaulted hall), `hall_end.gd` (round ends), `museum_entrance.gd` (entrance hall), `arched_wall.gd` (walls and windows), `museum_facade.gd`, `ice_chandelier.gd`, `museum_stands.gd`, `hall_mesh.gd` (triangles); materials `data/museum/museum_*.tres`; sizes `data/museum/museum_config.tres`; tests `tests/museum/test_museum_hall.gd` | done |
 | Museum light by day and night (sun shafts, window glow, lamp brightness) | `features/museum/look/museum_light.gd`, wired by `Museum.follow_light` in `levels/pit_site.gd` | done |
 | Museum stands: small finds on tables along the walls, medium on podiums, large on large stands, giant finds in the Giant Finds Hall; the hall gets more lanes (wider) past `max_hall_length` | `features/museum/museum_layout.gd` (`kind_of`, size limits `small_max` / `large_min` in `museum_config.tres`) | done |
+| Giant finds at real size on long low stands, and the length of their hall (Avery) | `features/museum/giant_rows.gd`; sizes `giant_*` in `museum_config.tres`; a model's real size `FindModels.real_size` | done |
 | Exhibit labels (name, first found date and expedition, best quality %, quality word, times found) | `MuseumExhibit.label_text` in `features/museum/museum_exhibit.gd` | done |
 | Screenshots of the museum and an expedition sky | `tools/museum_shots.gd`, `museum_shot_steps.gd` | done |
 | **Expeditions** (section 6.21) | | |
@@ -658,7 +659,9 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **Look:** a European hall made of ice (Avery): `MuseumBuilding` puts together the pieces in `features/museum/look/`; `MuseumLight` makes them follow the time of day and gives the ice the colour of the expedition (`MuseumTint`).
 
-**Shape:** a crescent along the pit's edge with the front door in its middle (Avery). Everything is planned in straight **hall space** (`MuseumLayout`, `HallShell`: halls run along -z, the pit on the -x side) and bent into **museum space** (door at the origin, +z to the camp) by the `HallBend` that `MuseumSite` makes from the pit's rim. To put something in a hall, use `Museum.bend().stand(position, facing)`, or hang it on `hall_anchor` / `giant_anchor`.
+**Shape:** a crescent along the pit's edge with the front door in its middle (Avery). Everything is planned in straight **hall space** (`MuseumLayout`, `HallShell`: halls run along -z, the pit on the -x side) and bent into **museum space** (door at the origin, +z to the camp) by the `HallBend` that `MuseumSite` makes from the pit's rim. To put something in a hall, use `Museum.bend().stand(position, facing)`, or hang it on `hall_anchor` / `giant_anchor` / `centre_anchor` (in front of the giant in the round end).
+
+**Giant finds:** shown at the real size of their model when it fits `giant_room` (Avery: life-size), else shrunk to `giant_fit`. `GiantRows` stands them along both walls and makes the hall as long as they need. A giant model has its long side along x with its front toward +z, or its long side along z with its front at +z; then it stands sideways with its front toward the arch.
 
 **Files:** see `features/museum/README.md`. **Debug:** F3 "Museum" panel; cheats `museum_visit`, `owl_say`. Screenshots: `tools/museum_shots.gd`.
 
@@ -785,6 +788,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
+| 2026-12-31 | Giant finds stand in the museum at real size, and their hall grows to fit them (Avery; section 6.20) |
 | 2026-12-31 | The Hearthstar's stand in the museum (section 6.37), and room for 125 finds and the giants |
 | 2026-12-31 | The museum curves along the pit's edge and its ice changes colour with the expedition (Avery; section 6.20) |
 | 2026-12-26 | The museum is a European hall made of ice (Avery; section 6.20) |

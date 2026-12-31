@@ -8,8 +8,9 @@ extends RefCounted
 ## side with the same lanes: tables along both walls (small finds, several per
 ## table), rows of podiums (medium finds), and large stands down the middle
 ## (large finds). An odd large stand stands in the hall's round end. Past the
-## other wing is the giant finds hall: big plinths in two rows and the last one
-## in its round end. Everything faces the way you come from.
+## other wing is the giant finds hall: giants at real size on long low stands
+## along both walls, facing the middle, and an odd one in its round end.
+## Everything else faces the way you come from.
 ## Grows with the number of finds (Avery's target: 150 finds + 5 giants):
 ## when a lane would make the hall longer than max_hall_length, the hall gets
 ## more lanes of podiums or large stands and grows wider instead.
@@ -18,13 +19,17 @@ enum Kind { TABLE, PODIUM, LARGE, GIANT }
 
 ## One entry per find: {"definition": SpecimenDefinition, "kind": Kind,
 ## "position": Vector3 (where the model's bottom centre stands), "facing":
-## float (rotation.y of the model and label)}.
+## float (rotation.y of the model and label)}. Giants also have "size":
+## Vector3 (length, height, depth of their stand) and "turn": float (the
+## model's own rotation.y on it).
 var exhibits: Array[Dictionary] = []
 ## One per table: {"position": Vector3 (floor, centre), "facing": float}.
 var tables: Array[Dictionary] = []
 ## Length of the main hall and the giant finds hall (m, along -z).
 var main_length: float = 0.0
 var giant_length: float = 0.0
+## From the giants' arch to the front of the stand in the round end (m).
+var centre_front: float = 0.0
 ## Inside width of the main hall and the giant finds hall (m).
 var hall_width: float = 0.0
 var giant_width: float = 0.0
@@ -34,6 +39,7 @@ var large_lanes: int = 1
 
 var _config: MuseumConfig = null
 var _tightest: float = INF
+var _rows: GiantRows = null
 
 
 ## Lays out `definitions` (in collection order) with `config`'s numbers, for
@@ -84,6 +90,14 @@ static func fit_of(config: MuseumConfig, kind: Kind) -> float:
 		Kind.PODIUM: return config.podium_fit
 		Kind.LARGE: return config.large_fit
 	return config.giant_fit
+
+
+## Fits the giants to the curve the halls really follow (MuseumSite.bend).
+## False when that took a longer hall: ask for a new curve and try again.
+func settle(bend: HallBend) -> bool:
+	var fits: bool = _rows.settle(bend, main_length)
+	_follow_rows()
+	return fits
 
 
 ## Length of both halls (m), without their round ends.
@@ -187,12 +201,21 @@ func _lay_large(defs: Array[SpecimenDefinition]) -> float:
 	return end
 
 
-# Giant plinths in two rows past the main hall, facing the arch; an odd one
-# has the round end to itself.
+# The giants' places come from GiantRows; the hall is as long as they need.
 func _lay_giants(defs: Array[SpecimenDefinition]) -> void:
-	giant_length = maxi(defs.size() / 2, 1) * _config.giant_pitch + 1.0
-	for i: int in defs.size():
-		var alone: bool = i == defs.size() - 1 and i % 2 == 0
-		var x: float = 0.0 if alone else _config.giant_row_x * (-1.0 if i % 2 == 0 else 1.0)
-		var along: float = giant_length + giant_width * 0.1 if alone else (i / 2 + 0.5) * _config.giant_pitch + 1.0
-		_add(defs[i], Kind.GIANT, Vector3(x, _config.giant_size.y, -main_length - along), 0.0)
+	_rows = GiantRows.new(_config, defs, giant_width, _tightest)
+	for place: Dictionary in _rows.places:
+		_add(place["definition"] as SpecimenDefinition, Kind.GIANT, Vector3.ZERO, GiantRows.facing(place["x"] as float))
+		exhibits[-1]["size"] = place["size"]
+		exhibits[-1]["turn"] = place["turn"]
+	_follow_rows()
+
+
+# Takes the giants' places over from GiantRows (they are the last exhibits).
+func _follow_rows() -> void:
+	giant_length = _rows.length
+	centre_front = _rows.centre_front
+	var first: int = exhibits.size() - _rows.places.size()
+	for i: int in _rows.places.size():
+		var place: Dictionary = _rows.places[i]
+		exhibits[first + i]["position"] = Vector3(place["x"] as float, (place["size"] as Vector3).y, -main_length - (place["at"] as float))

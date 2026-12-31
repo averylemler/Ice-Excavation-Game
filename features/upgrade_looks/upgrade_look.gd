@@ -9,7 +9,7 @@ extends Resource
 ## The upgrade that shows it.
 @export var upgrade: StringName = &""
 ## Where it goes: an anchor the level registers with UpgradeLooks.add_anchor
-## (museum, museum_hall, museum_giant, bearville, bear_stand, camp).
+## (museum, museum_hall, museum_giant, museum_centre, bearville, bear_stand, camp).
 @export var anchor: StringName = &""
 ## PropKit id of the model.
 @export var prop: StringName = &""

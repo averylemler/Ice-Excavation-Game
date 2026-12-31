@@ -1,8 +1,9 @@
 class_name MuseumStands
 extends RefCounted
-## The ice furniture finds stand on: podiums, large stands, giant plinths and
-## the tables along the walls. Each kind is one mesh, made the first time it
-## is asked for and shared by every stand of that kind.
+## The ice furniture finds stand on: podiums, large stands, the giants'
+## low stands and the tables along the walls. Each kind is one mesh, made the
+## first time it is asked for and shared by every stand of that kind; giants
+## get one each, as long as they are.
 ## Looks only (MuseumExhibit and MuseumBuilding add what players bump into).
 
 ## The plaques in front of big stands: width, height, and distance from the
@@ -36,29 +37,40 @@ func mesh_of(kind: int) -> ArrayMesh:
 		match kind:
 			MuseumLayout.Kind.TABLE: _table(ice, _config.table_size)
 			MuseumLayout.Kind.PODIUM: _podium(ice, _config.podium_size)
-			MuseumLayout.Kind.LARGE: _block(ice, _config.large_size, LARGE_PLAQUE)
-			_: _block(ice, _config.giant_size, GIANT_PLAQUE)
+			_: _block(ice, square(_config.large_size), LARGE_PLAQUE)
 		_made[kind] = ice.mesh(_config.ice_material)
 	return _made[kind]
 
 
-## Shows the stand for `kind` under `parent`.
-func show(parent: Node3D, kind: int) -> MeshInstance3D:
+## The low stand of one giant find: length, height, depth (m).
+func giant_mesh(size: Vector3) -> ArrayMesh:
+	var ice: HallMesh = HallMesh.new()
+	_block(ice, size, GIANT_PLAQUE)
+	return ice.mesh(_config.ice_material)
+
+
+## Length, height and depth of a stand given as side and height.
+static func square(size: Vector2) -> Vector3:
+	return Vector3(size.x, size.y, size.x)
+
+
+## Shows the stand for `kind` under `parent` (`size`: of a giant's stand).
+func show(parent: Node3D, kind: int, size: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.name = "Stand"
-	view.mesh = mesh_of(kind)
+	view.mesh = giant_mesh(size) if kind == MuseumLayout.Kind.GIANT else mesh_of(kind)
 	parent.add_child(view)
 	return view
 
 
 ## Where the text on a plaque starts: just under its top edge, a hair in
 ## front of it (origin = the stand's top centre).
-static func plaque_top(size: Vector2, plaque: Vector3) -> Vector3:
+static func plaque_top(size: Vector3, plaque: Vector3) -> Vector3:
 	return _plaque_middle(size, plaque) + Basis(Vector3.RIGHT, -PLAQUE_LEAN) * Vector3(0.0, plaque.y * 0.42, 0.055)
 
 
-static func _plaque_middle(size: Vector2, plaque: Vector3) -> Vector3:
-	return Vector3(0.0, -size.y + plaque.y * 0.5, size.x * 0.5 + plaque.z)
+static func _plaque_middle(size: Vector3, plaque: Vector3) -> Vector3:
+	return Vector3(0.0, -size.y + plaque.y * 0.5, size.z * 0.5 + plaque.z)
 
 
 static func _podium(ice: HallMesh, size: Vector2) -> void:
@@ -78,13 +90,14 @@ static func _podium(ice: HallMesh, size: Vector2) -> void:
 
 
 # A low, wide stand of two steps, with a tilted plaque in front of it.
-static func _block(ice: HallMesh, size: Vector2, plaque: Vector3) -> void:
+static func _block(ice: HallMesh, size: Vector3, plaque: Vector3) -> void:
 	var w: float = size.x
 	var h: float = size.y
+	var d: float = size.z
 	ice.paint(ArchedWall.DEEP)
-	ice.taper_box(Vector3(w, h * 0.45, w), Vector2(w - 0.06, w - 0.06), Vector3(0.0, -h * 0.775, 0.0))
+	ice.taper_box(Vector3(w, h * 0.45, d), Vector2(w - 0.06, d - 0.06), Vector3(0.0, -h * 0.775, 0.0))
 	ice.paint(ArchedWall.TRIM)
-	ice.taper_box(Vector3(w - 0.24, h * 0.55, w - 0.24), Vector2(w - 0.32, w - 0.32), Vector3(0.0, -h * 0.275, 0.0))
+	ice.taper_box(Vector3(w - 0.24, h * 0.55, d - 0.24), Vector2(w - 0.32, d - 0.32), Vector3(0.0, -h * 0.275, 0.0))
 	ice.paint(ArchedWall.PLAQUE)
 	ice.place = Transform3D(Basis(Vector3.RIGHT, -PLAQUE_LEAN), _plaque_middle(size, plaque))
 	ice.box(Vector3(plaque.x, plaque.y, 0.08), Vector3.ZERO)

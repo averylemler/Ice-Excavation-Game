@@ -16,6 +16,17 @@ static func display_model(def: SpecimenDefinition, fit: float) -> Node3D:
 	return model
 
 
+## Length (x), height and depth (m) of a find at full size: its model's, or
+## its ice block's while it has no model.
+static func real_size(def: SpecimenDefinition) -> Vector3:
+	if def.scene == null:
+		return def.block_size
+	var model: Node3D = display_model(def, 0.0)
+	var size: Vector3 = visual_bounds(model).size
+	model.free()
+	return size
+
+
 ## Scale that makes the model's visible size fit in a cube of `fit` metres.
 static func fit_scale(model: Node3D, fit: float) -> float:
 	var size: Vector3 = visual_bounds(model).size / maxf(model.scale.x, 0.0001)

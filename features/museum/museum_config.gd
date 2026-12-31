@@ -117,12 +117,20 @@ extends Resource
 @export var giant_bay_length: float = 6.0
 @export var giant_window_half: float = 1.4
 @export var giant_window_spring: float = 7.0
-## Plinths: side, height, spacing (m); two rows this far from the middle.
-@export var giant_size: Vector2 = Vector2(6.0, 0.6)
-@export var giant_pitch: float = 8.6
-@export var giant_row_x: float = 5.0
-## Biggest side of a shown giant find (m).
+## Least length without the round end (m); it grows with the giants in it.
+@export var giant_least_length: float = 18.0
+## Giants up to this size (length, height, depth in m) are shown at real size.
+@export var giant_room: Vector3 = Vector3(16.0, 11.0, 8.5)
+## Bigger ones are shrunk until their longest side is this long (m).
 @export var giant_fit: float = 5.0
+## Their stands: height, and how far they stick out round the find (m).
+@export var giant_stand_height: float = 0.4
+@export var giant_margin: float = 0.3
+## Floor (m) between two stands, between a stand and the wall behind it, and
+## from the arch to the first stands.
+@export var giant_aisle: float = 1.6
+@export var giant_from_wall: float = 2.4
+@export var giant_first: float = 2.0
 
 @export_group("Hearthstar")
 ## The Hearthstar stands across from the front door, under the chandelier:

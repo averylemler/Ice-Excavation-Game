@@ -23,6 +23,8 @@ var owl: OwlCurator = OwlCurator.new()
 var front_anchor: Node3D = Node3D.new()
 var hall_anchor: Node3D = Node3D.new()
 var giant_anchor: Node3D = Node3D.new()
+## In front of the giant in the round end, facing the arch.
+var centre_anchor: Node3D = Node3D.new()
 
 var _collection: CollectionService = null
 var _pit_config: PitConfig = null
@@ -66,6 +68,8 @@ func bind(collection: CollectionService, specimens: SpecimenService, pit_config:
 	add_child(hall_anchor)
 	giant_anchor.name = "LooksGiant"
 	add_child(giant_anchor)
+	centre_anchor.name = "LooksCentre"
+	add_child(centre_anchor)
 	if GameSession.upgrades != null:
 		GameSession.upgrades.stats_changed.connect(_apply_glass)
 	if GameSession.expedition != null:
@@ -118,8 +122,8 @@ func fly_in(find: Specimen) -> void:
 	add_child(flyer)
 	flyer.global_transform = find.global_transform
 	var top: Vector3 = flyer.global_position + Vector3.UP * config.rise_height
-	var end_scale: float = FindModels.fit_scale(flyer, MuseumLayout.fit_of(config, exhibit.kind))
-	var target: Vector3 = exhibit.global_position + Vector3.UP * MuseumLayout.fit_of(config, exhibit.kind) * 0.5
+	var end_scale: float = FindModels.fit_scale(flyer, exhibit.fit())
+	var target: Vector3 = exhibit.global_position + Vector3.UP * exhibit.fit() * 0.5
 	var tween: Tween = flyer.create_tween()
 	tween.tween_property(flyer, "global_position", top, config.rise_seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -201,7 +205,8 @@ func _build(bridge_length: float) -> void:
 		var exhibit: MuseumExhibit = MuseumExhibit.new()
 		var def: SpecimenDefinition = entry["definition"]
 		var kind: int = entry["kind"]
-		exhibit.setup(config, def, kind, _stands)
+		exhibit.setup(config, def, kind, _stands, entry.get("size", Vector3.ZERO) as Vector3,
+				entry.get("turn", 0.0) as float)
 		exhibit.transform = _bend.stand(entry["position"] as Vector3, entry["facing"] as float)
 		_shell.add_child(exhibit)
 		_exhibits[def.id] = exhibit
@@ -220,6 +225,7 @@ func _build(bridge_length: float) -> void:
 	owl.rotation.y = atan2(-config.owl_spot.x, config.owl_spot.y)
 	hall_anchor.transform = _bend.frame(-_layout.main_length * 0.5)
 	giant_anchor.transform = _bend.frame(-_layout.main_length - _layout.giant_length * 0.5)
+	centre_anchor.transform = _bend.frame(-_layout.main_length - _layout.centre_front)
 	_refresh_all()
 	_apply_glass()
 

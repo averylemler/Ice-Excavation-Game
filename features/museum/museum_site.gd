@@ -40,7 +40,8 @@ func _init(config: MuseumConfig, pit: PitConfig) -> void:
 	tightest = (direction * (front + config.entrance_length) - _centre).length() * config.tightest_bend
 
 
-## The curve for halls of this layout, in museum space.
+## The curve for halls of this layout, in museum space. Also settles the
+## layout's giants along it, which can make their hall longer.
 func bend(layout: MuseumLayout) -> HallBend:
 	var half: float = layout.hall_width * 0.5 + _config.wall_thickness
 	var before: float = layout.main_length * 0.5 + SPARE
@@ -66,7 +67,9 @@ func bend(layout: MuseumLayout) -> HallBend:
 		lift += 1.0
 	for i: int in line.size():
 		line[i] = _to_museum(line[i])
-	return HallBend.new(line, zero, layout.main_length * 0.5)
+	var out: HallBend = HallBend.new(line, zero, layout.main_length * 0.5)
+	out.end_at(layout.total_length())
+	return out if layout.settle(out) else bend(layout)
 
 
 ## Metres from the pit's rim to a point of museum space (tests; below 0 = over the pit).

@@ -63,6 +63,7 @@ func test_you_can_walk_in_and_round_to_the_giants() -> void:
 			check(not _way_blocked(_in_hall(wing * at, aisle), _in_hall(wing * (at + 1.0), aisle)), "down wing %d at %.0f m" % [wing, at])
 			at += 1.0
 	check(not _way_blocked(_in_hall(half - 1.0), _in_hall(half + 3.0)), "under the arch to the giants")
+	check(not _way_blocked(_in_hall(half + 3.0), _in_hall(half + hall.centre_front - 1.5)), "and on between them")
 	check(_way_blocked(Vector3(4.0, 0.0, -2.8), Vector3(4.0, 0.0, 2.0)), "the front wall is solid")
 	var side: float = hall.hall_width * 0.5
 	check(_way_blocked(_in_hall(0.0, side - 1.2), _in_hall(0.0, side + 2.0)), "so are the walls under the windows")
@@ -89,6 +90,38 @@ func test_there_is_room_for_125_finds_and_the_giants() -> void:
 	check(plan.hall_width < 32.0 and plan.main_length <= museum.config.max_hall_length + 1.0,
 			"still a hall, not a hangar (%.0f x %.0f m)" % [plan.main_length, plan.hall_width])
 	_check_plan(defs)
+
+
+# Avery: the giant finds are life-size and fit in the museum. The planned
+# five (width, height, length): tugboat, spinosaurus, locomotive, jade dragon
+# and the tree of the green lost city.
+func test_giants_are_shown_at_real_size() -> void:
+	var defs: Array[SpecimenDefinition] = []
+	for def: SpecimenDefinition in GameSession.collection.all_definitions():
+		if not def.is_final:
+			defs.append(def)
+	for size: Vector3 in [Vector3(4.5, 8.0, 15.0), Vector3(2.5, 5.6, 14.0), Vector3(2.9, 3.9, 12.0),
+			Vector3(3.0, 4.8, 12.0), Vector3(5.0, 8.0, 7.0)]:
+		var def: SpecimenDefinition = SpecimenDefinition.new()
+		def.id = StringName("giant_%.1f_%.0f" % [size.x, size.z])
+		def.is_final = true
+		def.block_size = size
+		check(GiantRows.shown(museum.config, def).is_equal_approx(size), "%s at real size" % def.id)
+		defs.append(def)
+	var plan: MuseumLayout = MuseumLayout.new(museum.config, defs, MuseumSite.new(museum.config, GameSession.pit.config).tightest)
+	MuseumSite.new(museum.config, GameSession.pit.config).bend(plan)
+	check(plan.giant_length < 40.0, "still a hall, not a hangar (%.1f m)" % plan.giant_length)
+	var hall: HallShell.Hall = MuseumBuilding.giant_hall(museum.config, plan)
+	for entry: Dictionary in plan.exhibits:
+		if entry["kind"] == MuseumLayout.Kind.GIANT:
+			var shown: Vector3 = GiantRows.shown(museum.config, entry["definition"] as SpecimenDefinition)
+			var at: Vector3 = entry["position"]
+			var out: float = absf(at.x) + minf(shown.x, shown.z) * 0.5
+			check(at.y + shown.y < hall.vault_y(out) - 0.5, "%s stands clear of the vault" % (entry["definition"] as SpecimenDefinition).id)
+	_check_plan(defs)
+	var ship: SpecimenDefinition = SpecimenDefinition.new()
+	ship.block_size = Vector3(102.0, 36.0, 17.0)
+	check_near(GiantRows.shown(museum.config, ship).x, museum.config.giant_fit, 0.01, "what can't fit is shown small")
 
 
 # Lays `defs` out for every size of pit: the halls stay beside the rim, off
@@ -127,7 +160,9 @@ func _check_plan(defs: Array[SpecimenDefinition]) -> void:
 			match kind:
 				MuseumLayout.Kind.PODIUM: r = 0.45
 				MuseumLayout.Kind.LARGE: r = 1.75
-				MuseumLayout.Kind.GIANT: r = 3.1
+				MuseumLayout.Kind.GIANT:
+					_check_giant(size, bend, plan, entry)
+					continue
 			spots.append({"at": bend.bent(entry["position"] as Vector3), "r": r})
 		for table: Dictionary in plan.tables:
 			for end: float in [-1.0, 0.0, 1.0]:
@@ -142,7 +177,48 @@ func _check_plan(defs: Array[SpecimenDefinition]) -> void:
 				var gap: Vector3 = (spots[i]["at"] as Vector3) - (spots[j]["at"] as Vector3)
 				var far: float = Vector2(gap.x, gap.z).length() - (spots[i]["r"] as float) - (spots[j]["r"] as float)
 				check(far > 0.15, "size %d: stands %d and %d keep apart (%.2f m)" % [size, i, j, far])
+		for entry: Dictionary in plan.exhibits:
+			for other: Dictionary in plan.exhibits:
+				if entry["kind"] == MuseumLayout.Kind.GIANT and other["kind"] == MuseumLayout.Kind.GIANT and entry != other:
+					var near: float = INF
+					var theirs: PackedVector2Array = _outline(bend, other)
+					for p: Vector2 in _outline(bend, entry):
+						for q: Vector2 in theirs:
+							near = minf(near, p.distance_to(q))
+					check(near > 1.2, "size %d: room to walk between %s and %s (%.2f m)" % [size,
+							(entry["definition"] as SpecimenDefinition).id, (other["definition"] as SpecimenDefinition).id, near])
 	pit.use_size(size_now)
+
+
+# Points round the edge of a giant's stand, seen from above (museum space).
+func _outline(bend: HallBend, entry: Dictionary) -> PackedVector2Array:
+	var at: Transform3D = bend.stand(entry["position"] as Vector3, entry["facing"] as float)
+	var size: Vector3 = entry["size"]
+	var out: PackedVector2Array = PackedVector2Array()
+	for i: int in 13:
+		var t: float = i / 12.0 - 0.5
+		for s: float in [-0.5, 0.5]:
+			for p: Vector3 in [at * Vector3(t * size.x, 0.0, s * size.z), at * Vector3(s * size.x, 0.0, t * size.z)]:
+				out.append(Vector2(p.x, p.z))
+	return out
+
+
+# A giant's stand keeps a way to walk between it and the walls.
+func _check_giant(size: int, bend: HallBend, plan: MuseumLayout, entry: Dictionary) -> void:
+	var half: float = plan.giant_width * 0.5
+	var end: Transform3D = bend.frame(-plan.total_length())
+	var walls: PackedVector2Array = PackedVector2Array()
+	for i: int in 121:
+		var round_it: Vector3 = end * Vector3(cos(PI * i / 120.0) * half, 0.0, -sin(PI * i / 120.0) * half)
+		walls.append(Vector2(round_it.x, round_it.z))
+		for side: float in [-half, half]:
+			var p: Vector3 = bend.bent(Vector3(side, 0.0, -plan.main_length - plan.giant_length * i / 120.0))
+			walls.append(Vector2(p.x, p.z))
+	var near: float = INF
+	for p: Vector2 in _outline(bend, entry):
+		for q: Vector2 in walls:
+			near = minf(near, p.distance_to(q))
+	check(near > 1.2, "size %d: room to walk behind %s (%.2f m)" % [size, (entry["definition"] as SpecimenDefinition).id, near])
 
 
 func test_the_ice_takes_the_colour_of_each_site() -> void:

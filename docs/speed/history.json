@@ -908,9 +908,140 @@
      "worst_ms": 2.76200008392334
     }
    },
-   "repeats": 2,
+   "repeats": 2.0,
    "version": "263f5e9",
    "yardstick_ms": 9.942
+  },
+  {
+   "all_ice_ms": 44753.254,
+   "busy": false,
+   "changes": [],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-25T17:45:06-07:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 356.0,
+     "memory_mb": 776.496060371399,
+     "stutter_ms": 1.99500000476837,
+     "triangles": 1015555.0,
+     "work_ms": 1.26319791666667,
+     "worst_ms": 2.5090000629425
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 370.0,
+     "memory_mb": 856.137505531311,
+     "stutter_ms": 2.47000002861023,
+     "triangles": 1107051.0,
+     "work_ms": 1.45840833333333,
+     "worst_ms": 3.16400003433228
+    },
+    "digging": {
+     "chunks_rebuilt": 315.0,
+     "draw_calls": 435.0,
+     "memory_mb": 797.36709690094,
+     "stutter_ms": 29.1700000762939,
+     "triangles": 1128335.0,
+     "work_ms": 4.86620208333333,
+     "worst_ms": 69.9779968261719
+    },
+    "factory": {
+     "chunks_rebuilt": 96.0,
+     "draw_calls": 727.0,
+     "memory_mb": 872.382526397705,
+     "stutter_ms": 7.86100006103516,
+     "triangles": 1078386.0,
+     "work_ms": 3.58981234177215,
+     "worst_ms": 130.289001464844
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 943.0,
+     "memory_mb": 860.240102767944,
+     "stutter_ms": 3.72000002861023,
+     "triangles": 1266048.0,
+     "work_ms": 1.51998958333333,
+     "worst_ms": 5.71199989318848
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 251.0,
+     "memory_mb": 863.677568435669,
+     "stutter_ms": 2.34299993515015,
+     "triangles": 1136998.0,
+     "work_ms": 1.62389583333333,
+     "worst_ms": 3.11100006103516
+    }
+   },
+   "label": "Harder ice, longer pits, new prices, bears walk without sliding",
+   "new_pit_ms": 10890.104,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 356.0,
+     "memory_mb": 776.496060371399,
+     "stutter_ms": 1.90699994564056,
+     "triangles": 1015555.0,
+     "work_ms": 1.14422916666667,
+     "worst_ms": 2.10500001907349
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 370.0,
+     "memory_mb": 856.137307167053,
+     "stutter_ms": 2.31299996376038,
+     "triangles": 1107051.0,
+     "work_ms": 1.34101041666667,
+     "worst_ms": 3.08599996566772
+    },
+    "digging": {
+     "chunks_rebuilt": 311.0,
+     "draw_calls": 435.0,
+     "memory_mb": 797.240075111389,
+     "stutter_ms": 25.5809993743896,
+     "triangles": 1128335.0,
+     "work_ms": 4.70436156729428,
+     "worst_ms": 33.2890014648438
+    },
+    "factory": {
+     "chunks_rebuilt": 96.0,
+     "draw_calls": 727.0,
+     "memory_mb": 872.351226806641,
+     "stutter_ms": 7.30700016021729,
+     "triangles": 1078386.0,
+     "work_ms": 3.58512919303797,
+     "worst_ms": 124.5
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 943.0,
+     "memory_mb": 860.235456466675,
+     "stutter_ms": 3.25799989700317,
+     "triangles": 1266048.0,
+     "work_ms": 1.49919791666667,
+     "worst_ms": 3.87899994850159
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 251.0,
+     "memory_mb": 863.677339553833,
+     "stutter_ms": 2.18199992179871,
+     "triangles": 1136998.0,
+     "work_ms": 1.53702291666667,
+     "worst_ms": 2.72300004959106
+    }
+   },
+   "repeats": 2,
+   "version": "c742fa9",
+   "yardstick_ms": 9.805
   }
  ]
 }

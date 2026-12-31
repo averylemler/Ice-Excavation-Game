@@ -1039,9 +1039,169 @@
      "worst_ms": 2.72300004959106
     }
    },
-   "repeats": 2,
+   "repeats": 2.0,
    "version": "c742fa9",
    "yardstick_ms": 9.805
+  },
+  {
+   "all_ice_ms": 39285.729,
+   "busy": false,
+   "changes": [
+    {
+     "before": 25.5809993743896,
+     "metric": "stutter_ms",
+     "now": 15.5920000076294,
+     "place": "digging",
+     "slower": false
+    },
+    {
+     "before": 1.49919791666667,
+     "metric": "work_ms",
+     "now": 2.00005,
+     "place": "find",
+     "slower": true
+    },
+    {
+     "before": 1.53702291666667,
+     "metric": "work_ms",
+     "now": 2.34231041666667,
+     "place": "village",
+     "slower": true
+    },
+    {
+     "before": 2.18199992179871,
+     "metric": "stutter_ms",
+     "now": 3.41899991035461,
+     "place": "village",
+     "slower": true
+    }
+   ],
+   "computer": {
+    "graphics_card": "none",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "system": "Linux",
+    "threads": 4.0
+   },
+   "date": "2026-12-31T21:11:38+00:00",
+   "format": 1.0,
+   "graphics_trusted": false,
+   "highest": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 375.0,
+     "memory_mb": 1029.74746227264,
+     "stutter_ms": 3.0789999961853,
+     "triangles": 1526220.0,
+     "work_ms": 1.8329125,
+     "worst_ms": 4.47599983215332
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 397.0,
+     "memory_mb": 1109.30255222321,
+     "stutter_ms": 3.30399990081787,
+     "triangles": 1304106.0,
+     "work_ms": 1.97008958333333,
+     "worst_ms": 4.68200016021729
+    },
+    "digging": {
+     "chunks_rebuilt": 346.0,
+     "draw_calls": 479.0,
+     "memory_mb": 1050.45892047882,
+     "stutter_ms": 15.8680000305176,
+     "triangles": 1526553.0,
+     "work_ms": 4.34788541666666,
+     "worst_ms": 22.42799949646
+    },
+    "factory": {
+     "chunks_rebuilt": 96.0,
+     "draw_calls": 317.0,
+     "memory_mb": 1135.23022651672,
+     "stutter_ms": 8.92000007629395,
+     "triangles": 1773593.0,
+     "work_ms": 4.27731432017543,
+     "worst_ms": 81.4250030517578
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 710.0,
+     "memory_mb": 1113.59032058716,
+     "stutter_ms": 3.60899996757507,
+     "triangles": 1654513.0,
+     "work_ms": 2.12059375,
+     "worst_ms": 4.39300012588501
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 550.0,
+     "memory_mb": 1128.41904830933,
+     "stutter_ms": 3.61500000953674,
+     "triangles": 2963628.0,
+     "work_ms": 2.46361458333333,
+     "worst_ms": 4.40399980545044
+    }
+   },
+   "label": "PRs 68 to 77 merged",
+   "new_pit_ms": 7807.478,
+   "places": {
+    "camp": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 375.0,
+     "memory_mb": 1029.74732494354,
+     "stutter_ms": 2.19799995422363,
+     "triangles": 1526220.0,
+     "work_ms": 1.42579583333333,
+     "worst_ms": 3.90199995040894
+    },
+    "deep_pit": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 397.0,
+     "memory_mb": 1109.28054904938,
+     "stutter_ms": 2.70799994468689,
+     "triangles": 1304106.0,
+     "work_ms": 1.68035,
+     "worst_ms": 2.96600008010864
+    },
+    "digging": {
+     "chunks_rebuilt": 312.0,
+     "draw_calls": 479.0,
+     "memory_mb": 1050.26613712311,
+     "stutter_ms": 15.5920000076294,
+     "triangles": 1526553.0,
+     "work_ms": 3.93965,
+     "worst_ms": 19.5809993743896
+    },
+    "factory": {
+     "chunks_rebuilt": 96.0,
+     "draw_calls": 317.0,
+     "memory_mb": 1134.77153968811,
+     "stutter_ms": 8.84500026702881,
+     "triangles": 1773593.0,
+     "work_ms": 4.16640951754386,
+     "worst_ms": 78.8809967041016
+    },
+    "find": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 710.0,
+     "memory_mb": 1113.58891296387,
+     "stutter_ms": 3.57999992370605,
+     "triangles": 1654513.0,
+     "work_ms": 2.00005,
+     "worst_ms": 4.0479998588562
+    },
+    "village": {
+     "chunks_rebuilt": 0.0,
+     "draw_calls": 550.0,
+     "memory_mb": 1128.41523361206,
+     "stutter_ms": 3.41899991035461,
+     "triangles": 2963628.0,
+     "work_ms": 2.34231041666667,
+     "worst_ms": 3.81299996376038
+    }
+   },
+   "repeats": 2,
+   "version": "b9a4e7f",
+   "yardstick_ms": 9.827
   }
  ]
 }

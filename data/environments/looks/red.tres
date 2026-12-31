@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnvironmentLook" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/environments/environment_look.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/environments/bears/lost_bear_cinder.glb" id="2"]
+[ext_resource type="Resource" path="res://data/environments/layouts/red_town.tres" id="3"]
+[ext_resource type="Resource" path="res://data/environments/layouts/red_city.tres" id="4"]
+[ext_resource type="Resource" path="res://data/environments/layouts/red_scenery.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"red"
+order = 3
+site_name = "Ember Ridge"
+town_name = "Bearcano"
+city_name = "Emberhall"
+lost_bear_name = "Cinder"
+lost_bear = ExtResource("2")
+layer_names = PackedStringArray("Ash Snow", "Ember Frost", "Coral Ice", "Ruby Ice", "Garnet Ice", "Magma Ice", "Dragonheart Ice")
+layer_colors = PackedColorArray(0.9843, 0.8392, 0.7961, 1, 0.9686, 0.702, 0.6431, 1, 0.902, 0.4392, 0.3725, 1, 0.8118, 0.2314, 0.2039, 1, 0.6275, 0.1333, 0.1569, 1, 0.4275, 0.0588, 0.0941, 1, 0.2392, 0.0275, 0.051, 1)
+find_ids = Array[StringName]([&"trilobite", &"ammonite", &"obsidian_arrowhead", &"fire_opal", &"lump_of_coal", &"fire_salamander", &"miners_helmet", &"dinosaur_footprint", &"blacksmiths_tongs", &"giant_ruby_geode", &"blacksmiths_anvil", &"dragon_egg", &"dinosaur_nest", &"dinosaur_skull", &"obsidian_sword", &"mine_cart", &"dimetrodon_skeleton", &"ankylosaurus", &"statue_from_atlantis", &"bronze_forge_bell", &"iron_meteorite", &"t_rex_skull", &"pterosaur_skeleton", &"ember_dragon", &"phoenix"])
+sky_top = Color(0.102, 0.0627, 0.0941, 1)
+sky_horizon = Color(0.7686, 0.2863, 0.1725, 1)
+fog_color = Color(0.5412, 0.2275, 0.1725, 1)
+fog_density = 0.0014
+sun_yaw_degrees = -50.0
+sun_pitch_degrees = -32.0
+sun_color = Color(1, 0.7059, 0.5569, 1)
+sun_energy = 1.0
+ambient_energy = 0.8
+has_aurora = false
+cave_fog = Color(0.2275, 0.0784, 0.0706, 1)
+window_color = Color(1, 0.6039, 0.2353, 1)
+cloth_color = Color(0.4784, 0.0824, 0.0863, 1)
+town = ExtResource("3")
+city = ExtResource("4")
+scenery = ExtResource("5")

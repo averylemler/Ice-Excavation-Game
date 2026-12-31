@@ -14,6 +14,8 @@ extends Resource
 ## True for the giant final finds (one per map, at the very bottom of the pit).
 ## Final finds are never put in a layer's find_pool; PitConfig.final_finds lists them.
 @export var is_final: bool = false
+## Id of an older find this one took the place of, so saved games keep it.
+@export var replaces: StringName = &""
 @export_group("Ice block")
 ## Size of the ice block in metres.
 @export var block_size: Vector3 = Vector3(1.5, 1.5, 1.5)

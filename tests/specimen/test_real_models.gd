@@ -20,7 +20,11 @@ const REAL_MODELS: Array[String] = [
 	"res://data/specimens/narwhal.tres",
 	"res://data/specimens/ice_king.tres",
 	"res://data/specimens/frost_dragon.tres",
-	"res://data/specimens/sunken_cathedral.tres",
+	"res://data/specimens/steam_tugboat.tres",
+	"res://data/specimens/mosswick_tree_statue.tres",
+	"res://data/specimens/spinosaurus_skeleton.tres",
+	"res://data/specimens/mining_locomotive.tres",
+	"res://data/specimens/jade_dragon.tres",
 ]
 
 var _made: Array[Node] = []

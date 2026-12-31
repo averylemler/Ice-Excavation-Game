@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnvironmentLook" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://features/environments/environment_look.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/environments/bears/lost_bear_halden.glb" id="2"]
+[ext_resource type="Resource" path="res://data/environments/layouts/blue_town.tres" id="3"]
+[ext_resource type="Resource" path="res://data/environments/layouts/blue_city.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"blue"
+order = 0
+site_name = "Frostmere Basin"
+town_name = "Bearville"
+city_name = "Tidehold"
+lost_bear_name = "Halden"
+lost_bear = ExtResource("2")
+layer_names = PackedStringArray("Fresh Snowpack", "Firn", "Glacier Ice", "Blue Ice", "Ancient Blue Ice", "Black Ice", "Primordial Ice")
+layer_colors = PackedColorArray(0.902, 0.9569, 0.9843, 1, 0.8118, 0.9176, 0.9725, 1, 0.6235, 0.8157, 0.9333, 1, 0.2941, 0.6235, 0.8471, 1, 0.1686, 0.4706, 0.7412, 1, 0.0588, 0.2902, 0.5804, 1, 0.0392, 0.1843, 0.3882, 1)
+find_ids = Array[StringName]([&"frozen_fish", &"lost_mitten", &"tin_can", &"old_boot", &"frozen_starfish", &"pufferfish", &"explorers_lantern", &"viking_helmet", &"message_in_a_bottle", &"king_crab", &"walrus_tusk", &"wooden_sled", &"puffin", &"brass_telescope", &"seal_pup", &"angler_fish", &"ships_wheel", &"penguin_pair", &"treasure_chest", &"polar_bear_cub", &"sea_turtle", &"narwhal", &"orca", &"viking_longship", &"sea_serpent"])
+sky_top = Color(0.1843, 0.4, 0.6706, 1)
+sky_horizon = Color(0.8118, 0.8863, 0.9412, 1)
+fog_color = Color(0.7647, 0.8471, 0.9176, 1)
+fog_density = 0.0012
+sun_yaw_degrees = 35.0
+sun_pitch_degrees = -32.0
+sun_color = Color(1, 0.9529, 0.8667, 1)
+sun_energy = 1.3
+ambient_energy = 0.6
+has_aurora = false
+cave_fog = Color(0.0863, 0.2157, 0.3686, 1)
+window_color = Color(1, 0.7686, 0.4196, 1)
+cloth_color = Color(0.1216, 0.3098, 0.5412, 1)
+town = ExtResource("3")
+city = ExtResource("4")

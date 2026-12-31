@@ -1,0 +1,1022 @@
+[gd_scene load_steps=104 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/specimens/miners_helmet/miners_helmet.glb" id="2"]
+
+[sub_resource type="SphereMesh" id="s0"]
+radius = 0.1018
+height = 0.2036
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s1"]
+radius = 0.0859
+height = 0.1718
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s2"]
+radius = 0.0649
+height = 0.1299
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s3"]
+radius = 0.0522
+height = 0.1045
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s4"]
+radius = 0.0522
+height = 0.1045
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s5"]
+radius = 0.0522
+height = 0.1045
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s6"]
+radius = 0.0501
+height = 0.1003
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s7"]
+radius = 0.0439
+height = 0.0877
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s8"]
+radius = 0.0439
+height = 0.0877
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s9"]
+radius = 0.0439
+height = 0.0877
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s10"]
+radius = 0.0445
+height = 0.0889
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s11"]
+radius = 0.0379
+height = 0.0758
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s12"]
+radius = 0.0372
+height = 0.0744
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s13"]
+radius = 0.0357
+height = 0.0714
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s14"]
+radius = 0.0379
+height = 0.0758
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s15"]
+radius = 0.0379
+height = 0.0758
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s16"]
+radius = 0.0349
+height = 0.0699
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s17"]
+radius = 0.0349
+height = 0.0699
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s18"]
+radius = 0.0357
+height = 0.0714
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s19"]
+radius = 0.0379
+height = 0.0758
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s20"]
+radius = 0.0316
+height = 0.0633
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s21"]
+radius = 0.0341
+height = 0.0683
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s22"]
+radius = 0.0333
+height = 0.0667
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s23"]
+radius = 0.0308
+height = 0.0615
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s24"]
+radius = 0.0308
+height = 0.0615
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s25"]
+radius = 0.0316
+height = 0.0633
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s26"]
+radius = 0.0289
+height = 0.0578
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s27"]
+radius = 0.0308
+height = 0.0615
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s28"]
+radius = 0.0269
+height = 0.0539
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s29"]
+radius = 0.0279
+height = 0.0559
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s30"]
+radius = 0.0248
+height = 0.0495
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s31"]
+radius = 0.0248
+height = 0.0495
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s32"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s33"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s34"]
+radius = 0.0259
+height = 0.0518
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s35"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s36"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s37"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s38"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s39"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s40"]
+radius = 0.0248
+height = 0.0495
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s41"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s42"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s43"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s44"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s45"]
+radius = 0.0236
+height = 0.0472
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s46"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s47"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s48"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s49"]
+radius = 0.0224
+height = 0.0448
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s50"]
+radius = 0.0197
+height = 0.0393
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s51"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s52"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s53"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s54"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s55"]
+radius = 0.0197
+height = 0.0393
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s56"]
+radius = 0.0197
+height = 0.0393
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s57"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s58"]
+radius = 0.0197
+height = 0.0393
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s59"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s60"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s61"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s62"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s63"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s64"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s65"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s66"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s67"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s68"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s69"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s70"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s71"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s72"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s73"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s74"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s75"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s76"]
+radius = 0.0181
+height = 0.0363
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s77"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s78"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s79"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s80"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s81"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s82"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s83"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s84"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s85"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s86"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s87"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s88"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s89"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s90"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s91"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s92"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s93"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s94"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s95"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s96"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s97"]
+radius = 0.0165
+height = 0.0329
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s98"]
+radius = 0.0145
+height = 0.0291
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s99"]
+radius = 0.0145
+height = 0.0291
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="s100"]
+radius = 0.0145
+height = 0.0291
+radial_segments = 16
+rings = 8
+
+[node name="MinersHelmet" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="ShapeParts" type="Node3D" parent="."]
+visible = false
+
+[node name="Part0" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0126, -0.0092, -0.0679)
+mesh = SubResource("s0")
+
+[node name="Part1" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055, -0.0235, 0.0537)
+mesh = SubResource("s1")
+
+[node name="Part2" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0804, -0.0378, -0.0035)
+mesh = SubResource("s2")
+
+[node name="Part3" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0913, -0.0664, 0.0251)
+mesh = SubResource("s3")
+
+[node name="Part4" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, -0.0163, 0.1539)
+mesh = SubResource("s4")
+
+[node name="Part5" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, -0.0664, -0.1681)
+mesh = SubResource("s5")
+
+[node name="Part6" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0804, -0.0593, -0.118)
+mesh = SubResource("s6")
+
+[node name="Part7" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1128, -0.0736, -0.0679)
+mesh = SubResource("s7")
+
+[node name="Part8" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0913, -0.0736, -0.1252)
+mesh = SubResource("s8")
+
+[node name="Part9" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0804, -0.0736, 0.0752)
+mesh = SubResource("s9")
+
+[node name="Part10" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.109, -0.0736, -0.0679)
+mesh = SubResource("s10")
+
+[node name="Part11" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0627, -0.0807, -0.1681)
+mesh = SubResource("s11")
+
+[node name="Part12" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0518, 0.0481, 0.0108)
+mesh = SubResource("s12")
+
+[node name="Part13" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0555, -0.0807, 0.1181)
+mesh = SubResource("s13")
+
+[node name="Part14" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0446, -0.0807, 0.1253)
+mesh = SubResource("s14")
+
+[node name="Part15" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055, -0.0807, 0.1396)
+mesh = SubResource("s15")
+
+[node name="Part16" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0446, -0.0163, -0.1681)
+mesh = SubResource("s16")
+
+[node name="Part17" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1019, -0.0163, -0.0822)
+mesh = SubResource("s17")
+
+[node name="Part18" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0732, -0.0807, -0.1752)
+mesh = SubResource("s18")
+
+[node name="Part19" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, 0.0051, 0.2254)
+mesh = SubResource("s19")
+
+[node name="Part20" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0913, 0.0123, 0.0179)
+mesh = SubResource("s20")
+
+[node name="Part21" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, 0.0695, 0.0179)
+mesh = SubResource("s21")
+
+[node name="Part22" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0913, -0.0807, 0.0895)
+mesh = SubResource("s22")
+
+[node name="Part23" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1233, -0.0879, 0.0394)
+mesh = SubResource("s23")
+
+[node name="Part24" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1199, -0.0449, -0.025)
+mesh = SubResource("s24")
+
+[node name="Part25" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0875, 0.0338, -0.025)
+mesh = SubResource("s25")
+
+[node name="Part26" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, 0.0051, -0.1824)
+mesh = SubResource("s26")
+
+[node name="Part27" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1342, -0.0807, -0.0178)
+mesh = SubResource("s27")
+
+[node name="Part28" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0804, -0.002, -0.1395)
+mesh = SubResource("s28")
+
+[node name="Part29" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1376, -0.0879, 0.0036)
+mesh = SubResource("s29")
+
+[node name="Part30" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1128, -0.002, -0.0107)
+mesh = SubResource("s30")
+
+[node name="Part31" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0875, 0.0195, 0.0466)
+mesh = SubResource("s31")
+
+[node name="Part32" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1448, -0.095, -0.0321)
+mesh = SubResource("s32")
+
+[node name="Part33" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0484, -0.095, -0.211)
+mesh = SubResource("s33")
+
+[node name="Part34" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0555, 0.0552, 0.0179)
+mesh = SubResource("s34")
+
+[node name="Part35" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1305, -0.095, -0.1108)
+mesh = SubResource("s35")
+
+[node name="Part36" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0518, -0.095, -0.211)
+mesh = SubResource("s36")
+
+[node name="Part37" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1271, -0.095, 0.068)
+mesh = SubResource("s37")
+
+[node name="Part38" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1128, -0.095, -0.1681)
+mesh = SubResource("s38")
+
+[node name="Part39" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1162, -0.095, -0.1538)
+mesh = SubResource("s39")
+
+[node name="Part40" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0412, -0.0235, -0.1824)
+mesh = SubResource("s40")
+
+[node name="Part41" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0126, -0.095, -0.2253)
+mesh = SubResource("s41")
+
+[node name="Part42" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0947, 0.0338, -0.0679)
+mesh = SubResource("s42")
+
+[node name="Part43" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, 0.0338, 0.1897)
+mesh = SubResource("s43")
+
+[node name="Part44" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0699, -0.0306, -0.1681)
+mesh = SubResource("s44")
+
+[node name="Part45" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0303, -0.095, -0.0035)
+mesh = SubResource("s45")
+
+[node name="Part46" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0232, -0.095, -0.2253)
+mesh = SubResource("s46")
+
+[node name="Part47" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1486, -0.095, 0.0179)
+mesh = SubResource("s47")
+
+[node name="Part48" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055, 0.0481, 0.2397)
+mesh = SubResource("s48")
+
+[node name="Part49" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0484, -0.095, 0.161)
+mesh = SubResource("s49")
+
+[node name="Part50" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0017, 0.0481, -0.1681)
+mesh = SubResource("s50")
+
+[node name="Part51" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0947, 0.0195, -0.118)
+mesh = SubResource("s51")
+
+[node name="Part52" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1376, -0.095, 0.0752)
+mesh = SubResource("s52")
+
+[node name="Part53" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1414, -0.095, -0.1252)
+mesh = SubResource("s53")
+
+[node name="Part54" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1056, -0.0092, 0.0537)
+mesh = SubResource("s54")
+
+[node name="Part55" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0518, 0.0266, -0.1609)
+mesh = SubResource("s55")
+
+[node name="Part56" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1233, -0.095, 0.0966)
+mesh = SubResource("s56")
+
+[node name="Part57" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055, 0.0982, -0.0178)
+mesh = SubResource("s57")
+
+[node name="Part58" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0947, -0.095, 0.1253)
+mesh = SubResource("s58")
+
+[node name="Part59" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0375, 0.0338, 0.2397)
+mesh = SubResource("s59")
+
+[node name="Part60" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0661, 0.0695, -0.0321)
+mesh = SubResource("s60")
+
+[node name="Part61" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0518, -0.095, 0.1682)
+mesh = SubResource("s61")
+
+[node name="Part62" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1557, -0.095, -0.0465)
+mesh = SubResource("s62")
+
+[node name="Part63" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0412, 0.0195, 0.2397)
+mesh = SubResource("s63")
+
+[node name="Part64" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0947, 0.0338, -0.0965)
+mesh = SubResource("s64")
+
+[node name="Part65" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0842, 0.0481, 0.0036)
+mesh = SubResource("s65")
+
+[node name="Part66" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0875, -0.0092, 0.0823)
+mesh = SubResource("s66")
+
+[node name="Part67" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1162, 0.0195, -0.0465)
+mesh = SubResource("s67")
+
+[node name="Part68" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1591, -0.095, -0.0608)
+mesh = SubResource("s68")
+
+[node name="Part69" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1519, -0.095, -0.0894)
+mesh = SubResource("s69")
+
+[node name="Part70" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0947, 0.0338, 0.0179)
+mesh = SubResource("s70")
+
+[node name="Part71" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0985, -0.095, -0.1967)
+mesh = SubResource("s71")
+
+[node name="Part72" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0232, -0.095, 0.1753)
+mesh = SubResource("s72")
+
+[node name="Part73" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1019, -0.0235, 0.068)
+mesh = SubResource("s73")
+
+[node name="Part74" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0446, 0.0624, 0.0537)
+mesh = SubResource("s74")
+
+[node name="Part75" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0198, 0.0409, 0.161)
+mesh = SubResource("s75")
+
+[node name="Part76" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1486, -0.095, 0.0466)
+mesh = SubResource("s76")
+
+[node name="Part77" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0985, -0.1022, 0.1396)
+mesh = SubResource("s77")
+
+[node name="Part78" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1591, -0.1022, 0.0394)
+mesh = SubResource("s78")
+
+[node name="Part79" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1486, -0.1022, -0.1037)
+mesh = SubResource("s79")
+
+[node name="Part80" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1448, -0.1022, -0.1395)
+mesh = SubResource("s80")
+
+[node name="Part81" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1128, -0.1022, 0.1181)
+mesh = SubResource("s81")
+
+[node name="Part82" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0804, -0.1022, -0.2182)
+mesh = SubResource("s82")
+
+[node name="Part83" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0198, -0.1022, 0.1825)
+mesh = SubResource("s83")
+
+[node name="Part84" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0446, 0.0838, -0.0178)
+mesh = SubResource("s84")
+
+[node name="Part85" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0913, -0.0092, -0.1538)
+mesh = SubResource("s85")
+
+[node name="Part86" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1663, -0.1022, -0.0107)
+mesh = SubResource("s86")
+
+[node name="Part87" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0412, 0.0838, -0.0035)
+mesh = SubResource("s87")
+
+[node name="Part88" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0732, -0.1022, 0.161)
+mesh = SubResource("s88")
+
+[node name="Part89" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1629, -0.1022, -0.0822)
+mesh = SubResource("s89")
+
+[node name="Part90" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.109, -0.1022, -0.1896)
+mesh = SubResource("s90")
+
+[node name="Part91" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0446, -0.002, 0.2469)
+mesh = SubResource("s91")
+
+[node name="Part92" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1342, -0.1022, 0.0966)
+mesh = SubResource("s92")
+
+[node name="Part93" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.077, -0.1022, -0.2182)
+mesh = SubResource("s93")
+
+[node name="Part94" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0341, 0.0481, 0.2469)
+mesh = SubResource("s94")
+
+[node name="Part95" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1342, -0.1022, -0.1466)
+mesh = SubResource("s95")
+
+[node name="Part96" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.077, -0.1022, 0.1539)
+mesh = SubResource("s96")
+
+[node name="Part97" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0269, -0.0235, 0.2469)
+mesh = SubResource("s97")
+
+[node name="Part98" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0232, 0.0409, 0.161)
+mesh = SubResource("s98")
+
+[node name="Part99" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0555, 0.0051, -0.1752)
+mesh = SubResource("s99")
+
+[node name="Part100" type="MeshInstance3D" parent="ShapeParts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0055, -0.0235, -0.211)
+mesh = SubResource("s100")

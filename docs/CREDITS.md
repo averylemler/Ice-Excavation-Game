@@ -29,13 +29,26 @@ Before shipping, re-read Tripo's current Terms of Service and plan page, because
 | Narwhal | `assets/specimens/narwhal/` | `01a25377-e889-7b91-81d5-2543bd3433b6` | "A realistic narwhal whale swimming straight, long spiral ivory tusk pointing forward, mottled grey and white speckled skin, small flippers, tail flukes spread, photorealistic, single creature, no base" | Same |
 | Frozen Ice King (original character) | `assets/specimens/ice_king/` | `01a25378-fb29-73e7-a1da-e27411395827` | "An original frozen ice king seated on a tall throne carved from jagged blue ice, crown of sharp icicles, pale frost-covered skin, long white beard with frost, tattered dark fur cloak, holding an ice sceptre, eyes closed, photorealistic dark fantasy, single figure with throne" | Same |
 | Frost dragon | `assets/specimens/frost_dragon/` | `01a25378-fe0e-7b6a-9af2-83131f2b6b9c` | "A realistic frost dragon with huge leathery wings spread wide, long neck and tail, pale blue and white scales covered in frost, icy spikes along its spine, horns, claws, mouth slightly open, photorealistic fantasy creature, single creature, no base" | Same |
-| Sunken Cathedral (final find) | `assets/specimens/sunken_cathedral/` | `01a25379-fccf-753a-a294-cc1b528e8975` | "A large ancient Gothic stone cathedral, one tall pointed spire and two bell towers at the front, long nave with flying buttresses, big rose window, pointed arched stained glass windows, weathered grey stone stained with frost and old seawater marks, photorealistic architecture, whole building, no ground" | Same, textures 2048 px |
+| Sunken Cathedral (was a final find; not used since 2026-12-31, model kept) | `assets/specimens/sunken_cathedral/` | `01a25379-fccf-753a-a294-cc1b528e8975` | "A large ancient Gothic stone cathedral, one tall pointed spire and two bell towers at the front, long nave with flying buttresses, big rose window, pointed arched stained glass windows, weathered grey stone stained with frost and old seawater marks, photorealistic architecture, whole building, no ground" | Same, textures 2048 px |
 | Expedition tent | `assets/camp/expedition_tent/` | `01a2538f-bfd1-7b06-b212-faf5ebbaa943` | "A polar expedition tent, large orange canvas dome tent with a vestibule entrance flap rolled open, taut guy ropes staked to the ground, snow piled along the bottom edges, frost on the fabric, photorealistic, single object, flat base" | Same |
 | Tool shop table | `assets/camp/shop_table/` | `01a2538f-c2d1-7452-ac3d-9fcfb7a0d33c` | "A rugged wooden folding work table at an arctic camp with excavation tools laid out on top: ice picks, a chisel, a hammer, a small shovel, brushes, a hand drill, a coil of rope and a lantern, light dusting of snow, photorealistic, single object, flat base" | Same |
 | Mountain range (background, placed 9 times) | `assets/camp/mountain_range/` | `01a2538f-c64b-76d4-8d68-0dbd30f4bad1` | "A wide arctic mountain range, several jagged snow-capped peaks of different heights, dark grey rock cliffs showing through deep snow, glaciers in the valleys between peaks, photorealistic landscape, long and wide, flat base" | Same, textures 2048 px |
 | Polar bear trader | `assets/village/polar_bear_trader/` | `01a25391-65c6-7aa4-bef9-7e746d88366c` | "A friendly realistic polar bear standing upright on its hind legs like a shopkeeper, wearing a knitted red scarf and a brown leather work apron, front paws held in front of its belly, thick cream-white fur, black nose, calm kind expression, photorealistic, single character, standing on flat ground" | Same |
 | Owl curator | `assets/village/owl_curator/` | `01a25391-68d2-7e63-839a-70cec5c5e82b` | "A realistic snowy owl museum curator perched upright, wearing small round brass spectacles and a dark green tweed waistcoat with a tiny pocket watch chain, white feathers with black flecks, yellow eyes, wise and dignified, photorealistic, single character, standing on flat base" | Same |
 | Bear's ice stand | `assets/village/bear_stand/` | `01a25392-ad62-7a41-89a9-a24e4ba9d000` | "A small rustic arctic trading stall, wooden counter built on a base of stacked clear blue ice blocks, a striped red and white canvas awning on two wooden posts, a hanging wooden sign board, a big metal bucket and an ice scale on the counter, light snow on top, photorealistic, single object, flat base" | Same |
+
+## Models made by script (no third-party content)
+
+Shaped, coloured and baked by Claude with Python scripts in [Blender](https://www.blender.org) 5.3 (a free tool; what you make with it is yours). No Tripo credits, no downloaded models, photos or textures. They are still AI-generated content for Steam's survey. The scripts are in the project's files under `environment-art/scripts/`.
+
+| Asset | Files |
+|---|---|
+| The 84 new finds (`data/environments/finds/`) | `assets/specimens/<find>/` |
+| The five life-size giants: steam tugboat, Mosswick tree statue, Spinosaurus skeleton, mining locomotive, jade dragon | `assets/specimens/<find>/` |
+| Land, trees and rocks of Aurora Pines, Amber Dunes, Ember Ridge and Blossom Vale | `assets/environments/scenery/` |
+| Lost city buildings, town signs, landmarks and props | `assets/environments/kit/`, `assets/environments/textures/` |
+
+Two are made from Tripo models already listed above, so those terms apply to them too: the five lost bears and the three townsfolk (`assets/environments/bears/`, from the polar bear trader) and the Ember Dragon (`assets/specimens/ember_dragon/`, the Frost Dragon with new colours).
 
 ## Fonts
 

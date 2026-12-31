@@ -76,7 +76,7 @@ static func final_find(config: PitConfig, seed: int, chosen: StringName = &"") -
 	if config.final_finds.is_empty():
 		return null
 	for def: SpecimenDefinition in config.final_finds:
-		if def.id == chosen:
+		if def.id == chosen or (chosen != &"" and def.replaces == chosen):
 			return def
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed ^ FINAL_SALT

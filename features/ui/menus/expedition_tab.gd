@@ -90,7 +90,7 @@ func _start(size: int) -> void:
 
 func _name_of(id: StringName) -> String:
 	for def: SpecimenDefinition in GameSession.pit.config.final_finds:
-		if def.id == id:
+		if def.id == id or (id != &"" and def.replaces == id):
 			return def.display_name
 	return String(id) if id != &"" else "?"
 

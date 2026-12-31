@@ -112,3 +112,25 @@ func test_town_fits_every_pit_and_the_bear_walks_round_buildings() -> void:
 					var near: Vector3 = Geometry3D.get_closest_point_to_segment(layout.plot(j), path[k - 1], path[k])
 					var room: float = near.distance_to(layout.plot(j)) - VillageBuildings.footprint(config.plan[j])
 					check(room > 0.2, "size %d: on the way to %s %d the bear is %.1f m from %s %d" % [size, config.plan[i], i, room, config.plan[j], j])
+
+
+func test_stadium_bears_have_the_realistic_body() -> void:
+	var building: VillageBuilding = VillageBuilding.new()
+	building.setup(&"stadium", 6, Color.WHITE, 0.0)
+	tree.root.add_child(building)
+	var fans: int = 0
+	for node: Node in building.find_children("*", "MultiMeshInstance3D", true, false):
+		var crowd: MultiMesh = (node as MultiMeshInstance3D).multimesh
+		var look: ShaderMaterial = crowd.mesh.surface_get_material(0) as ShaderMaterial if crowd.mesh is ArrayMesh else null
+		if look != null and look.shader == BearSkin.SKIN_SHADER:
+			fans += crowd.instance_count
+			var tall: float = crowd.mesh.get_aabb().end.y
+			check(tall > 1.5 and tall < 2.3, "a waving fan is %.2f m tall" % tall)
+	check(fans == VillageFittings.FANS.size(), "%d fans on the stands" % fans)
+	await tree.process_frame
+	var players: Array[Node] = building.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is PolarBear)
+	check(players.size() == 2, "%d hockey players" % players.size())
+	for node: Node in players:
+		var paw: Vector3 = (node as PolarBear).paw()
+		check(paw.y > 0.4 and paw.y < 1.4 and paw.z > 0.2, "a player holds the stick in front of it, at %s" % paw)
+	building.queue_free()

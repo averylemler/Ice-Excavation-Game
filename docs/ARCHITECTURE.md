@@ -325,7 +325,7 @@ Nothing else may be an autoload without updating this table.
 | Save / load | `features/save/save_service.gd`, `save_migrations.gd` | done |
 | Safe saving and backups (5 of your pit about 10 minutes apart, the last 3 pits a new pit replaced), falling back to a backup when the save is damaged | `features/save/save_files.gd` (`SaveFiles`), numbers `data/save/save_config.tres`; the message in `levels/pit_site.gd` | done |
 | Title screen > Go back to an older save | `features/ui/title/backup_list.gd` -> `SaveService.restore_backup()` | done |
-| Crash reports: notice a crash at the next start, write a report, card on the title screen with the folder | `features/crash_reports/` (section 6.37), `features/ui/title/crash_notice.gd` | done |
+| Crash reports: notice a crash at the next start, write a report, card on the title screen with the folder | `features/crash_reports/` (section 6.39), `features/ui/title/crash_notice.gd` | done |
 | Windows version that runs without Godot (zip), engine licence texts | `tools/build_windows.sh`, `tools/write_licences.gd`, `export_presets.cfg`; version number `config/version` in `project.godot` (and the two version lines in `export_presets.cfg`) | done |
 | Game icon | `assets/ui/app_icon.png` | done (placeholder) |
 | Debug overlay (one label per panel, laid out again only when its text changes: B-033) and cheat console | `features/debug/*`, cheats in each feature's `*_cheats.gd`; every panel and cheat of the pit level registered by `levels/pit_site_debug.gd` (`PitSiteDebug`, was `level_common.gd`) | done |
@@ -803,7 +803,7 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **Must NOT:** know where pieces lie (the lost cities will call `request_take_piece`). **Files:** see `features/hearthstar/README.md`. **Debug:** F3 "Hearthstar"; cheats `hearthstar_piece <1-5 | all>`, `hearthstar_reset`.
 
-### 6.37 Crash reports
+### 6.39 Crash reports
 
 **Responsibility:** knowing what went wrong on a player's PC. While an exported game runs, `user://crash_reports/running.txt` exists; closing the game removes it. If it is still there at the next start, the last session crashed or was killed: `CrashReports` writes `crash_<date>.txt` with the game version, Windows version, graphics card, the errors and the end of that session's log, and the title screen shows a card that opens the folder. The Windows user name is taken out of paths. Nothing is sent anywhere.
 
@@ -813,7 +813,7 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **Debug:** F3 "Crash logs" panel; cheats `crash_report`, `crash_folder`. Numbers in `data/crash_reports/crash_config.tres`. Tests: `tests/crash_reports/`.
 
-### 6.35 Audio
+### 6.38 Audio
 - **Purpose:** the game's sounds, on each PC by itself. Nothing is networked or saved: every PC already gets the signals (a carve, a sale, a robot's shot), so each plays its own.
 - **Listeners** (`DigSounds`, `Footsteps`, `CampSounds`, `MachineSounds`, `BearSounds`, `Ambience`, `InterfaceSounds`) hear signals or look at what is running and call `Sfx` or `SoundLoops`. `PitSiteAudio` makes them. Gameplay code knows nothing about sound, except the few `step_sound` metas and a tool's `hit_sound` / `motor_sound`.
 - **`Sfx`** (static, not an autoload) plays one-shots: nothing is made if the sound is out of earshot, played a moment ago (`min_gap`) or already has `max_voices` going. **`SoundLoops`** keeps hums going while someone calls `hold()`, the nearest 10 only.
@@ -857,22 +857,23 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
-| 2026-12-30 | Art for the five environments: 84 new finds, the Ember Dragon, land, town extras, lost cities and lost bears, not in play yet (Avery; section 6.35) |
-| 2026-12-26 | Bearville's tall buildings and stadium (Avery): higher the deeper the ice, windows lit at night, a working clock; the bear walks lanes between the rings (section 6.19) |
-| 2026-12-26 | Realistic bears (Avery): workers, artist and families share the trader's body, layered fur, fitted clothes, knees, blinking and looking around (section 5, "How bears look") |
-| 2026-12-26 | Sound: digging, tools, steps, selling, finds, machines, bears, wind and menus; effects and wind volume sliders (section 6.35) |
-| 2026-12-26 | The trader's arms move: shoulders and elbows cut from its one-piece Tripo model (`tools/bear_rig/`) |
-| 2026-12-26 | Speed and cleanup: cheaper chips (BUGS B-070, B-071), faster new pits, `tools/run_tests.sh` and `LevelTest`; `pit_store.gd`, `pit_meshes.gd` and `bucket_lift.gd` split off |
-| 2026-12-26 | Backup saves, crash reports (section 6.37), Windows build script |
-| 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
-| 2026-12-26 | Better-looking tools and machines, built in code with `MeshForge` (`core/look/`), one mesh and one shared material each; power tools point forward in the hand |
-| 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
-| 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
+| 2026-12-31 | PRs 68 to 77 combined; the stadium's players and fans have the realistic bears' body (`BearSkin.still()`, `PolarBear.paw()`) |
 | 2026-12-31 | Giant finds stand in the museum at real size, and their hall grows to fit them (Avery; section 6.20) |
 | 2026-12-31 | Life-size giant finds in a smaller chamber; the five lost cities rebuilt as five different places, dark until lit (Avery; section 6.35) |
 | 2026-12-31 | The Hearthstar's stand in the museum (section 6.37), and room for 125 finds and the giants |
 | 2026-12-31 | The museum curves along the pit's edge and its ice changes colour with the expedition (Avery; section 6.20) |
+| 2026-12-30 | Art for the five environments: 84 new finds, the Ember Dragon, land, town extras, lost cities and lost bears, not in play yet (Avery; section 6.35) |
+| 2026-12-26 | Bearville's tall buildings and stadium (Avery): higher the deeper the ice, windows lit at night, a working clock; the bear walks lanes between the rings (section 6.19) |
+| 2026-12-26 | Realistic bears (Avery): workers, artist and families share the trader's body, layered fur, fitted clothes, knees, blinking and looking around (section 5, "How bears look") |
+| 2026-12-26 | Sound: digging, tools, steps, selling, finds, machines, bears, wind and menus; effects and wind volume sliders (section 6.38) |
+| 2026-12-26 | The trader's arms move: shoulders and elbows cut from its one-piece Tripo model (`tools/bear_rig/`) |
+| 2026-12-26 | Speed and cleanup: cheaper chips (BUGS B-070, B-071), faster new pits, `tools/run_tests.sh` and `LevelTest`; `pit_store.gd`, `pit_meshes.gd` and `bucket_lift.gd` split off |
+| 2026-12-26 | Backup saves, crash reports (section 6.39), Windows build script |
+| 2026-12-26 | Better-looking tools and machines, built in code with `MeshForge` (`core/look/`), one mesh and one shared material each; power tools point forward in the hand |
 | 2026-12-26 | The museum is a European hall made of ice (Avery; section 6.20) |
+| 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
+| 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
+| 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
 | 2026-12-22 | Belt Splitter, Storage Silo, Sorter, Ice Polisher and clear ice; the bear artist and its sculptures (Avery; sections 6.25, 6.26); ice on belts carries its layer |
 | 2026-12-22 | Haulers take ice only from diggers, unconnected compactors and the floor (Avery), use the bucket lift deep in the pit, and walk between trips instead of jumping (section 6.26); `WorkerSources` and `WorkerRoutes` split out of `WorkerHaulers`; the builder bear leaves every 750 lbs |
 | 2026-12-22 | Cave-ins: 12 s warning and a visible collapse; control tips switch, warmth meter above the tips; Bearville lampposts spread out and posters on the lodge and lampposts (Avery; sections 6.19, 6.24, 6.33) |
@@ -884,8 +885,8 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-20 | Building & Decor category, lampposts and the night pause, hole covers, bridges, decor, visible upgrades, 10+ upgrades in every category (sections 6.32, 6.33) |
 | 2026-12-20 | Many conveyor systems (Avery): hoppers, Block Compactors and the new Trading Chute built from paid blueprints filled with ice (`features/blueprints/`), belt build flow with no N key, arrows fixed (B-043), blocks 1.5x, the bear's stand moved to the pit's edge (sections 6.19, 6.25) |
 | 2026-12-20 | Bearville: 41 buildings in three rings, about 6 per ice layer, 500 lbs a trip, no banked ice past the waiting building (BUGS B-029) |
-| 2026-12-19 | Saws cut drawn lines; closed shapes pop out as ice blocks that must be sawn under 40 lbs to carry and sell (section 6.30) |
 | 2026-12-20 | Death and sleeping (Avery): nights without a jacket and cave-ins kill, game-over card back to the last save, sleeping bag in the tent sleeps the night away (section 6.30) |
+| 2026-12-19 | Saws cut drawn lines; closed shapes pop out as ice blocks that must be sawn under 40 lbs to carry and sell (section 6.30) |
 | 2026-12-18 | Dug space inside a mound shows through the mound's ice too (`PitDugMap` scans from the mound's top, BUGS B-026) |
 | 2026-12-15 | UI pass (Avery): Lilita One + Quicksand, shared style and menu theme, stats card, keycap prompts, changing hints, F1 / Settings controls list, B build menu, icon hotbar, bear list, signs that fit and show when close (section 6.9, map rows under "UI pass") |
 | 2026-12-15 | Day and night cycle: 12 min day, 12 min night, moving sun, moon, camp lanterns, HUD clock, bears paid at sunrise (section 6.29) |
@@ -894,6 +895,7 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-09 | Hidden caves with chests and hidden upgrades, cave-ins and support beams, deep cold and jackets (sections 6.22 to 6.24); co-op from the title screen with a version check; Bearville waits for deeper ice |
 | 2026-12-09 | Expeditions (section 6.21): new site and giant find after each claim, pits favour finds not collected yet; the find board became a walk-in museum with tables, podiums, large stands, labels and a Giant Finds Hall (6.20) |
 | 2026-12-09 | Code quality check after PR 19: chamber and surroundings share one rock-body builder, tool swing animations are a named enum (`ToolDefinition.Motion`) |
+| 2026-12-09 | Late-game tools: Hand Saw, Ice Auger, Chainsaw, Mining Laser, Blowtorch, Steam Lance, Thermal Lance; beam (capsule) chips; `rank` vs `tier` |
 | 2026-12-08 | Bearville is a small town (fire pit, town square, ice tower, lodge, great hall, 18 homes) and grows with litres of ice sold |
 | 2026-12-08 | Deep pit: 42 m of ice in 7 layers, rim widens 50 % going down, dig through the floor into the chamber with the life-size final find (4 placeholder models), save schema 4 |
 | 2026-12-08 | Cleanup pass: single-block leftovers and dead code removed, `pit_volume.gd` and `pit_site.gd` split (`PitRegion.from_volume`, `PitCutShape.fill`, `pit_site_debug.gd`, `pit_player_gear.gd`), new pack / rumor / scanner tests |
@@ -903,15 +905,14 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 | 2026-12-08 | 12 new Tripo finds across all 7 layers and the first giant final find (Sunken Cathedral, `is_final`) |
 | 2026-12-07 | Steam lobbies: host on Steam, invite friends, join friends (test App ID 480) |
 | 2026-12-07 | Pit round 3: the single-block levels are gone (the pit is the whole game; Avery); loading screen (melting ice block); drift-like mounds and a "Dig here" sign; crouch; find collection and the find board |
-| 2026-12-09 | Late-game tools: Hand Saw, Ice Auger, Chainsaw, Mining Laser, Blowtorch, Steam Lance, Thermal Lance; beam (capsule) chips; `rank` vs `tier` |
 | 2026-12-07 | Round pit rim (`PitOutline`), bigger camp deck, mound finds only in mounds |
 | 2026-12-07 | Heat tools (side branch, Water Canister), rappel hooks (section 6.17), cold cases (section 6.18) |
 | 2026-12-07 | Real models for penguin pair, Triceratops skull and UFO (Tripo AI) |
 | 2026-12-07 | Pit round 2: 40 x 40 m, 7 layers, mounds with starter finds, Find Scanner, rescue tether, snowbird, background meshing (`PitMeshQueue`), mesh hole fix (BUGS B-007) |
 | 2026-12-07 | Open pit prototype: sparse pit ice with 3 layers and tool hardness, random finds by layer, ladders, bucket lift, compactor, rumor letters, separate pit save; `IceTerrain` base class; levels mode kept behind a menu switch |
 | 2026-12-07 | Real models for bone, fish and fox (Tripo AI) with hidden sphere stand-ins; `docs/CREDITS.md` |
-| 2026-12-06 | First draft |
 | 2026-12-07 | Co-op over LAN: host/join/leave, late-join sync, Co-op tab, two-game smoke test |
+| 2026-12-06 | First draft |
 | 2026-12-06 | Round 2: climbing out of pits, tool ladder (toothpick to plasma cutter), 12 levels, pacing test, save schema 3 |
 | 2026-12-06 | Visuals pass: ice shader v2, dig-site scenery, crate/shop models, lighting |
 | 2026-12-06 | Content: 8 finds, progression + Dig menu + compendium, upgrade ladder, gentle chip |

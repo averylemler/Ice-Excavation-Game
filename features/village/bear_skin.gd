@@ -159,6 +159,46 @@ func aim_leg(side: int, body: Transform3D, paw: Transform3D) -> void:
 	set_bone_pose(HEMS[side], Transform3D(body.basis, knee))
 
 
+## Where the paw at x above 0 is now, in the model.
+func paw() -> Vector3:
+	return get_bone_global_pose(LOWER[1]) * ((HAND - ELBOW) * _grow)
+
+
+## The bear as it stands now as one mesh without bones or fur, for a crowd
+## (VillageFittings).
+func still() -> ArrayMesh:
+	var moved: Array[Transform3D] = []
+	for bone: int in BONES.size():
+		moved.append(get_bone_global_pose(bone) * _skin.get_bind_pose(bone))
+	var out: ImporterMesh = ImporterMesh.new()  # makes lighter versions for further away
+	for part: Node in find_children("*", "MeshInstance3D", false, false):
+		var view: MeshInstance3D = part as MeshInstance3D
+		var from: Array = view.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
+		var bones: PackedInt32Array = from[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = from[Mesh.ARRAY_WEIGHTS]
+		var each: int = bones.size() / points.size()
+		for p: int in points.size():
+			var at: Vector3 = Vector3.ZERO
+			var up: Vector3 = Vector3.ZERO
+			for k: int in range(p * each, (p + 1) * each):
+				if weights[k] > 0.0:
+					at += moved[bones[k]] * points[p] * weights[k]
+					up += moved[bones[k]].basis * normals[p] * weights[k]
+			points[p] = at
+			normals[p] = up.normalized()
+		var to: Array = []
+		to.resize(Mesh.ARRAY_MAX)
+		to[Mesh.ARRAY_VERTEX] = points
+		to[Mesh.ARRAY_NORMAL] = normals
+		for kind: int in [Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
+			to[kind] = from[kind]
+		out.add_surface(Mesh.PRIMITIVE_TRIANGLES, to, [], {}, view.material_override)
+	out.generate_lods(60.0, 0.0, [])
+	return out.get_mesh()
+
+
 ## Turns one of the bones that only turn (CHEST, HEAD, EARS, LIDS).
 func turn(bone: int, by: Basis) -> void:
 	set_bone_pose_rotation(bone, by.get_rotation_quaternion())

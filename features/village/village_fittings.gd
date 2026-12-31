@@ -12,12 +12,13 @@ const BEACON: Color = Color(0.7, 0.95, 1.0)
 const RINK_ICE: Color = Color(0.86, 0.94, 0.98)
 const FACE: Color = Color(1.0, 0.93, 0.75)
 const FLOODLIGHT: Color = Color(0.9, 0.96, 1.0)
-## The hockey players (many small shapes), and the fans and clock marks, are
-## drawn up to this far away (m).
+## The hockey players, and the fans and clock marks, are drawn up to this far
+## away (m).
 const SEE_BEARS: float = 45.0
 const SEE_FAR: float = 90.0
-## How far (radians) a bear lifts its arms while it works (PolarBear).
-const ARM_REACH: float = 1.2
+## A hockey stick's length (m), and how high its blade lies above the bear's feet.
+const STICK: float = 1.35
+const BLADE_UP: float = 0.06
 ## Where fans stand on the stadium's steps: angle (degrees from the gate), step.
 const FANS: Array[Vector2] = [Vector2(62, 1), Vector2(71, 3), Vector2(100, 2), Vector2(-66, 2),
 		Vector2(-95, 1), Vector2(-104, 3), Vector2(150, 2), Vector2(-160, 1), Vector2(178, 3)]
@@ -30,6 +31,7 @@ var _face: StandardMaterial3D = null
 var _bulbs: StandardMaterial3D = null
 var _lamp: OmniLight3D = null
 var _fans: Array[MultiMeshInstance3D] = []  # two groups that hop in turn
+var _sticks: Dictionary[PolarBear, Node3D] = {}  # each hockey player's stick
 var _time: float = 0.0
 
 
@@ -150,43 +152,36 @@ func _add_player(at: Vector3, facing: float, wood: Material) -> void:
 	bear.position = at
 	bear.rotation.y = facing
 	bear.pose = PolarBear.Pose.BUILD
-	var stick: Node3D = Node3D.new()
-	bear.arm().add_child(stick)
-	stick.position = Vector3(0.0, -0.47, 0.02)
-	stick.rotation.x = ARM_REACH  # upright again, however far the arm is lifted
-	ShapeKit.stick(stick, Vector3(0.0, 0.2, -0.1), Vector3(0.0, -0.74, 0.4), 0.03, wood)
-	ShapeKit.box(stick, Vector3(0.05, 0.1, 0.34), wood, Vector3(0.0, -0.75, 0.52))
+	var stick: Node3D = Node3D.new()  # from the paw (its origin) along its -z
+	bear.add_child(stick)
+	ShapeKit.stick(stick, Vector3(0.0, 0.0, 0.2), Vector3(0.0, 0.0, -STICK), 0.03, wood)
+	ShapeKit.box(stick, Vector3(0.05, 0.3, 0.1), wood, Vector3(0.0, 0.13, -STICK))
+	_sticks[bear] = stick
+	_hold_stick(bear)
 	for shape: Node in bear.find_children("*", "MeshInstance3D", true, false):
-		(shape as MeshInstance3D).visibility_range_end = SEE_BEARS  # many small shapes: only drawn from near
-		(shape as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var part: MeshInstance3D = shape as MeshInstance3D
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not part.has_meta(&"fur"):  # fur has its own distances
+			part.visibility_range_end = SEE_BEARS
 
 
-# One bear waving a paw as a single mesh, so a whole crowd is cheap to draw.
+# Lays the stick from the bear's paw down to the ice in front of it, so the
+# blade slides over the ice as the paw moves.
+func _hold_stick(bear: PolarBear) -> void:
+	var paw: Vector3 = bear.paw()
+	var drop: float = minf(paw.y - BLADE_UP, STICK * 0.98)
+	var blade: Vector3 = Vector3(paw.x, paw.y - drop, paw.z + sqrt(STICK * STICK - drop * drop))
+	_sticks[bear].transform = Transform3D(Basis.looking_at(blade - paw), paw)
+
+
+# One bear waving a paw as a single mesh without bones or fur, so a whole
+# crowd is cheap to draw.
 func _fan_mesh() -> ArrayMesh:
-	var bear: PolarBear = PolarBear.new()
-	add_child(bear)
-	bear.arm().rotation = Vector3(0.0, 0.0, 2.5)
-	var tools: Dictionary[Material, SurfaceTool] = {}
-	var parts: Array[Node] = bear.find_children("*", "MeshInstance3D", true, false)
-	for node: Node in parts:
-		var part: MeshInstance3D = node as MeshInstance3D
-		if not part.visible:
-			continue  # the ice block it could carry
-		var at: Transform3D = part.transform
-		var up: Node3D = part.get_parent_node_3d()
-		while up != bear:
-			at = up.transform * at
-			up = up.get_parent_node_3d()
-		var look: Material = part.get_active_material(0)
-		if not tools.has(look):
-			tools[look] = SurfaceTool.new()
-		tools[look].append_from(part.mesh, 0, at)
-	var mesh: ArrayMesh = ArrayMesh.new()
-	for look: Material in tools:
-		tools[look].set_material(look)
-		tools[look].commit(mesh)
-	bear.queue_free()
-	bear.visible = false
+	var bear: BearSkin = BearSkin.make(BearSkin.BUILT_SCALE)
+	bear.wear(BearSkin.Wear.TOWN, Color.WHITE, BearSkin.LOOK.scarf_colors[0])
+	bear.aim_arm(1, Vector3(0.9, 0.45, 0.15), Vector3(0.25, 1.0, 0.2))
+	var mesh: ArrayMesh = bear.still()
+	bear.free()
 	return mesh
 
 
@@ -209,6 +204,8 @@ func _add_many(mesh: Mesh, at: Array[Transform3D]) -> MultiMeshInstance3D:
 # The fans hop, one half of them after the other.
 func _process(delta: float) -> void:
 	_time += delta
+	for bear: PolarBear in _sticks:
+		_hold_stick(bear)
 	for i: int in _fans.size():
 		_fans[i].position.y = maxf(sin(_time * 7.0 + i * PI), 0.0) * 0.12
 

@@ -1,6 +1,6 @@
 # Crash reports
 
-Notices at the start that the last session crashed and writes a report the player can share. Section 6.37. Autoload `CrashReports`.
+Notices at the start that the last session crashed and writes a report the player can share. Section 6.39. Autoload `CrashReports`.
 
 | File | Job |
 |---|---|

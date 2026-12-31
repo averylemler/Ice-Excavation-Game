@@ -105,6 +105,11 @@ func steps_taken() -> int:
 	return _gait.steps
 
 
+## Where its paw at x above 0 is now, in the bear's own space (for what it holds).
+func paw() -> Vector3:
+	return _skin.paw()
+
+
 ## Seconds one stride takes at `speed` m/s (the model lab films one).
 func walk_cycle(speed: float) -> float:
 	return _gait.cycle(speed)

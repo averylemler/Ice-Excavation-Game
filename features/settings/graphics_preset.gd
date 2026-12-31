@@ -14,3 +14,5 @@ extends Resource
 @export var glow: bool = true
 ## Ice shader detail (ice.gdshader `detail`): 2 full, 1 lighter, 0 lightest.
 @export_range(0, 2) var ice_detail: int = 2
+## Layers of fur on the bears (BearLook near_layers / far_layers): 2 all, 1 half, 0 none.
+@export_range(0, 2) var fur_detail: int = 2

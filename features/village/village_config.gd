@@ -105,10 +105,9 @@ extends Resource
 @export var village_pole_height: float = 4.0
 
 @export_group("Models")
-## Tripo models (origin at the feet, facing +z). Empty = placeholder shapes.
-@export var bear_model: PackedScene
-## Scale for the bear model (it is 2.2 m tall; the stand fits 1.75 m).
+## Size of the trader and of the families' parents (0.85 is 1.87 m tall).
 @export var bear_model_scale: float = 0.8
+## Tripo model of the stand (origin at the feet, facing +z). Empty = placeholder shapes.
 @export var stand_model: PackedScene
 ## Scale for the stand model (x, y, z), so the bear fits behind its counter.
 @export var stand_model_scale: Vector3 = Vector3.ONE

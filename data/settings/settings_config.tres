@@ -13,6 +13,7 @@ shadow_distance = 40.0
 ssao = false
 glow = false
 ice_detail = 0
+fur_detail = 0
 
 [sub_resource type="Resource" id="medium"]
 script = ExtResource("2")
@@ -24,6 +25,7 @@ shadow_distance = 40.0
 ssao = false
 glow = true
 ice_detail = 1
+fur_detail = 1
 
 [sub_resource type="Resource" id="high"]
 script = ExtResource("2")
@@ -35,6 +37,7 @@ shadow_distance = 60.0
 ssao = true
 glow = true
 ice_detail = 2
+fur_detail = 2
 
 [resource]
 script = ExtResource("1")

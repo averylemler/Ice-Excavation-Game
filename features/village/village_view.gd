@@ -45,9 +45,8 @@ func bind(service: VillageService, pit_config: PitConfig, home: Vector3, facing:
 	_home = home
 	_home_facing = facing
 	bear.name = "PolarBear"
-	bear.model = _config.bear_model
 	bear.model_scale = _config.bear_model_scale
-	bear.walks = true
+	bear.wear(BearSkin.Wear.TRADER)
 	add_child(bear)
 	decor.name = "Decor"
 	add_child(decor)
@@ -160,7 +159,7 @@ func _building(index: int) -> VillageBuilding:
 		b.position = _layout.plot(i)
 		b.rotation.y = _layout.plot_facing(i)
 		if _config.family_every > 0 and _is_family_home(i):
-			b.add_family(i, _config.bear_model, _config.bear_model_scale)
+			b.add_family(i, _config.bear_model_scale)
 		b.set_progress(0.0)
 		b.finished.connect(decor.refresh)
 		_buildings.append(b)

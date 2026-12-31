@@ -23,6 +23,8 @@ var records: Dictionary[StringName, Dictionary] = {}
 
 var _all: Array[SpecimenDefinition] = []
 var _by_id: Dictionary[StringName, SpecimenDefinition] = {}
+## Id of a find that was replaced -> the one that took its place (old saves).
+var _new_ids: Dictionary[StringName, StringName] = {}
 
 
 func _ready() -> void:
@@ -32,6 +34,8 @@ func _ready() -> void:
 		if def != null:
 			_all.append(def)
 			_by_id[def.id] = def
+			if def.replaces != &"":
+				_new_ids[def.replaces] = def.id
 	# Board order: cheapest (shallow, common) first.
 	_all.sort_custom(func(a: SpecimenDefinition, b: SpecimenDefinition) -> bool:
 		return a.base_bonus < b.base_bonus if a.base_bonus != b.base_bonus else String(a.id) < String(b.id))
@@ -111,6 +115,7 @@ func load_snapshot(data: Dictionary) -> void:
 	var saved: Dictionary = data.get("records", {})
 	for key: Variant in saved:
 		var id: StringName = StringName(str(key))
+		id = _new_ids.get(id, id)
 		var entry: Dictionary = saved[key]
 		var times: int = entry.get("times", 1)
 		var best: float = entry.get("best_condition", 0.0)

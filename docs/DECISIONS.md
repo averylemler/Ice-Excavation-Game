@@ -2,6 +2,22 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-31: Life-size giants, a small chamber, and five different lost cities (Avery)
+- **Ask (Avery):** giants must be life-size and fit the museum, so no cathedral or Atlantis; the chamber gets smaller and the lost city is the finale; the lost cities must not be "all the same just different colors", and look abandoned until the Hearthstar is lit.
+- **Giants:** tugboat 15 m, Spinosaurus 14 m, locomotive with tender 12 m, jade dragon 12 m, and a statue of Mosswick's tree 8 m tall like the tallest of the others. The model is the real size, so `final_find_scale` is gone.
+- **Chamber is a bowl:** its top has to be as wide as the pit's bottom rim, or you could dig out past its wall. So the sides slope in to a floor of 8 to 13 m radius instead of a flat floor as wide as the rim (31 m or more on the standard pit).
+- **Old saves:** a new giant names the old one it `replaces`; a claimed ocean liner counts as the tugboat, and a pit in progress gets the new giant.
+- **The cathedral's Tripo model stays in the project** but is not used, because it cost credits.
+- **No townsfolk in the dark cities (Avery, same day):** bears frozen in the ice around the city were tried and taken out, because they distract from digging out the lost bear. The townsfolk return when the Hearthstar is lit; their three models are kept for that.
+- **One switch for a city's lights:** the same set is dark or lit, so the ending does not need a second copy of each city. The old city pieces nobody uses were removed.
+
+## 2026-12-30: Environment art is made by scripts, and waits outside the game (Avery)
+- **Ask (Avery):** make the 84 new finds as realistic as possible without Tripo credits, plus the land, the towns (each with its own name) and the lost cities.
+- **Decision:** the models are sculpted by Python scripts in Blender. Finds and land are baked to one light mesh with colour, normal and roughness pictures, like the Tripo finds. Buildings and signs are not baked: their surfaces are named (ICE, ROOF, TIMBER ...) and share repeating textures, so one building can be blue, green, amber, red or pink and stays sharp up close.
+- **Pictures beside the model:** new `.glb` files point to their pictures instead of also holding them, so each picture is stored once (the Tripo ones are stored twice).
+- **Not in play:** `data/specimens/` puts a find in the game at once, so new definitions sit in `data/environments/finds/` until Avery says to add them.
+- **Ember Dragon:** the Frost Dragon's model with new colours, since the volcano pit has it instead.
+
 ## 2026-12-26: The trader's arms are cut out of its model by a tool (Avery, BUGS B-061)
 - **Decision:** `tools/bear_rig/build_trader_rig.gd` turns the one-piece Tripo model into a mesh with paw, shoulder and elbow bones, saved beside the model. It runs once, and again only if the Tripo model changes.
 - **Why:** the arms are grown onto the body, so bones alone would stretch the side of the bear like a wing. Cutting along the armpit gives real arms. The skin that comes off is an open shell, so it lies over a round tube of plain fur (`round_arm.gd`); without that it hung at the elbow as a flap. A twist bone spreads the turn of a raised forearm along the upper arm. Doing it ahead of time costs nothing when the game loads.

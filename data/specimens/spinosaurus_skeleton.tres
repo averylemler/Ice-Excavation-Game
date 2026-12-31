@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/spinosaurus_skeleton.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"spinosaurus_skeleton"
+display_name = "Spinosaurus Skeleton"
+description = "Fourteen metres of river hunter, from its narrow jaws to the tip of its tail. The sail alone is taller than any bear."
+category = "Final find"
+scene = ExtResource("2")
+block_size = Vector3(4.75, 7.65, 15.85)
+cell_size = 0.16
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 10000000
+freed_threshold = 0.9
+damage_per_hit = 4.0
+sample_point_count = 450
+exposure_probe_distance = 0.17
+is_final = true
+replaces = &"ancient_pyramid"

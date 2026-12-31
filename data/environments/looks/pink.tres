@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnvironmentLook" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/environments/environment_look.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/environments/bears/lost_bear_queen_rosalind.glb" id="2"]
+[ext_resource type="Resource" path="res://data/environments/layouts/pink_town.tres" id="3"]
+[ext_resource type="Resource" path="res://data/environments/layouts/pink_city.tres" id="4"]
+[ext_resource type="Resource" path="res://data/environments/layouts/pink_scenery.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"pink"
+order = 4
+site_name = "Blossom Vale"
+town_name = "Bearbloom"
+city_name = "Rosehaven"
+lost_bear_name = "Queen Rosalind"
+lost_bear = ExtResource("2")
+layer_names = PackedStringArray("Petal Snow", "Blush Frost", "Blossom Ice", "Rose Ice", "Peony Ice", "Royal Plum Ice", "Queen's Ice")
+layer_colors = PackedColorArray(1, 0.9451, 0.9647, 1, 1, 0.8902, 0.9333, 1, 0.9843, 0.7412, 0.8353, 1, 0.949, 0.5608, 0.7216, 1, 0.851, 0.3922, 0.6078, 1, 0.7098, 0.2392, 0.4863, 1, 0.4353, 0.1216, 0.298, 1)
+find_ids = Array[StringName]([&"pocket_watch", &"pressed_blossom", &"silk_fan", &"porcelain_teacup", &"silver_hand_mirror", &"paper_lantern", &"music_box", &"bullfinch", &"wind_chimes", &"koi_fish", &"red_panda", &"silk_kite", &"peacock", &"red_crowned_crane", &"snow_monkey", &"stone_garden_lantern", &"wooden_rocking_horse", &"royal_harp", &"giant_butterfly", &"portrait_of_the_queen", &"snow_leopard", &"royal_carriage", &"white_stag", &"unicorn", &"royal_swan_boat"])
+sky_top = Color(0.4353, 0.498, 0.7843, 1)
+sky_horizon = Color(1, 0.7686, 0.7412, 1)
+fog_color = Color(0.949, 0.702, 0.7686, 1)
+fog_density = 0.0009
+sun_yaw_degrees = -60.0
+sun_pitch_degrees = -22.0
+sun_color = Color(1, 0.7882, 0.6431, 1)
+sun_energy = 1.05
+ambient_energy = 0.55
+has_aurora = false
+cave_fog = Color(0.3569, 0.1647, 0.298, 1)
+window_color = Color(1, 0.8784, 0.6275, 1)
+cloth_color = Color(0.6902, 0.2196, 0.4314, 1)
+town = ExtResource("3")
+city = ExtResource("4")
+scenery = ExtResource("5")

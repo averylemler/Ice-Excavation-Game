@@ -108,6 +108,7 @@ res://
 │  ├─ village/                ← VillageConfig (building pace, ice colours)
 │  ├─ museum/                 ← MuseumConfig (halls, stands, labels)
 │  ├─ expedition/             ← ExpeditionConfig and one ExpeditionSite per site (sky, fog, sun)
+│  ├─ environments/           ← the five environments: looks, layouts, and new finds that are not in play yet
 │  ├─ sawing/                 ← SawConfig (groove width, block search, scrap thickness, block price bonus)
 │  ├─ tool_rack/              ← ToolRackConfig (sell-back share, where the rack stands)
 │  ├─ speed_test/             ← SpeedTarget (the computer we aim for, limits)
@@ -142,6 +143,7 @@ res://
 │  ├─ hearthstar/             ← the star in five pieces: which are found, its stand in the museum
 │  ├─ museum/                 ← the owl curator's walk-in museum past the rim (stands for every find)
 │  ├─ expedition/             ← expeditions: new site and giant find after each claim
+│  ├─ environments/           ← the five environments' land, towns and lost cities (art, not in play yet)
 │  ├─ caves/                  ← hidden caves and their chests
 │  ├─ cave_ins/               ← cave-ins and support beams
 │  ├─ cold/                   ← deep cold (warmth)
@@ -269,7 +271,7 @@ Nothing else may be an autoload without updating this table.
 | Asset purchase plan (what to buy first, cost, how it plugs in) | `docs/ASSET_PLAN.md` | done |
 | Placeholder models (25 finds, built from simple shapes) | `features/specimen/placeholder/*.tscn`, data `data/specimens/*.tres`, which layer buries them in `data/pit/pit_config.tres` (`find_pool`, `mound_find_pool`); catalog checks in `tests/specimen/test_find_catalog.gd` | done (placeholder) |
 | Real models: bone, fish, fox, penguins, Triceratops skull, UFO, plus pufferfish, pocket watch, king crab, Norse helmet, angler fish, blocky pixel miner, sea turtle, polar bear cub, narwhal, Frozen Ice King, frost dragon and the Sunken Cathedral (Tripo AI, .glb + hidden sphere stand-ins for gameplay) | scenes `features/specimen/models/*.tscn`, meshes/textures `assets/specimens/<find>/`, licences `docs/CREDITS.md`, tests `tests/specimen/test_real_models.gd` | done |
-| Giant final finds (one per map, in the chamber under the pit): `is_final` flag | `features/specimen/specimen_definition.gd` (`is_final`); `data/specimens/sunken_cathedral.tres` (Tripo model) plus placeholder primitives `atlantis_city`, `ocean_liner`, `ancient_pyramid`, `garden_of_eden` (`features/specimen/models/*.tscn`); kept out of every layer pool (`tests/specimen/test_find_catalog.gd`) | 1 model, 4 placeholders |
+| Giant final finds (one per map, in the chamber under the pit), life-size: steam tugboat, Mosswick tree statue, Spinosaurus skeleton, mining locomotive, jade dragon (Avery) | `is_final` and `replaces` (the older giant it took over from, so saves keep it) in `features/specimen/specimen_definition.gd`; `data/specimens/<id>.tres`, `features/specimen/models/`, `assets/specimens/`; kept out of every layer pool (`tests/specimen/test_find_catalog.gd`); sizes `tests/pit/test_pit_giants.gd` | done |
 | Camp and background art (Tripo AI): expedition tent, tool shop table, mountain range; models for the bear's stand, polar bear trader and owl curator | `levels/props/dig_site_props.tscn` (tent, 9 placed mountain ranges), `levels/props/shop_table_model.tscn`, `levels/props/bear_stand_model.tscn`, `polar_bear_model.tscn`, `owl_curator_model.tscn` (origin at the feet, facing +Z, metres); meshes `assets/camp/`, `assets/village/`; licences `docs/CREDITS.md` | done (village uses them from its own PR) |
 | Hollowing the specimen out of the ice | `features/specimen/specimen.gd` (`cavity_parts`), `features/ice/ice_service.gd` (`hollow_out`) | done |
 | Pack (carried ice) | `features/inventory/inventory_service.gd`, `data/inventory_config.tres` | done |
@@ -304,7 +306,7 @@ Nothing else may be an autoload without updating this table.
 | Pit size, layers (thickness, tool tier, value, colour, which finds) | `data/pit/pit_config.tres`, classes `features/pit/pit_config.gd`, `pit_layer.gd` | done |
 | Pit sizes (Small / Standard / Large; co-op always Large): picked on the title screen or in Pit menu > Start a new pit, saved and synced with the seed | sizes `data/pit/pit_config.tres` (`sizes`, `default_size`, `coop_size`), class `features/pit/pit_size.gd`, `PitConfig.use_size()`, `PitService.size` / `request_new_pit(size)`; the camp is always at the world origin (`levels/pit_site.gd` `_place_camp`); hosting blocked outside a Large pit in `features/ui/menus/coop_tab.gd` | done |
 | Random find placement per new game (seeded, by layer): about one find per `find_spacing` x `find_spacing` m per layer (8 m at the top, 18 m at the bottom), spread apart, pools repeat in big pits | `features/pit/pit_layout.gd` (`find_count`, `_picks`, `find_spread`), started by `pit_service.gd`; tests `tests/pit/test_pit_density.gd` | done |
-| Giant final find in the chamber under the pit (one per seed from `final_finds`), claimed with E for its bonus | pick `PitLayout.final_find`; the cave, model, plaque and rope `features/pit/pit_chamber.gd` (`final_find_scale`, `chamber_*` in `pit_config.tres`); claim `PitService.request_claim_final` -> `_apply_claim_final` (pays, records, saved as `final_claimed`); slowed fall `PlayerController.fall_speed_limit`; cheats `pit_chamber`, `pit_bottom`, `pit_claim`; Chamber debug panel | done (4 placeholder models) |
+| Giant final find in the chamber under the pit (one per seed from `final_finds`), claimed with E for its bonus | pick `PitLayout.final_find`; the cave, model, plaque and rope `features/pit/pit_chamber.gd` (a bowl from the rim down to a small floor; `chamber_*` in `pit_config.gd`); claim `PitService.request_claim_final` -> `_apply_claim_final` (pays, records, saved as `final_claimed`); slowed fall `PlayerController.fall_speed_limit`; cheats `pit_chamber`, `pit_bottom`, `pit_claim`; Chamber debug panel | done |
 | Raised mounds near camp with small starter finds | `features/pit/pit_mounds.gd` (placement, shape), raised by `PitTerrain.add_mounds` / `PitVolume.add_shape`, numbers in `data/pit/pit_config.tres` (Mounds) | done |
 | "Dig here" sign at the mound nearest camp | look `levels/props/dig_here_sign.tscn`, spot `PitMounds.nearest` / `sign_spot`, placed by `levels/pit_site_ui.gd` `place_dig_here_sign()` | done |
 | Pit ice data (sparse chunks, "all air" marker) | `features/pit/pit_volume.gd`, save bytes `pit_volume_codec.gd`; dense copies for carving and meshing `PitVolume.extract()` -> `features/pit/pit_region.gd` (`PitRegion.from_volume`) | done |
@@ -428,6 +430,10 @@ Nothing else may be an autoload without updating this table.
 | Dev tools (ice benchmark, litres per swing per tool size, long-dig soak test, screenshots, gallery of all finds) | `tools/bench_ice.gd`, `tools/bench_tools.gd`, `tools/soak_ice.gd`, `tools/screenshot.gd` | done |
 | Dev tool: model lab. Web viewer of every model (Tripo and built in code), before and after pictures of what a change did to the models, paw-step charts for the bears | `tools/model_lab/` (`README.md` there; list of models `model_catalog.gd`, `make_viewer.sh`, `before_after.sh`, job `steps` in `lab_steps.gd` with the math in `footfalls.gd`); tests `tests/model_lab/test_model_lab.gd` | done |
 | Worker bears' clothes (hard hat and vest colours, the artist's beret and smock) | `features/workers/worker_outfit.gd` (`WorkerOutfit`), used by `worker_view.gd` and the bear list | done (placeholder) |
+| The five environments' look: land, sky, town extras and names, lost cities, lost bears, 25 finds each (Avery) | `features/environments/` (`README.md` there), `data/environments/looks/*.tres`, `data/environments/layouts/*.tres`, `assets/environments/` | art done, not in play |
+| The 84 new finds and the Ember Dragon | models `assets/specimens/<find>/`, scenes `features/specimen/models/`, definitions `data/environments/finds/` (move to `data/specimens/` to put one in play) | art done, not in play |
+| Dev tool: pictures of the environments | `tools/environment_shots.gd`, `tools/environment_shot_steps.gd` | done |
+| Dev tool: pictures of the giants in their chamber | `tools/chamber_shots.gd`, `tools/chamber_shot_steps.gd` | done |
 
 ---
 
@@ -745,6 +751,12 @@ Hauler bears load it with `host_load_bucket` (section 6.26); a bear's load sells
 
 **What to trust:** without a graphics card only the game's work (against runs on the same computer) and the counts (triangles, draw calls) are recorded, never frame rates. Details, metric names and how to add a run: `features/speed_test/README.md`. Run `tools/speed_test.sh "What changed"` after every big change.
 
+### 6.35 Environments (art, not in play yet)
+
+**Responsibility:** what each of the five environments looks like. An `EnvironmentLook` holds the names, colours, sky and finds; an `EnvironmentLayout` says which piece stands where; `EnvironmentSet` builds it and `EnvironmentMaterials` colours it. Looks only: no game state, no collision. No game system uses it yet, so there is no debug panel or cheat; `tools/environment_shots.gd` shows every set. When a system starts to use it, that system adds its panel and cheats.
+
+**Lost cities (Avery: not the same city in five colours):** each has its own ground, plan and landmark. Tidehold is a harbour with a canal and a trade ship, Mosswick a forest village round a giant tree with homes in it, Sunspire a stepped temple with a palace on top, Emberhall a fortress across a lava river, Rosehaven a rose palace at the end of an arcade. `EnvironmentSet.set_lit(false)` is how a city is first found: dark windows and lamps, snow drifts, wrecks and rubble, and nobody there but the lost bear, so nothing distracts from digging it out (Avery). The townsfolk (`bears/folk_1..3`) wait for the ending, when they return. `set_lit(true)` lights it for the ending, which is not built yet. The city is the finale: it lies below the giant's chamber, which is why that chamber is small.
+
 ### 6.37 Hearthstar
 
 **Responsibility:** a star broken into five pieces, one in each environment's lost city (Avery). `HearthstarService` keeps which pieces the team has (host authority, saved, kept across expeditions); `HearthstarStand` shows them in a frame across from the museum's front door and lights the star up once it is whole. The owl announces each piece.
@@ -784,11 +796,13 @@ We pin to **Godot 4.7.2**. When a new Godot version comes out: upgrade on a sepa
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Art for the five environments: 84 new finds, the Ember Dragon, land, town extras, lost cities and lost bears, not in play yet (Avery; section 6.35) |
 | 2026-12-26 | The trader's arms move: shoulders and elbows cut from its one-piece Tripo model (`tools/bear_rig/`) |
 | 2026-12-25 | Bears walk without sliding (`BearGait`), climb ladders, turn smoothly; the trader's legs move (`BearSkin`) |
 | 2026-12-25 | Model lab dev tools: web viewer of every model, before and after pictures, paw-step charts (`tools/model_lab/`); worker bear clothes moved from `WorkerView` to `WorkerOutfit` |
 | 2026-12-25 | Speed test and speed tracker page (Avery; section 6.34) |
 | 2026-12-31 | Giant finds stand in the museum at real size, and their hall grows to fit them (Avery; section 6.20) |
+| 2026-12-31 | Life-size giant finds in a smaller chamber; the five lost cities rebuilt as five different places, dark until lit (Avery; section 6.35) |
 | 2026-12-31 | The Hearthstar's stand in the museum (section 6.37), and room for 125 finds and the giants |
 | 2026-12-31 | The museum curves along the pit's edge and its ice changes colour with the expedition (Avery; section 6.20) |
 | 2026-12-26 | The museum is a European hall made of ice (Avery; section 6.20) |

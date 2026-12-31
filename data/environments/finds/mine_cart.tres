@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/mine_cart.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"mine_cart"
+display_name = "Mine Cart"
+description = "Full of ore, on its last piece of track."
+category = "Artifact"
+scene = ExtResource("2")
+block_size = Vector3(1.45, 1.7, 1.85)
+cell_size = 0.04
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 36000
+freed_threshold = 0.9
+damage_per_hit = 4.0
+low_condition_warning_percent = 10.0
+sample_point_count = 300
+exposure_probe_distance = 0.0424

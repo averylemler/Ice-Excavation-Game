@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/specimen/specimen_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://features/specimen/models/mining_locomotive.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"mining_locomotive"
+display_name = "Mining Locomotive No. 5"
+description = "The engine that hauled coal up from Ember Ridge until the storm came. There is still coal in the tender."
+category = "Final find"
+scene = ExtResource("2")
+block_size = Vector3(4.65, 6.15, 13.85)
+cell_size = 0.16
+position_in_block = Vector3(0.5, 0.5, 0.5)
+base_bonus = 10000000
+freed_threshold = 0.9
+damage_per_hit = 4.0
+sample_point_count = 450
+exposure_probe_distance = 0.17
+is_final = true
+replaces = &"atlantis_city"

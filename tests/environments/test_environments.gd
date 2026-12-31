@@ -113,7 +113,11 @@ func test_lost_cities_are_different_places() -> void:
 func test_lost_cities_can_be_abandoned_or_lit() -> void:
 	for id: String in IDS:
 		var look: EnvironmentLook = _look(id)
-		check(look.city.pieces.has("kit/frozen_wall"), "%s: townsfolk frozen in the ice" % id)
+		var folk: int = 0
+		for piece: String in look.city.pieces:
+			folk += 1 if piece.begins_with("bears/") else 0
+		check_eq(folk, 0, "%s: nobody but the lost bear in the dark city" % id)
+		check_eq(look.city.pieces.count("lost_bear"), 1, "%s: one lost bear" % id)
 		check(not look.city.lamps.is_empty(), "%s: has lamps to light" % id)
 		var city: EnvironmentSet = EnvironmentSet.new()
 		_made.append(city)

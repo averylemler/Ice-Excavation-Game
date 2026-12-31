@@ -3,11 +3,12 @@
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
 ## 2026-12-31: Life-size giants, a small chamber, and five different lost cities (Avery)
-- **Ask (Avery):** giants must be life-size and fit the museum, so no cathedral or Atlantis; the chamber gets smaller and the lost city is the finale; the lost cities must not be "all the same just different colors", and look abandoned until the Hearthstar is lit, with bears frozen in the ice around them.
+- **Ask (Avery):** giants must be life-size and fit the museum, so no cathedral or Atlantis; the chamber gets smaller and the lost city is the finale; the lost cities must not be "all the same just different colors", and look abandoned until the Hearthstar is lit.
 - **Giants:** tugboat 15 m, Spinosaurus 14 m, locomotive with tender 12 m, jade dragon 12 m, and a statue of Mosswick's tree 8 m tall like the tallest of the others. The model is the real size, so `final_find_scale` is gone.
 - **Chamber is a bowl:** its top has to be as wide as the pit's bottom rim, or you could dig out past its wall. So the sides slope in to a floor of 8 to 13 m radius instead of a flat floor as wide as the rim (31 m or more on the standard pit).
 - **Old saves:** a new giant names the old one it `replaces`; a claimed ocean liner counts as the tugboat, and a pit in progress gets the new giant.
 - **The cathedral's Tripo model stays in the project** but is not used, because it cost credits.
+- **No townsfolk in the dark cities (Avery, same day):** bears frozen in the ice around the city were tried and taken out, because they distract from digging out the lost bear. The townsfolk return when the Hearthstar is lit; their three models are kept for that.
 - **One switch for a city's lights:** the same set is dark or lit, so the ending does not need a second copy of each city. The old city pieces nobody uses were removed.
 
 ## 2026-12-30: Environment art is made by scripts, and waits outside the game (Avery)

@@ -27,31 +27,26 @@ const CITY_VIEWS: Dictionary = {
 		["wide", Vector3(5, 17, 66), Vector3(-1.5, 8, -20), 62.0],
 		["street", Vector3(8.6, 2.6, 41), Vector3(-3, 5, 4), 65.0],
 		["bear", Vector3(3.4, 2.2, -14.5), Vector3(-1, 3.2, -27), 62.0],
-		["folk", Vector3(24, 2.4, -22), Vector3(24, 1.6, -31), 58.0],
 	],
 	"green": [
 		["wide", Vector3(5, 13, 47), Vector3(0, 21, -18), 72.0],
 		["street", Vector3(-1.5, 2.4, 33), Vector3(0, 13, -18), 72.0],
 		["bear", Vector3(2.4, 2.6, 16.5), Vector3(-1.2, 5.4, 0), 62.0],
-		["folk", Vector3(-4.5, 2.6, 9.5), Vector3(-14.0, 1.5, 12.0), 58.0],
 	],
 	"amber": [
 		["wide", Vector3(3, 14, 68), Vector3(0, 17, -20), 64.0],
 		["street", Vector3(-27, 14.5, 21), Vector3(6, 19, -26), 68.0],
 		["bear", Vector3(2.4, 2.4, 34.5), Vector3(-1, 6, 12), 62.0],
-		["folk", Vector3(-7, 2.4, 25), Vector3(-13, 1.6, 17), 58.0],
 	],
 	"red": [
 		["wide", Vector3(12, 17, 62), Vector3(-2, 10, -24), 64.0],
 		["street", Vector3(-22, 6, 33), Vector3(8, 6, -14), 68.0],
 		["bear", Vector3(1.8, 2.5, 11), Vector3(-1.2, 4.2, -8), 74.0],
-		["folk", Vector3(-7, 2.6, 12), Vector3(-12, 1.8, 5), 58.0],
 	],
 	"pink": [
 		["wide", Vector3(8, 15, 60), Vector3(-1, 21, -40), 66.0],
 		["street", Vector3(3.2, 2.4, 50), Vector3(-2, 11, -30), 66.0],
 		["bear", Vector3(2.4, 4.0, 5.5), Vector3(-1.2, 7, -20), 62.0],
-		["folk", Vector3(8.6, 2.8, -13), Vector3(14, 1.8, -22), 58.0],
 	],
 }
 

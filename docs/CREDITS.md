@@ -48,7 +48,7 @@ Shaped, coloured and baked by Claude with Python scripts in [Blender](https://ww
 | Land, trees and rocks of Aurora Pines, Amber Dunes, Ember Ridge and Blossom Vale | `assets/environments/scenery/` |
 | Lost city buildings, town signs, landmarks and props | `assets/environments/kit/`, `assets/environments/textures/` |
 
-Two are made from Tripo models already listed above, so those terms apply to them too: the five lost bears and the three frozen townsfolk (`assets/environments/bears/`, from the polar bear trader) and the Ember Dragon (`assets/specimens/ember_dragon/`, the Frost Dragon with new colours).
+Two are made from Tripo models already listed above, so those terms apply to them too: the five lost bears and the three townsfolk (`assets/environments/bears/`, from the polar bear trader) and the Ember Dragon (`assets/specimens/ember_dragon/`, the Frost Dragon with new colours).
 
 ## Fonts
 

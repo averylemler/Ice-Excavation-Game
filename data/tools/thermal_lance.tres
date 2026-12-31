@@ -22,3 +22,5 @@ melts = true
 water_value_ratio = 0.2
 hit_pitch = 0.6
 motion = 2
+held_degrees = Vector3(-78, 10, -90)
+held_offset = Vector3(-0.02, 0.1, 0.02)

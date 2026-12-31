@@ -12,7 +12,7 @@ Code can make the ice, lighting, snow and effects look good. It can't make a fox
 | # | What | Why it matters | Rough cost | How it plugs in |
 |---|---|---|---|---|
 | 1 | **The finds** (animals first: fox, penguins, sabre-tooth cat, mammoth, fish) | They are the reward you look at most. Primitive shapes read as toys. | Single realistic animal $15-60 each; animal packs $40-150 | Replace the scene in `features/specimen/placeholder/<find>.tscn`; the ice shape is built from the model's collision shapes, so add simple capsules/boxes that match the model (see `features/specimen/README.md`) |
-| 2 | **Hand tools** (toothpick, spoon, chisel, pick, pickaxe) | Always on screen in first person | Tool/prop packs $10-40 | Give `ToolView` a scene per tool instead of `ToolModels.build()` (one small code change, planned) |
+| 2 | **Hand tools** (toothpick, spoon, chisel, pick, pickaxe) | Always on screen in first person. **Done in code (2026-12-26)** | Tool/prop packs $10-40 | Not needed now; a bought model would replace one tool in `features/tools/tool_models.gd` |
 | 3 | **Camp props** (tent, crates, shop table, generator, flags) | Makes the dig site feel like a real expedition | Arctic/camp prop packs $20-60 | Swap `levels/props/*.tscn` |
 | 4 | **Artifacts and space finds** (treasure chest, satellite, longship, UFO) | Later levels, bigger set pieces | $20-80 each, sci-fi kits $30-100 | Same as #1 |
 | 5 | **Sounds** (ice cracks, chips, tool hits, wind) | Audio sells "realism" as much as visuals | SFX packs $15-50 | Planned audio pass |
@@ -31,18 +31,18 @@ Everything below is a placeholder built from shapes today. Keep this list up to 
 | **Bear worker outfits** (3 to 4) | Polar bear shapes with a coloured hard hat and vest (orange, yellow, blue, green) | 3 to 4 distinct outfits, e.g. miner (hard hat, headlamp, overalls), hauler (vest, gloves, back harness), conveyor operator (cap, apron, ear muffs), winter parka | `features/workers/worker_view.gd` (`OUTFITS`, `_make_bear`), bear body `features/village/polar_bear.gd` |
 | **Bear artist** | The worker bear with a red beret and a smock | Its own look: beret, paint- and ice-dust-covered smock, chisel and mallet, maybe round glasses | `worker_view.gd` |
 | **Bear animations** | The shape bear's simple poses (stand, walk in place, build) | Dig, carry, shovel into a hopper, operate a lever, idle | `polar_bear.gd` poses |
-| **Ice Robot** | Yellow box on a drill with legs and a launcher barrel | Rugged drilling robot with a spinning drill head, braces against the bore wall, an ice cannon on top | `features/automation/automation_models.gd` `robot()` |
-| **Robot tripod / charging console** | Yellow tripod with a beacon | Tripod and winch over the bore; later the charging console the robot returns to | `automation_models.gd` `tripod()` |
-| **Hopper** | Blue funnel on legs | Big steel catcher with a chute and a fill gauge | `automation_models.gd` `hopper()` |
-| **Conveyor belt** | Black belt, rails, legs, chevrons | Belt with rollers and a scrolling texture; corner pieces | `automation_models.gd` `belt()` |
-| **Block Compactor** | Red box with a press plate | Hydraulic press that stamps out clear ice blocks | `automation_models.gd` `compactor()` |
+| **Ice Robot** | Drilling robot with a spinning toothed drill, piston braces, round lamps and an ice cannon (built in code) | Nothing for now; a charging console later | `features/automation/robot_models.gd` `robot()` |
+| **Robot tripod / charging console** | Striped tripod with a winch, pulley and beacon (built in code) | The charging console the robot returns to | `robot_models.gd` `tripod()` |
+| **Hopper** | Steel funnel on braced legs with a spout and a gauge that shows how full it is (built in code) | Nothing for now | `yard_models.gd` `hopper()` |
+| **Conveyor belt** | Rubber belt on rollers, steel rails, braced legs, motor (built in code) | Corner pieces | `belt_models.gd` |
+| **Block Compactor** | Four-post hydraulic press that stamps down on each block (built in code) | Nothing for now | `yard_models.gd` `compactor()` |
 | **Bear job board** | Blue board on two posts | Wooden Bearville notice board with paper job postings | `worker_view.gd` `_build_board()` |
 | **Ice sculptures** (bear artist) | Six simple shapes in tinted clear ice: bear, penguin, castle, leaping fish, snowflake, swan | Real carved-ice models with bevels and an engraved plinth | `features/workers/sculpture_models.gd` |
-| **Belt Splitter, Storage Silo, Sorter, Ice Polisher** | Coloured boxes, a tank with a gauge, a spinning polishing wheel | Machines that match the conveyor and compactor models | `features/automation/line_machine_models.gd` |
+| **Belt Splitter, Storage Silo, Sorter, Ice Polisher** | Matching machines with belt hatches: glowing arrows, corrugated tank, scanning arch, buffing wheel (built in code) | Nothing for now | `line_machine_models.gd` |
 | **Sounds** | None for automation | Drill whir, launch "thunk", hopper clatter, belt hum, press stamp, bear grunts | Later audio pass |
 
 ## Done in code so far (no purchase)
 - Ice: thickness-based colour and darkness, bubbles, cracks, frosty fresh cuts (`features/ice/ice.gdshader`).
 - Finds: bumpy, mottled surfaces on every placeholder part (`features/specimen/look/specimen_surface.gd`, numbers in `data/specimen_look.tres`).
-- Tools: a separate model for each of the 9 tools (`features/tools/tool_models.gd`).
+- Tools: a detailed model for each of the 19 tools (`features/tools/*_tool_models.gd`), and machines to match, with worn paint, steel, wood and snow (`core/look/`).
 - Scene: snow ground, mountains, camp, falling snow, warm heater light, SSAO, glow.

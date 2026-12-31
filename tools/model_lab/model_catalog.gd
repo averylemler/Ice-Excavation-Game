@@ -10,6 +10,7 @@ extends RefCounted
 
 const AUTOMATION: String = "res://features/automation/automation_models.gd"
 const LINE: String = "res://features/automation/line_machine_models.gd"
+const PIT: String = "res://features/machines/pit_machine_models.gd"
 ## id, name, script, function, arguments ("@root" = built into an empty node,
 ## "wood" / "metal" / "machine" = the material the level gives it).
 const MACHINES: Array[Array] = [
@@ -23,7 +24,11 @@ const MACHINES: Array[Array] = [
 	["sorter", "Sorter", LINE, "build", ["r"]],
 	["storage_silo", "Storage Silo", LINE, "build", ["b"]],
 	["ice_polisher", "Ice Polisher", LINE, "build", ["p"]],
+	# How versions before 2026-12-26 built it.
 	["ice_compactor", "Ice compactor", "res://features/machines/machine_view.gd", "add_compactor_model", ["@root", "machine", "metal"]],
+	["ice_compactor", "Ice compactor", PIT, "ice_compactor", []],
+	["bucket_lift", "Bucket lift crane", PIT, "crane", []],
+	["lift_bucket", "Bucket lift bucket", PIT, "bucket", []],
 	["ladder", "Ladder", "res://features/machines/ladder.gd", "add_model", ["@root", 3.0, "wood"]],
 	["rappel_hook", "Rappel hook and rope", "res://features/rappel/rope.gd", "add_model", ["@root", 3.0, "wood", "metal"]],
 	["support_beam", "Support beam", "res://features/cave_ins/support_beam.gd", "add_model", ["@root", 2.6]],

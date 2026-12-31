@@ -35,6 +35,14 @@ func run(tree: SceneTree) -> void:
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.75, 0.82, 0.95)
 	env.environment.ambient_light_energy = 0.9
+	env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY  # steel needs something to mirror
+	env.environment.sky = Sky.new()
+	var above: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	above.sky_top_color = Color(0.75, 0.85, 1.0)
+	above.sky_horizon_color = Color(1.0, 1.0, 1.0)
+	above.ground_horizon_color = Color(0.8, 0.85, 0.92)
+	above.ground_bottom_color = Color(0.45, 0.5, 0.58)
+	env.environment.sky.sky_material = above
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_viewport.add_child(env)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()

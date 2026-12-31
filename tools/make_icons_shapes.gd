@@ -16,7 +16,7 @@ func all() -> Dictionary:
 		"build_ladder": [_ladder(), FRONT + Vector3(0.4, 0, 0)],
 		"build_support_beam": [_beam(), VIEW],
 		"build_rappel_rope": [_rope(), FRONT + Vector3(0.3, 0, 0)],
-		"build_ice_compactor": [_ice_compactor(), VIEW],
+		"build_ice_compactor": [PitMachineModels.ice_compactor(), VIEW],
 		"build_ice_robot": [AutomationModels.robot(0.35), VIEW],
 		"build_hopper": [AutomationModels.hopper(), VIEW],
 		"build_conveyor_belt": [AutomationModels.belt(Vector3(-1.2, 0, 0), Vector3(1.2, 0, 0), true, 0.0), VIEW],
@@ -84,14 +84,6 @@ static func _rope() -> Node3D:
 	ShapeKit.box(root, Vector3(0.5, 0.08, 0.2), metal, Vector3(0, 1.6, 0))
 	ShapeKit.stick(root, Vector3(0, 1.6, 0), Vector3(0.05, 0.1, 0), 0.035, ShapeKit.mat(Color(0.95, 0.6, 0.15), 0.8))
 	ShapeKit.box(root, Vector3(1.2, 0.1, 0.5), ShapeKit.mat(ICE, 0.2), Vector3(-0.45, 1.68, 0))
-	return root
-
-
-static func _ice_compactor() -> Node3D:
-	var root: Node3D = Node3D.new()
-	ShapeKit.box(root, Vector3(0.8, 0.9, 0.7), ShapeKit.mat(Color(0.35, 0.55, 0.75), 0.5), Vector3(0, 0.45, 0))
-	ShapeKit.box(root, Vector3(0.6, 0.12, 0.5), ShapeKit.mat(Color(0.2, 0.22, 0.25), 0.5), Vector3(0, 1.0, 0))
-	ShapeKit.box(root, Vector3(0.35, 0.35, 0.35), ShapeKit.mat(ICE, 0.2), Vector3(0, 0.3, 0.45))
 	return root
 
 

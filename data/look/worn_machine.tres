@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://core/look/worn_look.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/detail = 9.0
+shader_parameter/wear = 0.6
+shader_parameter/grime = 0.4
+shader_parameter/snow = 0.42
+shader_parameter/bare_metal = Color(0.66, 0.68, 0.71, 1)

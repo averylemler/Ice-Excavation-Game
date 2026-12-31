@@ -40,8 +40,5 @@ static func register(blueprints: BlueprintService, machines: MachineService) -> 
 		var at: Vector3 = aim.floor_point()
 		return BlueprintAim.spot(at, at, aim.yaw)
 	press.build = func(a: Vector3, _b: Vector3, yaw: float) -> void: machines.host_build_compactor(a, yaw)
-	press.model = func(_a: Vector3, _b: Vector3) -> Node3D:
-		var root: Node3D = Node3D.new()
-		MachineView.add_compactor_model(root, ShapeKit.mat(Color(0.3, 0.45, 0.6)), ShapeKit.mat(Color(0.6, 0.62, 0.65), 0.4))
-		return root
+	press.model = func(_a: Vector3, _b: Vector3) -> Node3D: return PitMachineModels.ice_compactor()
 	blueprints.register_kind(press)

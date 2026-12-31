@@ -24,6 +24,8 @@ var rappel: RappelService = null
 var village: VillageService = null
 ## Which expedition this is (site, giant find). Set by the level right after begin().
 var expedition: ExpeditionService = null
+## Which pieces of the Hearthstar are found. Set by the level (PitSiteExpedition) right after begin().
+var hearthstar: HearthstarService = null
 ## Hidden caves and cave-ins. Set by the level (PitSiteHazards) right after begin().
 var caves: CaveService = null
 var cave_ins: CaveInService = null
@@ -87,6 +89,7 @@ func end() -> void:
 	rappel = null
 	village = null
 	expedition = null
+	hearthstar = null
 	caves = null
 	cave_ins = null
 	robots = null

@@ -23,6 +23,26 @@ One entry per technical or design decision: what, why, alternatives considered. 
 - **Mining Laser $4M -> $2M:** about 19 full packs after the Plasma Cutter's 11, instead of 38. Still the dearest upgrade.
 - **Alternative for Ancient Blue Ice:** something new to build there, such as a robot heat drill or Blast Charges moved up from 25 m. Avery chose to keep the three upgrades.
 
+## 2026-12-31: The museum curves round the pit and changes colour (Avery)
+- **Ask (Avery):** "Make it more organically shaped around the pit, so it curves around the edge of the pit. The museum should change color based on the different environments".
+- **A crescent with the door in the middle.** You walk in under the chandelier; finds are in a wing to each side and the giant finds hall is past the left one. The ends are round, with half domes. A door at one end would have made one very long walk.
+- **The curve is the rim's own outline, softened,** so each size of pit gives another shape. Where the rim wobbles, the wings move out until they are `wall_past_rim` from the edge.
+- **Planned straight, then bent.** Layout, walls and windows keep their simple straight maths; one class (`HallBend`) moves every point onto the curve, and long faces are cut into pieces of at most 1.5 m. Stands on the pit side are spaced wider in the plan, because the inside of a curve is shorter.
+- **What players bump into is wedges cut to the curve,** not turned boxes, so floors have no steps or gaps.
+- **Colour is shader values, not other models:** the mesh says which kind of ice each part is, and a `MuseumTint` per expedition gives the kinds their colours (blue, green, amber, red, pink, then again). It goes by expedition number, so it stays right when the draft environments replace today's sites.
+- **Room for all finds (Avery: 25 in each of five environments):** checked with the planned sizes, 57 small, 37 medium, 31 large and 5 giants. The main hall grows from 47 x 20 m to 65 x 25 m by itself as finds are added; `max_hall_length` went from 40 to 80 m so it grows along the pit instead of getting too wide for its vault.
+- **The Hearthstar stands across from the front door,** under the chandelier, so it is the first thing you see. Which pieces are found is its own small service, not part of the collection, because pieces are not finds: they have no price, condition or stand of their own.
+- **Cost:** the museum covers about a third of the snow round the rim. A yard machine that already stands there in a saved game ends up inside it.
+
+## 2026-12-26: The museum is a hall of ice (Avery)
+- **Ask (Avery):** "european architecture with arched windows and high ceilings, with a chandelier in the middle, but all made out of ice". What the museum holds and does is unchanged; only its look and size are.
+- **Built in code, bay by bay,** because the hall grows with the collection, which a bought or Tripo building can't. No credits spent. A main hall 12 m high and a giant finds hall 15.5 m high, one arched window per bay each side.
+- **Its own simple ice shader** (`museum_ice.gdshader`) instead of the pit's: walls you can't see through, so no screen reads and no sorting trouble across a 60 m building. Only the window panes are see-through.
+- **Drawn as a few merged meshes.** Ribs, cornices and pilasters cast no shadows, which saves about a third of the shadow triangles. 15 lights without shadows.
+- **Light follows the clock:** sun shafts swing with the sun by day; chandelier and wall lamps take over at night. The shafts are drawn shapes, not volumetric fog, so they work at every graphics setting.
+- **Plaque text lies on the plaque** instead of turning to the player: the turning text slid off the plaque when seen from the side. Table labels still turn.
+- **Rejected:** columns down the middle of the hall (they would stand between the exhibits, whose lanes move as the collection grows).
+
 ## 2026-12-25: Game viewer page (Avery)
 - **Ask (Avery):** a dev toolkit like the one in a post they shared; this part is one page to browse the tech tree, finds, prices and depths, and spot gaps.
 - **Built by Godot from the real `.tres` files,** through the game's own classes (`TechTreeLayout`, `StatBlock`, `PitFindPlan`), so defaults and rules can't be copied wrongly. Nothing on the page is typed in by hand. It is a snapshot: build it again after a data change.

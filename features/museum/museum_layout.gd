@@ -1,12 +1,15 @@
 class_name MuseumLayout
 extends RefCounted
 ## Where every exhibit stands in the walk-in museum (pure math, no nodes).
-## Museum space: the front wall's middle at floor level is (0, 0, 0), the door
-## faces +z (toward the camp) and the halls go back along -z.
-## Main hall: the owl's desk inside the door, then three lanes: tables along
-## both side walls (small finds, several per table), two rows of podiums
-## (medium finds), and large stands down the middle (large finds). Behind it
-## the giant finds hall: big plinths in two rows (Avery chose a separate hall).
+## Hall space: straight halls that run back along -z from the main hall's far
+## end (0, 0, 0), with the pit on the -x side; HallBend then bends it all round
+## the pit's edge. The front door opens into the middle of the main hall.
+## Main hall: open floor under the chandelier in the middle, and a wing to each
+## side with the same lanes: tables along both walls (small finds, several per
+## table), rows of podiums (medium finds), and large stands down the middle
+## (large finds). An odd large stand stands in the hall's round end. Past the
+## other wing is the giant finds hall: big plinths in two rows and the last one
+## in its round end. Everything faces the way you come from.
 ## Grows with the number of finds (Avery's target: 150 finds + 5 giants):
 ## when a lane would make the hall longer than max_hall_length, the hall gets
 ## more lanes of podiums or large stands and grows wider instead.
@@ -30,11 +33,15 @@ var podium_rows: int = 2
 var large_lanes: int = 1
 
 var _config: MuseumConfig = null
+var _tightest: float = INF
 
 
-## Lays out `definitions` (in collection order) with `config`'s numbers.
-func _init(config: MuseumConfig, definitions: Array[SpecimenDefinition]) -> void:
+## Lays out `definitions` (in collection order) with `config`'s numbers, for
+## a pit-side wall that curves with a radius of `tightest` metres at least:
+## things on the inside of the curve stand closer together once bent.
+func _init(config: MuseumConfig, definitions: Array[SpecimenDefinition], tightest: float = INF) -> void:
 	_config = config
+	_tightest = tightest
 	var small: Array[SpecimenDefinition] = []
 	var medium: Array[SpecimenDefinition] = []
 	var large: Array[SpecimenDefinition] = []
@@ -45,12 +52,17 @@ func _init(config: MuseumConfig, definitions: Array[SpecimenDefinition]) -> void
 			Kind.PODIUM: medium.append(def)
 			Kind.LARGE: large.append(def)
 			_: giants.append(def)
-	large_lanes = _lanes_needed(large.size(), config.large_pitch, 1)
+	large_lanes = _lanes_needed(large.size(), config.large_pitch, config.least_large_lanes)
 	podium_rows = _lanes_needed(ceili(medium.size() / 2.0), config.podium_pitch, 1) * 2
 	hall_width = maxf(config.hall_width, large_lanes * _large_lane() + podium_rows * _podium_lane() + 2.0 * _table_lane())
 	giant_width = maxf(config.giant_hall_width, hall_width)
-	var lane_end: float = maxf(_lay_tables(small), maxf(_lay_podiums(medium), _lay_large(large)))
-	main_length = maxf(lane_end, config.entrance_depth + config.large_pitch) + 1.0
+	var last: SpecimenDefinition = large.pop_back() if large_lanes == 1 and large.size() % 2 == 1 else null
+	var wing: float = maxf(_lay_tables(small), maxf(_lay_podiums(medium), _lay_large(large)))
+	main_length = (maxf(wing, config.entrance_depth + config.large_pitch) + 0.5) * 2.0
+	for entry: Dictionary in exhibits + tables:  # so far measured from the front door
+		entry["position"] = (entry["position"] as Vector3) - Vector3(0.0, 0.0, main_length * 0.5)
+	if last != null:
+		_add(last, Kind.LARGE, Vector3(0.0, config.large_size.y, hall_width * 0.2), PI)
 	_lay_giants(giants)
 
 
@@ -74,9 +86,14 @@ static func fit_of(config: MuseumConfig, kind: Kind) -> float:
 	return config.giant_fit
 
 
-## Total length of the building (m).
+## Length of both halls (m), without their round ends.
 func total_length() -> float:
 	return main_length + giant_length
+
+
+## Where the Hearthstar stands: across from the front door.
+func hearthstar_spot() -> Vector3:
+	return Vector3(hall_width * 0.5 - _config.hearthstar_from_wall, 0.0, -main_length * 0.5)
 
 
 ## Number of exhibits of a kind (tests, debug).
@@ -87,11 +104,30 @@ func count(kind: Kind) -> int:
 	return n
 
 
-# Fewest lanes that keep `count` stands (pitch apart) within max_hall_length.
+# Fewest lanes that keep `count` stands (pitch apart, half in each wing)
+# within max_hall_length.
 func _lanes_needed(count: int, pitch: float, least: int) -> int:
-	var room: float = maxf(_config.max_hall_length - _config.entrance_depth - 1.0, pitch)
-	var per_lane: int = maxi(floori(room / pitch), 1)
+	var room: float = maxf(_config.max_hall_length * 0.5 - _config.entrance_depth - 0.5, pitch)
+	var per_lane: int = maxi(floori(room / pitch), 1) * 2
 	return maxi(least, ceili(float(count) / float(per_lane)))
+
+
+# How far from the front door the `i`-th stand of a lane is: turn and turn
+# about in the two wings, from the door outward. x = distance, y = which wing.
+func _spot(i: int, pitch: float) -> Vector2:
+	return Vector2(_config.entrance_depth + (i / 2) * pitch + pitch * 0.5, -1.0 if i % 2 == 0 else 1.0)
+
+
+# The spacing along the hall that is still `pitch` once bent, at `x`.
+func _before_bending(x: float, pitch: float) -> float:
+	if x >= 0.0 or _tightest == INF:
+		return pitch
+	var middle: float = _tightest + _config.wall_thickness + hall_width * 0.5
+	return pitch * middle / (middle + x)
+
+
+func _add(def: SpecimenDefinition, kind: Kind, at: Vector3, facing: float) -> void:
+	exhibits.append({"definition": def, "kind": kind, "position": at, "facing": facing})
 
 
 # Widths (m) of one lane of each kind, aisle included.
@@ -107,67 +143,56 @@ func _table_lane() -> float:
 	return _config.table_size.x + 2.0
 
 
-# Tables along both side walls, alternating sides; finds spread along each
-# table, facing the middle of the hall. Returns how far back the lane goes.
+# Tables along both side walls; finds spread along each table, facing the
+# middle of the hall. Returns how far from the door the lane goes.
 func _lay_tables(defs: Array[SpecimenDefinition]) -> float:
 	var per: int = maxi(_config.finds_per_table, 1)
-	var table_count: int = ceili(float(defs.size()) / float(per))
-	var per_side: int = maxi(ceili(table_count / 2.0), 1)
 	var x: float = hall_width * 0.5 - _config.table_size.x * 0.5 - 0.35
 	var end: float = 0.0
-	for t: int in table_count:
-		var side: float = -1.0 if t < per_side else 1.0  # left wall first, in order
-		var z: float = -(_config.entrance_depth + (t % per_side) * _config.table_pitch + _config.table_pitch * 0.5)
+	for t: int in ceili(float(defs.size()) / float(per)):
+		var side: float = 1.0 if t % 2 == 0 else -1.0  # the wall you see first, then the pit side
+		var pitch: float = _before_bending(side * x, _config.table_pitch)
+		var spot: Vector2 = _spot(t / 2, pitch)
+		var z: float = spot.x * spot.y
 		var facing: float = PI * 0.5 * -side  # turned toward the middle
 		tables.append({"position": Vector3(side * x, 0.0, z), "facing": facing})
-		end = maxf(end, -z + _config.table_pitch * 0.5)
-		for i: int in per:
-			var index: int = t * per + i
-			if index >= defs.size():
-				break
+		end = maxf(end, spot.x + pitch * 0.5)
+		for i: int in mini(per, defs.size() - t * per):
 			var along: float = (float(i) + 0.5) / float(per) - 0.5
-			var at: Vector3 = Vector3(side * x, _config.table_size.y, z + along * (_config.table_size.z - 0.3))
-			exhibits.append({"definition": defs[index], "kind": Kind.TABLE, "position": at, "facing": facing})
+			_add(defs[t * per + i], Kind.TABLE, Vector3(side * x, _config.table_size.y, z + along * (_config.table_size.z - 0.3)), facing)
 	return end
 
 
-# Rows of podiums on both sides of the large stands, facing the entrance.
+# Rows of podiums on both sides of the large stands, facing the front door.
 func _lay_podiums(defs: Array[SpecimenDefinition]) -> float:
-	var end: float = 0.0
-	var per_row: int = maxi(ceili(float(defs.size()) / float(podium_rows)), 1)
 	var inner: float = large_lanes * _large_lane() * 0.5 + _podium_lane() * 0.5
+	var end: float = 0.0
 	for i: int in defs.size():
-		var row: int = i / per_row  # 0, 1 = innermost pair, 2, 3 = next ...
-		var side: float = -1.0 if row % 2 == 0 else 1.0
-		var x: float = side * (inner + (row / 2) * _podium_lane())
-		var z: float = -(_config.entrance_depth + (i % per_row) * _config.podium_pitch + _config.podium_pitch * 0.5)
-		exhibits.append({"definition": defs[i], "kind": Kind.PODIUM,
-			"position": Vector3(x, _config.podium_size.y, z), "facing": 0.0})
-		end = maxf(end, -z + _config.podium_pitch * 0.5)
+		var row: int = i % podium_rows  # 0, 1 = innermost pair, 2, 3 = next ...
+		var x: float = (-1.0 if row % 2 == 0 else 1.0) * (inner + (row / 2) * _podium_lane())
+		var spot: Vector2 = _spot(i / podium_rows, _config.podium_pitch)
+		_add(defs[i], Kind.PODIUM, Vector3(x, _config.podium_size.y, spot.x * spot.y), 0.0 if spot.y < 0.0 else PI)
+		end = maxf(end, spot.x + _config.podium_pitch * 0.5)
 	return end
 
 
-# Large stands in lanes down the middle, facing the entrance.
+# Large stands in lanes down the middle, facing the front door.
 func _lay_large(defs: Array[SpecimenDefinition]) -> float:
 	var end: float = 0.0
-	var per_lane: int = maxi(ceili(float(defs.size()) / float(large_lanes)), 1)
 	for i: int in defs.size():
-		var lane: int = i / per_lane
-		var x: float = (lane - (large_lanes - 1) * 0.5) * _large_lane()
-		var z: float = -(_config.entrance_depth + (i % per_lane) * _config.large_pitch + _config.large_pitch * 0.5)
-		exhibits.append({"definition": defs[i], "kind": Kind.LARGE,
-			"position": Vector3(x, _config.large_size.y, z), "facing": 0.0})
-		end = maxf(end, -z + _config.large_pitch * 0.5)
+		var x: float = (i % large_lanes - (large_lanes - 1) * 0.5) * _large_lane()
+		var spot: Vector2 = _spot(i / large_lanes, _config.large_pitch)
+		_add(defs[i], Kind.LARGE, Vector3(x, _config.large_size.y, spot.x * spot.y), 0.0 if spot.y < 0.0 else PI)
+		end = maxf(end, spot.x + _config.large_pitch * 0.5)
 	return end
 
 
-# Giant plinths in two rows behind the main hall, facing the arch.
+# Giant plinths in two rows past the main hall, facing the arch; an odd one
+# has the round end to itself.
 func _lay_giants(defs: Array[SpecimenDefinition]) -> void:
-	var rows: int = maxi(ceili(defs.size() / 2.0), 1)
-	giant_length = rows * _config.giant_pitch + 2.0
+	giant_length = maxi(defs.size() / 2, 1) * _config.giant_pitch + 1.0
 	for i: int in defs.size():
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		var x: float = side * _config.giant_row_x if not (i == defs.size() - 1 and i % 2 == 0) else 0.0
-		var z: float = -(main_length + 1.0 + (i / 2) * _config.giant_pitch + _config.giant_pitch * 0.5)
-		exhibits.append({"definition": defs[i], "kind": Kind.GIANT,
-			"position": Vector3(x, _config.giant_size.y, z), "facing": 0.0})
+		var alone: bool = i == defs.size() - 1 and i % 2 == 0
+		var x: float = 0.0 if alone else _config.giant_row_x * (-1.0 if i % 2 == 0 else 1.0)
+		var along: float = giant_length + giant_width * 0.1 if alone else (i / 2 + 0.5) * _config.giant_pitch + 1.0
+		_add(defs[i], Kind.GIANT, Vector3(x, _config.giant_size.y, -main_length - along), 0.0)

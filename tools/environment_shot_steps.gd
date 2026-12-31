@@ -3,6 +3,8 @@ extends RefCounted
 ## EnvironmentSet and photographs it. Must NOT change game data.
 
 const LOOKS: String = "res://data/environments/looks/%s.tres"
+const HEARTHSTAR: String = "res://data/hearthstar/hearthstar_config.tres"
+const ORDER: Array[String] = ["blue", "green", "amber", "red", "pink"]
 const SIZE: Vector2i = Vector2i(1600, 900)
 const PIT_HOLE: float = 27.0
 const TOWN_CLEARING: float = 62.0
@@ -63,6 +65,9 @@ func _build_set(kind: String, look: EnvironmentLook) -> void:
 	if kind == "city":
 		world.environment = EnvironmentSky.cavern(look)
 		_city_lights(stage, look)
+		var piece: Node3D = HearthstarModel.loose_piece(load(HEARTHSTAR) as HearthstarConfig, ORDER.find(String(look.id)), 1.0)
+		piece.position = Vector3(0, 2.1, 0)
+		stage.add_child(piece)
 	else:
 		world.environment = EnvironmentSky.outdoors(look)
 		stage.add_child(EnvironmentSky.sun(look))

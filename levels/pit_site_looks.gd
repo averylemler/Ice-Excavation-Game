@@ -14,6 +14,7 @@ static func attach(level: Node3D, upgrades: UpgradeService, museum: Museum, vill
 	level.add_child(looks)
 	looks.bind(upgrades)
 	looks.add_anchor(&"museum", museum.front_anchor)
+	looks.add_anchor(&"museum_hall", museum.hall_anchor)
 	looks.add_anchor(&"museum_giant", museum.giant_anchor)
 	looks.add_anchor(&"bearville", village.view.looks_anchor)
 	village.view.decor.bind(upgrades, looks.footprints(&"bearville"))

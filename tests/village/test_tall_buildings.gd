@@ -25,7 +25,7 @@ func test_shapes_match_their_numbers() -> void:
 		var reach: float = 0.0
 		var top: float = 0.0
 		var last: float = -1.0
-		for block: Transform3D in VillageTall.blocks(kind):
+		for block: Transform3D in VillageBuildings.blocks(kind):
 			check(block.origin.y >= last, "%s: blocks are listed bottom to top" % kind)
 			last = block.origin.y
 			for corner: int in 8:
@@ -40,7 +40,7 @@ func test_windows_go_in_with_the_walls() -> void:
 	var building: VillageBuilding = VillageBuilding.new()
 	tree.root.add_child(building)
 	building.setup(&"skyscraper", 6, Color.WHITE, 0.0)
-	var windows: MultiMesh = (building.get_node("Windows") as MultiMeshInstance3D).multimesh
+	var windows: MultiMesh = building.layer("Windows").close_up.multimesh
 	building.set_progress(0.0)
 	check_eq(windows.visible_instance_count, 0, "nothing built: no windows")
 	building.set_progress(0.5)
@@ -48,8 +48,43 @@ func test_windows_go_in_with_the_walls() -> void:
 	building.set_progress(1.0)
 	check_eq(windows.visible_instance_count, windows.instance_count, "finished: all of them")
 	building.show_time(1.0, 21.5)
-	var glass: ShaderMaterial = (building.get_node("Windows") as MultiMeshInstance3D).material_override as ShaderMaterial
+	var glass: ShaderMaterial = building.layer("Windows").close_up.material_override as ShaderMaterial
 	check_eq(glass.get_shader_parameter(&"night"), 1.0, "lit at night")
+	building.queue_free()
+
+
+func test_every_building_has_doors_snow_and_details() -> void:
+	for kind: StringName in VillageBuildings.KINDS:
+		var parts: VillageParts = VillageBuildings.parts(kind)
+		check(not parts.blocks.is_empty() and not parts.snow.is_empty(), "%s: ice and snow" % kind)
+		if kind in [&"fire_pit", &"town_square"]:
+			continue
+		check(not parts.timber.is_empty(), "%s: timber" % kind)
+		if kind != &"stadium":
+			check(not parts.panes.is_empty() and not parts.lamps.is_empty(), "%s: windows and a lantern by the door" % kind)
+		check_eq(VillageBuildings.parts(kind).blocks, parts.blocks, "%s: the same on every PC" % kind)
+		for list: Array[Transform3D] in [parts.blocks, parts.timber, parts.snow]:
+			var climbs: bool = true
+			for i: int in range(1, list.size()):
+				climbs = climbs and list[i].origin.y >= list[i - 1].origin.y
+			check(climbs, "%s: listed bottom to top" % kind)
+
+
+func test_details_go_up_with_the_walls() -> void:
+	var building: VillageBuilding = VillageBuilding.new()
+	tree.root.add_child(building)
+	building.setup(&"lodge", 1, Color.WHITE, 0.0)
+	building.set_progress(0.0)
+	var timber: MultiMesh = building.layer("Timber").close_up.multimesh
+	check_eq(building.blocks_shown() + timber.visible_instance_count, 0, "nothing there yet")
+	building.set_progress(0.5)
+	check(timber.visible_instance_count > 0 and timber.visible_instance_count < timber.instance_count, "half up: some timber")
+	check(not (building.get_node("Extras") as Node3D).visible, "no lanterns yet")
+	building.set_progress(1.0)
+	for called: String in ["Timber", "Snow", "Icicles", "Windows"]:
+		var multi: MultiMesh = building.layer(called).close_up.multimesh
+		check_eq(multi.visible_instance_count, multi.instance_count, "finished: all of " + called)
+	check((building.get_node("Extras") as Node3D).visible, "lanterns up")
 	building.queue_free()
 
 

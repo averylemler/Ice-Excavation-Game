@@ -88,7 +88,7 @@ func test_bear_rides_over_and_builds() -> void:
 	config.build_seconds = saved[1]
 	config.walk_speed = saved[2]
 	check(not view.is_bear_away(), "the bear came back")
-	check((b.get_node("Blocks") as MultiMeshInstance3D).multimesh.visible_instance_count == b.block_count(),
+	check(b.blocks_shown() == b.block_count(),
 			"the building is finished")
 	check(view.bear.global_position.distance_to(site.stand_view.global_position) < 1.5, "bear back at the stand")
 

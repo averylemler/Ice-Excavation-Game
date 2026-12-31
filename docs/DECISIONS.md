@@ -2,6 +2,12 @@
 
 One entry per technical or design decision: what, why, alternatives considered. Newest first.
 
+## 2026-12-26: Realistic Bearville buildings without bought or generated models (Avery)
+- **Decision:** every building stays a list of parts, now sorted by material (ice, timber, snow, windows, icicles). One block mesh is stretched to every size and a shader keeps its rounded edges the same width, so buildings still go up block by block and take the colour of the ice you sold. No Tripo credits used.
+- **Looks:** the pictures of ice, wood and snow are made by `tools/village_textures.py`. Clouds and cracks in the ice slide behind the surface as you move, windows show a room behind the glass, igloo walls glow from the lamp inside at night.
+- **Speed:** a building is at most one draw per material. Rounded blocks are drawn only within 26 m, and shadows always use plain blocks. Lanterns cast no shadows and fade out with distance.
+- **Rejected:** see-through ice (slow to draw, and sorts badly with hundreds of blocks); one finished model per building (couldn't be built bit by bit or change colour).
+
 ## 2026-12-26: Bearville grows upward with deeper ice (Avery)
 - **Ask (Avery):** "once they're able to start building with the permafrost or with the lower levels of ice, they can start building large almost skyscraper buildings, or a stadium". Item 5 of the seven Avery picked on December 25.
 - **Decision:** the third ring of homes became tall buildings, and every layer builds higher than the one above: 3 storeys in Blue Ice, 5 storeys and a clock tower in Ancient Blue Ice, 8 storeys in Black Ice, three skyscrapers (37 to 50 m) and the stadium in Primordial Ice. The stadium finishes the town instead of the great hall, which moved up to Ancient Blue Ice.

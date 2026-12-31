@@ -9,12 +9,16 @@ The sell crate is gone: you sell at the **polar bear's stand** at the pit's edge
 | `village_service.gd` | Host-owned state: buildings (the ice layer each is made of), litres of ice toward the next one, deepest ice ever bought. Counts `EconomyService.ice_sold`; saved as section `village`, sent to joining players; kept across pits and expeditions |
 | `village_config.gd` (+ `data/village/village_config.tres`) | Building pace (first cost, growth), build order, ice colours per layer, where the village, town pole and stand are, bear speed |
 | `village_layout.gd` | Math: the town square past the rim (read from the pit's config, so it follows the pit size), special building spots, rings of homes, tall buildings (`tall_spots`), the street, the town pole, the stand at the pit's edge, the lanes the bear walks |
-| `village_buildings.gd` | Shapes of the buildings (igloo, big igloo, ice house, tower, great hall) as lists of ice blocks, bottom to top |
+| `village_buildings.gd` | The catalogue: ids, sizes, and `parts(kind)`, everything a building is made of, bottom to top |
+| `village_parts.gd` | Lists of ice blocks, timber, snow, windows, icicles, lanterns and chimneys, and how to lay the common things (window, door, pitched roof, chimney, drifts) |
+| `village_homes.gd`, `village_landmarks.gd` | Shapes of the igloos, ice house and lodge; and of the fire pit, town square, ice tower and great hall |
 | `village_tall.gd`, `village_storeys.gd` | Shapes of the tall buildings and the stadium, and the storeys, windows and roofs they are stacked from |
 | `village_fittings.gd` | The clock (shows the game's time), skyscraper beacons, the stadium's hockey players, fans and floodlights, and the solid shapes of the tall buildings |
 | `village_night.gd` | Lights the windows after dark and sets the clock |
-| `tall_ice.gdshader`, `window_pane.gdshader` | Frosty ice blocks; windows that are glass by day and some of them lit at night |
-| `village_building.gd` | One building: blocks in a MultiMesh in its ice colour, a solid shape, maybe a bear family |
+| `village_building.gd` | One building: a layer per material, its lights and fittings, a solid shape, maybe a bear family |
+| `village_layer.gd`, `village_block_mesh.gd` | One material of a building drawn in one go (MultiMesh): rounded blocks up close, plain ones from 26 m and for shadows |
+| `village_lights.gd` | Lanterns by the doors after dark, chimney smoke, the fire in the fire pit |
+| `look/*.gdshader` | Looks: ice with depth, cracks and frost (igloos glow from inside at night), timber, snow, windows with rooms behind them, flames. `block_shape.gdshaderinc` rounds every block. Pictures in `assets/village/surfaces/`, made by `tools/village_textures.py` |
 | `village_view.gd` | Shows the village (the next building partly built), the town pole and sign; sends the bear whenever another 750 lbs is stored but not built |
 | `village_lamps.gd`, `village_decor.gd` | Lampposts (Town Street Lamps: 5 at first, one more per 3 buildings; `VillageLamps` picks spots clear of doors, paths, walls and props) and posters (Recruiting Posters: lodge wall, both sides of every 3rd lamppost, the town pole until there is either) |
 | `bear_trip.gd` | One trip: stand -> round the rim -> plot -> build up to what's paid for -> back |
